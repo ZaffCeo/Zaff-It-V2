@@ -452,11 +452,13 @@ const HEX_BUDGET = {
   'shared/ui/CoreKit.tsx': 1,
   'shared/ui/PremiumKit.tsx': 5,
   /*
-   * 0 -> 6: the Paytm and Google Pay marks' own colours, plus the four wallet tints. `theme:check` wants them in a
-   * *Theme.ts file, and they are (upiMarksTheme.ts) — but a brand colour must not come
-   * from our palette, so the two literals are budgeted here and nowhere else.
+   * 0 -> 9: the four UPI marks' own colours (Paytm, Google Pay, PhonePe's purple, and BHIM's
+   * green + orange) plus the four wallet tints. `theme:check` wants them in a *Theme.ts file,
+   * and they are (upiMarksTheme.ts) — but a brand colour must not come from our palette, so
+   * these literals are budgeted here and nowhere else. Lower this number whenever a mark's
+   * colour stops being a literal; do not raise it for anything that is not a third-party brand.
    */
-  'screens/customer/cart/upiMarksTheme.ts': 6,
+  'screens/customer/cart/upiMarksTheme.ts': 9,
 };
 const HEX_RE = /#[0-9A-Fa-f]{6}\b/g;
 const stripComments = (src) =>
@@ -546,7 +548,7 @@ const I18N_BUDGET = {
   // audit sees it — these four were always hardcoded, just never counted.
   'screens/customer/account/WalletScreen.tsx': 4,
   'screens/customer/account/AddressBookScreen.tsx': 2, // pass 25: 11 -> 2 for the list
-  'screens/customer/account/AddAddressModal.tsx': 9, // pass 25: the form's 9 strings, moved not fixed
+  'screens/customer/account/AddAddressModal.tsx': 0, // round 156: 9 -> 0; the form speaks all four languages
   'screens/customer/account/InviteScreen.tsx': 9,
   'screens/customer/account/NameEditorModal.tsx': 2,
   'screens/customer/account/NotificationCenterScreen.tsx': 2,
@@ -554,7 +556,7 @@ const I18N_BUDGET = {
   'screens/customer/account/StreakTracker.tsx': 1,
   'screens/customer/account/VipConciergeScreen.tsx': 0, // pass 24: 16 -> 0
   'screens/customer/account/ZaffIdScreen.tsx': 0, // pass 32: all copy in i18n
-  'screens/customer/auth/LoginOtpScreen.tsx': 8,
+  'screens/customer/auth/LoginOtpScreen.tsx': 1, // round 155: 8 -> 1; the last one is the brand lockup "ZaffmIND Technology"
   'screens/customer/auth/LoginHero.tsx': 3,
   'screens/customer/auth/LoginTrustFooter.tsx': 1,
   'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,
@@ -608,9 +610,9 @@ const I18N_BUDGET = {
   'screens/customer/orders/orderStatus.ts': 1, // status pill labels (DELIVERED/CANCELLED) — read as badges, Hinglish keeps them
   'screens/customer/orders/OrderCard.tsx': 3, // item/payment/return labels; the order card's dictionary pass is with the screen's
   /*
-   * 0 -> 3: wallet brand names on the payment page. These are proper nouns, not copy —
-   * a translated "Amazon Pay" would be a different, wrong wallet. Everything the customer
-   * *reads as instruction* on that page goes through `line(t, ...)`.
+   * 0 -> 3: wallet brand names on the payment page. These are payment instruments, not
+   * copy — a translated wallet name would name a different instrument. Everything the
+   * customer *reads as instruction* on that page goes through `line(t, ...)`.
    */
   'screens/customer/cart/PaymentMethodsPage.tsx': 3,
 };

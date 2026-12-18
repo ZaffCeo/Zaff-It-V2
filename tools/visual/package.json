@@ -1,0 +1,16 @@
+{
+  "name": "@zaff-it/visual",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Headless Chromium + Playwright, so UI work can be judged from rendered screenshots instead of source.",
+  "type": "module",
+  "scripts": {
+    "shot": "node shot.mjs",
+    "doctor": "node doctor.mjs"
+  },
+  "dependencies": {
+    "@sparticuz/chromium": "^131.0.1",
+    "playwright-core": "^1.49.1",
+    "simple-icons": "^13.21.0"
+  }
+}

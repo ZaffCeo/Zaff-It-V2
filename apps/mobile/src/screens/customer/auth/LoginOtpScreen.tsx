@@ -496,14 +496,14 @@ export const LoginOtpScreen: React.FC = () => {
                 <View style={styles.brandBar} />
                 <View>
                   <Text style={styles.brandTitle}>ZaffmIND Technology</Text>
-                  <Text style={styles.brandSubtitle}>Innovate &amp; Dominate</Text>
+                  <Text style={styles.brandSubtitle}>{t.authTagline}</Text>
                 </View>
               </View>
 
               <Pressable
                 onPress={() => setLangOpen((v) => !v)}
                 accessibilityRole="button"
-                accessibilityLabel="Change language"
+                accessibilityLabel={t.authChangeLanguage}
                 style={({ pressed }) => [styles.langPill, pressed && { opacity: 0.85 }]}
                 hitSlop={6}
               >
@@ -602,7 +602,7 @@ export const LoginOtpScreen: React.FC = () => {
                           setStep('phone');
                         }}
                         accessibilityRole="button"
-                        accessibilityLabel="Continue with OTP"
+                        accessibilityLabel={t.authContinueOtp}
                         style={({ pressed }) => [
                           styles.choiceRow,
                           pressed && styles.choiceRowPressed,
@@ -612,19 +612,19 @@ export const LoginOtpScreen: React.FC = () => {
                           <ChatIcon />
                         </View>
                         <View style={styles.choiceTextWrap}>
-                          <Text style={styles.choiceTitle}>Continue with OTP</Text>
-                          <Text style={styles.choiceSub}>Get a secure OTP on your mobile</Text>
+                          <Text style={styles.choiceTitle}>{t.authContinueOtp}</Text>
+                          <Text style={styles.choiceSub}>{t.authOtpSub}</Text>
                         </View>
                         <ChevronRightIcon />
                         <View style={styles.recommended}>
-                          <Text style={styles.recommendedText}>Recommended</Text>
+                          <Text style={styles.recommendedText}>{t.authRecommended}</Text>
                         </View>
                       </Pressable>
 
                       <View style={styles.orRow}>
                         <View style={styles.orLine} />
                         <View style={styles.orPill}>
-                          <Text style={styles.orText}>OR</Text>
+                          <Text style={styles.orText}>{t.authOr}</Text>
                         </View>
                         <View style={styles.orLine} />
                       </View>
@@ -636,7 +636,7 @@ export const LoginOtpScreen: React.FC = () => {
                         }}
                         disabled={passkeyLoading}
                         accessibilityRole="button"
-                        accessibilityLabel="Continue with Passkey"
+                        accessibilityLabel={t.authContinuePasskey}
                         style={({ pressed }) => [
                           styles.choiceRow,
                           pressed && styles.choiceRowPressed,
@@ -647,11 +647,9 @@ export const LoginOtpScreen: React.FC = () => {
                           <FingerprintIcon />
                         </View>
                         <View style={styles.choiceTextWrap}>
-                          <Text style={styles.choiceTitle}>Continue with Passkey</Text>
+                          <Text style={styles.choiceTitle}>{t.authContinuePasskey}</Text>
                           <Text style={styles.choiceSub}>
-                            {passkeyLoading
-                              ? 'Opening passkey prompt…'
-                              : 'Fingerprint, Face Unlock or PIN'}
+                            {passkeyLoading ? t.authPasskeyOpening : t.authPasskeySub}
                           </Text>
                         </View>
                         <ChevronRightIcon />
@@ -693,8 +691,8 @@ export const LoginOtpScreen: React.FC = () => {
                      */}
                     <View style={styles.segment} accessibilityRole="tablist">
                       {[
-                        { key: 'phone' as const, label: 'Mobile OTP', Icon: PhoneIcon },
-                        { key: 'email' as const, label: 'Email OTP', Icon: MailIcon },
+                        { key: 'phone' as const, label: t.authMobileOtp, Icon: PhoneIcon },
+                        { key: 'email' as const, label: t.authEmailOtp, Icon: MailIcon },
                       ].map((opt) => {
                         const active = channel === opt.key;
                         return (
@@ -723,7 +721,7 @@ export const LoginOtpScreen: React.FC = () => {
                     </View>
 
                     <Text style={styles.fieldLabel}>
-                      {channel === 'email' ? 'Your email address' : t.phoneLabel}
+                      {channel === 'email' ? t.authEmailLabel : t.phoneLabel}
                     </Text>
                     {channel === 'email' ? (
                       <View style={[styles.phoneRow, errorMsg !== null && styles.phoneRowError]}>
@@ -740,7 +738,7 @@ export const LoginOtpScreen: React.FC = () => {
                           returnKeyType="done"
                           onSubmitEditing={handleSendOtp}
                           style={styles.input}
-                          accessibilityLabel="Email address"
+                          accessibilityLabel={t.authEmailA11y}
                         />
                       </View>
                     ) : (

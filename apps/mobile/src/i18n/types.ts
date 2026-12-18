@@ -134,6 +134,20 @@ export interface TranslationDictionary {
   demoGatewayNote: string;
   privacyConsentPrefix: string;
 
+  authTagline: string;
+  authChangeLanguage: string;
+  authContinueOtp: string;
+  authOtpSub: string;
+  authRecommended: string;
+  authContinuePasskey: string;
+  authPasskeyOpening: string;
+  authPasskeySub: string;
+  authOr: string;
+  authMobileOtp: string;
+  authEmailOtp: string;
+  authEmailLabel: string;
+  authEmailA11y: string;
+
   // Home
   selectDeliveryAddress: string;
   filterAll: string;
@@ -201,6 +215,16 @@ export interface TranslationDictionary {
   headerBrandA11y: string;
   headerDismissMenu: string;
   headerSelectAddress: string;
+  /* Address form (round 156). */
+  addrAddTitle: string;
+  addrDetails: string;
+  addrCloseA11y: string;
+  addrSearchOsm: string;
+  addrRecipient: string;
+  addrPhone: string;
+  addrHouse: string;
+  addrLandmark: string;
+  addrInstructions: string;
   deliveringTo: string;
   makranaServiceable: string;
   outsideServiceArea: string;
@@ -1103,6 +1127,7 @@ export interface TranslationDictionary {
   homeErrImageRead: string;
   homeErrNoItemsOcr: string;
   homeErrPasteFirst: string;
+  homeErrCatalogueUnreachable: string;
   homeErrNotInCatalogue: string;
   homeErrMatchFirst: string;
   homeStoresListedAbove: string;

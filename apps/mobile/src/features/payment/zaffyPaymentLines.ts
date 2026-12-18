@@ -203,12 +203,21 @@ export function useZaffyPaymentLine(
   language: ZaffyPaymentLanguage,
   options?: { preferFamilyQr?: boolean },
 ) {
-  const shown = useRef<number[]>([]);
-  const [state, setState] = useState(() => {
-    const first = nextPaymentLine({ language, preferFamilyQr: options?.preferFamilyQr });
-    shown.current = [first.index];
-    return first.line;
-  });
+  /*
+   * The first line is picked once, in a lazy state initialiser, and its index seeds the
+   * "already shown" ref at construction time.
+   *
+   * It used to be `useState(() => { …; shown.current = [first.index]; return … })` — a
+   * ref written during render, which the React compiler's `react-hooks/refs` rule (and
+   * React's own guidance) rejects: a render that is thrown away would still have mutated
+   * the ref. Seeding the ref's initial value instead keeps the write out of render and
+   * leaves the shuffle history exactly as it was.
+   */
+  const [seed] = useState(() =>
+    nextPaymentLine({ language, preferFamilyQr: options?.preferFamilyQr }),
+  );
+  const [state, setState] = useState(seed.line);
+  const shown = useRef<number[]>([seed.index]);
 
   const shuffle = useCallback(() => {
     const next = nextPaymentLine({

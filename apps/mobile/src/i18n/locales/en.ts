@@ -86,6 +86,20 @@ export const en: TranslationDictionary = {
   demoGatewayNote: 'SMS delivery is not live yet',
   privacyConsentPrefix: 'By continuing you agree to our Privacy Policy and Terms of Service.',
 
+  authTagline: 'Innovate & Dominate',
+  authChangeLanguage: 'Change language',
+  authContinueOtp: 'Continue with OTP',
+  authOtpSub: 'Get a secure OTP on your mobile',
+  authRecommended: 'Recommended',
+  authContinuePasskey: 'Continue with Passkey',
+  authPasskeyOpening: 'Opening passkey prompt…',
+  authPasskeySub: 'Fingerprint, Face Unlock or PIN',
+  authOr: 'OR',
+  authMobileOtp: 'Mobile OTP',
+  authEmailOtp: 'Email OTP',
+  authEmailLabel: 'Your email address',
+  authEmailA11y: 'Email address',
+
   selectDeliveryAddress: 'Select Delivery Address',
   filterAll: 'All',
   filterProducts: 'Products',
@@ -109,6 +123,17 @@ export const en: TranslationDictionary = {
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'Close address menu',
   headerSelectAddress: 'Select address',
+
+  /* Address form (round 156): the Add-Address modal's own copy. */
+  addrAddTitle: 'Add Delivery Address',
+  addrDetails: 'Address Details',
+  addrCloseA11y: 'Close add address modal',
+  addrSearchOsm: 'Search address on OpenStreetMap',
+  addrRecipient: 'Recipient Name',
+  addrPhone: 'Phone (+91...)',
+  addrHouse: 'House / Shop No., Street, Mohalla *',
+  addrLandmark: 'Nearby Landmark (optional)',
+  addrInstructions: 'Delivery instructions (e.g. Ring bell twice)',
   searchPlaceholderAnywhere: 'Search anything, anywhere',
   searchA11yField: 'Search Zaff-It',
   searchA11yClear: 'Clear search',
@@ -273,7 +298,7 @@ export const en: TranslationDictionary = {
   guestWalletSubtitle:
     'Your Z-Wallet holds your Z-Coins and cashback. Sign in to unlock it and start earning on every order.',
   guestWalletCta: 'Activate wallet',
-  guestWalletTileLabel: 'Activate Wallet',
+  guestWalletTileLabel: 'Wallet',
   zaffidCardTitle: 'One Identity. Every Zaff Product.',
   zaffidCardExplainer:
     'A single identity for Zaff-It, ZaffMail, ZaffDrive and every Zaff product to come. It is being built as its own product — nothing to claim today.',
@@ -329,7 +354,7 @@ export const en: TranslationDictionary = {
   zaffidCopyLabel: 'Copy ZaffID',
   zaffidCopyShort: 'Copy',
   zaffidCopied: 'Copied',
-  guestInviteTileLabel: 'Invite',
+  guestInviteTileLabel: 'Earn ₹50',
   guestProfileTileLabel: 'Sign in',
   guestOrdersEmptyTitle: 'No orders yet',
   guestOrdersEmptySubtitle:
@@ -510,6 +535,9 @@ export const en: TranslationDictionary = {
   homeErrImageRead: 'The image could not be read — please try again.',
   homeErrNoItemsOcr: 'No items found in the list. Try a clearer, well-lit photo.',
   homeErrPasteFirst: 'Paste or type your list first — one item per line or comma.',
+  // Network/RPC failure while checking items - not the same as 'not in catalogue'.
+  homeErrCatalogueUnreachable:
+    'We could not check these items just now - check your connection and try again.',
   homeErrNotInCatalogue:
     'These items are not in the catalogue yet. You can request them via Request-It.',
   homeErrMatchFirst: 'Match an item or set a quantity first.',
@@ -1128,7 +1156,7 @@ export const en: TranslationDictionary = {
   exploreServicesPlumber: 'Plumber',
   exploreServicesElectrician: 'Electrician',
   exploreServicesTutor: 'Home tutor',
-  exploreServicesPorter: 'Porter',
+  exploreServicesPorter: 'Loading help',
   exploreServicesRepair: 'Appliance repair',
   exploreMoveTitle: 'Zaff Move',
   exploreMoveSub: 'Heavy loads, moved locally.',

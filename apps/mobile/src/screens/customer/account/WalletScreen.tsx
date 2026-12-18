@@ -261,9 +261,16 @@ export const WalletScreen: React.FC = () => {
         // 057 RPC — SECURITY DEFINER, auth.uid()-scoped, zero client trust.
         let summaryOk = false;
         try {
-          const { data: sum } = await supabase.rpc('get_z_coin_summary');
+          const { data: sum, error: sumErr } = await supabase.rpc('get_z_coin_summary');
           if (stale()) return;
-          if (sum && typeof sum === 'object') {
+          if (sumErr) {
+            /* An error and an empty summary both arrive as `sum === null`, and
+             * treating them alike let the retry card wait for the line below
+             * instead of being raised here. Say it at the point of failure so
+             * the ledger fallback runs knowing the summary did not load. */
+            summaryOk = false;
+            setTierLoadFailed(true);
+          } else if (sum && typeof sum === 'object') {
             summaryOk = true;
             const bal = Number((sum as { balance?: number }).balance ?? 0);
             const life = Number((sum as { lifetime_earned?: number }).lifetime_earned ?? 0);

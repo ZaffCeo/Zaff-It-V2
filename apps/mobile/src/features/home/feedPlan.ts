@@ -24,7 +24,7 @@
  * - **No two non-product slots adjacent.** Two breaks back to back read as "this
  *   shop has nothing to sell me".
  * - **Commercial density is capped** at one banner/sponsored per
- *   `COMMERCIAL_EVERY` product sections. This is the anti-Blinkit rule: ours is a
+ *   `COMMERCIAL_EVERY` product sections. This is the anti-ad-unit rule: ours is a
  *   catalogue with adverts in it, not an advert with a catalogue in it.
  * - **Every product appears exactly once.** Styles consume from one cursor, so a
  *   deal tile can never repeat a card the grid already showed — which is the
@@ -50,8 +50,8 @@ export const FIRST_BREAK_AFTER_ROWS = 2;
  *
  * ## Two, since round 127 (was three)
  *
- * The founder put the build next to Blinkit, Zepto and Instamart and said the products
- * look small — "premium and big app ke jaisa". They were right, and the arithmetic says
+ * The founder put the build next to the quick-commerce apps and said the products look
+ * small — "premium and big app ke jaisa". They were right, and the arithmetic says
  * why: three columns on a 360 dp phone is a ~106 dp tile, of which the photograph gets
  * ~100 dp. That is a *thumbnail* grid. Two columns is a ~160 dp tile with a ~150 dp
  * photograph, which is the size these apps actually sell at, and it is the size that lets

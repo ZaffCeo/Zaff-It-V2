@@ -897,8 +897,8 @@ const styles = StyleSheet.create({
     //
     // At 0.42 opacity / r20 this read as a bright halo bleeding over the cart
     // banner and the last row of content, which made the tab bar feel heavier
-    // than the screen it sat on. Blinkit's equivalent bump is a crisp edge, not
-    // a glow, so the shadow now just lifts the disc off the capsule.
+    // than the screen it sat on. The category's equivalent bump is a crisp edge,
+    // not a glow, so the shadow now just lifts the disc off the capsule.
     shadowColor: BRAND_COLORS.goldDeep,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.18,

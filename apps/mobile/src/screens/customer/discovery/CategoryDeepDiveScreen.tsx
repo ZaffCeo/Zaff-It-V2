@@ -7,8 +7,8 @@
  * grid on the right: the standard quick-commerce browse layout. Two problems,
  * both measured rather than felt:
  *
- *  1. **It is a copy.** The rail-plus-grid is Blinkit's layout, then BigBasket's,
- *     then everyone's. Nothing on the screen said Zaff-It, so the screen was not
+ *  1. **It is a copy.** The rail-plus-grid is every quick-commerce browse
+ *     screen's layout. Nothing on the screen said Zaff-It, so the screen was not
  *     doing any work a competitor had not already done.
  *  2. **It is a copy that is worse than the original.** The rail is 92dp on a
  *     360dp phone, leaving 268dp for a two-column grid — 130dp per card, minus

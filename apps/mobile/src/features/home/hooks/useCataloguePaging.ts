@@ -3,7 +3,7 @@
  *
  * ## What "endless" honestly means here
  *
- * Blinkit's home feed is endless because it fronts a single store's whole
+ * A single-store home feed is endless because it fronts one store's whole
  * inventory. Ours shows one store's catalogue on the home screen, and for the
  * Makrana pilot that is around thirty products — fifteen rows. Calling that
  * endless without paging would be advertising a scroll that stops.

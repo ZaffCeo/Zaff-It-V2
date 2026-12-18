@@ -153,7 +153,7 @@ Rider sirf ZAFF-IT orders tak limited nahi rahega:
 - ZAFF Connect external delivery jobs
 - Third-party logistics assignments · Local parcel · B2B deliveries · Document delivery · Scheduled deliveries · Partner company deliveries
 - Bike-based advertising (Phase 4 Ads ke saath) · Rider referral program
-- Future: Rapido-style mobility integration (§16 ZAFF Mobility)
+- Future: on-demand mobility integration (§16 ZAFF Mobility)
 
 > **Long-term concept:** ZAFF Rider ek independent earning platform — ZAFF-IT ke alawa approved external partners bhi orders de saken.
 

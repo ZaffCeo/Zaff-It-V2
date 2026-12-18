@@ -195,8 +195,8 @@ export function oklchToHex({ l, c, h }: OKLCH): string {
  * customer?* Roughly — under 2 is imperceptible, under 10 is "same family",
  * over 20 is a different brand.
  *
- * This is how we found that our old gold `#FFC703` sits **1.8** from Blinkit's
- * `#F8CB46`: not similar, not inspired — the same yellow.
+ * This is how we found that our old gold `#FFC703` sits **1.8** from a
+ * neighbouring app's `#F8CB46`: not similar, not inspired — the same yellow.
  */
 export function deltaEOk(a: string, b: string): number {
   const p = hexToOklch(a);

@@ -87,6 +87,20 @@ export const hiLatn: TranslationDictionary = {
   privacyConsentPrefix:
     'Aage badhne par aap hamari Privacy Policy aur Terms of Service se sehmat hain.',
 
+  authTagline: 'Naya karo, aage badho',
+  authChangeLanguage: 'Bhasha badlein',
+  authContinueOtp: 'OTP se aage badhein',
+  authOtpSub: 'Aapke mobile par secure OTP aayega',
+  authRecommended: 'Yeh best hai',
+  authContinuePasskey: 'Passkey se aage badhein',
+  authPasskeyOpening: 'Passkey khul rahi hai…',
+  authPasskeySub: 'Fingerprint, Face Unlock ya PIN',
+  authOr: 'ya',
+  authMobileOtp: 'Mobile OTP',
+  authEmailOtp: 'Email OTP',
+  authEmailLabel: 'Aapka email pata',
+  authEmailA11y: 'Email pata',
+
   selectDeliveryAddress: 'Delivery address chunein',
   filterAll: 'Sab',
   filterProducts: 'Saaman',
@@ -110,6 +124,17 @@ export const hiLatn: TranslationDictionary = {
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'Pata menu band karein',
   headerSelectAddress: 'Pata chunein',
+
+  /* Address form (round 156): the Add-Address modal's own copy. */
+  addrAddTitle: 'Delivery address add karo',
+  addrDetails: 'Address ki detail',
+  addrCloseA11y: 'Address form band karo',
+  addrSearchOsm: 'OpenStreetMap par address dhundo',
+  addrRecipient: 'Kisko dena hai — naam',
+  addrPhone: 'Phone nambar (+91...)',
+  addrHouse: 'Ghar / dukaan no., gali, mohalla *',
+  addrLandmark: 'Paas ki pehchaan (optional)',
+  addrInstructions: 'Delivery instruction (jaise bell do baar bajaao)',
   searchPlaceholderAnywhere: 'Kuch bhi, kahin bhi dhoondein',
   searchA11yField: 'Zaff-It dhoondein',
   searchA11yClear: 'Search saaf karein',
@@ -274,7 +299,7 @@ export const hiLatn: TranslationDictionary = {
   guestWalletSubtitle:
     'Aapke Z-Wallet me aapke Z-Coins aur cashback rehte hain. Ise unlock karne aur har order par kamana shuru karne ke liye sign in karein.',
   guestWalletCta: 'Wallet activate karein',
-  guestWalletTileLabel: 'Wallet Activate',
+  guestWalletTileLabel: 'Apna Wallet',
   zaffidCardTitle: 'Ek Pehchaan. Har Zaff Product.',
   zaffidCardExplainer:
     'Zaff-It, ZaffMail, ZaffDrive aur aane wale har Zaff product ke liye ek hi pehchaan. Isse alag product ke roop me banaya ja raha hai — aaj claim karne ke liye kuch nahi hai.',
@@ -330,7 +355,7 @@ export const hiLatn: TranslationDictionary = {
   zaffidCopyLabel: 'ZaffID copy karein',
   zaffidCopyShort: 'Copy karo',
   zaffidCopied: 'Copy ho gaya',
-  guestInviteTileLabel: 'Invite karein',
+  guestInviteTileLabel: '₹50 kamaayein',
   guestProfileTileLabel: 'Sign in karein',
   guestOrdersEmptyTitle: 'Abhi koi order nahi',
   guestOrdersEmptySubtitle:
@@ -508,6 +533,8 @@ export const hiLatn: TranslationDictionary = {
   homeErrImageRead: 'Image padhi nahi ja saki — please try again.',
   homeErrNoItemsOcr: 'List mein koi item nahi mila. Saaf, achhi roshni wali photo try karein.',
   homeErrPasteFirst: 'Pehle apni list paste karein ya likhein — ek line ya comma mein ek item.',
+  homeErrCatalogueUnreachable:
+    'Abhi ye items check nahi ho paye - internet dekh kar dobara try karein.',
   homeErrNotInCatalogue:
     'Ye items abhi catalogue mein nahi hain. Aap Request-It se request kar sakte hain.',
   homeErrMatchFirst: 'Pehle koi item match karein ya quantity daalein.',

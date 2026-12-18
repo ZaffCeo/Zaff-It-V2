@@ -183,11 +183,11 @@ export const StatTile: React.FC<{
         {value}
       </Text>
       {/*
-        Two lines, not one. The pixel audit found "Activate Wal…" truncated in
-        this tile on a 390px screen: a three-up row leaves ~118px per tile, and
-        "Activate Wallet" does not fit on one line at the label size. One line
-        plus an ellipsis turns a label into a puzzle; two lines costs 14px of
-        height and keeps the meaning.
+        Two lines, not one. The pixel audit found the label truncated in this
+        tile on a 390px screen: a three-up row leaves ~118px per tile, and a
+        two-word label such as "Zaff-It Pro" does not fit on one line at the
+        label size. One line plus an ellipsis turns a label into a puzzle; two
+        lines costs 14px of height and keeps the meaning.
       */}
       <Text numberOfLines={2} style={[styles.statLabel, { color: surface.textMuted }]}>
         {label}

@@ -88,8 +88,8 @@ export type PaletteSpec = {
  * ## How the candidates were chosen (see docs/design/colour-research.md)
  *
  * 1. **Category differentiation, measured.** Perceptual distance (OKLCH) to the
- *    brands we share a home screen with: Blinkit `#F8CB46`, Zepto `#FF2D55` /
- *    `#950EDB`, Instamart `#FC8019`, BigBasket `#A5CD39`, Zomato `#E23744`.
+ *    marks of the apps a customer keeps beside us, taken from their published
+ *    hexes: `#F8CB46`, `#FF2D55` / `#950EDB`, `#FC8019`, `#A5CD39`, `#E23744`.
  * 2. **AA-safe without hand-picking ink.** The engine computes `onBrand`; the
  *    test proves it clears 4.5:1 on every candidate.
  * 3. **A canvas we chose, not one the hue chose for us.** `canvas` pins the
@@ -109,8 +109,8 @@ export const PALETTES = {
   /**
    * ACTIVE. Kesari saffron on a bone page.
    *
-   * The old gold `#FFC703` sits **ΔE 2.3** (OKLab) from Blinkit's `#F8CB46` — we were,
-   * measurably, the same yellow as the app next door, and it could never be
+   * The old gold `#FFC703` sits **ΔE 2.3** (OKLab) from the app next door's
+   * `#F8CB46` — we were, measurably, the same yellow, and it could never be
    * used as text (1.43:1 on cream). Kesari is the same saffron idea taken deep
    * enough to work: white ink at 5.02:1, brand-as-text on the page at 4.65:1,
    * and ΔE 11.1 from the nearest rival hue. Gold does not disappear — it
@@ -150,14 +150,14 @@ export const PALETTES = {
    *
    * Warm marble gold on cream: unmistakably Rajasthan, and the reason the app
    * reads "bright" rather than "premium" — at `#FFC703` the brand is fill-only
-   * (1.43:1 as text) and ΔE 2.3 from Blinkit.
+   * (1.43:1 as text) and ΔE 2.3 from the app next door.
    */
   makrana: {
     id: 'makrana',
     name: 'Makrana',
     character: 'marble gold, cream page, dark ink',
     spec: { brand: '#FFC703' },
-    why: 'dark ink on brand 11.8:1 · brand as text is 1.43:1 (fills only) · ΔE 2.3 from Blinkit',
+    why: 'dark ink on brand 11.8:1 · brand as text is 1.43:1 (fills only) · ΔE 2.3 from the app next door',
   },
 
   /**

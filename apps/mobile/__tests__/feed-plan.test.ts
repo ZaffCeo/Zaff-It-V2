@@ -84,7 +84,7 @@ test('two non-product slots are never adjacent', () => {
 
 test('commercial density stays under the cap', () => {
   /*
-   * The anti-Blinkit rule. With a full inventory of 10 commercials and 200
+   * The anti-ad-unit rule. With a full inventory of 10 commercials and 200
    * products, the feed must still spend most of its length on products. If this
    * number ever climbs, the home screen has quietly become an ad unit.
    */
@@ -259,8 +259,8 @@ test('a feed too short for a second break stops rather than stuffing one in', ()
    * Three product *rows* hold one break, and a row is now two products (the
    * two-up grid since round 127). Anything beyond that is dropped, not squeezed
    * in — the density cap outranks the merchant's remaining inventory. A checkout
-   * that cannot be reached without passing three adverts is the Blinkit failure
-   * mode this whole feature exists to avoid.
+   * that cannot be reached without passing three adverts is the failure mode this
+   * whole feature exists to avoid.
    */
   const nine = buildFeedPlan(products(9), inventory({ banners: 1, sponsored: 1, editorial: 0 }));
   assert.equal(commercialSlotCount(nine), 1, nine.map((s) => s.kind).join(','));

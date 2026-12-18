@@ -197,14 +197,19 @@ export function useParchi({ t, products, addToCart, toast }: UseParchiOptions): 
     setNote(null);
     try {
       const resolved: ParchiMatch[] = [];
+      /* One failed lookup is not "not in the catalogue". Before this, an RPC
+       * error left `row: null`, and the note below told the customer their item
+       * does not exist — when in fact we never got an answer. */
+      let lookupFailed = false;
       if (isSupabaseConfigured()) {
         for (const token of tokens) {
-          const { data } = await supabase.rpc('search_products', {
+          const { data, error } = await supabase.rpc('search_products', {
             p_query: token,
             p_store_id: null,
             p_category_id: null,
             p_limit: 1,
           });
+          if (error) lookupFailed = true;
           resolved.push({
             query: token,
             row: (data?.[0] as ParchiRow | undefined) ?? null,
@@ -221,7 +226,9 @@ export function useParchi({ t, products, addToCart, toast }: UseParchiOptions): 
         }
       }
       setMatches(resolved);
-      if (resolved.every((match) => match.row === null)) {
+      if (lookupFailed) {
+        setNote(t.homeErrCatalogueUnreachable);
+      } else if (resolved.every((match) => match.row === null)) {
         setNote(t.homeErrNotInCatalogue);
       }
     } finally {

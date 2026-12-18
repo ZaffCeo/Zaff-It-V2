@@ -209,3 +209,13 @@ that the kit now has one declared surface, and these two are on it.
 | `isBannerRow`           | `features/home/homeRows.ts`              | A type guard for the banner row; `buildHomeRows` constructs the banner and its consumer switches on `row.kind` directly.                                                                                                                                         |
 
 | `FRESH_VOCABULARY` | `features/fresh/freshArtIndex.ts` | An alias for `VOCABULARY` added in the Explore rewrite (`2471abb`) as the intended public name for the Fresh artwork vocabulary. Its consumer is the category deep-dive screen reading `VOCABULARY` directly. Kept so the intended name survives until that call site is switched over. |
+
+### Added 2026-11-26 (app-wide sweep)
+
+| Symbol                    | Where                                                    | Why it stays                                                                                                                                                                                                                             |
+| ------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `InfinityZSplitLoopSlider` | `features/checkout/components/InfinityZSplitLoopSlider.tsx` | The split-payment UI was explicitly shelved ("abhi nahi banate"). Its arithmetic (`features/payment/splitShares.ts`) is tested, so the component is the presentation half of a decision already made — delete both together, not one. |
+| `AnyUpiMark`              | `screens/customer/cart/upiAppMarks.tsx`                   | The generic "UPI app" glyph from before the four real per-app marks (GPay, PhonePe, Paytm, BHIM). Nothing renders it today; it is the fallback the fifth rail will need, and redrawing it is more work than keeping it.                   |
+
+Both were failing the dead-export ratchet as *unrecorded* debt. Recording them is the
+decision, not a way around the test: the list is where a deliberate keep is written down.

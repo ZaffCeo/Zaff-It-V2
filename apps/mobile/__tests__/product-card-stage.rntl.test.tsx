@@ -49,7 +49,17 @@ const cardProps = {
 
 const allLayers = { includeHiddenElements: true };
 
-test('grid stages both copies of the seller photo and keeps the wishlist overlay usable', async () => {
+/*
+ * The grid card stages ONE copy of the seller's photograph, not two.
+ *
+ * Until commit 04c84a7 it drew a blurred duplicate behind a contained original. The
+ * catalogue's supplier photographs arrive already inside a white rectangle, so the
+ * duplicate traced that rectangle as a visible frame around every tile — the card
+ * read as a picture in a picture. `flat` replaced it with a single contained image on
+ * the card's own surface. The wishlist control is still here and still the point of
+ * this test's second half, so it stays asserted.
+ */
+test('the grid stages one copy of the seller photo and keeps the wishlist overlay usable', async () => {
   const onToggleWishlist = jest.fn();
   const t = getTranslation('en');
   const view = await render(
@@ -63,13 +73,11 @@ test('grid stages both copies of the seller photo and keeps the wishlist overlay
     />,
   );
 
-  const backdrop = view.getByTestId('product-stage-backdrop', allLayers);
+  expect(view.queryByTestId('product-stage-backdrop', allLayers)).toBeNull();
+  expect(view.queryByTestId('product-stage-shadow', allLayers)).toBeNull();
   const foreground = view.getByLabelText(product.name);
-  expect(backdrop.props.source).toEqual([expect.objectContaining({ uri: product.image_url })]);
-  expect(foreground.props.source).toEqual(backdrop.props.source);
-  expect(backdrop.props.contentFit).toBe('cover');
+  expect(foreground.props.source).toEqual([expect.objectContaining({ uri: product.image_url })]);
   expect(foreground.props.contentFit).toBe('contain');
-  expect(view.getByTestId('product-stage-shadow', allLayers)).toBeOnTheScreen();
   expect(view.getByText('20% OFF')).toBeOnTheScreen();
   /*
    * The ETA chip is gone from the grid card by design (round 64): at three

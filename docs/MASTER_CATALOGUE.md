@@ -213,7 +213,7 @@ mode this exists to prevent — an empty feed must never look like a small one.
 - Anything below the resolution floor, anything that is not actually an image,
   anything whose QA cannot reach the size caps (300 ≤ 35 KB, 600 ≤ 90 KB,
   1200 ≤ 220 KB).
-- Blinkit/Zepto/BigBasket/Amazon/Flipkart and Google Images as sources, at all.
+- Quick-commerce and marketplace catalogues, and search-engine image scraping, as sources, at all.
 
 Every accepted picture carries its `attribution` and `license_info` into
 `sku_report.csv`, because "we own the picture" and "we may use the picture" are

@@ -9,7 +9,7 @@ already agree on:
 - **effects** — `bounce · blur · colour`
 
 Their grocery / quick-commerce shots are the same moves our flows need:
-Swiggy Instamart's *curve-swipe* tab bar, *"order placed → welcome"*, a bottom
+The instant-grocery rival's *curve-swipe* tab bar, *"order placed → welcome"*, a bottom
 sheet whose logo flips variant, a Cash App card locking under a hold, a Plasma
 button whose colour — not motion — carries the error.
 

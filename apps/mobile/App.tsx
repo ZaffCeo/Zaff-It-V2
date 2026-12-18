@@ -28,6 +28,7 @@ import Constants from 'expo-constants';
 import { track } from './src/core/analytics/index.ts';
 import { setLogSink } from './src/core/logging/logger.ts';
 import { createCrashTransport } from './src/core/logging/sentrySink.ts';
+import { installRelaySink } from './src/core/logging/relaySink.ts';
 import { installWebFocusRing } from './src/core/web/focusRing.ts';
 
 /*
@@ -48,6 +49,11 @@ const crashTransport = createCrashTransport({
   appVersion: Constants?.expoConfig?.version ?? 'unknown',
 });
 if (process.env.EXPO_PUBLIC_SENTRY_DSN) setLogSink(crashTransport.sink);
+/*
+ * …and then the `app_events` row, which wraps whatever sink that is. Order matters:
+ * wrapping first would leave Sentry uninstalled.
+ */
+installRelaySink();
 
 /*
  * The first real call site. One event, at boot, so the analytics seam is exercised by

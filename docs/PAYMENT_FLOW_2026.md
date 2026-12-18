@@ -43,9 +43,34 @@ modal rather than a navigator route on purpose: a route would need a back-stack 
 stack that can return to "checkout" after an order exists is how duplicate orders happen.
 The page's back arrow returns to the basket with the choice untouched.
 
+### What the page shows, in order (round 147)
+
+Gold hero with Zaffy and the amount on a white card → Zaff Coins row → **UPI block** (gold
+border, "Most Popular" badge, four tiles: GPay, PhonePe, Paytm, BHIM, then the `name@upi`
+field) → **Cash on Delivery** → **More Payment Options**, collapsed. Cards & EMI, Wallets,
+Pay Later and Net Banking live inside that accordion, in fee order, because a customer who
+has already decided "UPI" should not have to scroll past four things they are not choosing.
+The trust strip ("Your payment is 100% secure / Powered by Razorpay · Fast & Reliable") sits
+directly above the `Pay ₹amount` button, which is fixed to the bottom of the page.
+
+**All four tiles carry their real mark**, and each has a named source rather than a trace:
+
+| Tile | Mark | Source | Licence of the path data |
+|---|---|---|---|
+| GPay | Google Pay "G" | `simple-icons` | CC0 |
+| PhonePe | app icon (पे in purple) | `simple-icons` (`icons/phonepe.svg`) | CC0 |
+| Paytm | wordmark | `simple-icons` | CC0 |
+| BHIM | orange/green chevrons | Wikimedia Commons `File:BHIM_logo.svg` | public domain (simple geometric logo) |
+
+Each mark is still its owner's trademark; showing it to say "you can pay with this app" is
+nominative use, and the app makes no other claim. PhonePe and BHIM still route through the
+system UPI chooser (`app: 'other'`) because we do not bundle their SDKs — the mark says which
+app to pick, it does not promise a deep link we cannot make. Brand colours live in
+`upiMarksTheme.ts` (the one file the hex-literal rule allows), never in the page.
+
 ### Wallets
 
-Amazon Pay, MobiKwik, Freecharge and Airtel Money are listed from a single array
+wallet instruments, MobiKwik, Freecharge and Airtel Money are listed from a single array
 (`WALLETS` in `PaymentMethodsPage.tsx`) with their tints in `upiMarksTheme.ts`.
 
 **This list is a claim about our Razorpay account, not about the app.** A wallet that is not
@@ -53,6 +78,34 @@ enabled in the dashboard will fail at the gateway however good the tile looks, a
 cannot detect that from its own side. Before launch, someone must open Razorpay → Payment
 methods → Wallets and either enable each one or delete its line from `WALLETS`. Nothing else
 in the app branches on a wallet name.
+
+## 1b-ii. The founder's asset kit (round 152)
+
+`zaff_it_payment_ui_assets (1).zip` from Drive is the source of every bitmap on the page now.
+It is unpacked outside the repo and only the shrunk derivatives are committed, in
+`apps/mobile/assets/payment/` (12 webp, 88 KB total, under the 96 KB-per-image budget).
+
+Three things about the kit are worth writing down, because each one cost a rebuild:
+
+1. **The hero is a bitmap with empty holes.** `hero_zaffy_v1_yellow_blank.png` (1344×756) has a
+   blank speech bubble and a blank board; the words and the amount are live views on top.
+   The committed crop is `1344×656` (50 px off the top and bottom, aspect 2.05) so Zaffy is
+   not cropped by a phone-width container. Overlay boxes, measured off that crop with
+   connected components rather than eyeballed:
+   bubble `left 50.1% · top 3% · w 43.2% · h 24%`, board `left 42.3% · top 39.7% · w 54% · h 59%`.
+2. **`brand_provided/*.png` have no alpha channel.** They are 2048² with a white background,
+   so dropping one on a dark CTA paints a white tile. `-fuzz 6% -transparent white -trim`
+   before resizing is not optional.
+3. **The provider logos are deliberately not in the kit.** Its README says a UPI mark must not
+   be baked into a banner we then ship; the four tiles keep the `simple-icons` / Wikimedia
+   paths from §1b.
+
+The Zaffy line in the bubble comes from the same zip (`code_and_copy`), via
+`apps/mobile/src/features/payment/zaffyPaymentLines.ts` — see round 145.
+
+Rendered check: `docs/design/shots/payment-page-kit-393.png` (393×852, Chromium via the
+temporary preview harness, then compared against the kit's own
+`references/payment_screen_v1_1000152478.png`).
 
 ## 1c. Prefill (round 138)
 
@@ -65,7 +118,7 @@ card -> `{method:'card'}`, wallet -> `{method:'wallet', wallet}`, and QR/COD -> 
 The value travels the same road as the order: `usePaymentSheetChoice` keeps it in a ref,
 `CartCheckoutScreen` passes it into the place-order deps, `placeOrderFlow` hands it to both
 paths — `openRazorpayCheckout` on web, `onNativeRazorpay` -> `RazorpayCheckout` route ->
-the WebView payload on native. One value, two engines, no second place to keep in sync.
+The WebView payload on native. One value, two engines, no second place to keep in sync.
 
 **What this buys, exactly:** checkout opens on the tab the customer picked, with the wallet
 named and a typed VPA filled in. **What it does not:** pick the UPI *app*. Razorpay's
@@ -170,7 +223,7 @@ covers the phone case.
 ### QR (original note, kept for the record)
 
 *Needs building.* Razorpay QR codes are created server-side (Payments QR Codes API) against
-the existing Razorpay order, and polled/confirmed by webhook. Required endpoint (new edge
+The existing Razorpay order, and polled/confirmed by webhook. Required endpoint (new edge
 function, service-role only, never callable by `anon`):
 
 ```text

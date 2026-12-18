@@ -110,7 +110,9 @@ for (const file of files) {
     file: relative(ROOT, file),
     from: original.length,
     to: best ? best.buffer.length : original.length,
-    recipe: best ? `${best.label} · ${best.db === Infinity ? 'identical' : `${best.db.toFixed(1)} dB`}` : 'kept',
+    recipe: best
+      ? `${best.label} · ${best.db === Infinity ? 'identical' : `${best.db.toFixed(1)} dB`}`
+      : 'kept',
     buffer: best?.buffer,
   });
   if (WRITE && best) await writeFile(file, best.buffer);

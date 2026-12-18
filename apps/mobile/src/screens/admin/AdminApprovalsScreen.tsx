@@ -127,10 +127,13 @@ export const AdminApprovalsScreen: React.FC = () => {
 
   const [statusFilter, setStatusFilter] = useState<VStatus>('pending');
   const [items, setItems] = useState<VerificationRequest[]>([]);
-  const [counts, setCounts] = useState<Record<VStatus, number>>({
-    pending: 0,
-    approved: 0,
-    rejected: 0,
+  /* null = "we could not ask", which is not the same as "nothing waiting".
+   * The badge used to fall back to 0 on an RPC error, so a failed load read as
+   * an empty queue and an admin walked away from live approval requests. */
+  const [counts, setCounts] = useState<Record<VStatus, number | null>>({
+    pending: null,
+    approved: null,
+    rejected: null,
   });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -268,7 +271,7 @@ export const AdminApprovalsScreen: React.FC = () => {
         flash(
           json.deduplicated
             ? `${ret.order_number}: refund already in progress`
-            : `${ret.order_number}: Razorpay refund initiated ✓ (${json.razorpay_refund_id ?? ''})`,
+            : `${ret.order_number}: refund initiated ✓ (${json.razorpay_refund_id ?? ''})`,
         );
         await loadReturns();
       } catch (e) {
@@ -281,14 +284,14 @@ export const AdminApprovalsScreen: React.FC = () => {
   );
 
   const loadCounts = useCallback(async () => {
-    const next: Record<VStatus, number> = { pending: 0, approved: 0, rejected: 0 };
+    const next: Record<VStatus, number | null> = { pending: null, approved: null, rejected: null };
     await Promise.all(
       (['pending', 'approved', 'rejected'] as VStatus[]).map(async (st) => {
         if (!isSupabaseConfigured()) return;
-        const { data } = await withTimeout(
+        const { data, error } = await withTimeout(
           supabase.rpc('admin_list_verification_requests', { p_status: st }),
         );
-        next[st] = Array.isArray(data) ? data.length : 0;
+        next[st] = error ? null : Array.isArray(data) ? data.length : 0;
       }),
     );
     setCounts(next);
@@ -389,7 +392,7 @@ export const AdminApprovalsScreen: React.FC = () => {
         <Text
           style={[styles.segCountText, statusFilter === st && { color: SURFACE_DARK.brandOnDark }]}
         >
-          {counts[st]}
+          {counts[st] ?? '—'}
         </Text>
       </View>
     </Pressable>
@@ -424,7 +427,7 @@ export const AdminApprovalsScreen: React.FC = () => {
             <Ionicons name="refresh" size={18} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
         </View>
-        {counts.pending > 0 && statusFilter !== 'pending' ? (
+        {(counts.pending ?? 0) > 0 && statusFilter !== 'pending' ? (
           <View style={styles.pendingNudge}>
             <Ionicons name="notifications" size={13} color={BRAND_COLORS.charcoalBlack} />
             <Text style={styles.pendingNudgeText}>
@@ -676,7 +679,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                       disabled={returnBusyId !== null}
                       accessibilityRole="button"
                       accessibilityLabel={translateTemplate(
-                        'Execute Razorpay refund for {x0}',
+                        'Execute refund for {x0}',
                         useAppStore.getState().language,
                         { x0: ret.order_number },
                       )}
@@ -687,8 +690,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                     >
                       <Ionicons name="card-outline" size={15} color="#0C831F" />
                       <Text style={[styles.approveText, { color: '#0C831F' }]}>
-                        Razorpay refund (
-                        {formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
+                        Refund ({formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
                       </Text>
                     </Pressable>
                   ) : (

@@ -53,7 +53,12 @@ export const VipConciergeScreen: React.FC = () => {
     initial: null,
     enabled: isSupabaseConfigured(),
     load: useCallback(async () => {
-      const { data } = await supabase.rpc('my_pro_status');
+      const { data, error } = await supabase.rpc('my_pro_status');
+      /* The RPC used to be read for `data` only, so a dropped connection and a
+       * genuine non-member produced the same `null` and the same upsell. Throw
+       * instead: `useAsyncData` already turns a throw into `error`, and the
+       * upsell still renders from `initial`. */
+      if (error) throw error;
       if (!data || typeof data !== 'object') return null;
       return {
         customer_pro_active: Boolean(

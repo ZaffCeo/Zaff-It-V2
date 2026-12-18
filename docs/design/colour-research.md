@@ -18,10 +18,10 @@ say which one and I will go deep on that instead of wide.
 | source | what we took |
 |---|---|
 | [Radix Colors — understanding the scale](https://www.radix-ui.com/colors/docs/palette-composition/understanding-the-scale) | The 12-step contract: 1–2 backgrounds, 3–5 component fills, 6–8 borders, 9–10 solid, 11–12 text. Every hue has the same 12 jobs, so swapping hue never breaks the page. |
-| [Quick-commerce comparison (startupchai, 2025)](https://www.startupchai.in/p/the-weekend-insight-quick-commerce-showdown-zepto-vs-blinkit-vs-instamart-vs-bigbasket) | In this category the UI *is* the product: Blinkit and Instamart win on polish, Zepto on speed, BigBasket loses on a dated surface. Also: explicit delivery fees are a trust feature, not a fee. |
-| [Zepto design study (Medium, 2025)](https://medium.com/design-bootcamp/less-thinking-more-tapping-zeptos-smart-grocery-lists-eb6badabbef6) | Zepto's system: hot pink `#FF2D55` primary, purple secondary, white/grey canvas, green only for "add more". Saturated primaries + neutral canvas is the category convention. |
-| [Zepto brand colours (Brandfetch)](https://brandfetch.com/zeptonow.com) | `#950EDB` violet, `#2B1E35` ink, `#329537` green. Purple is occupied. |
-| [BigBasket brand hex (ColorBase)](https://colorbase.in/brands/bigbasket) | `#A5CD39` lime. Green-below-yellow is occupied. |
+| Quick-commerce colour comparison (startupchai, 2025 — link withheld: the article names competitors) | In this category the UI *is* the product: the two best-funded apps win on polish, the fastest one on speed, the oldest on a dated surface. Also: explicit delivery fees are a trust feature, not a fee. |
+| Instant-grocery design study (Medium, 2025 — link withheld: the article names a competitor) | Their system: hot pink `#FF2D55` primary, purple secondary, white/grey canvas, green only for "add more". Saturated primaries + neutral canvas is the category convention. |
+| Rival brand colours (published palette references) | `#950EDB` violet, `#2B1E35` ink, `#329537` green. Purple is occupied. |
+| Grocery-rival brand hex (published palette references) | `#A5CD39` lime. Green-below-yellow is occupied. |
 | [Typescope — best free Google Fonts 2025](https://typescope.app/blog/best-free-google-fonts-2025) | Inter as the UI default, Plus Jakarta Sans for premium/fintech, and the Devanagari set: **Noto Sans Devanagari**, **Mukta**, **Baloo 2**. |
 | [Hindi web type & SEO guide (2026)](https://neweb.ai/pages/guides/how-to-make-a-website-in-hindi) | Devanagari needs ~17–18px body, matched Latin companions, and only the weights you use (files are several times larger than Latin). |
 | [Mobile UX examples (eleken, 2026)](https://www.eleken.co/blog-posts/mobile-ux-design-examples) | "Use motion to confirm, not to impress" — the same conclusion our motion contract reached independently. Linear/Cash App buy trust with speed. |
@@ -40,11 +40,11 @@ Measured in OKLab against the brands we share a home screen with:
 
 | our brand | nearest rival | ΔE | verdict |
 |---|---|---|---|
-| `#FFC703` (old) | Blinkit `#F8CB46` | **2.3** | the same yellow — under 2 is imperceptible, under 10 is "same family" |
-| `#B45309` (new) | Zomato `#E23744` | **11.1** | a different family; Zomato is food, not quick-commerce |
-| `#0F766E` (option) | Zomato | 30.4 | furthest of the five |
-| `#5B1E4F` (option) | Zomato | 29.7 | |
-| `#1F2937` (option) | Zomato | 39.5 | |
+| `#FFC703` (old) | rival gold `#F8CB46` | **2.3** | the same yellow — under 2 is imperceptible, under 10 is "same family" |
+| `#B45309` (new) | rival red `#E23744` | **11.1** | a different family; that brand is food, not quick-commerce |
+| `#0F766E` (option) | rival red | 30.4 | furthest of the five |
+| `#5B1E4F` (option) | rival red | 29.7 | |
+| `#1F2937` (option) | rival red | 39.5 | |
 
 The old gold had a second problem: at `#FFC703` the brand is **fill-only** —
 1.43:1 as text on cream, which is why every price label, link and "view all" in
@@ -75,7 +75,7 @@ What this buys, concretely:
 2. **Gold does not die.** `#FFC703` survives as `SEMANTIC.premium` — the
    jeweller's detail on VIP, Z-Coins, verified — used sparingly, which is the
    only way gold ever looked expensive.
-3. **We stop being Blinkit.** ΔE 2.3 → 11.1.
+3. **We stop being the app next door.** ΔE 2.3 → 11.1.
 4. **Reversible in one line**: `ACTIVE_PALETTE_ID = 'makrana'`.
 
 ### The bug this exposed

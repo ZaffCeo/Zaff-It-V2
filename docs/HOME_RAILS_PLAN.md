@@ -14,7 +14,7 @@ interleaves four slot styles through the infinite feed — `deals`, `grid`,
 - `GRID_COLUMNS = 3`, `DEALS_SIZE = 3`, `COLLECTION_SIZE = 4`;
 - an end card that never claims the feed ended while `hasMore` is true.
 
-That is the same idea as Blinkit's rails, expressed as slots inside one scroll —
+That is the same idea as the category leader's rails, expressed as slots inside one scroll —
 which is the architecture the founder's brief asks for. A rail that repeats a
 filter of the row above it would be duplication, not discovery.
 

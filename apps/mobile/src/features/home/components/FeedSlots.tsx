@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
    * type — a box that spent its whole area on the box. The founder's note was that
    * frames make everything look small, and on a category shortcut it is literally true:
    * the frame was the biggest thing in it. A 56 dp circle of artwork and a label under
-   * it is what Blinkit and Zepto use, and it reads at a glance instead of at a squint.
+   * it is what the category's shelves use, and it reads at a glance instead of a squint.
    */
   catChip: {
     width: 84,

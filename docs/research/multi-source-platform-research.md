@@ -64,9 +64,9 @@
 | **OpenMRP (openmrp.ai)** | ⚠️ It is a **commercial ERP SaaS** (items/BOM/purchasing API with bearer key), NOT an open MRP database. India-barcode lookup exists (community usage) but terms/pricing unverified | — | ⚠️ Unverified | ⚠️ Assume proprietary | ❌ Do not build on it without a contract |
 | **data.gov.in (other datasets)** | Consumer price indices, e-challan, etc. | Varies | ✅ | GODL | ✅ Secondary |
 | **CEDA AgMarkNet API (Ashoka)** | Cleaned AGMARKNET, 2000–2025, id-based JSON API (api.ceda.ashoka.edu.in) | Daily/historical | ✅ free key | ⚠️ **NON-COMMERCIAL ONLY** (terms: non-commercial use + CEDA-AMD citation + CEDA logo in app) | ❌ Not for Zaff commercial catalog/API — dev/testing only; registered in `sources` table as disabled with `commercial_use=false` license guard |
-| **JioMart / Blinkit / Zepto** | Grocery retail prices | Live | ❌ No public API | ToS prohibit scraping | ❌ No legitimate route; only formal partnerships |
-| **Amazon Product Advertising API** | Amazon catalog + prices | Live | API free, **requires working Amazon Associates account** (must drive sales) | **Affiliate-display only — redistribution in your own catalog/API is prohibited** | ❌ Not for master catalog |
-| **Flipkart Affiliate API** | — | — | — | Program effectively closed to new partners | ❌ |
+| **a retail marketplace / the category leader / a close rival** | Grocery retail prices | Live | ❌ No public API | ToS prohibit scraping | ❌ No legitimate route; only formal partnerships |
+| **a marketplace affiliate API** | a marketplace catalog + prices | Live | API free, **requires working a marketplace affiliate programme account** (must drive sales) | **Affiliate-display only — redistribution in your own catalog/API is prohibited** | ❌ Not for master catalog |
+| **Marketplace affiliate API** | — | — | — | Program effectively closed to new partners | ❌ |
 | **Rewalto / retail data vendors** | India retail prices, paid | Varies | ❌ Paid | Per contract | ⚠️ Only when revenue justifies (Phase 3+) |
 | **Manufacturer MRP** (printed on pack, seller-entered) | India-wide | Until repack | ✅ (facts) | MRP is a statutory fact — not copyrightable | ✅ Seller-submitted MRP = primary for packaged goods |
 | **Zaff own transactions** | Makrana | Live | ✅ Ours | Ours | ✅ Zaff selling price source of truth |
@@ -121,7 +121,7 @@ Access restricted to approved academic researchers/nonprofits (via ICPSR). **No 
 | Unsplash | Unsplash License | Display ✅ | ❌ hotlink-only | ⚠️ API-terms-limited | Requested |
 | data.gov.in / AGMARKNET | GODL-India | ✅ | ✅ | ✅ with attribution | "Source: AGMARKNET, Dept. of Agriculture & Farmers Welfare" |
 | Google/Bing/DDG/SerpAPI/Serper/Tavily results | Provider ToS + underlying site copyright | ⚠️ discovery only | ❌ content | ❌ | — |
-| Amazon PA-API | Affiliate-display only | ❌ in own catalog | ❌ | ❌ | Link compliance |
+| a marketplace affiliate API | Affiliate-display only | ❌ in own catalog | ❌ | ❌ | Link compliance |
 | OpenMRP | ⚠️ Proprietary SaaS | Contract needed | ❌ default | ❌ default | — |
 | Llama weights | Llama Community License | ✅ <700M MAU | ✅ | Model outputs ours | "Built with Llama" |
 | SAM2 | Apache 2.0 | ✅ | ✅ | ✅ | NOTICE file |
@@ -276,7 +276,7 @@ Supabase Pro + compute add-ons · Meilisearch Cloud €30–50 or self-host on V
 - **P0 ✅ DONE (migration 012 + worker v5):** provenance, queue, OFF→LLM→publish E2E, R2-mirror-ready, 30-min cron.
 - **P1 (next):** schema delta §8 applied (ZP-ID, variants, barcodes, prices, sources/licenses, change_history) · AGMARKNET price jobs · admin verification/review web UI · Meilisearch-free Supabase FTS app search.
 - **P2:** Openverse/Pixabay image jobs + seller photo upload pipeline · WhatsApp Cloud API utility notifications (order lifecycle) · coupon/flash UI (pending P1 backlog).
-- **P3:** Public API v1 + api_clients (FastAPI or Supabase edge + custom domain) · OpenMRP-style vendor contracts if ever needed · Amazon/JioMart only via formal partnerships.
+- **P3:** Public API v1 + api_clients (FastAPI or Supabase edge + custom domain) · OpenMRP-style vendor contracts if ever needed · a marketplace/a retail marketplace only via formal partnerships.
 - **P4:** pgvector dedupe polish + SAM2 image cleanup + recommendations feeding get_recommended_products.
 
 ## 16. Exact Tools / Links

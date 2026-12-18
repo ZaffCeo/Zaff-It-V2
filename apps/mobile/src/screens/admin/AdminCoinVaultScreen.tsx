@@ -52,7 +52,7 @@ type CampaignRow = CoinCampaign & {
   status: string;
   starts_at: string;
   /** Remaining budget, computed by the query below — the number that matters. */
-  remaining_paise: number;
+  remaining_paise: number | null;
 };
 
 export const AdminCoinVaultScreen: React.FC = () => {
@@ -96,8 +96,13 @@ export const AdminCoinVaultScreen: React.FC = () => {
       const rows = (data ?? []) as unknown as Omit<CampaignRow, 'remaining_paise'>[];
       const withBudget = await Promise.all(
         rows.map(async (row) => {
-          const { data: left } = await supabase.rpc('sum_lot', { p_campaign_id: row.id });
-          return { ...row, remaining_paise: Number(left ?? 0) };
+          const { data: left, error: leftErr } = await supabase.rpc('sum_lot', {
+            p_campaign_id: row.id,
+          });
+          /* A failed `sum_lot` is not a spent budget. Reporting 0 here drew the
+           * card as EXHAUSTED in red — an admin would read "no money left" when
+           * the truth was "we could not ask". null keeps them apart. */
+          return { ...row, remaining_paise: leftErr ? null : Number(left ?? 0) };
         }),
       );
       setCampaigns(withBudget);
@@ -171,7 +176,8 @@ export const AdminCoinVaultScreen: React.FC = () => {
       ) : null}
 
       {campaigns.map((c) => {
-        const exhausted = c.remaining_paise <= 0;
+        const unknown = c.remaining_paise === null;
+        const exhausted = c.remaining_paise !== null && c.remaining_paise <= 0;
         const isSelected = selected === c.id;
         return (
           <Pressable
@@ -182,7 +188,11 @@ export const AdminCoinVaultScreen: React.FC = () => {
             accessibilityLabel={translateTemplate('{x0}, {x1}, {x2}', language, {
               x0: c.name,
               x1: c.status,
-              x2: exhausted ? 'budget exhausted' : `${formatINR(c.remaining_paise)} remaining`,
+              x2: unknown
+                ? 'budget unknown'
+                : exhausted
+                  ? 'budget exhausted'
+                  : `${formatINR(c.remaining_paise ?? 0)} remaining`,
             })}
             style={[
               styles.card,
@@ -213,8 +223,12 @@ export const AdminCoinVaultScreen: React.FC = () => {
                   style={[
                     styles.progressFill,
                     {
-                      width: `${Math.min(100, Math.max(0, 100 - (c.remaining_paise / Math.max(1, c.budget_paise)) * 100))}%`,
-                      backgroundColor: exhausted ? STATUS_COLORS.error : BRAND_COLORS.goldInkDeep,
+                      width: `${unknown ? 0 : Math.min(100, Math.max(0, 100 - ((c.remaining_paise ?? 0) / Math.max(1, c.budget_paise)) * 100))}%`,
+                      backgroundColor: unknown
+                        ? surface.border
+                        : exhausted
+                          ? STATUS_COLORS.error
+                          : BRAND_COLORS.goldInkDeep,
                     },
                   ]}
                 />
@@ -225,7 +239,7 @@ export const AdminCoinVaultScreen: React.FC = () => {
                   { color: exhausted ? STATUS_COLORS.error : surface.textPrimary },
                 ]}
               >
-                {formatINR(c.remaining_paise)} left
+                {unknown ? '— left' : `${formatINR(c.remaining_paise ?? 0)} left`}
               </Text>
             </View>
           </Pressable>

@@ -8,6 +8,11 @@
 export const UPI_MARK_BRAND = {
   paytm: '#20336B',
   googlePay: '#4285F4',
+  /* PhonePe's app-icon purple and BHIM's two chevron colours. Same rule as above:
+   * a themed PhonePe mark is a wrong logo, so these live here and never follow ours. */
+  phonePe: '#5F259F',
+  bhimGreen: '#008C44',
+  bhimOrange: '#F47920',
 } as const;
 
 /**

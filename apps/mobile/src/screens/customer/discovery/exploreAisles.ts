@@ -6,8 +6,8 @@
  * Explore was a copy of the way quick-commerce apps have laid out browsing since
  * 2019: a narrow vertical category rail pinned on the left, a two-column product
  * grid on the right, sort chips on top. It works, and it is exactly what every
- * competitor looks like — which is the problem. A customer who has used Blinkit
- * once already knows how to read this screen; nothing about it says Zaff-It, and
+ * competitor looks like — which is the problem. A customer who has used any of
+ * them once already knows how to read this screen; nothing about it says Zaff-It, and
  * the left rail squeezes the grid to 92dp on a 360dp phone (measured in
  * `docs/PIXEL_AUDIT_2026-11-26.md`), so it is *worse* than the thing it copies.
  *

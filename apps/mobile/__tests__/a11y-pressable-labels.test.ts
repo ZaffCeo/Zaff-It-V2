@@ -61,7 +61,7 @@ const UNLABELLED_DEBT: Record<string, number> = {
   'screens/merchant/MerchantAdsScreen.tsx': 2,
   'screens/merchant/MerchantDashboardScreen.tsx': 2,
   'components/WelcomeOffersSlider.tsx': 1,
-  'screens/customer/account/AccountComplianceScreen.tsx': 1,
+  'screens/customer/account/AccountComplianceScreen.tsx': 0,
   'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,
   'screens/customer/home/CartPreviewSheet.tsx': 1,
   'screens/customer/orders/RequestItScreen.tsx': 1,

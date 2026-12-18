@@ -254,7 +254,7 @@ customer's order.
 `place_order`. The charge flips on after (a) a week of shadow rows, and (b) the
 cart and product page showing the fee as a line, because a fee that first
 appears at payment is drip pricing under the CCPA's 2023 guidelines — the
-conduct Zepto was fined ₹7 lakh for in December 2025. It also waits on
+conduct a close rival was fined ₹7 lakh for in December 2025. It also waits on
 collapsing the three copies of that fee block (`023`, `025`, `027`) into one
 `compute_order_fees()`, so `cart-preview` and the charge cannot disagree.
 
@@ -352,7 +352,7 @@ attaches the account and phone, second claim refused (`not_a_house_store`), a
 taken phone refused (`phone_taken`), partners 1 → 2 after claiming.
 
 **To do it:** sign in on the founder account (needs the `admin` role), then run
-the one line above. After that, set the shop's real address, GSTIN and FSSAI —
+The one line above. After that, set the shop's real address, GSTIN and FSSAI —
 those are still the seed godown's.
 
 ## 11. How a shop puts its own products up

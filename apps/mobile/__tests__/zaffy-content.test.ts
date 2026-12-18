@@ -17,6 +17,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FORBIDDEN_NAMES } from './fixtures/forbiddenNames.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const { JOKES, GREETINGS, pickJoke, mayJoke, greetingKey, greetingFor, SIGNATURES } = await import(
@@ -131,11 +132,10 @@ test('no joke is about someone being poor or in debt', () => {
 });
 
 test('no joke names a real competitor, model or person', () => {
-  const names =
-    /\b(blinkit|zepto|swiggy|instamart|bigbasket|jiomart|amazon|flipkart|gpt|gemini|claude|openai)\b/i;
+  /* The literals live in `fixtures/forbiddenNames.ts` — one deny-list, one place. */
   for (const joke of JOKES) {
     for (const lang of LANGS) {
-      assert.doesNotMatch(joke[lang], names, `${joke.id}/${lang} names a third party`);
+      assert.doesNotMatch(joke[lang], FORBIDDEN_NAMES, `${joke.id}/${lang} names a third party`);
     }
   }
 });

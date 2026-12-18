@@ -33,6 +33,8 @@ import { PrimaryButton } from '@/components/StateViews';
 import { styles } from './addressBookStyles';
 import type { GeoResult } from './addressBookTypes';
 import { useOverlayPresence } from '@/core/overlays/overlayPresence';
+import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 
 export type AddressLabel = 'Home' | 'Work' | 'Other';
 
@@ -98,6 +100,15 @@ export const AddAddressModal: React.FC<Props> = ({
   onSave,
   surface,
 }) => {
+  /*
+   * Round 156: the form's own nine strings. They were the last English-only copy on a
+   * screen a customer reaches straight from the header, and placeholders are exactly the
+   * copy that goes unread in a second language — the label over a blank field is the only
+   * instruction there is.
+   */
+  const language = useAppStore((st) => st.language);
+  const t = getTranslation(language);
+
   useOverlayPresence(visible);
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -108,12 +119,12 @@ export const AddAddressModal: React.FC<Props> = ({
         <View style={[styles.header, { borderBottomColor: surface.border }]}>
           <View style={styles.headerRow}>
             <Text style={[styles.headerTitle, { color: surface.textPrimary, flex: 1 }]}>
-              Add Delivery Address
+              {t.addrAddTitle}
             </Text>
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Close add address modal"
+              accessibilityLabel={t.addrCloseA11y}
               style={[styles.backBtn, { borderColor: surface.border }]}
             >
               <Ionicons name="close" size={22} color={surface.textPrimary} />
@@ -154,7 +165,7 @@ export const AddAddressModal: React.FC<Props> = ({
                 onPress={onSearch}
                 disabled={searching}
                 accessibilityRole="button"
-                accessibilityLabel="Search address on OpenStreetMap"
+                accessibilityLabel={t.addrSearchOsm}
                 style={styles.searchBtn}
               >
                 {searching ? (
@@ -218,7 +229,7 @@ export const AddAddressModal: React.FC<Props> = ({
           >
             <View style={styles.addrTopRow}>
               <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-                Address Details
+                {t.addrDetails}
               </Text>
               <View
                 style={[
@@ -280,7 +291,7 @@ export const AddAddressModal: React.FC<Props> = ({
             <TextInput
               value={form.recipient}
               onChangeText={form.setRecipient}
-              placeholder="Recipient Name"
+              placeholder={t.addrRecipient}
               placeholderTextColor={surface.textMuted}
               style={[
                 styles.input,
@@ -294,7 +305,7 @@ export const AddAddressModal: React.FC<Props> = ({
             <TextInput
               value={form.phone}
               onChangeText={form.setPhone}
-              placeholder="Phone (+91...)"
+              placeholder={t.addrPhone}
               placeholderTextColor={surface.textMuted}
               keyboardType="phone-pad"
               style={[
@@ -309,7 +320,7 @@ export const AddAddressModal: React.FC<Props> = ({
             <TextInput
               value={form.line1}
               onChangeText={form.setLine1}
-              placeholder="House / Shop No., Street, Mohalla *"
+              placeholder={t.addrHouse}
               placeholderTextColor={surface.textMuted}
               style={[
                 styles.input,
@@ -323,7 +334,7 @@ export const AddAddressModal: React.FC<Props> = ({
             <TextInput
               value={form.landmark}
               onChangeText={form.setLandmark}
-              placeholder="Nearby Landmark (optional)"
+              placeholder={t.addrLandmark}
               placeholderTextColor={surface.textMuted}
               style={[
                 styles.input,
@@ -371,7 +382,7 @@ export const AddAddressModal: React.FC<Props> = ({
             <TextInput
               value={form.instructions}
               onChangeText={form.setInstructions}
-              placeholder="Delivery instructions (e.g. Ring bell twice)"
+              placeholder={t.addrInstructions}
               placeholderTextColor={surface.textMuted}
               style={[
                 styles.input,

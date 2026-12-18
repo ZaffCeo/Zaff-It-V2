@@ -383,6 +383,13 @@ export const PHRASE_TEMPLATES: Record<string, UiTranslation> = {
     'hi-Latn': '{x0} ke liye Razorpay refund chalayein',
     mwr: '{x0} तांई Razorpay रिफंड चलावो',
   },
+  /* The same action without the gateway's name: the button reads "Refund", the
+   * gateway is the platform's business, not the operator's label. */
+  'Execute refund for {x0}': {
+    hi: '{x0} के लिए रिफंड चलाएँ',
+    'hi-Latn': '{x0} ke liye refund chalayein',
+    mwr: '{x0} तांई रिफंड चलावो',
+  },
   'Filter store {x0}': {
     hi: 'दुकान फ़िल्टर करें {x0}',
     'hi-Latn': 'Store filter karein {x0}',

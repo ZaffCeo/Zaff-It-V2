@@ -313,6 +313,18 @@ for (const f of SRC) {
       const stmt =
         (stmtStart >= 0 ? before.slice(stmtStart + 1) : before) + src.slice(m.index, m.index + 120);
       if (/^\s*(import|export)\b/.test(stmt)) continue;
+      /*
+       * A *binding* is not a use. `const { isSupabaseConfigured, supabase } = await
+       * import('@/core/api/supabase')` mentions the name, and the call comes later
+       * (`isSupabaseConfigured()`); flagging the destructuring made the gate red on
+       * correct code, which is how a gate teaches people to ignore it.
+       *
+       * Narrow on purpose: only `{ name }`, `{ name,` and `, name }` in an object
+       * pattern are skipped. `if (!isSupabaseConfigured)` and `x && isSupabaseConfigured`
+       * still fail, which is the bug this rule exists for.
+       */
+      const after = src.slice(m.index + name.length, m.index + name.length + 40);
+      if (/^\s*[,}]/.test(after) && /[{,]\s*$/.test(before)) continue;
       problems.push(
         'CALL-1 ' +
           f +

@@ -51,6 +51,9 @@ export const styles = StyleSheet.create({
     paddingBottom: SPACING.md,
   },
   activeFilterRow: { marginTop: SPACING.xs },
+  /* The carousel bleeds to the screen edge (its cards peek past the padding), so the
+   * wrap undoes the section's horizontal padding and re-applies it inside the card. */
+  carouselWrap: { marginHorizontal: -SPACING.screenPadding },
   activeFilterChip: {
     alignSelf: 'flex-start',
     flexDirection: 'row',

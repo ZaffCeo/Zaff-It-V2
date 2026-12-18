@@ -170,10 +170,10 @@ test('the grid keeps two columns and every row holds at most two products', () =
   // `numColumns` would squeeze a full-width row into one column, which is why the
   // chunking is done in the planner and a short last row gets spacers.
   //
-  // Two since round 127: the founder compared the build to Blinkit, Zepto and
-  // Instamart and said the products look small. At three-up a tile is ~106 dp on a
-  // 360 dp phone, which is a thumbnail; two-up is ~160 dp, which is the size those
-  // apps sell at.
+  // Two since round 127: the founder put the build next to the quick-commerce apps
+  // a customer keeps beside it and said the products look small. At three-up a tile
+  // is ~106 dp on a 360 dp phone, which is a thumbnail; two-up is ~160 dp, which is
+  // the size the category sells at.
   assert.equal(GRID_COLUMNS, 2);
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 30]) {
     const rows = productRows(

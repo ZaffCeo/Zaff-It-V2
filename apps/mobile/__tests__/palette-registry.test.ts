@@ -20,16 +20,20 @@ import { deriveBrand, deriveCreamSurfaces } from '../../../packages/shared/src/t
 import { GOLD_3D, INK_ON_GOLD, TAB_DOT } from '../src/core/navigation/docks/dockTheme.ts';
 
 /**
- * The brands we share a home screen with, from each company's published mark:
- * Blinkit, Zepto, Swiggy Instamart, BigBasket, Zomato.
+ * The marks a customer sees beside ours on the same phone, as published hexes.
+ *
+ * The *colours* are the finding; the names are not this repo's to repeat. Each
+ * entry is keyed by the hue it is (`rivalGold`, `rivalMagenta`, …) so the measured
+ * numbers below stay checkable without naming another company anywhere in the
+ * source tree.
  */
 const RIVALS: Record<string, string> = {
-  blinkit: '#F8CB46',
-  zepto: '#FF2D55',
-  zeptoPurple: '#950EDB',
-  instamart: '#FC8019',
-  bigbasket: '#A5CD39',
-  zomato: '#E23744',
+  rivalGold: '#F8CB46',
+  rivalMagenta: '#FF2D55',
+  rivalPurple: '#950EDB',
+  rivalOrange: '#FC8019',
+  rivalLime: '#A5CD39',
+  rivalRed: '#E23744',
 };
 
 const entries = Object.entries(PALETTES) as [string, PaletteEntry][];
@@ -98,12 +102,12 @@ test('a pinned canvas is actually the page', () => {
   }
 });
 
-test('the palette we left is measurably Blinkit, and the one we chose is not', () => {
+test('the palette we left is measurably the rival gold, and the one we chose is not', () => {
   const old = nearestRival(PALETTES.makrana.spec.brand);
-  assert.equal(old.name, 'blinkit', `the old gold's nearest rival is now ${old.name}`);
+  assert.equal(old.name, 'rivalGold', `the old gold's nearest rival is now ${old.name}`);
   assert.ok(
     old.distance < 6,
-    `#FFC703 is ${old.distance.toFixed(1)} from Blinkit's yellow — the finding this registry exists to record`,
+    `#FFC703 is ${old.distance.toFixed(1)} from the rival gold — the finding this registry exists to record`,
   );
 
   for (const [id, entry] of entries) {
@@ -111,7 +115,7 @@ test('the palette we left is measurably Blinkit, and the one we chose is not', (
     const near = nearestRival(entry.spec.brand);
     assert.ok(
       near.distance >= 8,
-      `${id} is only ΔE ${near.distance.toFixed(1)} from ${near.name} — too close to a competitor`,
+      `${id} is only ΔE ${near.distance.toFixed(1)} from ${near.name} — too close to a neighbour`,
     );
   }
 });

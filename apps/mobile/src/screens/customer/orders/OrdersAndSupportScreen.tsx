@@ -152,7 +152,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
   /** Guest (no session): empty states must invite signup, not support. */
   const isGuest = userId === null;
   const addToCart = useAppStore((s) => s.addToCart);
-  /** Order-again feedback (Blinkit/Instamart pattern) — per order card. */
+  /** Order-again feedback (quick-restock pattern) — per order card. */
   const [reorderNotice, setReorderNotice] = useState<{
     orderId: string;
     text: string;

@@ -109,7 +109,7 @@ describe('SearchBar', () => {
        filters would return. "All" keeps everything, so it carries all four. */
     expect(rendered.getByLabelText('Products, 2 results')).toBeOnTheScreen();
     expect(rendered.getByLabelText('Shops, 1 results')).toBeOnTheScreen();
-    expect(rendered.getByLabelText('Services, 1 results')).toBeOnTheScreen();
+    expect(rendered.getByLabelText('Zaff Services, 1 results')).toBeOnTheScreen();
     expect(rendered.getAllByText('2').length).toBeGreaterThanOrEqual(1);
   });
 

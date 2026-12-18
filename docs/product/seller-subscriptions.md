@@ -314,11 +314,11 @@ not publish a rate, that is said so. Rates move — re-check before quoting a se
 
 | Platform | What a seller pays | Monthly fee | Notes |
 | --- | --- | --- | --- |
-| Blinkit | 2% under ₹500, 6% ₹500–700, 18% above ₹1,200 + fulfilment; **30–35% all-in** | — | + ₹25,000 **per SKU per state** listing fee, returned as ad credit |
-| Zepto | 10–25% by category; take rate **22–23% of GOV** | — | ₹5–6 lakh onboarding package; "Atom" analytics ₹30,000/mo |
-| Swiggy Instamart | 15–25% | — | Onboarding packages ₹4.5–9 lakh, adjusted against ads |
-| Amazon India | **0% referral up to ₹1,000** in most categories (since Mar 2026), 8–23% above; closing fee ₹2–₹101; shipping ₹29–₹140 | — | 18% GST on every fee |
-| Meesho | **0% commission**; earns on shipping + ads | — | Take ~31% *including* logistics pass-through |
+| the category leader | 2% under ₹500, 6% ₹500–700, 18% above ₹1,200 + fulfilment; **30–35% all-in** | — | + ₹25,000 **per SKU per state** listing fee, returned as ad credit |
+| a close rival | 10–25% by category; take rate **22–23% of GOV** | — | ₹5–6 lakh onboarding package; "Atom" analytics ₹30,000/mo |
+| the instant-grocery rival | 15–25% | — | Onboarding packages ₹4.5–9 lakh, adjusted against ads |
+| a marketplace | **0% referral up to ₹1,000** in most categories (since Mar 2026), 8–23% above; closing fee ₹2–₹101; shipping ₹29–₹140 | — | 18% GST on every fee |
+| a value marketplace | **0% commission**; earns on shipping + ads | — | Take ~31% *including* logistics pass-through |
 | ONDC seller apps | **1–5% of a delivered order** (Vikra 1%, Kaarobari 2%, Mystore 2–5%) | ₹0 | + ONDC network fee ₹1.50 per txn > ₹250 (repeatedly deferred) |
 | Shopify India | 2% third-party txn fee + gateway ~2% | **₹1,994** monthly / ₹1,499 yearly | + 18% GST on top |
 | Dukaan | 4.99% → 0.99% per order, **capped ₹200/order** | **₹0 / ₹299 / ₹999 / ₹5,999** | GST included in the price |
@@ -332,15 +332,15 @@ shopkeeper has to think about it. ₹199 + GST = ₹234.82 is cheaper than Dukaa
 ₹299 Starter, with no per-order fee attached — that is a defensible headline.
 
 **The commission track is priced below every marketplace and above ONDC.** At 5%
-we undercut Blinkit (12–22% base), Zepto (10–25%) and Amazon above ₹1,000
+we undercut the category leader (12–22% base), a close rival (10–25%) and a marketplace above ₹1,000
 (8–23%) by a wide margin, and we are above ONDC seller apps (1–5%). That is the
 right place to be: ONDC has no customers of its own, we do. On ReSha's ₹1,899
-burqa, Amazon takes ~₹285; our 5% takes ₹95, and Elite at ₹999 is cheaper still
+burqa, a marketplace takes ~₹285; our 5% takes ₹95, and Elite at ₹999 is cheaper still
 above ₹19,980 of monthly sales.
 
 **The two-track shape is validated by the market.** Dukaan runs exactly this
 model — a ₹0 plan with a 4.99% per-order fee, or ₹299/month with 3.99% — and
-Meesho runs 0% commission with monetisation on shipping and ads. Nobody in Indian
+a value marketplace runs 0% commission with monetisation on shipping and ads. Nobody in Indian
 hyperlocal offers *subscription with 0% commission*; that is genuinely our
 differentiator, and it is only credible because the commission track exists for
 shops that will not prepay.
@@ -357,18 +357,18 @@ shops that will not prepay.
    ~25% and Dukaan's ~33%; 20% at twelve months is the conservative version and it
    buys a year of cash and a year without churn from the ₹199 tier. Terms and
    exact totals in §13.
-3. **Say "no per-order fee, ever" out loud on every plan card.** Blinkit's
-   ₹25,000-per-SKU listing fee, Zepto's ₹5–6 lakh package and Instamart's
+3. **Say "no per-order fee, ever" out loud on every plan card.** The category leader's
+   ₹25,000-per-SKU listing fee, a close rival's ₹5–6 lakh package and the instant-grocery rival's
    ₹4.5–9 lakh packages are the real competition for a shopkeeper's trust. The
    comparison that sells our ₹199 is not "cheaper than Shopify" — it is "you will
    never be charged for listing a product."
 
 ### 12.4 Two things not to copy
 
-- **Blinkit/Zepto's ad minimums** (₹2–3 lakh/month reported; ₹5–6 lakh entry
+- **The category leader/a close rival's ad minimums** (₹2–3 lakh/month reported; ₹5–6 lakh entry
   packages). They buy short-term revenue and long-term resentment; our bundled
   credits plus a CPC floor are the honest version.
-- **Amazon's 0%-under-₹1,000 referral.** It looks generous and it is — but it is
+- **The marketplace's 0%-under-₹1,000 referral.** It looks generous and it is — but it is
   funded by closing fees and shipping on every order. We already charge delivery
   separately and in the open; adding a hidden closing fee to look cheaper would
   undo the one thing this brand sells.
@@ -571,7 +571,7 @@ never delete a live catalogue because a price card says 30 — and a trigger, no
 a nightly job, is what makes that true while a seller is watching.
 
 Category limits (1/2/4/unlimited) are **shown, not blocked**, in this release:
-the one live seller lists ten items across six categories, and a hard category
+The one live seller lists ten items across six categories, and a hard category
 cap would freeze its own catalogue. They belong to home-rail placement, which is
 an ops decision until the feed is worth paying for.
 

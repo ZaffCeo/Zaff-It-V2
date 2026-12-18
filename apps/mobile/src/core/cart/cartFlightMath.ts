@@ -14,12 +14,24 @@
  * of bug a screenshot of a 560ms flight will never show you.
  */
 
-/** Token diameter. Small enough to feel like an item, large enough to see. */
-export const TOKEN = 34;
+/**
+ * Token diameter — the Phase 2 spec's 36 dp.
+ *
+ * Two dp bigger than it was, and that is the point: at 34 the thumbnail read as a
+ * *dot* on a 412 dp phone, and a dot has no identity — the flight is supposed to look
+ * like the item you tapped going into the basket.
+ */
+export const TOKEN = 36;
 
-/** Flight timings, in ms. Add is slower than it feels it should be — the extra
- *  ~80ms is what makes the arc legible. */
-export const ADD_DURATION = 560;
+/**
+ * Flight timings, in ms — the spec's 420–480 ms window for an add.
+ *
+ * 560 was the old number, chosen when the arc was the only thing selling the motion.
+ * The pill now has its own landing bump, so the token no longer has to *be* the
+ * event: 460 sits in the middle of the window and keeps the arc legible without
+ * making a tap feel like a wait.
+ */
+export const ADD_DURATION = 460;
 export const REMOVE_DURATION = 420;
 
 /**
@@ -36,7 +48,7 @@ export interface Point {
 }
 
 /** Scale the token starts and ends at: shrink into the pill (add), grow (remove). */
-export const ADD_SCALE: readonly [number, number] = [1, 0.45];
+export const ADD_SCALE: readonly [number, number] = [1, 0.35];
 export const REMOVE_SCALE: readonly [number, number] = [0.5, 0.9];
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;

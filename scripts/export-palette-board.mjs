@@ -23,13 +23,13 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, '..', 'docs', 'design');
 mkdirSync(OUT, { recursive: true });
 
-/** The brands we share a home screen with (published mark colours). */
+/** The marks a customer sees beside ours (published colours, named by hue). */
 const RIVALS = {
-  Blinkit: '#F8CB46',
-  Zepto: '#FF2D55',
-  Instamart: '#FC8019',
-  BigBasket: '#A5CD39',
-  Zomato: '#E23744',
+  'rival gold': '#F8CB46',
+  'rival magenta': '#FF2D55',
+  'rival orange': '#FC8019',
+  'rival lime': '#A5CD39',
+  'rival red': '#E23744',
 };
 
 const nearest = (brand) =>

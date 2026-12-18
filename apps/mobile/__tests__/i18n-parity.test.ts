@@ -122,6 +122,11 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'reuseTitle', // the screen's own name: "Zaff ReUse" is the product, not a phrase
   'reuseCat_furniture', // "Furniture" is the loanword Hinglish actually uses; "farnichar" is a joke, not a label
   'pdFactGrade', // a grade on the PDP is read as "Grade" — Hinglish has no separate word for it
+  /* The two sign-in channel tabs. Hinglish says "Mobile OTP" and "Email OTP"
+   * exactly; the Devanagari locales translate the channel word, the Latin one
+   * keeps it, which is the difference the customer hears. */
+  'authMobileOtp',
+  'authEmailOtp',
 
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard
