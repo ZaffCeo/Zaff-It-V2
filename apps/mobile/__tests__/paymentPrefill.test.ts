@@ -20,10 +20,13 @@ test('a UPI app tile opens checkout on UPI, without inventing an app', () => {
 });
 
 test('a typed UPI ID is carried into the collect flow, trimmed', () => {
-  assert.deepEqual(prefillForChoice({ method: 'razorpay', rail: 'upi_collect', vpa: 'me@okaxis' }), {
-    method: 'upi',
-    vpa: 'me@okaxis',
-  });
+  assert.deepEqual(
+    prefillForChoice({ method: 'razorpay', rail: 'upi_collect', vpa: 'me@okaxis' }),
+    {
+      method: 'upi',
+      vpa: 'me@okaxis',
+    },
+  );
 });
 
 test('card and wallet name their own tab; the wallet keeps its id', () => {
@@ -31,6 +34,12 @@ test('card and wallet name their own tab; the wallet keeps its id', () => {
   assert.deepEqual(prefillForChoice({ method: 'razorpay', rail: 'wallet', wallet: 'mobikwik' }), {
     method: 'wallet',
     wallet: 'mobikwik',
+  });
+});
+
+test('net banking opens the bank list', () => {
+  assert.deepEqual(prefillForChoice({ method: 'razorpay', rail: 'netbanking' }), {
+    method: 'netbanking',
   });
 });
 

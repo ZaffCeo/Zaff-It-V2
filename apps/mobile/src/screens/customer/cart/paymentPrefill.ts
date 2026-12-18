@@ -25,6 +25,8 @@ export function prefillForChoice(choice: PaymentChoice): RazorpayPrefill | undef
       return { method: 'upi', vpa: choice.vpa };
     case 'card':
       return { method: 'card' };
+    case 'netbanking':
+      return { method: 'netbanking' };
     case 'wallet':
       return { method: 'wallet', wallet: choice.wallet };
     case 'qr':
