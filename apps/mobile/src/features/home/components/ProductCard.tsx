@@ -50,7 +50,8 @@
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { WARM } from '@zaff-it/shared/warm';
@@ -68,6 +69,24 @@ import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
 import { PopInView, BouncePress, ProductStage } from '@/shared/ui';
+
+/* ─────────────────────────────── haptics ─────────────────────────────── */
+
+/**
+ * A tap on the cart control should be felt, not just seen — the spec's
+ * `Haptics.impactAsync(Light)`.
+ *
+ * Fire-and-forget, web is a no-op, and a rejection is swallowed: a decorative
+ * buzz must never be the reason an add fails. Same shape as the dock's helper.
+ */
+const tapHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => {
+  if (Platform.OS === 'web') return;
+  try {
+    void Haptics.impactAsync(style);
+  } catch {
+    /* decorative; never let it break a tap */
+  }
+};
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 import { GOLD_SHADOW, INK_ON_GOLD, PEARL_RING } from '@/core/navigation/docks/dockTheme';
 
@@ -222,6 +241,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <Pressable
                   ref={cartFlight.refFor(item.product_id)}
                   onPress={() => {
+                    /* At one, `-` is not a decrement — it is a removal, so it says so. */
+                    tapHaptic(
+                      inCart.quantity === 1
+                        ? Haptics.ImpactFeedbackStyle.Medium
+                        : Haptics.ImpactFeedbackStyle.Light,
+                    );
                     cartFlight.launch({
                       kind: 'remove',
                       productId: item.product_id,
@@ -236,13 +261,20 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   style={styles.stepperBtn}
                   hitSlop={TOUCH_TARGETS.hitSlopDefault}
                 >
-                  <Ionicons name="remove" size={14} color={ADD_INK} />
+                  <Ionicons
+                    name={inCart.quantity === 1 ? 'trash-outline' : 'remove'}
+                    size={14}
+                    color={ADD_INK}
+                  />
                 </Pressable>
                 <Text style={styles.stepperQty} allowFontScaling={false}>
                   {inCart.quantity}
                 </Text>
                 <Pressable
-                  onPress={() => onChangeQuantity(item.product_id, 1)}
+                  onPress={() => {
+                    tapHaptic();
+                    onChangeQuantity(item.product_id, 1);
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={translateTemplate('Increase {x0}', language, {
                     x0: item.name,
@@ -258,7 +290,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <PopInView key="add">
               <BouncePress
                 ref={cartFlight.refFor(item.product_id)}
-                onPress={() => onAdd(item)}
+                onPress={() => {
+                  tapHaptic();
+                  onAdd(item);
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={translateTemplate('{x0} {x1}', language, {
                   x0: t.addBtn,

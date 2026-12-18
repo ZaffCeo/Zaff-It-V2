@@ -14,6 +14,8 @@ import SearchBar from '@/components/SearchBar';
 import type { SearchItem } from '@/components/SearchBar';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
+import { PeekingBannerCarousel } from './banner/PeekingBannerCarousel';
+import { homeBannerSlides } from './banner/homeBannerSlides';
 import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
 import { HomeHeaderTop } from './header/HomeHeaderTop';
@@ -169,6 +171,17 @@ type Props = {
     [regularProducts, shallowIds],
   );
 
+  const bannerSlides = useMemo(
+    () =>
+      homeBannerSlides({
+        t,
+        city: zone.city,
+        accentSoft: BRAND_COLORS.goldSoft,
+        artInk: BRAND_COLORS.goldenYellowPressed,
+      }),
+    [t, zone.city],
+  );
+
   return (
     <View style={styles.headerSections}>
       {/*
@@ -236,6 +249,29 @@ type Props = {
         }}
         onZaffyPress={() => openZaffyWithPrompt('')}
       />
+
+      {/*
+        ── The hero carousel ────────────────────────────────────────────────
+        Three of the shop's own promises, one page at a time, with the next card
+        peeking so the row reads as "there is more" without an arrow. It sits
+        directly under the search bar: the first thing under the fold is what the
+        customer gets for buying here, not another grid of the same groceries.
+
+        Motion lives inside `PeekingBannerCarousel` (Reanimated, UI thread, and a
+        reduced-motion path) — this file only hands it slides and colours.
+      */}
+      <View style={styles.carouselWrap}>
+        <PeekingBannerCarousel
+          slides={bannerSlides}
+          surfaceColor={surface.surface1}
+          /* borderStrong: the neighbours sit at 0.78 opacity and the plain hairline
+             disappears at that alpha — the peek has to survive the dim. */
+          borderColor={surface.borderStrong}
+          titleColor={surface.textPrimary}
+          subtitleColor={surface.textMuted}
+          accentColor={BRAND_COLORS.goldenYellow}
+        />
+      </View>
 
       <ShopByCategorySection
         t={t}
