@@ -166,10 +166,15 @@ test("Zaffy's face is what the live card shows, not a generic icon", () => {
   );
 });
 
-test('the grid keeps three columns and every row holds at most three products', () => {
+test('the grid keeps two columns and every row holds at most two products', () => {
   // `numColumns` would squeeze a full-width row into one column, which is why the
   // chunking is done in the planner and a short last row gets spacers.
-  assert.equal(GRID_COLUMNS, 3);
+  //
+  // Two since round 127: the founder compared the build to Blinkit, Zepto and
+  // Instamart and said the products look small. At three-up a tile is ~106 dp on a
+  // 360 dp phone, which is a thumbnail; two-up is ~160 dp, which is the size those
+  // apps sell at.
+  assert.equal(GRID_COLUMNS, 2);
   for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 30]) {
     const rows = productRows(
       buildFeedPlan(catalogue(n), {

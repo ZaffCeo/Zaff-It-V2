@@ -1,0 +1,64 @@
+/**
+ * Home, unboxed: the three corrections the founder sent with a screenshot.
+ *
+ *  1. **The green promise strip is gone.** "100% Original · 25–30 Min Drop · Mandi
+ *     Pricing · COD" sat in a gold panel between the shelves and ReUse, and it was the
+ *     loudest rectangle on a page of food. Every one of those four claims is made where
+ *     it is checked (the header ETA, the struck MRP, the checkout's COD), so the panel
+ *     was 56 dp of repetition.
+ *  2. **Nothing on the home path is boxed so tightly that it shrinks.** The ReUse frame
+ *     was the worst case — a 16 dp gutter, a 1 dp border and 10 dp of padding taken off a
+ *     marketplace that needs width — and it is gone.
+ *  3. **The products are the size the big apps sell at.** Two-up tiles at ~160 dp, a
+ *     13.5 dp name, a 17 dp price, a 104 dp rail photograph.
+ *
+ * Run with: node --test apps/mobile/__tests__/*.test.ts
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const SRC = join(import.meta.dirname, '..', 'src');
+const read = (p: string) => readFileSync(join(SRC, p), 'utf8');
+
+const HEADER = read('features/home/components/HomeHeader.tsx');
+const STYLES = read('features/home/homeStyles.ts');
+const CARD = read('features/home/components/ProductCard.tsx');
+const PLAN = read('features/home/feedPlan.ts');
+
+test('the green promise strip is gone from the home screen', () => {
+  assert.ok(!/<AssuranceStrip/.test(HEADER), 'the strip is not mounted');
+  assert.ok(!/\bhomeAssureOriginal\b/.test(HEADER), 'nor its first chip');
+  assert.ok(!/\bhomeAssureMandi\b/.test(HEADER), 'nor "Mandi Pricing"');
+  /* The gold panel that held it is gone too — a wrapper with no children is a gap. */
+  assert.ok(!/styles\.promoBanner/.test(HEADER), 'the gold panel is removed');
+  assert.ok(!/^\s*promoBanner:/m.test(STYLES), 'and its style is deleted, not orphaned');
+});
+
+test('the grid is two-up, and the tile is sized like a shop, not a thumbnail', () => {
+  assert.match(PLAN, /export const GRID_COLUMNS = 2;/);
+  assert.match(PLAN, /export const DEALS_SIZE = 2;/, 'a deals block is still exactly one row');
+
+  const name = CARD.slice(CARD.indexOf('  name: {'), CARD.indexOf('  priceRow: {'));
+  assert.match(name, /fontSize: 13\.5/, 'the name is readable at arm’s length');
+  assert.match(name, /lineHeight: 19/);
+
+  const price = CARD.slice(CARD.indexOf('  price: {'), CARD.indexOf('  mrp: {'));
+  assert.match(price, /fontSize: 17/, 'the price is the card’s second-loudest thing');
+  assert.match(price, /fontWeight: '800'/);
+
+  assert.match(CARD, /inset=\{10\}/, 'the pack shot gets breathing space inside its stage');
+});
+
+test('the rails grew with the grid', () => {
+  assert.match(STYLES, /export const RAIL_CARD_W = 152;/);
+  assert.match(STYLES, /rowCardVisual: \{\s*height: 104,/, 'a 104 dp photograph');
+  assert.match(STYLES, /rowCardPrice: \{ fontSize: 17/, 'and the same price hierarchy');
+});
+
+test('no container frame wraps the ReUse block', () => {
+  const ENTRY = read('features/home/components/ReuseEntry.tsx');
+  assert.ok(!/styles\.frame/.test(ENTRY), 'the block is a sequence, not a box');
+  assert.ok(!/borderColor: WARM\.sandBorder/.test(ENTRY), 'and draws no frame of its own');
+});

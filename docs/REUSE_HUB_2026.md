@@ -279,3 +279,60 @@ Known gap, stated plainly: **nothing writes `reuse_deal` yet.** The kind and its
 and the centre renders it, but the honest second half — a trigger when an offer is accepted
 and a deal row appears — is the next round's work. Until then the bell will show chat and
 offer traffic only.
+
+## The seller says yes (round 127)
+
+Round 126 shipped the `reuse_deal` kind, the copy and a notification centre that could
+route it — with nothing writing one. `reuse_offers.status` had an `accepted` value nothing
+ever set, and `reuse_deals` was an empty table. This is the missing half.
+
+- **`reuse_accept_offer(offer_id)`** (migration 196) is the only path from an offer to a
+  deal. It refuses anyone but the listing's own seller, refuses an offer that is not
+  `pending` or has expired, locks the row (`for update`) so two taps cannot write two
+  deals, writes the deal with the offer's amount, the listing's sale/rent kind and the
+  listing's own deposit, then marks every *other* pending offer on that listing
+  `declined` — one yes answers the listing.
+- **`reuse_notify_deal()`** is a trigger on `reuse_deals`, not a line in the RPC, so any
+  future path that creates a deal still tells the buyer. The recipient is the party that
+  did not act; the seller who tapped is never notified.
+- **The conversation owns the deal.** `core/reuse/deal.ts` decides which one strip a thread
+  shows — `accept` for the seller, `waiting` for the buyer, `deal` once it exists — and the
+  screen draws that and calls the RPC by name. A buyer can never be shown an Accept button
+  for their own offer, and an answered offer stops being a question.
+- **The money copy is honest.** The app has Razorpay for orders; a ReUse deal does not run
+  through it yet, so the strip says "pay at handover — nothing is charged in the app yet"
+  instead of claiming a hold that does not exist.
+
+Not built, stated plainly: there is no deal-detail screen and no buyer-side payment step.
+The deal exists as a row with its amount and mode, the buyer is told, and the two of them
+finish it in person. Wiring a ReUse deal to Razorpay (and releasing on confirm) is the
+next real piece of work, not a copy change.
+
+## Home, unboxed (round 127)
+
+The founder sent three sentences and a screenshot: the green promise strip had to go, the
+ReUse block was smaller inside its frame, the banner was white instead of artwork, and the
+products looked small next to Blinkit, Zepto and Instamart.
+
+- **The trust strip is gone.** "100% Original · 25–30 Min Drop · Mandi Pricing · COD" in a
+  gold panel between the shelves and ReUse. Each claim is already made where it is checked
+  — the ETA in the header, the struck MRP on every card, COD at checkout — and as a block
+  it was the loudest rectangle on a page of food.
+- **The banner was never rendering, and it was not a design problem.** The picture sat in
+  a flex row as `flex: 1` with `height: '100%'`, inside a row whose cross axis was centred:
+  a zero-height box on both React Native and its web renderer, so the card stayed white.
+  The artwork is now absolutely filled inside a wrapper that owns the 1080 × 460 ratio, at
+  the full width of the page — edge to edge, no card, no gutter, with the one green arrow
+  disc floating on it.
+- **The frame is gone**, as asked: a 16 dp gutter, a 1 dp border and 10 dp of padding were
+  coming off a marketplace that needs width. Banner, door and rails are a sequence on the
+  page now, and the rail cards grew with it (168 dp, 56 dp photograph).
+- **Products are two-up, not three.** Three columns on a 360 dp phone is a ~106 dp tile —
+  a thumbnail grid. Two is a ~160 dp tile: the name fits two full lines at 13.5 dp, the
+  price sits at 17 dp bold (the hierarchy Zepto sells with, where the price outranks the
+  name), the pack shot gets 10 dp of breathing space in its stage, and the rail card's
+  photograph is 104 dp. The cost is two fewer products above the fold, which is the trade
+  the founder asked for.
+- What the big three do that we deliberately did not copy: a delivery-time chip on every
+  card (the promise is made once, in the header, not thirty times), and a carousel stack
+  before the first shelf (this feed opens with products — `feedPlan` still pins that).

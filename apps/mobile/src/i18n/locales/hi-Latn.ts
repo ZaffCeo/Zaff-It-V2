@@ -1502,6 +1502,11 @@ export const hiLatn: TranslationDictionary = {
   reuseChatsEmptyBody:
     'Kisi cheez par offer kijiye, phir us bechne wale se baatcheet yahan dikhegi.',
   reuseChatStart: 'Bechne wale se baat karein',
+  reuseDealAccept: 'Offer manzoor karein',
+  reuseDealWaiting: 'Offer bheja — seller ke jawab ka intezaar',
+  reuseDealLive: 'Sauda pakka',
+  reuseDealNote: 'Milte waqt payment — app me abhi kuch nahi katta',
+  reuseDealFailed: 'Manzoor nahi ho saka — phir koshish karein',
   reuseChatHint: 'Phone number aur link dono ke pakka hone tak chhipe rehte hain.',
   reuseChatEmpty: 'Abhi koi sandesh nahi. Namaste kahiye.',
   reuseChatSending: 'ja raha hai…',

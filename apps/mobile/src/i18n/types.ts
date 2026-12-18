@@ -1604,6 +1604,13 @@ export interface TranslationDictionary {
   reuseChatsEmptyTitle: string;
   reuseChatsEmptyBody: string;
   reuseChatStart: string;
+  /** The deal strip in a ReUse conversation (round 127). */
+  reuseDealAccept: string;
+  reuseDealWaiting: string;
+  reuseDealLive: string;
+  /** Says what actually happens to the money — nothing is charged in-app yet. */
+  reuseDealNote: string;
+  reuseDealFailed: string;
   reuseChatHint: string;
   reuseChatEmpty: string;
   reuseChatSending: string;

@@ -48,23 +48,29 @@ export const FIRST_BREAK_AFTER_ROWS = 2;
 /**
  * Products per grid row. The list is chunked here, not with `numColumns`.
  *
- * Three, per the approved card design: an ultra-compact, image-first tile. Two
- * columns make each tile ~170dp wide, which is a *catalogue* card; three makes
- * it ~106dp, which is a shopping grid — two more products visible per screen,
- * which is the whole point of a browse feed. Four is explicitly not the default:
- * at that size the name drops to one line and the pack shot stops being
- * recognisable on a 360dp phone.
+ * ## Two, since round 127 (was three)
+ *
+ * The founder put the build next to Blinkit, Zepto and Instamart and said the products
+ * look small — "premium and big app ke jaisa". They were right, and the arithmetic says
+ * why: three columns on a 360 dp phone is a ~106 dp tile, of which the photograph gets
+ * ~100 dp. That is a *thumbnail* grid. Two columns is a ~160 dp tile with a ~150 dp
+ * photograph, which is the size these apps actually sell at, and it is the size that lets
+ * the name breathe to two full lines and the price sit at 17 dp instead of 13.5.
+ *
+ * The cost is honest and accepted: two fewer products above the fold. The feed is deep,
+ * and a customer who can read a name and a price scans faster than one who can see six
+ * unreadable thumbnails.
  */
-export const GRID_COLUMNS = 3;
+export const GRID_COLUMNS = 2;
 
 /**
- * Offer tiles per deals block — one full row of the three-column grid.
+ * Offer tiles per deals block — one full row of the grid.
  *
- * It was four (two rows of two) when the grid was two-up. On a three-up grid a
- * four-tile block leaves a stranded tile on its own row, which reads as an
- * incomplete section rather than as a deals block.
+ * Follows `GRID_COLUMNS`: a deals block is one row, so it is two tiles now that the grid
+ * is two-up. It was four when the grid was two-up (two rows of two), then three on the
+ * three-up grid; a block that leaves a stranded tile reads as a broken section.
  */
-export const DEALS_SIZE = 3;
+export const DEALS_SIZE = 2;
 
 /** How many upcoming products the deals block may look through for real cuts. */
 export const DEALS_SCAN = 8;

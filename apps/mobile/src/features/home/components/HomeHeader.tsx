@@ -27,7 +27,6 @@ import type { BreakfastRailState } from '../hooks/useBreakfastRail';
 
 import type { TranslationDictionary } from '@/i18n';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
-import { AssuranceStrip } from '@/shared/ui';
 
 type Props = {
   navigation: NativeStackNavigationProp<CustomerStackParamList> &
@@ -515,18 +514,17 @@ type Props = {
         rotating banner competes for the same glance that a marketplace block needs. The
         trust strip underneath it was the useful half and stays, on its own.
       */}
-      <View style={styles.promoBanner}>
-        <AssuranceStrip
-          mode="light"
-          items={[
-            { icon: 'shield-checkmark', label: t.homeAssureOriginal },
-            { icon: 'flash', label: t.homeAssureKwick },
-            { icon: 'trending-down', label: t.homeAssureMandi },
-            { icon: 'cash-outline', label: 'COD' },
-          ]}
-        />
-      </View>
+      {/*
+        The trust strip is gone (founder, 2026-12-18: "Mandi Pricing COD ye green color me
+        aa raha hai home pe isko hata do").
 
+        It was four outlined chips in a gold panel — "100% Original", the ETA, "Mandi
+        Pricing", "COD" — sitting between the shelves and ReUse. Every one of those four
+        promises is already made where it is checked: the ETA is in the header, the price
+        comparison is the struck MRP on every card, COD is offered at checkout, and
+        "original" is a claim a chip cannot prove. As a block it cost ~56 dp of the first
+        screen and read as the loudest thing on a page of food.
+      */}
       <ReorderRail />
 
       {/*
