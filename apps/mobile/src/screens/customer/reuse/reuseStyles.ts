@@ -212,34 +212,6 @@ export const hubStyles = StyleSheet.create({
    * hairline the cards use, so it reads as the bottom of the page rather than as a
    * floating control. The pill inside keeps its own white ground.
    */
-  bottomBar: {
-    backgroundColor: WARM.surface,
-    borderTopWidth: 1,
-    borderTopColor: WARM.sandBorder,
-    paddingTop: SPACING.sm,
-    paddingHorizontal: SPACING.screenPadding,
-  },
-  segments: {
-    flexDirection: 'row',
-    gap: 6,
-    backgroundColor: WARM.canvas,
-    borderRadius: RADII.full,
-    padding: 4,
-  },
-  segment: {
-    flex: 1,
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
-    borderRadius: RADII.full,
-  },
-  segmentActive: { backgroundColor: WARM.cta },
-  segmentText: { ...TYPOGRAPHY.labelLg, color: WARM.ink },
-  segmentTextActive: { color: WARM.surface },
-  segmentSell: { borderWidth: 1, borderColor: WARM.gold },
-  segmentSellText: { color: WARM.ink },
 
   searchRow: {
     flexDirection: 'row',

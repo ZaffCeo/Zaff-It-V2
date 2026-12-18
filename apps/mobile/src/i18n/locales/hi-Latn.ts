@@ -1490,6 +1490,16 @@ export const hiLatn: TranslationDictionary = {
   reuseTabAll: 'Sab',
   reuseTabBuy: 'Kharido',
   reuseTabRent: 'Kiraye',
+  reuseTabWishlist: 'Pasandida',
+  reuseTabChats: 'Baatcheet',
+  reuseSaveItem: 'Sahejein',
+  reuseSavedItem: 'Saheja',
+  reuseWishlistEmptyTitle: 'Aapki pasandida list khaali hai',
+  reuseWishlistEmptyBody:
+    'Jo cheez pasand aaye us par dil dabaiye — wo yahan aapka intezaar karegi.',
+  reuseChatsEmptyTitle: 'Abhi koi baatcheet nahi',
+  reuseChatsEmptyBody:
+    'Kisi cheez par offer kijiye, phir us bechne wale se baatcheet yahan dikhegi.',
   reuseEmpty: 'Abhi kuch nahi laga hai. Pehli cheez aapki ho sakti hai.',
   reuseLoadFailed: 'Abhi listings load nahi ho payi.',
   reuseCashNote:
