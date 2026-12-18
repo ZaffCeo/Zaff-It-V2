@@ -1602,6 +1602,14 @@ export interface TranslationDictionary {
   reuseWishlistEmptyBody: string;
   reuseChatsEmptyTitle: string;
   reuseChatsEmptyBody: string;
+  reuseChatStart: string;
+  reuseChatHint: string;
+  reuseChatEmpty: string;
+  reuseChatSending: string;
+  reuseChatFailed: string;
+  reuseChatPlaceholder: string;
+  reuseChatSend: string;
+  reuseChatOwnListing: string;
   reuseEmpty: string;
   reuseCashNote: string;
   reusePerDay: string;

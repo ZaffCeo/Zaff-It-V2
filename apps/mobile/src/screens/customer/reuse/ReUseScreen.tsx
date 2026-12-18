@@ -242,6 +242,64 @@ export const ReUseScreen: React.FC = () => {
   );
   const rowsToShow = mode === 'wishlist' ? wishRows : shown;
 
+  /*
+   * "Chat with seller" — find the thread or make one.
+   *
+   * The table is unique on (listing, buyer), so the second tap has to *reopen* the
+   * conversation rather than start a parallel one. Select first, insert second, and on a
+   * lost race (two taps, two devices) select again: an upsert would need a conflict target
+   * the client could get wrong, and a failed insert that falls back to a read is the same
+   * guarantee with a clearer failure mode.
+   */
+  const startThread = useCallback(
+    async (listing: ReuseListing) => {
+      if (!isSupabaseConfigured() || !userId) {
+        setToast(t.reuseSignIn);
+        return;
+      }
+      if (listing.seller_id === userId) {
+        setToast(t.reuseChatOwnListing);
+        return;
+      }
+      const find = () =>
+        supabase
+          .from('reuse_threads')
+          .select('id')
+          .eq('listing_id', listing.id)
+          .eq('buyer_id', userId)
+          .maybeSingle();
+
+      const found = await find();
+      let threadId: string | null = found.data?.id ?? null;
+
+      if (!threadId) {
+        const created = await supabase
+          .from('reuse_threads')
+          .insert({ listing_id: listing.id, buyer_id: userId, seller_id: listing.seller_id })
+          .select('id')
+          .single();
+        if (created.error || !created.data) {
+          const retry = await find();
+          if (!retry.data?.id) {
+            setToast(t.reuseChatFailed);
+            return;
+          }
+          threadId = retry.data.id;
+        } else {
+          threadId = created.data.id;
+        }
+      }
+
+      if (!threadId) {
+        setToast(t.reuseChatFailed);
+        return;
+      }
+      setSelected(null);
+      navigation.navigate('ReUseChat', { threadId, listingTitle: listing.title });
+    },
+    [navigation, t.reuseChatFailed, t.reuseChatOwnListing, t.reuseSignIn, userId],
+  );
+
   const onToggleSave = useCallback(
     (listingId: string) => {
       void wishlist.toggle(listingId).then((result) => {
@@ -743,6 +801,9 @@ export const ReUseScreen: React.FC = () => {
         saved={selected ? wishlist.saved.has(selected.id) : false}
         onToggleSave={() => {
           if (selected) onToggleSave(selected.id);
+        }}
+        onChat={() => {
+          if (selected) void startThread(selected);
         }}
         saveLabels={{ save: t.reuseSaveItem, saved: t.reuseSavedItem }}
         onClose={() => setSelected(null)}

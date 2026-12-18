@@ -328,6 +328,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'order_notification_text', '190_order_notifications.sql'),
   ('function', 'trg_order_notification', '190_order_notifications.sql'),
   ('function', 'trg_notification_enrich', '191_notification_enrich_legacy.sql'),
+  ('function', 'reuse_touch_thread', '194_reuse_threads.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -494,7 +495,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'reuse_handshakes', '179_reuse_deals.sql'),
   ('table', 'reuse_chat_messages', '179_reuse_deals.sql'),
   ('table', 'app_events', '185_app_events.sql'),
-  ('table', 'reuse_saved_listings', '193_reuse_wishlist.sql')
+  ('table', 'reuse_saved_listings', '193_reuse_wishlist.sql'),
+  ('table', 'reuse_threads', '194_reuse_threads.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

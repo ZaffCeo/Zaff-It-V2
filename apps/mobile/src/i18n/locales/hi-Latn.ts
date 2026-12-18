@@ -1500,6 +1500,14 @@ export const hiLatn: TranslationDictionary = {
   reuseChatsEmptyTitle: 'Abhi koi baatcheet nahi',
   reuseChatsEmptyBody:
     'Kisi cheez par offer kijiye, phir us bechne wale se baatcheet yahan dikhegi.',
+  reuseChatStart: 'Bechne wale se baat karein',
+  reuseChatHint: 'Phone number aur link dono ke pakka hone tak chhipe rehte hain.',
+  reuseChatEmpty: 'Abhi koi sandesh nahi. Namaste kahiye.',
+  reuseChatSending: 'ja raha hai…',
+  reuseChatFailed: 'Sandesh nahi gaya. Aapke shabd wapas dibbe mein hain.',
+  reuseChatPlaceholder: 'Puchiye ki cheez abhi hai ya nahi…',
+  reuseChatSend: 'Bhejein',
+  reuseChatOwnListing: 'Ye aapki apni cheez hai',
   reuseEmpty: 'Abhi kuch nahi laga hai. Pehli cheez aapki ho sakti hai.',
   reuseLoadFailed: 'Abhi listings load nahi ho payi.',
   reuseCashNote:

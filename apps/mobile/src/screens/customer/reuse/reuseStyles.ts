@@ -397,6 +397,20 @@ export const sheetStyles = StyleSheet.create({
   },
   sentText: { ...TYPOGRAPHY.bodySm, color: WARM.ink, flex: 1 },
   note: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400', marginTop: SPACING.md },
+  /* The conversation is a quiet second option: white ground, gold hairline, gold icon —
+     it must not compete with the offer chips above it. */
+  chatButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+    minHeight: 48,
+    borderRadius: RADII.md + 4,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    backgroundColor: WARM.surface,
+  },
+  chatButtonText: { ...TYPOGRAPHY.labelMd, color: WARM.cta },
 });
 
 /* ---------------------------------------------------------------------------
