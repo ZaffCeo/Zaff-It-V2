@@ -1,8 +1,7 @@
 import { trackAddToCart, trackProductView } from '../../../core/analytics/index.ts';
 import { log } from '../../../core/logging/logger.ts';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Platform, RefreshControl, View } from 'react-native';
-import { Text } from '@/components/LocalizedText';
+import { FlatList, Platform, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -57,6 +56,11 @@ import { styles } from '@/features/home/homeStyles';
 import { CartPreviewSheet } from './CartPreviewSheet';
 import { ParchiSheet } from './ParchiSheet';
 import { HomeHeader } from '@/features/home/components/HomeHeader';
+import { BackToTopButton } from '@/features/home/components/BackToTopButton';
+import { HomeToast } from '@/features/home/components/HomeToast';
+import { NATIVE_LIST_TUNING, WEB_LIST_TUNING } from '@/features/home/homeListTuning';
+import { useListScrollToTop } from '@/core/motion/useListScrollToTop';
+import { useScrollActivity } from '@/core/motion/useScrollActivity';
 import { useParchi } from '@/features/home/hooks/useParchi';
 import { ThemedRow } from '@/features/home/components/HomeRows';
 import type { SearchItem } from '@/components/SearchBar';
@@ -419,6 +423,17 @@ export const CustomerHomeScreen: React.FC = () => {
    */
   const onScrollChrome = useAutoHideBar();
   /*
+   * The same scroll event, read a second time: the dock hides on direction, and this
+   * decides whether the "back to top" control is due and whether the hero carousel
+   * should stand still. Composed here rather than in `useAutoHideBar` because the two
+   * answer different questions from the same signal, and folding them together would
+   * mean either hook can only be used with the other.
+   */
+  const scrollActivity = useScrollActivity(onScrollChrome);
+  /* The list, for the "back to top" control. Two typed refs live in the hook, because
+   * `FlatList` and `FlashList` refuse each other's. */
+  const { flatRef, flashRef, scrollToTop } = useListScrollToTop<FeedSlot>();
+  /*
    * The dock floats over the list now, so the list has to end *below* it or the
    * last row sits under the dock and the space under that row looks empty.
    */
@@ -628,6 +643,7 @@ export const CustomerHomeScreen: React.FC = () => {
     <HomeHeader
       navigation={navigation}
       t={t}
+      railPaused={scrollActivity.railHeld}
       surface={surface}
       zone={zone}
       selectedAddressLabel={selectedAddressLabel}
@@ -688,7 +704,7 @@ export const CustomerHomeScreen: React.FC = () => {
       />
     ),
     ListFooterComponent: loadingMore ? <FeedLoadingMore label={t.feedLoadingMore} /> : undefined,
-    onScroll: onScrollChrome,
+    onScroll: scrollActivity.onScroll,
     scrollEventThrottle: 16,
     ListHeaderComponent: renderListHeader(),
     ListEmptyComponent: shouldShowEmptyShelf({ loading, errorMsg }) ? (
@@ -696,37 +712,8 @@ export const CustomerHomeScreen: React.FC = () => {
     ) : undefined,
     contentContainerStyle: [styles.listContent, { paddingBottom: bottomBarHeight }],
     showsVerticalScrollIndicator: false,
-    /*
-     * FlashList renders against an estimate and draws ahead of the viewport.
-     * Without either, it measures every slot as it goes and mounts nothing early,
-     * so the first screen after a cold start fills in as the user scrolls — the
-     * "slow" feel is mostly this. Web renders FlatList, which knows these props
-     * not at all, so they are spread conditionally instead of leaking through to
-     * a ScrollView that would warn about them.
-     */
-    /*
-     * Batch sizes, per renderer.
-     *
-     * FlashList draws ahead of the viewport on its own, so the only numbers it needs are
-     * the estimate and the draw distance. The web build renders a `FlatList`, which mounts
-     * its first batch synchronously and then grows it in timed batches — and its defaults
-     * (ten items, a 21-screen window) are sized for a 2015 phone, not for a 390 dp home
-     * feed whose first cells are a full-width header and two rails. Mounting three cells
-     * first and adding six at a time is the difference between a first paint that scrolls
-     * immediately and one that drops frames while twenty product tiles mount behind the
-     * fold. Nothing here changes what is on screen, only when it mounts.
-     */
-    ...(Platform.OS === 'web'
-      ? {
-          initialNumToRender: 3,
-          maxToRenderPerBatch: 6,
-          windowSize: 9,
-          updateCellsBatchingPeriod: 32,
-        }
-      : {
-          estimatedItemSize: 320,
-          drawDistance: 600,
-        }),
+    // Mount ahead of the user, not behind them. Numbers and reasoning: homeListTuning.
+    ...(Platform.OS === 'web' ? WEB_LIST_TUNING : NATIVE_LIST_TUNING),
   };
 
   return (
@@ -734,7 +721,11 @@ export const CustomerHomeScreen: React.FC = () => {
       style={[styles.safe, { backgroundColor: surface.canvasLowest }]}
       edges={['top', 'left', 'right']}
     >
-      {Platform.OS === 'web' ? <FlatList {...listProps} /> : <FlashList {...listProps} />}
+      {Platform.OS === 'web' ? (
+        <FlatList {...listProps} ref={flatRef} />
+      ) : (
+        <FlashList {...listProps} ref={flashRef} />
+      )}
 
       {/*
         Cart preview — a fast look, not the cart.
@@ -744,17 +735,20 @@ export const CustomerHomeScreen: React.FC = () => {
         is it costing me?"). This sheet answers those two questions in place and
         leaves the real cart one tap away at the bottom.
       */}
+      {/*
+        The way back up. Above the dock, below the sheets: the sheets are modal and
+        take the whole screen when open, so a control that floated over them would be
+        a button on top of a dialog.
+      */}
+      <BackToTopButton
+        visible={scrollActivity.showBackToTop}
+        label={t.homeBackToTop}
+        bottomOffset={bottomBarHeight}
+        onPress={scrollToTop}
+      />
+
       {/* Home toast — real action feedback */}
-      {homeToast ? (
-        <View style={styles.homeToastWrap} pointerEvents="none">
-          <View style={styles.homeToastPill}>
-            <Ionicons name="checkmark-circle" size={16} color={BRAND_COLORS.electricGreen} />
-            <Text style={styles.homeToastText} numberOfLines={2}>
-              {homeToast}
-            </Text>
-          </View>
-        </View>
-      ) : null}
+      <HomeToast message={homeToast} />
 
       {/* Parchi / WhatsApp list modal — paste list, match catalogue, add to basket */}
       <ParchiSheet

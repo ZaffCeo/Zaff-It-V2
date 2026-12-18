@@ -455,6 +455,7 @@ export const hiLatn: TranslationDictionary = {
   rtCustomAmount: 'Apni rakam (₹10–₹2000)',
 
   homeShopByCategory: 'Category se kharidein',
+  homeBackToTop: 'Upar jaayein',
   homeTierKwickTitle: 'Zaff Kwick',
   homeTierSameDayTitle: 'Same Day',
   homeProductsTitle: 'Saaman',

@@ -455,6 +455,7 @@ export const en: TranslationDictionary = {
   rtCustomAmount: 'Custom amount (₹10–₹2000)',
 
   homeShopByCategory: 'Shop By Category',
+  homeBackToTop: 'Back to top',
   homeTierKwickTitle: 'Zaff Kwick',
   homeTierSameDayTitle: 'Same Day',
   homeProductsTitle: 'Products',

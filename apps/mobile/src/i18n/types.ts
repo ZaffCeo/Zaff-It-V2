@@ -1115,6 +1115,11 @@ export interface TranslationDictionary {
   rtCustomAmount: string;
 
   homeShopByCategory: string;
+  /**
+   * The floating "back to top" control on the home feed. Doubles as its accessible
+   * name, so it has to work as a label read aloud, not just as a caption.
+   */
+  homeBackToTop: string;
   homeTierKwickTitle: string;
   homeTierSameDayTitle: string;
   homeProductsTitle: string;
