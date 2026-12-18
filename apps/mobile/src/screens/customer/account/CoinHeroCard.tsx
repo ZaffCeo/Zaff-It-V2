@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
 
-  autoApplySub: { fontSize: 10.5, color: BRAND_COLORS.goldInkDeep, marginTop: 1 },
+  autoApplySub: { fontSize: 11, color: BRAND_COLORS.goldInkDeep, marginTop: 1 },
   heroBtnRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   heroBtnDark: {
     flex: 1,

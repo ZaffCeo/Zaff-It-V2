@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
   },
   badgeSpent: { backgroundColor: 'rgba(200,30,30,0.14)' },
   badgeText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.4,
     color: BRAND_COLORS.charcoalBlack,

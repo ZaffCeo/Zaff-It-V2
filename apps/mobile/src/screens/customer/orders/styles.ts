@@ -164,7 +164,7 @@ export const styles = StyleSheet.create({
     color: BRAND_COLORS.goldInkDeep,
   },
   billBandSub: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.6,
     color: BRAND_COLORS.goldInkDeep,
@@ -180,7 +180,12 @@ export const styles = StyleSheet.create({
     paddingTop: SPACING.sm,
   },
   billMetaCell: { width: '47%' },
-  billMetaLabel: { fontSize: 9, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
+  billMetaLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
   billMetaValue: { fontSize: 11.5, fontWeight: '700', marginTop: 2 },
   billTableHead: {
     flexDirection: 'row',
@@ -190,7 +195,7 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.sm,
   },
   billTableHeadCell: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.8,
     width: 62,
@@ -203,7 +208,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 7,
     gap: 8,
   },
-  billUnit: { fontSize: 10, marginTop: 1 },
+  billUnit: { fontSize: 11, marginTop: 1 },
   billCellNum: { fontSize: 12, width: 62, textAlign: 'right' },
   billGrandRow: {
     flexDirection: 'row',
@@ -214,7 +219,7 @@ export const styles = StyleSheet.create({
     borderTopWidth: 2,
   },
   billFootnote: {
-    fontSize: 10,
+    fontSize: 11,
     textAlign: 'center',
     lineHeight: 15,
     marginHorizontal: SPACING.md,

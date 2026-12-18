@@ -43,6 +43,7 @@
  */
 import React, { useMemo } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/LocalizedText';
 import { PrimaryButton } from '@/components/StateViews';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -81,6 +82,9 @@ const useSections = (doc: LegalDocId | null, t: TranslationDictionary): LegalSec
   }, [doc, t]);
 
 export const LegalModal: React.FC<LegalModalProps> = ({ doc, onClose, t, labels }) => {
+  /* The Confirm bar must clear the home indicator: a button crowding scrolled legal
+   * text is the one place a customer is most likely to tap the wrong thing. */
+  const insets = useSafeAreaInsets();
   useOverlayPresence(doc !== null);
   const surface = SURFACE_CREAM;
   const meta = doc !== null ? LEGAL_DOCS[doc] : null;
@@ -186,7 +190,12 @@ export const LegalModal: React.FC<LegalModalProps> = ({ doc, onClose, t, labels 
         </ScrollView>
 
         {/* ── Dismiss ────────────────────────────────────────────────── */}
-        <View style={[legalStyles.footer, { borderTopColor: surface.border }]}>
+        <View
+          style={[
+            legalStyles.footer,
+            { borderTopColor: surface.border, paddingBottom: Math.max(insets.bottom, 12) },
+          ]}
+        >
           <PrimaryButton label={labels.confirmBtn} onPress={onClose} mode="light" />
         </View>
       </View>

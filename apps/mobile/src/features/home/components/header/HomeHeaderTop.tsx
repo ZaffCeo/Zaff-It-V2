@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bellDotText: { color: SURFACE_DARK.background, fontSize: 10, fontWeight: '800' },
+  bellDotText: { color: SURFACE_DARK.background, fontSize: 11, fontWeight: '800' },
   wrap: {
     paddingTop: HEADER_METRICS.topPad,
     paddingHorizontal: HEADER_METRICS.inset,

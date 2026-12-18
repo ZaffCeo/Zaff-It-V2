@@ -260,7 +260,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   rowBadgeText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
     color: BRAND_COLORS.goldenYellowPressed,
     letterSpacing: 0.3,
@@ -303,7 +303,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   rowCardBadgeText: {
-    fontSize: 8,
+    fontSize: 11,
     fontWeight: '900',
     // measured ink for the brand fill (AA), never charcoal: see palette.why
     color: ON_BRAND,
@@ -410,7 +410,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  storeOpenText: { fontSize: 10, fontWeight: '700', letterSpacing: 0.2 },
+  storeOpenText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.2 },
   storeName: {
     fontSize: 16,
     lineHeight: 21,
@@ -601,12 +601,12 @@ export const styles = StyleSheet.create({
     marginBottom: 6,
     gap: 8,
   },
-  parchiQueryText: { fontSize: 10, fontWeight: '700' },
+  parchiQueryText: { fontSize: 11, fontWeight: '700' },
   parchiMatchName: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '800',
   },
-  parchiMatchPrice: { fontSize: 10 },
+  parchiMatchPrice: { fontSize: 11 },
   parchiNoMatch: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700' },
   parchiFooter: {
     flexDirection: 'row',

@@ -35,7 +35,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  deliveredLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
+  deliveredLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 0.5 },
   deliveredTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', marginTop: 1 },
   riderRow: {
     flexDirection: 'row',
@@ -74,7 +74,7 @@ export const styles = StyleSheet.create({
     fontWeight: '900',
     color: BRAND_COLORS.charcoalBlack,
   },
-  stepLabel: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  stepLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   stepTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', marginTop: 2 },
   starsRow: { flexDirection: 'row', gap: 10, marginTop: SPACING.md, justifyContent: 'center' },
   quickLabelWrap: {
@@ -110,7 +110,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
   },
-  toRiderText: { fontSize: 10, fontWeight: '900', color: BRAND_COLORS.electricGreen },
+  toRiderText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.electricGreen },
   tipNote: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 6 },
   tipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: SPACING.md },
   tipCard: {
@@ -131,7 +131,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   popularText: {
-    fontSize: 8,
+    fontSize: 11,
     fontWeight: '900',
     color: BRAND_COLORS.goldSoftStrong,
     letterSpacing: 0.5,

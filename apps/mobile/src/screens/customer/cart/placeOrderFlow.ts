@@ -5,7 +5,7 @@ import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { shouldCelebratePayment, verifyRazorpayPayment } from '@/core/api/payments';
 import { supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { humanizeError } from '@/core/errors/userFacingErrors';
-import { openRazorpayCheckout } from '@/integrations/razorpay/checkout';
+import { openRazorpayCheckout, type RazorpayPrefill } from '@/integrations/razorpay/checkout';
 import { generateUuidV4 } from '@/shared/utils/idempotencyKey';
 import type { PaymentMethod } from './PaymentSelector';
 import {
@@ -48,10 +48,14 @@ export interface NativeRazorpayHandoff {
   currency: string;
   orderNumber: string;
   orderId: string;
+  /** Which tab the checkout should open on (see `paymentPrefill.ts`). */
+  prefill?: RazorpayPrefill;
 }
 
 export interface PlaceOrderDeps {
   items: ReadonlyArray<{ productId: string; quantity: number }>;
+  /** Which checkout tab the customer chose on the payment page, if any. */
+  razorpayPrefill?: RazorpayPrefill | undefined;
   storeId: string | null;
   userId: string | null;
   addressId: string | null;
@@ -104,6 +108,7 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
     clearCart,
     onRequireLogin,
     onNativeRazorpay,
+    razorpayPrefill,
     t,
   } = deps;
 
@@ -240,6 +245,7 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
           currency: json.payment.currency,
           orderNumber: json.order_number ?? '',
           themeColor: BRAND_COLORS.goldenYellow,
+          prefill: razorpayPrefill,
         });
         if (result.outcome === 'failed') {
           paymentUnconfirmed = true;
@@ -296,6 +302,7 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
         currency: json.payment.currency,
         orderNumber: json.order_number ?? '',
         orderId: json.order_id,
+        prefill: razorpayPrefill,
       });
       return;
     }

@@ -149,10 +149,10 @@ export const HEADER_METRICS = {
 } as const;
 
 export const HEADER_TYPE = {
-  addressLabel: { fontSize: 10, fontWeight: '700' as const, letterSpacing: 0.4 },
+  addressLabel: { fontSize: 11, fontWeight: '700' as const, letterSpacing: 0.4 },
   addressValue: { fontSize: 13.5, fontWeight: '800' as const, letterSpacing: -0.1 },
   balance: { fontSize: 14, fontWeight: '800' as const, letterSpacing: 0.1 },
   eta: { fontSize: 11, fontWeight: '800' as const, letterSpacing: 0.2 },
   menuRow: { fontSize: 13.5, fontWeight: '600' as const },
-  menuSection: { fontSize: 10, fontWeight: '800' as const, letterSpacing: 0.6 },
+  menuSection: { fontSize: 11, fontWeight: '800' as const, letterSpacing: 0.6 },
 } as const;

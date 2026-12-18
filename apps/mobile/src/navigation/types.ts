@@ -57,6 +57,8 @@ export type CustomerStackParamList = {
         currency: string;
         orderNumber: string;
         orderId: string;
+        /** Tab to open on + any handle to fill (paymentPrefill.ts). */
+        prefill?: import('@/integrations/razorpay/checkout').RazorpayPrefill;
       }
     | undefined;
   RatingTip: { orderId: string } | undefined;

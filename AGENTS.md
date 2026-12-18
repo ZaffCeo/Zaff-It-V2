@@ -147,6 +147,17 @@ than assuming:
   committed and must be rebuilt (`npm run build`) whenever source changes, or the
   export gate fails on a stale fingerprint.
 
+### How work reaches `main`
+
+One branch, one open PR, for as long as the session lasts: every round adds a
+**commit** to that PR instead of opening a new one, and the agent never merges it
+— the founder does, every couple of hours. That is what makes a round start with
+a message instead of a Continue button, and it is written up in
+`docs/WORKING_PR.md`. Two consequences worth remembering: a commit that changes
+the bundle must carry the rebuilt `apps/mobile/dist` in the same commit, and a
+dependency bump can never be merged straight from a Dependabot branch for that
+same reason (`.github/dependabot.yml`).
+
 ## 5. Tests here are cheap and specific
 
 `node --test apps/mobile/__tests__/<file>.test.ts` runs a single file in under a

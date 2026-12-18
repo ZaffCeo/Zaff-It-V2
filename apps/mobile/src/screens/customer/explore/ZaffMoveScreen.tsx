@@ -264,7 +264,7 @@ export const ZaffMoveScreen: React.FC = () => {
                         paddingVertical: 1,
                       }}
                     >
-                      <Text style={{ ...TYPOGRAPHY.labelMd, fontSize: 9, color: ON_GOLD }}>
+                      <Text style={{ ...TYPOGRAPHY.labelMd, fontSize: 11, color: ON_GOLD }}>
                         SELECTED
                       </Text>
                     </View>

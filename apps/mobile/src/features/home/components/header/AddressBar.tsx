@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     ...HEADER_TYPE.eta,
   },
   etaTextCompact: {
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 0,
   },
 });

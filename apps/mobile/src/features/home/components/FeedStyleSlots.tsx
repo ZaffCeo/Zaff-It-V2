@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
   },
-  dealBadgeText: { fontSize: 10.5, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
+  dealBadgeText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
   dealName: { fontSize: 13.5, lineHeight: 19, fontWeight: '700', marginTop: 8, minHeight: 38 },
   dealUnit: { fontSize: 11.5 },
 
@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
   collectionSub: { fontSize: 11.5, marginTop: 1 },
   collectionGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   collectionTile: { width: '50%', alignItems: 'center', paddingVertical: SPACING.xs },
-  collectionTileText: { fontSize: 10.5, marginTop: 4, textAlign: 'center', paddingHorizontal: 4 },
+  collectionTileText: { fontSize: 11, marginTop: 4, textAlign: 'center', paddingHorizontal: 4 },
   collectionCta: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -615,7 +615,7 @@ const styles = StyleSheet.create({
   featuredRow: { flexDirection: 'row', gap: SPACING.md },
   featuredText: { flex: 1, justifyContent: 'center' },
   featuredKicker: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.4,
     textTransform: 'uppercase',
@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
   // 34dp button is 100dp of its ~108dp of content width. At 13.5 the longest
   // price in the real catalogue ellipsised its last digit.
   priceCompact: { fontSize: 12.5, fontWeight: '800' },
-  mrp: { fontSize: 10.5, textDecorationLine: 'line-through' },
+  mrp: { fontSize: 11, textDecorationLine: 'line-through' },
   addBtn: {
     width: 34,
     height: 34,

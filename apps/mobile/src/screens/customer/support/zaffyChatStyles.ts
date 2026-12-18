@@ -139,7 +139,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
     marginLeft: 'auto',
   },
-  degradedChipText: { color: BRAND_COLORS.goldPressedText, fontSize: 9.5, fontWeight: '900' },
+  degradedChipText: { color: BRAND_COLORS.goldPressedText, fontSize: 11, fontWeight: '900' },
   zaffyText: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     lineHeight: 20,
@@ -155,7 +155,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 3,
   },
-  toolChipText: { fontSize: 10, fontWeight: '700', color: BRAND_COLORS.charcoalBlack },
+  toolChipText: { fontSize: 11, fontWeight: '700', color: BRAND_COLORS.charcoalBlack },
   errorBubble: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -225,7 +225,7 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
     marginTop: 3,
   },
-  proposalMeta: { fontSize: 10, color: 'rgba(14,42,22,0.7)', fontWeight: '600', marginTop: 2 },
+  proposalMeta: { fontSize: 11, color: 'rgba(14,42,22,0.7)', fontWeight: '600', marginTop: 2 },
   proposalActions: { flexDirection: 'row', gap: 8, marginTop: 8 },
   proposalConfirm: {
     backgroundColor: BRAND_COLORS.charcoalBlack,
@@ -347,7 +347,7 @@ export const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '600',
   },
-  historyTime: { color: 'rgba(255,255,255,0.45)', fontSize: 10, marginTop: 2 },
+  historyTime: { color: 'rgba(255,255,255,0.45)', fontSize: 11, marginTop: 2 },
   historyDelete: { padding: 6 },
   sectionLabel: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,

@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
     backgroundColor: brandAlpha(0.14),
   },
   comingChipText: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.4,
   },

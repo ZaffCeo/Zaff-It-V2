@@ -184,7 +184,7 @@ export const EcoStatePill: React.FC<{ palette: ZaffIdPalette; label: string; liv
   >
     <Text
       style={{
-        fontSize: 10,
+        fontSize: 11,
         fontWeight: '800',
         letterSpacing: 0.3,
         color: live ? palette.goldLight : palette.textMuted,

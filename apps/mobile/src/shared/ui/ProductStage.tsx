@@ -50,6 +50,23 @@ export interface ProductStageProps {
   blurRadius?: number;
   /** Padding around the foreground image, so the product is not edge-to-edge. */
   inset?: number;
+  /**
+   * `flat` — one surface, no backdrop.
+   *
+   * The default stage paints a blurred copy of the photograph behind a contained copy,
+   * fades it into the card and draws a contact shadow under the product. On a pack shot
+   * that was cut on a warm ground this reads as a pedestal. On the catalogue's ordinary
+   * supplier photographs — which arrive **already inside a white or pale rectangle** — the
+   * blurred halo traces that rectangle as a visible edge, and the tile reads as a framed
+   * picture of a product rather than a product.
+   *
+   * That is the "sab frame me hai" the founder kept pointing at, and it is a property of
+   * the stage, not of the photographs: the fix is to stop drawing something behind them.
+   * `flat` fills the tile with the card's own surface so a white-ground photo bleeds into
+   * the tile with no edge, and photographs the same way the references do (a square, a
+   * radius, nothing else).
+   */
+  flat?: boolean;
   style?: StyleProp<ViewStyle>;
   /** The soft ellipse under the product. Off for very small thumbnails. */
   hasShadow?: boolean;
@@ -116,6 +133,7 @@ export const ProductStage: React.FC<ProductStageProps> = ({
   blurRadius = 26,
   inset = 10,
   hasShadow = true,
+  flat = false,
   style,
   children,
   accessibilityLabel,
@@ -123,6 +141,29 @@ export const ProductStage: React.FC<ProductStageProps> = ({
   recyclingKey,
 }) => {
   const hasImage = source !== null && source !== undefined;
+
+  if (flat) {
+    return (
+      <View style={[styles.container, { backgroundColor: surfaceColor }, style]}>
+        {hasImage ? (
+          <View style={[styles.foreground, { padding: inset }]}>
+            <Image
+              source={source}
+              style={styles.foregroundImage}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+              transition={120}
+              recyclingKey={recyclingKey}
+              accessibilityLabel={accessibilityLabel}
+            />
+          </View>
+        ) : (
+          <View style={[styles.foreground, { backgroundColor: surfaceColor }]}>{children}</View>
+        )}
+        {overlay}
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: fallbackColor }, style]}>

@@ -137,7 +137,8 @@ export function WelcomeOffersSlider({
 }: WelcomeOffersSliderProps): React.ReactElement | null {
   const { width: windowWidth } = useWindowDimensions();
   /* Every word in this slider is customer copy — rules, status tags, the lot. */
-  const t = getTranslation(useAppStore((st) => st.language));
+  const language = useAppStore((st) => st.language);
+  const t = getTranslation(language);
   const scrollRef = useRef<ScrollViewInstance>(null);
 
   const [index, setIndex] = useState(0);
@@ -299,9 +300,15 @@ export function WelcomeOffersSlider({
       if (Date.now() - lastTouchAtRef.current < RESUME_AFTER_TOUCH_MS) return;
       setIndex((current) => {
         const next = (current + 1) % WELCOME_OFFERS.length;
+        /*
+         * Wrapping from the last poster to the first used to be animated, so the strip
+         * visibly rewound through every card at speed once per cycle — the thing that
+         * reads as "the slider is broken" even though the index was right. A wrap is a
+         * new cycle, not a move: it is placed, not slid.
+         */
         scrollRef.current?.scrollTo({
           x: next * pageStep,
-          animated: !reduceMotion,
+          animated: next !== 0 && !reduceMotion,
         });
         return next;
       });
@@ -413,13 +420,33 @@ export function WelcomeOffersSlider({
 
       {/* Pagination dots — synced to the same `index` used by auto-advance. */}
       <View style={styles.footerRow}>
-        <View
-          style={styles.dots}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
+        {/*
+          The dots are controls, not decoration.
+          
+          They were a `View` row hidden from accessibility, and on the web export that
+          left *no* way to change poster at all: a desktop pointer cannot drag a
+          horizontal ScrollView, there is no momentum event, and the only mover was the
+          timer. Each dot is now a 32pt target that scrolls to its card, which works with
+          a mouse, a screen reader and a thumb.
+        */}
+        <View style={styles.dots}>
           {WELCOME_OFFERS.map((offer, i) => (
-            <View key={offer.id} style={[styles.dot, i === index ? styles.dotActive : null]} />
+            <Pressable
+              key={offer.id}
+              onPress={() => {
+                lastTouchAtRef.current = Date.now();
+                setIndex(i);
+                scrollRef.current?.scrollTo({ x: i * pageStep, animated: !reduceMotion });
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={`${i + 1} / ${WELCOME_OFFERS.length}`}
+
+              accessibilityState={{ selected: i === index }}
+              hitSlop={TOUCH_TARGETS.hitSlopDefault}
+              style={styles.dotTarget}
+            >
+              <View style={[styles.dot, i === index ? styles.dotActive : null]} />
+            </Pressable>
           ))}
         </View>
 
@@ -611,6 +638,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screenPadding,
     minHeight: 28,
   },
+  dotTarget: {
+    paddingHorizontal: 4,
+    paddingVertical: 8,
+    justifyContent: 'center',
+  },
   dots: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -702,7 +734,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   termsStatusTag: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
     paddingHorizontal: 8,
     paddingVertical: 3,

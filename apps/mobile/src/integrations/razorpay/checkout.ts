@@ -106,6 +106,17 @@ function loadCheckoutScript(): Promise<void> {
   return scriptPromise;
 }
 
+/**
+ * The documented `prefill` keys we use. `method` opens checkout on a tab; `vpa` and
+ * `wallet` fill the handle / wallet. Razorpay ignores an unknown key rather than
+ * failing, but we still keep the union narrow so a typo is a type error.
+ */
+export type RazorpayPrefill = {
+  method?: 'upi' | 'card' | 'wallet' | 'netbanking';
+  vpa?: string;
+  wallet?: string;
+};
+
 export type RazorpayCheckoutInput = {
   /** PUBLIC key id (rzp_test_… / rzp_live_…). */
   keyId?: string;
@@ -117,6 +128,8 @@ export type RazorpayCheckoutInput = {
   prefillName?: string;
   prefillPhone?: string;
   prefillEmail?: string;
+  /** Which tab checkout should open on, and any handle to fill in. */
+  prefill?: RazorpayPrefill;
   themeColor?: string;
 };
 
@@ -165,6 +178,9 @@ export async function openRazorpayCheckout(
         name: input.prefillName,
         contact: input.prefillPhone,
         email: input.prefillEmail,
+        method: input.prefill?.method,
+        vpa: input.prefill?.vpa,
+        wallet: input.prefill?.wallet,
       },
       notes: input.orderNumber ? { order_number: input.orderNumber } : undefined,
       theme: { color: input.themeColor ?? BRAND_COLORS.goldenYellow },

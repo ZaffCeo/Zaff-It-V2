@@ -451,6 +451,12 @@ const HEX_BUDGET = {
   'screens/rider/riderTasksStyles.ts': 3,
   'shared/ui/CoreKit.tsx': 1,
   'shared/ui/PremiumKit.tsx': 5,
+  /*
+   * 0 -> 6: the Paytm and Google Pay marks' own colours, plus the four wallet tints. `theme:check` wants them in a
+   * *Theme.ts file, and they are (upiMarksTheme.ts) — but a brand colour must not come
+   * from our palette, so the two literals are budgeted here and nowhere else.
+   */
+  'screens/customer/cart/upiMarksTheme.ts': 6,
 };
 const HEX_RE = /#[0-9A-Fa-f]{6}\b/g;
 const stripComments = (src) =>
@@ -601,6 +607,12 @@ const I18N_BUDGET = {
   'screens/customer/orders/PagingFooter.tsx': 2,
   'screens/customer/orders/orderStatus.ts': 1, // status pill labels (DELIVERED/CANCELLED) — read as badges, Hinglish keeps them
   'screens/customer/orders/OrderCard.tsx': 3, // item/payment/return labels; the order card's dictionary pass is with the screen's
+  /*
+   * 0 -> 3: wallet brand names on the payment page. These are proper nouns, not copy —
+   * a translated "Amazon Pay" would be a different, wrong wallet. Everything the customer
+   * *reads as instruction* on that page goes through `line(t, ...)`.
+   */
+  'screens/customer/cart/PaymentMethodsPage.tsx': 3,
 };
 try {
   const audit = JSON.parse(

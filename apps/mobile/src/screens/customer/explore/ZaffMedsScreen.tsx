@@ -360,7 +360,7 @@ const Step: React.FC<{ n: number; text: string }> = ({ n, text }) => (
         borderColor: BRAND_COLORS.goldMid,
       }}
     >
-      <Text style={{ ...TYPOGRAPHY.labelMd, fontSize: 9, color: BRAND_COLORS.goldMid }}>{n}</Text>
+      <Text style={{ ...TYPOGRAPHY.labelMd, fontSize: 11, color: BRAND_COLORS.goldMid }}>{n}</Text>
     </View>
     <Text style={{ ...TYPOGRAPHY.bodySm, fontSize: 11, color: SURFACE_DARK.textSecondary }}>
       {text}

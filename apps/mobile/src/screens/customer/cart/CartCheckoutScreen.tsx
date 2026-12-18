@@ -20,7 +20,9 @@ import { styles } from './styles';
 import { computePriceDrift, type PriceDrift } from './priceDrift';
 import { PriceDriftLineMeta } from './PriceDriftBanner';
 import { PromoCodeCard } from './PromoCodeCard';
-import { PaymentSelector, type PaymentMethod, type CodAvailability } from './PaymentSelector';
+import type { PaymentMethod, CodAvailability } from './PaymentSelector';
+import { PaymentMethodsPage } from './PaymentMethodsPage';
+import { usePaymentSheetChoice } from './usePaymentSheetChoice';
 import { codAvailabilityFor } from '@/features/checkout/codAvailability';
 import { useShieldCodStatus } from '@/features/customer/hooks/useShieldCodStatus';
 import { CodAppealModal } from './CodAppealModal';
@@ -121,6 +123,7 @@ export const CartCheckoutScreen: React.FC = () => {
   const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
   const [validating, setValidating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
   // W30 founder: order-placed celebration (real success only, <=600ms burst)
   const [celebrate, setCelebrate] = useState<{
     orderNumber: string | null;
@@ -485,7 +488,6 @@ export const CartCheckoutScreen: React.FC = () => {
     }
     setErrorMsg('Address book unavailable. Restart the app and try again.');
   };
-
   /* The screen owns the callbacks; `placeOrderFlow` owns the order. */
   const placeOrderForGroup = async (
     group: (typeof storeGroups)[number],
@@ -501,7 +503,8 @@ export const CartCheckoutScreen: React.FC = () => {
       outsideZone,
       promoCode,
       useWallet: applyWallet,
-      paymentMethod: effectivePaymentMethod,
+      razorpayPrefill: paySheet.pendingPrefillRef.current,
+      paymentMethod: paySheet.pendingMethodRef.current ?? effectivePaymentMethod,
       idempotencyKey,
       supabaseConfigured: isSupabaseConfigured(),
       dev: __DEV__,
@@ -531,6 +534,13 @@ export const CartCheckoutScreen: React.FC = () => {
   const handlePlaceOrder = async () => {
     await placeBasketFlow(storeGroups, (group, isLast) => placeOrderForGroup(group, isLast));
   };
+
+  /* The slide opens the sheet; the sheet's choice becomes the payment method and starts
+   * the same place-order flow the selector used to start. */
+  const paySheet = usePaymentSheetChoice((method) => {
+    setPaymentMethod(method);
+    void handlePlaceOrder();
+  });
 
   const activeTotals = serverTotals ?? localTotals;
 
@@ -892,23 +902,15 @@ export const CartCheckoutScreen: React.FC = () => {
                   <SplitPayNote note={t.cartSplitPayNote} color={surface.textMuted} />
                 ) : null}
 
-                {/* Payment methods — own file, see PaymentSelector.tsx */}
-                <PaymentSelector
-                  selected={effectivePaymentMethod}
-                  onSelect={setPaymentMethod}
-                  payablePaise={activeTotals.subtotalPaise - activeTotals.discountPaise}
+                <PaymentMethodsPage
+                  visible={paySheet.open}
+                  amountLabel={formatPaise(payableTotalPaise)}
+                  codEnabled={codAvailability?.available === true}
+                  codBlockedReason={codAvailability?.reason ?? null}
+                  submitting={submitting}
                   t={t}
-                  codAvailability={codAvailability}
-                  onAppealCod={appeal.open}
-                  /* Launch policy: orders above the server's COD verification threshold
-                   * get an extra confirmation. The threshold is read from
-                   * `shield_config`, never hard-coded — retuning it is a config change,
-                   * not an app release. */
-                  codNeedsConfirmation={
-                    codAvailability?.highValueThresholdPaise !== undefined &&
-                    activeTotals.subtotalPaise - activeTotals.discountPaise >
-                      codAvailability.highValueThresholdPaise
-                  }
+                  onClose={paySheet.closeSheet}
+                  onChoose={paySheet.choose}
                 />
                 <CheckoutFooter
                   amountLabel={formatPaise(payableTotalPaise)}
@@ -916,9 +918,7 @@ export const CartCheckoutScreen: React.FC = () => {
                   promptSuffix={t.swipeToPaySuffix}
                   confirmedLabel={t.swipeToPayConfirmed}
                   a11yLabel={t.swipeToPayA11y}
-                  onSubmit={() => {
-                    void handlePlaceOrder();
-                  }}
+                  onSubmit={paySheet.openSheet}
                   submitting={submitting}
                   paid={celebrate !== null}
                   /* A quote still being verified, or a missing address, is a basket

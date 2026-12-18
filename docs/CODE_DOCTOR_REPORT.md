@@ -1,6 +1,6 @@
 # Code doctor report
 
-_Generated 2026-12-17T10:29:55.388Z by `scripts/code-doctor.mjs` over 491 files._
+_Generated 2026-12-18T07:03:37.863Z by `scripts/code-doctor.mjs` over 505 files._
 
 A report, not a gate: run `node scripts/code-doctor.mjs --fail-on=error` to make the
 error rules block. Counts are the point — a fix is provable, a regression is a number
@@ -9,16 +9,16 @@ that went up.
 | rule | severity | findings | files |
 | ---- | -------- | -------- | ----- |
 | A loading state with no bound on the request | warn | 0 | 0 |
-| Branches on `isSupabaseConfigured` (inventory) | info | 100 | 70 |
+| Branches on `isSupabaseConfigured` (inventory) | info | 108 | 74 |
 | A failure nobody sees | warn | 0 | 0 |
 | A console call in shipped code | warn | 0 | 0 |
 | An `any` that switches the compiler off | info | 0 | 0 |
-| An async effect with no cancellation | info | 15 | 13 |
+| An async effect with no cancellation | info | 17 | 15 |
 | An icon-only control a screen reader cannot name | warn | 0 | 0 |
-| An export nothing imports | info | 165 | 93 |
+| An export nothing imports | info | 173 | 99 |
 | English typed straight into the UI | info | 0 | 0 |
 
-## · Branches on `isSupabaseConfigured` (inventory) — 100
+## · Branches on `isSupabaseConfigured` (inventory) — 108
 
 _An inventory, not a verdict. The repo uses this guard deliberately for guest browsing — an unconfigured build shows fixtures instead of an error — so it is counted rather than condemned. It is listed because the shape hides a real failure behind an empty screen whenever it is used to skip a *call* rather than to choose a *source*, and that is worth reading one file at a time._
 
@@ -28,17 +28,17 @@ _An inventory, not a verdict. The repo uses this guard deliberately for guest br
 - `core/cart/quote/cartQuoteStore.ts:146` — if (!isSupabaseConfigured()) {
 - `core/flags/featureFlags.ts:43` — if (!isSupabaseConfigured()) return {};
 - `core/logging/eventRelay.ts:52` — if (!isSupabaseConfigured()) return;
+- `core/notifications/useUnreadNotifications.ts:29` — if (!isSupabaseConfigured() || !userId) return 0;
+- `core/reuse/useReuseSaved.ts:35` — if (!isSupabaseConfigured() || !userId) return [];
+- `core/reuse/useReuseSaved.ts:78` — if (!isSupabaseConfigured() || !userId) return 'signin';
 - `features/address/useSavedAddresses.ts:121` — if (!isSupabaseConfigured() || userId === null || !UUID.test(userId)) {
 - `features/admin/hooks/useCodBlocks.ts:41` — if (!isSupabaseConfigured()) throw new Error(OFFLINE_MESSAGE);
 - `features/admin/hooks/useCodShortfalls.ts:53` — if (!isSupabaseConfigured()) throw new Error(OFFLINE_MESSAGE);
 - `features/admin/hooks/useKillSwitches.ts:39` — if (!isSupabaseConfigured()) return { rows: [] };
 - `features/admin/hooks/useOpsBoard.ts:170` — if (!isSupabaseConfigured()) {
-- `features/admin/hooks/useShieldAdmin.ts:74` — if (!isSupabaseConfigured()) return;
-- `features/admin/hooks/useShieldReviews.ts:43` — if (!isSupabaseConfigured()) throw new Error(OFFLINE_MESSAGE);
-- `features/admin/hooks/useVerticalOrders.ts:54` — if (!isSupabaseConfigured()) throw new Error(OFFLINE_MESSAGE);
-- …and 88 more
+- …and 96 more
 
-## · An async effect with no cancellation — 15
+## · An async effect with no cancellation — 17
 
 _A response that lands after the screen unmounted still calls setState — a leak, and in dev a warning._
 
@@ -53,12 +53,12 @@ _A response that lands after the screen unmounted still calls setState — a lea
 - `screens/customer/account/ProScreen.tsx:93` — React.useEffect(() => {
 - `screens/customer/account/WalletScreen.tsx:249` — React.useEffect(() => {
 - `screens/customer/merchant/MerchantRegistrationScreen.tsx:63` — useEffect(() => {
+- `screens/customer/reuse/ReuseChatThreadScreen.tsx:141` — useEffect(() => {
+- `screens/customer/reuse/ReuseChatsPane.tsx:102` — useEffect(() => {
 - `screens/customer/services/ServiceJobsScreen.tsx:91` — useEffect(() => {
-- `screens/customer/services/ServicesScreen.tsx:258` — useEffect(() => {
-- `screens/customer/support/ZaffyChatScreen.tsx:154` — useEffect(() => {
-- …and 3 more
+- …and 5 more
 
-## · An export nothing imports — 165
+## · An export nothing imports — 173
 
 _A function nobody calls is a promise nobody keeps — usually a half-finished feature._
 
@@ -76,4 +76,4 @@ _A function nobody calls is a promise nobody keeps — usually a half-finished f
 - `core/auth/otpAuth.ts:0` — export activeOtpChannelLabel
 - `core/cart/cartFlightMath.ts:0` — export ADD_SCALE
 - `core/cart/cartFlightMath.ts:0` — export REMOVE_SCALE
-- …and 153 more
+- …and 161 more

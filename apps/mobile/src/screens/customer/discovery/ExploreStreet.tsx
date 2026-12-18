@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
     backgroundColor: 'rgba(18,20,22,0.08)',
   },
-  boardClosedText: { fontSize: 9, fontWeight: '900', color: SURFACE_CREAM.textMuted },
+  boardClosedText: { fontSize: 11, fontWeight: '900', color: SURFACE_CREAM.textMuted },
   boardSeeAll: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
-  boardSeeAllText: { fontSize: 10, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  boardSeeAllText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
 
   strip: { paddingRight: SPACING.screenPadding, gap: SPACING.sm },
   card: { width: 132, gap: 3 },
@@ -353,7 +353,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
-  offText: { fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
+  offText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   outPill: {
     position: 'absolute',
     bottom: 6,
@@ -363,14 +363,14 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
     backgroundColor: 'rgba(18,20,22,0.72)',
   },
-  outText: { fontSize: 8, fontWeight: '900', color: BRAND_COLORS.pureWhite },
+  outText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.pureWhite },
   cardName: {
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 15,
     color: SURFACE_CREAM.textPrimary,
   },
-  cardUnit: { fontSize: 10, fontWeight: '600', color: SURFACE_CREAM.textMuted },
+  cardUnit: { fontSize: 11, fontWeight: '600', color: SURFACE_CREAM.textMuted },
   cardBottom: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   priceStack: { flex: 1, gap: 0 },
   cardPrice: { fontSize: 13, fontWeight: '900', color: SURFACE_CREAM.textPrimary },
   cardMrp: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
     color: SURFACE_CREAM.textMuted,
     textDecorationLine: 'line-through',

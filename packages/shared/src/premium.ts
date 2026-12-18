@@ -49,6 +49,62 @@ export const TYPE_FLOOR = 11 as const;
 /** More than this many distinct text sizes on one screen and the eye stops ranking them. */
 export const TYPE_STEPS_PER_SCREEN = 4 as const;
 
+/**
+ * The type scale, by ROLE — the piece that was missing.
+ *
+ * `TYPE_FLOOR` said how small text may go and `TYPE_STEPS_PER_SCREEN` said how many
+ * sizes a screen may use, but neither said *which* sizes. So forty-odd screens each
+ * picked their own: an audit of `apps/mobile/src` found **31 distinct `fontSize`
+ * values** and **128 uses below the 11px floor** — 8px "SPONSORED" tags, 9px
+ * discount badges, 9.5px dock labels. Numbers like 12.5 and 13.5 were not chosen,
+ * they accumulated.
+ *
+ * Six roles, one per job, and the job is the reason the number exists:
+ *
+ *   display  44/52  — the amount on a receipt, the tier name on a celebration
+ *   title    26/32  — a sheet or screen title, one per screen
+ *   heading  20/26  — a section heading ("Shop By Category")
+ *   subhead  17/22  — a rail heading, a card's name at large size
+ *   body     15/21  — anything you read a sentence in
+ *   label    13/18  — a chip, a tab, a row's right-hand value
+ *   caption  11/15  — the smallest text we ship: timestamps, "incl. taxes", counts
+ *
+ * Every step is ≥ `TYPE_FLOOR`, so a role cannot be written below the floor, and a
+ * screen that uses the scale cannot exceed `TYPE_STEPS_PER_SCREEN` naturally:
+ * heading + body + label + caption is the four.
+ *
+ * The sizes are whole numbers and the line heights are the nearest multiple of the
+ * grid (`GRID`) that clears the size — a 11px label at lineHeight 15 keeps two-line
+ * labels from touching, which is what 11/11 did on the category grid.
+ */
+export const TYPE = {
+  display: { fontSize: 44, lineHeight: 52 },
+  title: { fontSize: 26, lineHeight: 32 },
+  heading: { fontSize: 20, lineHeight: 26 },
+  subhead: { fontSize: 17, lineHeight: 22 },
+  body: { fontSize: 15, lineHeight: 21 },
+  label: { fontSize: 13, lineHeight: 18 },
+  caption: { fontSize: 11, lineHeight: 15 },
+} as const;
+
+export type TypeRole = keyof typeof TYPE;
+
+/** One call site: `style={[styles.x, typeRole('caption')]}`. */
+export function typeRole(role: TypeRole): { fontSize: number; lineHeight: number } {
+  const step = TYPE[role];
+  return { fontSize: step.fontSize, lineHeight: step.lineHeight };
+}
+
+/**
+ * Tabular figures, for anything that is compared down a column.
+ *
+ * Prices, coin balances, order numbers and countdowns: proportional digits make a
+ * column of rupee amounts wobble, and `₹1,111` visibly wider than `₹999` is the
+ * single cheapest sign that an app was not finished. This is a style snippet rather
+ * than a component because it has to apply to the Text that already exists.
+ */
+export const TABULAR = { fontVariant: ['tabular-nums'] as const };
+
 /** The only radii allowed in new code. Mirrors `RADII` in `tokens.ts`. */
 export const RADIUS_SCALE = [4, 8, 12, 16, 24] as const;
 

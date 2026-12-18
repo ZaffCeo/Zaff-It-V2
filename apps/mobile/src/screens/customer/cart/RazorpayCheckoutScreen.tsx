@@ -35,6 +35,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     currency = 'INR',
     orderNumber = '',
     orderId = '',
+    prefill,
   } = route.params ?? {};
   const clearCart = useAppStore((s) => s.clearCart);
   // Resolved lazily: a production build without EXPO_PUBLIC_RAZORPAY_KEY_ID must
@@ -53,8 +54,9 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
         currency,
         orderNumber,
         keyId: razorpayKeyId,
+        prefill,
       }),
-    [razorpayOrderId, amountPaise, currency, orderNumber, razorpayKeyId],
+    [razorpayOrderId, amountPaise, currency, orderNumber, razorpayKeyId, prefill],
   );
 
   const [celebrating, setCelebrating] = useState(false);
@@ -237,6 +239,7 @@ function buildCheckoutHtml(opts: {
   currency: string;
   orderNumber: string;
   keyId: string;
+  prefill?: import('@/integrations/razorpay/checkout').RazorpayPrefill;
 }): string {
   const payload = JSON.stringify({
     key: opts.keyId,
@@ -246,12 +249,15 @@ function buildCheckoutHtml(opts: {
     name: 'ZAFF-IT',
     description: `Order ${opts.orderNumber}`,
     theme: { color: BRAND_COLORS.goldenYellow },
+    /* Opens checkout on the tab the customer already chose. Undefined keys are dropped
+     * by JSON.stringify, so an untouched choice leaves checkout as it was. */
+    prefill: opts.prefill,
   });
   return `<!doctype html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
-<style>html,body{margin:0;padding:16px;background:#FBF8F1;color:#1F2937;font-family:sans-serif}</style>
+<style>html,body{margin:0;padding:16px;background:${SURFACE_CREAM.background};color:${SURFACE_CREAM.textPrimary};font-family:sans-serif}</style>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
 <body>
@@ -318,7 +324,7 @@ const styles = StyleSheet.create({
     borderColor: BRAND_COLORS.goldPressedText,
   },
   testChipText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '900',
     letterSpacing: 0.5,
     color: BRAND_COLORS.goldInkDeep,

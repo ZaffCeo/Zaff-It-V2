@@ -66,9 +66,9 @@ export const ZAFFY_MASCOT_WIDTH = 88;
 export const ZAFFY_MARGIN = 16;
 
 export const ZAFFY_TYPE = {
-  eyebrow: { fontSize: 9, fontWeight: '800' as const, letterSpacing: 0.6 },
+  eyebrow: { fontSize: 11, fontWeight: '800' as const, letterSpacing: 0.6 },
   title: { fontSize: 19, fontWeight: '800' as const, letterSpacing: -0.3 },
   subtitle: { fontSize: 11, fontWeight: '500' as const },
   cta: { fontSize: 11.5, fontWeight: '800' as const, letterSpacing: 0.1 },
-  chip: { fontSize: 9, fontWeight: '700' as const },
+  chip: { fontSize: 11, fontWeight: '700' as const },
 } as const;

@@ -635,7 +635,7 @@ export const WalletScreen: React.FC = () => {
               backgroundColor: BRAND_COLORS.goldenYellow,
             }}
           >
-            <Text style={{ fontSize: 9, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>
+            <Text style={{ fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>
               SOON
             </Text>
           </View>

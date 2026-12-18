@@ -155,13 +155,15 @@ test('a tile with no stock yet is marked with a word, not dimmed to invisibility
    * The pill has to hold its word. It used to be a 16pt-tall box with 8pt text and
    * no minimum width, so on a four-across tile "Soon" was clipped on the right and
    * read as "Soom" in the founder's screenshot; 8pt also clipped the Devanagari
-   * halant in जल्दी. The word now gets 9.5pt, an 18pt box, and a floor on its width.
+   * halant in जल्दी. It then sat at 9.5pt — below the app's 11pt floor, which round 132
+   * made enforceable. The fix was to grow the box with the text, not to keep an
+   * exception: 11pt type in a 22pt pill with a 52pt floor on its width.
    */
-  assert.match(styles, /height:\s*18/, 'the pill must stay tall enough for Devanagari');
-  assert.match(styles, /fontSize:\s*9\.5/, 'the pill text must stay legible at four-across');
+  assert.match(styles, /height:\s*22/, 'the pill must stay tall enough for Devanagari at 11pt');
+  assert.match(styles, /fontSize:\s*11/, 'the pill text must stay at or above the 11pt floor');
   assert.match(
     styles,
-    /minWidth:\s*46/,
+    /minWidth:\s*52/,
     'without a minimum width the word is clipped to "Soom" on a narrow tile',
   );
 });

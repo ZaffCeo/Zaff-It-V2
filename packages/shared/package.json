@@ -12,7 +12,8 @@
     "./pricing/deliveryFee": "./src/pricing/deliveryFee.ts",
     "./pricing/deliveryGoal": "./src/pricing/deliveryGoal.ts",
     "./reward": "./src/reward.ts",
-    "./media": "./src/media/assetUrl.ts"
+    "./media": "./src/media/assetUrl.ts",
+    "./time": "./src/time.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
     height: 56,
   },
   bar: { width: 9, borderRadius: 4 },
-  chartLabel: { fontSize: 9, fontWeight: '600' },
+  chartLabel: { fontSize: 11, fontWeight: '600' },
   countPill: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '700' },
   ledgerEmpty: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
@@ -577,7 +577,7 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  statusChipText: { fontSize: 9, fontWeight: '900', letterSpacing: 0.4 },
+  statusChipText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.4 },
   ledgerKind: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700' },
   ledgerWhen: { fontSize: TYPOGRAPHY.captionMin.fontSize },
   ledgerRight: { alignItems: 'flex-end', gap: 1 },
@@ -596,7 +596,7 @@ const styles = StyleSheet.create({
   orderWhen: { fontSize: TYPOGRAPHY.captionMin.fontSize },
   orderTotal: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900' },
   orderTags: { flexDirection: 'row', gap: 8, marginTop: 1 },
-  orderTag: { fontSize: 9, fontWeight: '800', letterSpacing: 0.4 },
+  orderTag: { fontSize: 11, fontWeight: '800', letterSpacing: 0.4 },
   emptyCard: {
     borderWidth: 1,
     borderRadius: RADII.lg,

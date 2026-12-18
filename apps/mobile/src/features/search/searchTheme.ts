@@ -166,9 +166,9 @@ export const SEARCH_TYPE = {
   /** A pill's label. */
   pill: { fontSize: 12.5, fontWeight: '700' as const, letterSpacing: 0.1 },
   /** A pill's count. */
-  count: { fontSize: 10, fontWeight: '800' as const, letterSpacing: 0 },
+  count: { fontSize: 11, fontWeight: '800' as const, letterSpacing: 0 },
   /** Suggestion rows. */
   rowTitle: { fontSize: 13.5, fontWeight: '700' as const },
   rowSubtitle: { fontSize: 11, fontWeight: '500' as const },
-  sectionLabel: { fontSize: 10.5, fontWeight: '800' as const, letterSpacing: 0.6 },
+  sectionLabel: { fontSize: 11, fontWeight: '800' as const, letterSpacing: 0.6 },
 } as const;

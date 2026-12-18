@@ -382,7 +382,7 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   inputMulti: { minHeight: 68, textAlignVertical: 'top' },
-  qHint: { fontSize: 10.5, fontStyle: 'italic', lineHeight: 15, marginTop: 6 },
+  qHint: { fontSize: 11, fontStyle: 'italic', lineHeight: 15, marginTop: 6 },
   qErr: {
     /*
      * Both branches used to be '#DC2626', which is what a copy-paste looks like

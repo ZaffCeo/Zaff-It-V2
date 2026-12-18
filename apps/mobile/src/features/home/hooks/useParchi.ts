@@ -241,7 +241,14 @@ export function useParchi({ t, products, addToCart, toast }: UseParchiOptions): 
 
   // ── Add to cart ──────────────────────────────────────────────────────────
   const addMatchesToCart = () => {
-    const usable = matches.filter((match) => match.row !== null && match.qty > 0);
+    /* The predicate narrows `row` to non-nullable, so the body below reads `row`
+     * directly. It used to be `usable[0].row!` and seven more `row!`s: the filter
+     * already guaranteed non-null, and the assertion only silenced the compiler
+     * instead of telling it the truth. */
+    type ResolvedMatch = ParchiMatch & { row: ParchiRow };
+    const usable = matches.filter(
+      (match): match is ResolvedMatch => match.row !== null && match.qty > 0,
+    );
     if (usable.length === 0) {
       setNote(t.homeErrMatchFirst);
       return;
@@ -249,23 +256,24 @@ export function useParchi({ t, products, addToCart, toast }: UseParchiOptions): 
 
     // Cart is single-store: only add items from the first matched store so the
     // basket stays valid; anything else is reported honestly.
-    const primaryStoreId = usable[0].row!.store_id;
+    const primaryStoreId = usable[0].row.store_id;
     let added = 0;
     let skippedOtherStore = 0;
     for (const match of usable) {
-      if (match.row!.store_id !== primaryStoreId) {
+      const { row } = match;
+      if (row.store_id !== primaryStoreId) {
         skippedOtherStore += 1;
         continue;
       }
       for (let i = 0; i < match.qty; i += 1) {
         addToCart({
-          productId: match.row!.product_id,
-          storeId: match.row!.store_id,
-          storeName: match.row!.store_name,
-          name: match.row!.name,
-          unitLabel: match.row!.unit_label,
-          unitPricePaise: match.row!.selling_price_paise,
-          mrpPaise: match.row!.mrp_paise,
+          productId: row.product_id,
+          storeId: row.store_id,
+          storeName: row.store_name,
+          name: row.name,
+          unitLabel: row.unit_label,
+          unitPricePaise: row.selling_price_paise,
+          mrpPaise: row.mrp_paise,
         });
       }
       added += match.qty;

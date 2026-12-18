@@ -164,8 +164,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           source={imageUrl ? { uri: imageUrl } : (localArt ?? null)}
           surfaceColor={surface.surface1}
           fallbackColor={surface.surface2}
+          /* Flat: the catalogue's photographs arrive on their own white ground, and a
+           * blurred backdrop behind them traced that ground as a frame around every
+           * tile. See the `flat` note in ProductStage. */
+          flat
           blurRadius={18}
-          inset={10}
+          inset={8}
           style={styles.visual}
           accessibilityLabel={item.name}
           recyclingKey={item.product_id}
@@ -463,7 +467,7 @@ const styles = StyleSheet.create({
     borderColor: ADD_RING,
   },
   oosText: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '700',
   },
   /*

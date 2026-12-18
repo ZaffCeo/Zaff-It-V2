@@ -82,29 +82,35 @@ export const styles = StyleSheet.create({
   /*
    * The pill was 16pt tall with 8pt/800 text and 0.4 tracking — and on a 390pt phone
    * it clipped the last letter of "Soon" into "Soom", which is not a word in any of
-   * the four languages this app ships. `minWidth` plus 9.5pt type is the fix; the
+   * the four languages this app ships. `minWidth` plus a taller box is the fix; the
    * pill is a label, and a label that cannot hold its own word is a rendering bug
    * wearing a design's clothes.
+   *
+   * Round 132 raised the floor to 11pt app-wide, which this pill had been exempt from
+   * at 9.5. Rather than keep an exception, the box grew with the text: 18 → 22pt tall
+   * and 46 → 52pt wide, so the word still fits at 11 and the Devanagari halant still
+   * has room below the baseline.
    */
   soonBadge: {
     position: 'absolute',
     top: 6,
     right: 6,
-    minWidth: 46,
-    height: 18,
+    minWidth: 52,
+    height: 22,
     borderRadius: RADII.full,
     paddingHorizontal: 7,
     alignItems: 'center',
     justifyContent: 'center',
   },
   /*
-   * 8/10.5 inside a 16pt pill, not 7.5/9 inside 14: the pill also has to hold
+   * 11/16 inside a 22pt pill, not 8/10.5 inside 16: the pill also has to hold
    * Devanagari (जल्द, जल्दी), whose halant sits below the baseline and clipped at
-   * the smaller box.
+   * the smaller box. 11 is the app floor (premium.ts TYPE_FLOOR), so this is both the
+   * smallest text we ship and the smallest this word can be.
    */
   soonBadgeText: {
-    fontSize: 9.5,
-    lineHeight: 12,
+    fontSize: 11,
+    lineHeight: 16,
     fontWeight: '700',
     letterSpacing: 0.2,
     textAlign: 'center',
@@ -186,8 +192,8 @@ export const styles = StyleSheet.create({
    */
   cardTitleSm: {
     flex: 0,
-    fontSize: 10.5,
-    lineHeight: 13.5,
+    fontSize: 11,
+    lineHeight: 14,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -225,7 +231,7 @@ export const styles = StyleSheet.create({
     marginTop: 3,
   },
   requestChipText: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.4,
   },

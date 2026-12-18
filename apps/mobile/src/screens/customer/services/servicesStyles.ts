@@ -88,7 +88,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: RADII.full,
   },
-  statusChipText: { fontSize: 10.5, fontWeight: '700' },
+  statusChipText: { fontSize: 11, fontWeight: '700' },
   jobTitle: { ...TYPOGRAPHY.bodyMd, fontWeight: '700' },
   windowText: { fontSize: 11.5 },
   quoteCard: {
@@ -101,7 +101,7 @@ export const styles = StyleSheet.create({
   },
   bestBadge: { marginBottom: 2 },
   bestBadgeText: {
-    fontSize: 9.5,
+    fontSize: 11,
     fontWeight: '900',
     color: BRAND_COLORS.goldPressedText,
     letterSpacing: 0.5,
@@ -158,7 +158,7 @@ export const styles = StyleSheet.create({
   explainerTitle: { ...TYPOGRAPHY.bodyMd, fontWeight: '800' },
   explainerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   explainerText: { flex: 1, fontSize: 12 },
-  explainerFine: { fontSize: 10.5, fontStyle: 'italic', lineHeight: 15 },
+  explainerFine: { fontSize: 11, fontStyle: 'italic', lineHeight: 15 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(10,11,12,0.55)', justifyContent: 'flex-end' },
   modalCard: {
     borderTopLeftRadius: RADII.xl,
