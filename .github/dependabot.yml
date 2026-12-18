@@ -1,16 +1,83 @@
+# Dependabot — frozen until after the launch, on purpose.
+#
+# ## What happened
+#
+# On 2026-12-17 Dependabot opened eleven PRs in one go: ten npm bumps and one
+# GitHub Action bump. They sat open for a day and read as a backlog nobody owned.
+# All eleven were reviewed and closed unmerged, and this file is the reason —
+# written down so the next person does not re-open them "to clear the queue".
+#
+# ## Why none of them could be merged as they were
+#
+# `apps/mobile/dist` is **tracked in Git**: the Cloudflare Worker serves it as static
+# assets and has no build step of its own (`scripts/deploy-web.mjs`). The committed
+# bundle records a fingerprint of its inputs, and one of those inputs is
+# `apps/mobile/package.json` (`scripts/build-fingerprint.mjs`).
+#
+# So a dependency PR that touches `apps/mobile/package.json` — eight of the eleven did —
+# makes the committed export stale the moment it merges. `npm run verify:export` then
+# fails, and `deploy-web.mjs` refuses to deploy with "apps/mobile/dist does not match the
+# source tree". The PR itself cannot fix that, because Dependabot does not run
+# `npm run build` and commit 224 export files.
+#
+# The other three (knip, lint-staged, eslint-plugin-react-native) touch only the root
+# manifest: they cannot break the deploy, but two of them are dev-tool **majors** that
+# change the gates themselves (eslint-plugin-react-native 5 adds rules; knip 6 changes
+# config semantics). That is work to schedule, not work to slip in before a launch.
+#
+# ## Also: two of them could not have worked
+#
+# - **typescript 5.8 → 7.0** is the native compiler rewrite, not a version bump.
+# - **react-native 0.88 → 0.89** and **react-native-web 0.21 → 0.22** are majors that
+#   Expo SDK 58 pins; they move with an SDK upgrade, never on their own.
+#
+# ## The rule for landing them after the launch
+#
+# One batch, in a normal working PR, never from the Dependabot branch:
+#
+#   1. take the bump in the *working* branch (package.json + package-lock),
+#   2. `npm ci`, then the full gate set (typecheck, node tests, component tests,
+#      theme/i18n/format/structure, `npm run build`, `verify:export`, `perf:budget`),
+#   3. commit the rebuilt `apps/mobile/dist` **in the same commit** as the bump,
+#   4. close the Dependabot PR with a link to it.
+#
+# ## Why the limit is 0 and not "weekly"
+#
+# `open-pull-requests-limit: 0` stops Dependabot opening *version* PRs. It does not
+# touch **security** updates, which are a separate repository setting and still open
+# PRs when an advisory matches — those are always worth reading immediately, and they
+# do not need a lane in this file. Set the limit back to 10 after the launch.
+
 version: 2
 updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "weekly"
-    open-pull-requests-limit: 10
+      interval: "monthly"
+    # Launch freeze. 0 = open no version PRs. Restore to 10 after 20 January.
+    open-pull-requests-limit: 0
     groups:
       expo:
         patterns: ["expo*", "@expo/*"]
       supabase:
         patterns: ["@supabase/*"]
+    ignore:
+      # The three that must never arrive as an ordinary PR, even after the freeze:
+      # each one is a migration with its own plan, not a version number.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-native-web"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "expo"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    # Same freeze. The action bumps here are majors (setup-python 5 → 7) and they run
+    # two SKU pipelines that cannot be exercised from a sandbox, so they land together
+    # with the post-launch batch, verified by a live run.
+    open-pull-requests-limit: 0
