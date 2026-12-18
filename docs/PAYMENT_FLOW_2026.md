@@ -79,6 +79,34 @@ cannot detect that from its own side. Before launch, someone must open Razorpay 
 methods → Wallets and either enable each one or delete its line from `WALLETS`. Nothing else
 in the app branches on a wallet name.
 
+## 1b-ii. The founder's asset kit (round 152)
+
+`zaff_it_payment_ui_assets (1).zip` from Drive is the source of every bitmap on the page now.
+It is unpacked outside the repo and only the shrunk derivatives are committed, in
+`apps/mobile/assets/payment/` (12 webp, 88 KB total, under the 96 KB-per-image budget).
+
+Three things about the kit are worth writing down, because each one cost a rebuild:
+
+1. **The hero is a bitmap with empty holes.** `hero_zaffy_v1_yellow_blank.png` (1344×756) has a
+   blank speech bubble and a blank board; the words and the amount are live views on top.
+   The committed crop is `1344×656` (50 px off the top and bottom, aspect 2.05) so Zaffy is
+   not cropped by a phone-width container. Overlay boxes, measured off that crop with
+   connected components rather than eyeballed:
+   bubble `left 50.1% · top 3% · w 43.2% · h 24%`, board `left 42.3% · top 39.7% · w 54% · h 59%`.
+2. **`brand_provided/*.png` have no alpha channel.** They are 2048² with a white background,
+   so dropping one on a dark CTA paints a white tile. `-fuzz 6% -transparent white -trim`
+   before resizing is not optional.
+3. **The provider logos are deliberately not in the kit.** Its README says a UPI mark must not
+   be baked into a banner we then ship; the four tiles keep the `simple-icons` / Wikimedia
+   paths from §1b.
+
+The Zaffy line in the bubble comes from the same zip (`code_and_copy`), via
+`apps/mobile/src/features/payment/zaffyPaymentLines.ts` — see round 145.
+
+Rendered check: `docs/design/shots/payment-page-kit-393.png` (393×852, Chromium via the
+temporary preview harness, then compared against the kit's own
+`references/payment_screen_v1_1000152478.png`).
+
 ## 1c. Prefill (round 138)
 
 The customer's choice now reaches the gateway instead of being thrown away at the door.

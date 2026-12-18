@@ -452,11 +452,13 @@ const HEX_BUDGET = {
   'shared/ui/CoreKit.tsx': 1,
   'shared/ui/PremiumKit.tsx': 5,
   /*
-   * 0 -> 6: the Paytm and Google Pay marks' own colours, plus the four wallet tints. `theme:check` wants them in a
-   * *Theme.ts file, and they are (upiMarksTheme.ts) — but a brand colour must not come
-   * from our palette, so the two literals are budgeted here and nowhere else.
+   * 0 -> 9: the four UPI marks' own colours (Paytm, Google Pay, PhonePe's purple, and BHIM's
+   * green + orange) plus the four wallet tints. `theme:check` wants them in a *Theme.ts file,
+   * and they are (upiMarksTheme.ts) — but a brand colour must not come from our palette, so
+   * these literals are budgeted here and nowhere else. Lower this number whenever a mark's
+   * colour stops being a literal; do not raise it for anything that is not a third-party brand.
    */
-  'screens/customer/cart/upiMarksTheme.ts': 6,
+  'screens/customer/cart/upiMarksTheme.ts': 9,
 };
 const HEX_RE = /#[0-9A-Fa-f]{6}\b/g;
 const stripComments = (src) =>
