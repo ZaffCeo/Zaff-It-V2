@@ -267,7 +267,7 @@ export const mwr: TranslationDictionary = {
   guestWalletSubtitle:
     'थारे Z-वॉलेट में थारे Z-कॉइन अर कॅशबैक रैवे। इसे खोलण अर हर ऑर्डर पर कमाण शुरू करण खातर साइन इन करो।',
   guestWalletCta: 'वॉलेट चालू करो',
-  guestWalletTileLabel: 'वॉलेट चालू करो',
+  guestWalletTileLabel: 'वॉलेट',
   zaffidCardTitle: 'एक पछाण। हर Zaff उत्पाद।',
   zaffidCardExplainer:
     'Zaff-It, ZaffMail, ZaffDrive अर आवण वाला हर Zaff उत्पाद खातर एक ही पछाण। इणने अलग उत्पाद रे बणावे जा रयो है — आज दावो करण खातर कुछ कोनी।',
@@ -322,7 +322,7 @@ export const mwr: TranslationDictionary = {
   zaffidCopyLabel: 'ZaffID कॉपी करो',
   zaffidCopyShort: 'कॉपी',
   zaffidCopied: 'कॉपी हो ग्यो',
-  guestInviteTileLabel: 'न्योतो',
+  guestInviteTileLabel: '₹50 कमाओ',
   guestProfileTileLabel: 'साइन इन',
   guestOrdersEmptyTitle: 'अजे कोई ऑर्डर कोनी',
   guestOrdersEmptySubtitle: 'थारे ऑर्डर, इनवॉइस अर डिलीवरी इतिहास एकई जगह देखण खातर साइन इन करो।',
@@ -495,8 +495,7 @@ export const mwr: TranslationDictionary = {
   homeErrImageRead: 'तस्वीर पढ़ी कोनी जावै — कृप्या फेर कोशिश करो।',
   homeErrNoItemsOcr: 'सूची में कोई सामान कोनी मिल्यो। साफ़, चोखी रोशनी वाली फ़ोटो आज़मावो।',
   homeErrPasteFirst: 'पैलां थारी सूची पेस्ट करो या लिखो — एक लाइन या कॉमा में एक सामान।',
-  homeErrCatalogueUnreachable:
-    'अबै इण सामान जाँच कोनी पाया - कनेक्शन देख अर फेर कोशिश करो।',
+  homeErrCatalogueUnreachable: 'अबै इण सामान जाँच कोनी पाया - कनेक्शन देख अर फेर कोशिश करो।',
   homeErrNotInCatalogue: 'इण सामान अबै कैटलॉग में कोनी है। थे Request-It सूं माँग कर सको।',
   homeErrMatchFirst: 'पैलां कोई सामान मिलावो या मात्रा घालो।',
   homeStoresListedAbove: 'दुकानां ऊपर Nearby stores में दी हैं',

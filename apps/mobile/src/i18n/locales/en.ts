@@ -273,7 +273,7 @@ export const en: TranslationDictionary = {
   guestWalletSubtitle:
     'Your Z-Wallet holds your Z-Coins and cashback. Sign in to unlock it and start earning on every order.',
   guestWalletCta: 'Activate wallet',
-  guestWalletTileLabel: 'Activate Wallet',
+  guestWalletTileLabel: 'Wallet',
   zaffidCardTitle: 'One Identity. Every Zaff Product.',
   zaffidCardExplainer:
     'A single identity for Zaff-It, ZaffMail, ZaffDrive and every Zaff product to come. It is being built as its own product — nothing to claim today.',
@@ -329,7 +329,7 @@ export const en: TranslationDictionary = {
   zaffidCopyLabel: 'Copy ZaffID',
   zaffidCopyShort: 'Copy',
   zaffidCopied: 'Copied',
-  guestInviteTileLabel: 'Invite',
+  guestInviteTileLabel: 'Earn ₹50',
   guestProfileTileLabel: 'Sign in',
   guestOrdersEmptyTitle: 'No orders yet',
   guestOrdersEmptySubtitle:

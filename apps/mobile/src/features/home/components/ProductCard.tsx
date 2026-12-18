@@ -169,7 +169,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
            * tile. See the `flat` note in ProductStage. */
           flat
           blurRadius={18}
-          inset={8}
+          inset={10}
           style={styles.visual}
           accessibilityLabel={item.name}
           recyclingKey={item.product_id}

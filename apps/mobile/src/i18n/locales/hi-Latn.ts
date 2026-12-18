@@ -274,7 +274,7 @@ export const hiLatn: TranslationDictionary = {
   guestWalletSubtitle:
     'Aapke Z-Wallet me aapke Z-Coins aur cashback rehte hain. Ise unlock karne aur har order par kamana shuru karne ke liye sign in karein.',
   guestWalletCta: 'Wallet activate karein',
-  guestWalletTileLabel: 'Wallet Activate',
+  guestWalletTileLabel: 'Apna Wallet',
   zaffidCardTitle: 'Ek Pehchaan. Har Zaff Product.',
   zaffidCardExplainer:
     'Zaff-It, ZaffMail, ZaffDrive aur aane wale har Zaff product ke liye ek hi pehchaan. Isse alag product ke roop me banaya ja raha hai — aaj claim karne ke liye kuch nahi hai.',
@@ -330,7 +330,7 @@ export const hiLatn: TranslationDictionary = {
   zaffidCopyLabel: 'ZaffID copy karein',
   zaffidCopyShort: 'Copy karo',
   zaffidCopied: 'Copy ho gaya',
-  guestInviteTileLabel: 'Invite karein',
+  guestInviteTileLabel: '₹50 kamaayein',
   guestProfileTileLabel: 'Sign in karein',
   guestOrdersEmptyTitle: 'Abhi koi order nahi',
   guestOrdersEmptySubtitle:

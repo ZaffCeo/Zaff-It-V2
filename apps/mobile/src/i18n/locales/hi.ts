@@ -267,7 +267,7 @@ export const hi: TranslationDictionary = {
   guestWalletSubtitle:
     'आपके Z-वॉलेट में आपके Z-कॉइन और कैशबैक रहते हैं। इसे खोलने और हर ऑर्डर पर कमाना शुरू करने के लिए साइन इन करें।',
   guestWalletCta: 'वॉलेट सक्रिय करें',
-  guestWalletTileLabel: 'वॉलेट सक्रिय करें',
+  guestWalletTileLabel: 'वॉलेट',
   zaffidCardTitle: 'एक पहचान। हर Zaff उत्पाद।',
   zaffidCardExplainer:
     'Zaff-It, ZaffMail, ZaffDrive और आने वाले हर Zaff उत्पाद के लिए एक ही पहचान। इसे अलग उत्पाद के रूप में बनाया जा रहा है — आज दावा करने के लिए कुछ नहीं है।',
@@ -322,7 +322,7 @@ export const hi: TranslationDictionary = {
   zaffidCopyLabel: 'ZaffID कॉपी करें',
   zaffidCopyShort: 'कॉपी',
   zaffidCopied: 'कॉपी हो गया',
-  guestInviteTileLabel: 'आमंत्रण',
+  guestInviteTileLabel: '₹50 कमाएँ',
   guestProfileTileLabel: 'साइन इन',
   guestOrdersEmptyTitle: 'अभी कोई ऑर्डर नहीं',
   guestOrdersEmptySubtitle: 'अपने ऑर्डर, इनवॉइस और डिलीवरी इतिहास एक ही जगह देखने के लिए साइन इन करें।',
@@ -495,8 +495,7 @@ export const hi: TranslationDictionary = {
   homeErrImageRead: 'तस्वीर पढ़ी नहीं जा सकी — कृपया फिर कोशिश करें।',
   homeErrNoItemsOcr: 'सूची में कोई सामान नहीं मिला। साफ़, अच्छी रोशनी वाली फ़ोटो आज़माएँ।',
   homeErrPasteFirst: 'पहले अपनी सूची पेस्ट करें या लिखें — एक पंक्ति या कॉमा में एक सामान।',
-  homeErrCatalogueUnreachable:
-    'अभी ये सामान जाँच नहीं पाए - कनेक्शन देखकर दोबारा कोशिश करें।',
+  homeErrCatalogueUnreachable: 'अभी ये सामान जाँच नहीं पाए - कनेक्शन देखकर दोबारा कोशिश करें।',
   homeErrNotInCatalogue: 'ये सामान अभी कैटलॉग में नहीं हैं। आप Request-It से अनुरोध कर सकते हैं।',
   homeErrMatchFirst: 'पहले कोई सामान मिलाएँ या मात्रा डालें।',
   homeStoresListedAbove: 'दुकानें ऊपर Nearby stores में दी गई हैं',

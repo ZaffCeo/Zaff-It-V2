@@ -146,8 +146,10 @@ export function BhimMark({ size = 26 }: { size?: number }) {
   );
 }
 
-export const UPI_APP_LABEL: Record<UpiApp, string> = {
-  paytm: 'Paytm',
-  googlepay: 'Google Pay',
-  other: 'Another UPI app',
-};
+/*
+ * `UPI_APP_LABEL` used to live here: a `Record<UpiApp, string>` naming the three rails
+ * the app could open. The page's four tiles (GPay, PhonePe, Paytm, BHIM) each carry their
+ * own label now, and the map had drifted — it never learned `phonepe` or `bhim`, so any
+ * screen that trusted it would have said "Another UPI app" on a PhonePe tile. Deleted
+ * rather than extended: two sources for one label is how that drift happened.
+ */

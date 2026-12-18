@@ -67,11 +67,11 @@ export type PaymentChoice =
  * the account will fail at the gateway even though it appears here. Trim this array in
  * one place — never branch on a wallet name anywhere else in the app.
  */
-export const WALLETS: ReadonlyArray<{ id: WalletId; label: string }> = [
-  { id: 'amazonpay', label: 'Amazon Pay' },
-  { id: 'mobikwik', label: 'MobiKwik' },
-  { id: 'freecharge', label: 'Freecharge' },
-  { id: 'airtelmoney', label: 'Airtel Money' },
+export const WALLETS: ReadonlyArray<{ id: WalletId; brand: string }> = [
+  { id: 'amazonpay', brand: 'Amazon Pay' },
+  { id: 'mobikwik', brand: 'MobiKwik' },
+  { id: 'freecharge', brand: 'Freecharge' },
+  { id: 'airtelmoney', brand: 'Airtel Money' },
 ];
 
 const INK = SURFACE_CREAM.textPrimary;
@@ -298,7 +298,6 @@ export function PaymentMethodsPage({
                 </Pressable>
               ))}
             </View>
-
           </View>
 
           {/* ── Cash on delivery ───────────────────────────────────────── */}
@@ -306,6 +305,7 @@ export function PaymentMethodsPage({
             disabled={submitting || !codEnabled}
             onPress={() => choose({ method: 'cod' })}
             accessibilityRole="button"
+            accessibilityLabel={line(t, 'paySheetCod', 'Cash on Delivery')}
             accessibilityState={{ disabled: submitting || !codEnabled }}
             style={({ pressed }) => [
               styles.codRow,
@@ -428,9 +428,7 @@ export function PaymentMethodsPage({
               {/* Manual UPI ID: still the only way in when no app is installed, but the
                * mock keeps the primary block to four taps, so it lives here. */}
               <View style={styles.vpaWrap}>
-                <Text style={styles.vpaLabel}>
-                  {line(t, 'paySheetVpaLabel', 'Your UPI ID')}
-                </Text>
+                <Text style={styles.vpaLabel}>{line(t, 'paySheetVpaLabel', 'Your UPI ID')}</Text>
                 <View style={styles.vpaRow}>
                   <TextInput
                     value={vpa}
@@ -453,6 +451,7 @@ export function PaymentMethodsPage({
                       choose({ method: 'razorpay', rail: 'upi_collect', vpa: vpa.trim() })
                     }
                     accessibilityRole="button"
+                    accessibilityLabel={line(t, 'payVerify', 'Verify')}
                     accessibilityState={{ disabled: !vpaValid || submitting }}
                     style={({ pressed }) => [
                       styles.verifyBtn,
@@ -480,13 +479,13 @@ export function PaymentMethodsPage({
                         choose({ method: 'razorpay', rail: 'wallet', wallet: wallet.id })
                       }
                       accessibilityRole="button"
-                      accessibilityLabel={wallet.label}
+                      accessibilityLabel={wallet.brand}
                       style={({ pressed }) => [styles.walletRow, pressed && styles.pressed]}
                     >
                       <View
                         style={[styles.walletDot, { backgroundColor: WALLET_TINT[wallet.id] }]}
                       />
-                      <Text style={styles.walletLabel}>{wallet.label}</Text>
+                      <Text style={styles.walletLabel}>{wallet.brand}</Text>
                       <Ionicons name="chevron-forward" size={16} color={INK_MUTED} />
                     </Pressable>
                   ))}
@@ -853,7 +852,7 @@ const styles = StyleSheet.create({
     borderColor: SURFACE_CREAM.creamBorder,
     backgroundColor: SURFACE_CREAM.surface1,
   },
-  walletDot: { width: 12, height: 12, borderRadius: 6 },
+  walletDot: { width: 12, height: 12, borderRadius: 999 },
   walletLabel: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: INK },
 
   footer: {
