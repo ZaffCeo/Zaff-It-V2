@@ -241,6 +241,30 @@ type Props = {
         onZaffyPress={() => openZaffyWithPrompt('')}
       />
 
+      {/* ── Zaff ReUse ───────────────────────────────────
+        The founder's block, at the top of the screen and out of a green card.
+
+        The artwork is their own sheet, recut by `tools/reuse-banner/cut.py`: white card,
+        sand hairline, green arrow disc, nothing redrawn and nothing retyped. Under it one
+        "View all" line and two rails — for sale, then for rent — whose cards carry a colour
+        spine and a chip instead of the two headings that used to sit above them. That is
+        the sample the founder sent on 2026-12-18, and it is also the order the rest of the
+        app already uses: brand, then a door, then things.
+
+        It sits directly under the search bar rather than below the category grid: the
+        sample puts it first, and a block that is the point of the screen cannot start
+        400 dp down it. The rails render nothing when nobody nearby has listed anything,
+        so on a quiet day this is one banner and its door.
+
+        The green fill that used to be here is gone on purpose — the art already carries a
+        green wordmark, and a green card behind it made the two greens argue.
+      */}
+      <ReuseBanner />
+
+      {/* Real things, three kilometres out: used in one rail, rentals in the other.
+          Both render nothing when there are none. */}
+      <ReuseRail />
+
       {/*
        * Shop By Category — two tiers stacked: Zaff Kwick with its products, then
        * Zaff Same Day with its categories. Dead tiles route to search, live ones
@@ -288,27 +312,6 @@ type Props = {
           </View>
         </View>
       ) : null}
-
-      {/* ── Zaff ReUse ───────────────────────────────────
-        The founder's buy / rent / sell corner, and it belongs *here*, not eight
-        sections down.
-
-        It used to sit after the reorder rail and the services strip — roughly 1,400 dp
-        into the header, past the category grid, the offer carousel and three product
-        rails. A door nobody walks past is a wall: the founder's report was simply that
-        the banner was not visible on the home screen, which was accurate. The artwork
-        was fine and always rendered; the place was wrong.
-
-        So the block moved to the first screenful, immediately under the category grid:
-        the banner (the artwork's own 1080 × 460 ratio, no crop), then the two rails
-        directly beneath it. The rails render nothing when nobody nearby has listed
-        anything, so on a quiet day this is one banner and no empty promise.
-      */}
-      <ReuseBanner />
-
-      {/* Real things, three kilometres out: used in one rail, rentals in the other.
-          Both render nothing when there are none. */}
-      <ReuseRail />
 
       {showWelcomeOffers ? (
         <View style={styles.welcomeOffersWrap}>

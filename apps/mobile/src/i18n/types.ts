@@ -1657,9 +1657,9 @@ export interface TranslationDictionary {
   reuseBannerSub: string;
   reuseExplore: string;
   reuseRailTitle: string;
-  reuseUsedTitle: string;
-  reuseRentTitle: string;
   reuseViewAll: string;
+  reuseChipForSale: string;
+  reuseChipForRent: string;
   reuseViewAllLabel: string;
   reuseMetres: string;
   reuseKilometres: string;

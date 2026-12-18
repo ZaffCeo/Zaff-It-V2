@@ -47,12 +47,16 @@ test('the ReUse banner is on the home screen, once', () => {
   assert.match(HEADER, /<ReuseRail\s*\/>/, 'the rails mount next to their banner');
 });
 
-test('the block is in the first screenful, not below the catalogue', () => {
+test('the block is the first thing under the search bar', () => {
   const banner = at('<ReuseBanner');
-  /* Below every way into the grocery catalogue, including the category grid that is the
-   * top of the screen, and above every rail that is not part of it. */
-  assert.ok(banner > at('<SearchBar'), 'the banner must not push the search bar down');
-  assert.ok(banner > at('<ShopByCategorySection'), 'categories are the first door, not this');
+  /* The founder's sample (2026-12-18) puts the block at the top of the screen: after the
+   * search bar, before the category grid. A block that is the point of the screen cannot
+   * start below the catalogue it is competing with. */
+  assert.ok(banner > at('<SearchBar'), 'the search bar stays the first control');
+  assert.ok(
+    banner < at('<ShopByCategorySection'),
+    'the ReUse block must come before the category grid',
+  );
   assert.ok(banner < at('<WelcomeOffersSlider'), 'offers carousel must come after ReUse');
   assert.ok(banner < at('<MorningEssentialsRail'), 'the morning rail must come after ReUse');
   assert.ok(banner < at('<BuyAgainRail'), 'buy-again must come after ReUse');
@@ -71,7 +75,7 @@ test('the two rails sit immediately under the banner', () => {
   );
 });
 
-test('used and rented are two rails, in that order, and tight', () => {
+test('used and rented are two rails, in that order, with one door above them', () => {
   const source = readFileSync(
     join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'ReuseEntry.tsx'),
     'utf8',
@@ -81,12 +85,37 @@ test('used and rented are two rails, in that order, and tight', () => {
   assert.ok(used > 0 && rent > 0, 'both rails are rendered');
   assert.ok(used < rent, 'used items first, rentals second — the founder asked for that order');
 
+  /* One "View all", not one per rail: the sample has a single door, and the chip on each
+   * card answers what the old per-rail headings answered. */
+  assert.equal(
+    (source.match(/reuseViewAll\}/g) ?? []).length,
+    1,
+    'exactly one View all line in the block',
+  );
+  assert.ok(!/reuseUsedTitle|reuseRentTitle/.test(source), 'per-rail headings are gone');
+
   const styles = readFileSync(
     join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'reuseEntryStyles.ts'),
     'utf8',
   );
-  /* The gap between the two rails is 8, and the heading gap under each title is 4. They
-   * were 16 and 8, which read as two unrelated sections rather than one block. */
-  assert.match(styles, /railSection: \{ marginTop: SPACING\.sm \}/);
-  assert.match(styles, /marginBottom: SPACING\.xs/);
+  /* The card's anatomy is the sample's: a colour spine, a chip, a price. */
+  assert.match(styles, /spineSale: \{ backgroundColor: WARM\.leaf \}/);
+  assert.match(styles, /spineRent: \{ backgroundColor: WARM\.cta \}/);
+  assert.match(styles, /chipSale: \{ backgroundColor: SURFACE_CREAM\.greenChipBg \}/);
+  assert.match(styles, /chipRent: \{ backgroundColor: SURFACE_CREAM\.amberChipBg \}/);
+});
+
+test('the banner is white with one green disc — no green fill behind the art', () => {
+  const styles = readFileSync(
+    join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'reuseEntryStyles.ts'),
+    'utf8',
+  );
+  const banner = styles.slice(styles.indexOf('banner: {'), styles.indexOf('bannerPressed:'));
+  assert.match(banner, /backgroundColor: WARM\.surface/, 'the card is white');
+  assert.match(banner, /borderColor: WARM\.sandBorder/);
+  assert.ok(
+    !/backgroundColor: WARM\.leaf/.test(banner),
+    'a green card made the wordmark fight its own background',
+  );
+  assert.match(styles, /bannerGo: \{[\s\S]*?backgroundColor: WARM\.leaf/);
 });
