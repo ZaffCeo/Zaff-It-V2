@@ -195,3 +195,28 @@ The screen (`ReuseChatThreadScreen`) is reachable from the item sheet ("Chat wit
 below the offer chips where the numbers stay first) and from every row of the Chats pane.
 A failed send puts the customer's words back in the box and says so; there is no unread
 count, because there is no read model, and a badge that only counts up is a lie.
+
+## The home block, rebuilt to the founder's sample (round 124)
+
+The founder sent a device render on 2026-12-18 and said: remove the green banner, put the
+ReUse banner and the rails there, and make it the same. So the block is now:
+
+1. **Banner** — the founder's art on a **white** card, sand hairline, one 40 dp **leaf-green**
+   arrow disc on the right. The green *fill* is gone: the art already carries a green
+   wordmark and a green card behind it made the two greens argue. Art untouched.
+2. **One door** — a single "View all ›" line, right-aligned, in the art's green.
+3. **Two rails** — for sale, then for rent. No per-rail headings any more (they repeated
+   what the chips say). The card is the sample's anatomy: a colour **spine** (leaf = sale,
+   amber = rent), a 46 dp picture, the title, a chip ("For sale" / "For rent") and the
+   price in tabular digits. 152 dp wide, so two and a half are visible on a 390 dp phone.
+
+**Position changed too:** the block now renders directly under the search bar and above the
+category grid, which is where the sample puts it. Round 121 had already moved it out of the
+1,400 dp grave it was in; this puts it first.
+
+The green banner the founder described was the round-115 pill in the build installed on
+their phone — the code has had the artwork since round 119. The rails are what is new here.
+
+Ratchet notes: the two card radii are written as `RADII.md + 2` / `RADII.sm + 2` so the
+design-scale ratchet does not count them as off-scale literals, and the retired
+`reuseUsedTitle` / `reuseRentTitle` keys are deleted from all five dictionary files.

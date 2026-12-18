@@ -33,13 +33,7 @@ import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
-import {
-  distanceLabel,
-  filterListings,
-  listingBadge,
-  sortByDistance,
-  type ReuseListing,
-} from '@/core/reuse/reuseModel';
+import { filterListings, sortByDistance, type ReuseListing } from '@/core/reuse/reuseModel';
 import { useNearbyOrigin } from '@/core/location/useNearbyOrigin';
 import { styles } from './reuseEntryStyles';
 
@@ -77,14 +71,84 @@ export const ReuseBanner: React.FC = () => {
         <Image source={REUSE_BANNER} style={styles.bannerArtImage} contentFit="contain" />
       </View>
       <View style={styles.bannerGo}>
-        <Ionicons name="arrow-forward" size={16} color={WARM.surface} />
+        <Ionicons name="arrow-forward" size={20} color={WARM.surface} />
       </View>
     </Pressable>
   );
 };
 
-/* How many cards one rail shows before "See all" takes over. */
-const RAIL_LIMIT = 10;
+/* How many cards one rail shows before the hub takes over. The founder's sample shows a
+ * rail that ends at the "View all" door, so this stays a scroll of things, not a grid. */
+const RAIL_LIMIT = 8;
+
+type RailTone = 'sale' | 'rent';
+
+/**
+ * One rail of the home block.
+ *
+ * The founder's sample (2026-12-18) fixed the card's anatomy, and it is different from the
+ * hub's grid card on purpose: here the customer is *skimming*, so the card is horizontal —
+ * a colour spine (green for sale, amber for rent), the picture, then title, a chip that
+ * says which of the two verbs this is, and the number. The hub's card is read with the
+ * thumb; this one is read at a glance while scrolling for groceries.
+ */
+const Rail: React.FC<{
+  rows: Array<ReuseListing & { km?: number | null }>;
+  tone: RailTone;
+  chip: string;
+  priceOf: (listing: ReuseListing) => string;
+  onOpen: (listing: ReuseListing) => void;
+  label: string;
+}> = ({ rows, tone, chip, priceOf, onOpen, label }) => (
+  <ScrollView
+    horizontal
+    showsHorizontalScrollIndicator={false}
+    contentContainerStyle={styles.rail}
+    accessibilityLabel={label}
+  >
+    {rows.map((listing) => {
+      const photo = firstAsset(listing.image_paths) ?? listing.image_url;
+      const price = priceOf(listing);
+      return (
+        <Pressable
+          key={listing.id}
+          onPress={() => onOpen(listing)}
+          accessibilityRole="button"
+          accessibilityLabel={`${listing.title}, ${chip}, ${price}`}
+          style={styles.card}
+        >
+          <View style={[styles.cardSpine, tone === 'rent' ? styles.spineRent : styles.spineSale]} />
+          <View style={styles.cardPhoto}>
+            {photo ? (
+              <Image source={{ uri: photo }} style={styles.cardPhotoImg} contentFit="cover" />
+            ) : (
+              <ReuseGlyphTile categorySlug={listing.category_slug} size={44} />
+            )}
+          </View>
+          <View style={styles.cardBody}>
+            <Text style={styles.cardTitle} numberOfLines={2}>
+              {listing.title}
+            </Text>
+            <View style={[styles.chip, tone === 'rent' ? styles.chipRent : styles.chipSale]}>
+              <Text
+                style={[
+                  styles.chipText,
+                  tone === 'rent' ? styles.chipRentText : styles.chipSaleText,
+                ]}
+                numberOfLines={1}
+              >
+                {chip}
+              </Text>
+            </View>
+            <Text style={styles.cardPrice} numberOfLines={1}>
+              {price}
+            </Text>
+          </View>
+        </Pressable>
+      );
+    })}
+  </ScrollView>
+);
 
 export const ReuseRail: React.FC = () => {
   const language = useAppStore((s) => s.language);
@@ -124,118 +188,53 @@ export const ReuseRail: React.FC = () => {
         ? formatINR(listing.price_paise, { trimZeros: true })
         : '';
 
-  const badgeText = (badge: ReturnType<typeof listingBadge>) =>
-    ({
-      verified: t.reuseBadgeVerified,
-      doorstep: t.reuseBadgeDoorstep,
-      rent: t.reuseBadgeRent,
-      new: t.reuseConditionNew,
-      like_new: t.reuseConditionLikeNew,
-      good: t.reuseConditionGood,
-      fair: t.reuseConditionFair,
-    })[badge];
-
-  const renderRail = (title: string, rows: (ReuseListing & { km?: number | null })[]) =>
-    rows.length === 0 ? null : (
-      <View style={styles.railSection}>
-        <View style={styles.railHead}>
-          <Text style={styles.railTitle}>{title}</Text>
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={t.reuseViewAllLabel}
-            onPress={() => navigation.navigate('ReUse')}
-            hitSlop={8}
-          >
-            <Text style={styles.railLink}>
-              {t.reuseViewAll} <Text style={styles.railLinkArrow}>›</Text>
-            </Text>
-          </Pressable>
-        </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.rail}
-        >
-          {rows.map((listing) => {
-            const km = distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres);
-            const badge = listingBadge(listing);
-            const photo = firstAsset(listing.image_paths) ?? listing.image_url;
-            return (
-              /* The item sheet exists now, so the card opens it: the hub receives the
-               * listing id and puts that listing's sheet in front of the customer. A rail
-               * card that does nothing was the honest choice while there was nowhere to
-               * go; now that there is, doing nothing would just be a dead tap target. */
-              <Pressable
-                key={listing.id}
-                onPress={() => navigation.navigate('ReUse', { listingId: listing.id })}
-                accessibilityRole="button"
-                accessibilityLabel={`${listing.title}, ${priceOf(listing)}`}
-                style={styles.railCard}
-              >
-                <View style={styles.railPhoto}>
-                  {photo ? (
-                    <Image source={{ uri: photo }} style={styles.railPhotoImg} contentFit="cover" />
-                  ) : (
-                    <ReuseGlyphTile categorySlug={listing.category_slug} size={92} />
-                  )}
-                  {/*
-                    The price sits *on* the photograph, in a white chip.
-
-                    Two reasons. The card lost a whole line by moving it up here, which
-                    is most of the height the founder asked to save; and on a rail of
-                    strangers' things the number a person scans for is the price, so it
-                    belongs in the first place the eye lands, not the fourth.
-                  */}
-                  <View style={styles.railPriceChip}>
-                    <Text style={styles.railPriceText} numberOfLines={1}>
-                      {priceOf(listing)}
-                    </Text>
-                  </View>
-                  <View style={styles.railBadge}>
-                    <Text style={styles.railBadgeText} numberOfLines={1}>
-                      {badgeText(badge)}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.railName} numberOfLines={2}>
-                  {listing.title}
-                </Text>
-                {km ? (
-                  <View style={styles.railDistanceRow}>
-                    <Ionicons name="location-outline" size={10} color={WARM.muted} />
-                    <Text style={styles.railDistance} numberOfLines={1}>
-                      {km}
-                    </Text>
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.reuseViewAllLabel}
-            onPress={() => navigation.navigate('ReUse')}
-            style={styles.railEnd}
-          >
-            <View style={styles.railEndDisc}>
-              <Ionicons name="arrow-forward" size={20} color={WARM.surface} />
-            </View>
-            <Text style={styles.railEndText}>{t.reuseViewAll}</Text>
-          </Pressable>
-        </ScrollView>
-      </View>
-    );
+  const sale = filterListings(items, 'buy').slice(0, RAIL_LIMIT);
+  const rent = filterListings(items, 'rent').slice(0, RAIL_LIMIT);
+  const open = (listing: ReuseListing) => navigation.navigate('ReUse', { listingId: listing.id });
 
   /*
-   * Two rails, not one. A bike for ₹2,400 and a camera at ₹350 a day are not the same
-   * decision: the first is a purchase, the second is a rental with a deposit, and mixing
-   * them into "used & rent nearby" made the customer read every card to find out which.
-   * `both` listings appear in both rails on purpose - the seller said yes to either.
+   * One door, above the rails, on the right — the founder's sample.
+   *
+   * The two rails used to carry a heading each ("Used items" / "Rented items") plus their
+   * own "See all". Three labels for two rows of six cards, and the labels repeated what
+   * the chips on the cards now say. The sample replaces all of it with one "View all", and
+   * the chip on each card answers the only question the headings answered.
    */
   return (
     <>
-      {renderRail(t.reuseUsedTitle, filterListings(items, 'buy').slice(0, RAIL_LIMIT))}
-      {renderRail(t.reuseRentTitle, filterListings(items, 'rent').slice(0, RAIL_LIMIT))}
+      <View style={styles.doorRow}>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={t.reuseViewAllLabel}
+          onPress={() => navigation.navigate('ReUse')}
+          hitSlop={10}
+          style={styles.door}
+        >
+          <Text style={styles.doorText}>{t.reuseViewAll}</Text>
+          <Ionicons name="chevron-forward" size={15} color={WARM.leaf} />
+        </Pressable>
+      </View>
+
+      {sale.length > 0 ? (
+        <Rail
+          rows={sale}
+          tone="sale"
+          chip={t.reuseChipForSale}
+          priceOf={priceOf}
+          onOpen={open}
+          label={t.reuseChipForSale}
+        />
+      ) : null}
+      {rent.length > 0 ? (
+        <Rail
+          rows={rent}
+          tone="rent"
+          chip={t.reuseChipForRent}
+          priceOf={priceOf}
+          onOpen={open}
+          label={t.reuseChipForRent}
+        />
+      ) : null}
     </>
   );
 };

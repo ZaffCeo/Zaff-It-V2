@@ -1,128 +1,130 @@
 /**
- * The home screen's two ReUse pieces: the founder's banner, and the two rails.
+ * The home screen's ReUse block: the founder's banner, one door, and two rails.
  *
- * The banner keeps the artwork's own ratio (1080 × 460 → 358 × 152 on a 390 dp phone)
- * rather than being cropped into a 62 dp strip: a cover crop of that art takes the
- * cheetah's ears and the "BUY · SELL · RENT" line with it. The height that costs is
- * paid back by the card below it — the rail cards lost a third of their height in the
- * same pass (see `railCard`), so the block takes less room than it did.
+ * ## The sample this follows
+ *
+ * The founder sent a device render (2026-12-18) of the block they want: the artwork in a
+ * white card with a green arrow disc on its right, one "View all ›" line under it, then a
+ * row of things for sale and a row of things for rent. The cards in that render are
+ * *horizontal* — a colour spine (green for sale, amber for rent), the picture, the title,
+ * a "For sale"/"For rent" chip and the price — which is a different card from the hub's
+ * grid card on purpose: this rail is read at a glance while scrolling for groceries, and
+ * the hub card is read with the thumb, one tap from the item sheet.
+ *
+ * ## What the banner is, and what it is not
+ *
+ * The artwork is the founder's own sheet, recut by `tools/reuse-banner/cut.py`; nothing is
+ * redrawn or retyped. The card around it is white with a sand hairline — no green fill, no
+ * gradient — because the art already carries the green wordmark and a green card behind it
+ * made the wordmark and the background fight. The one green in the card is the arrow disc,
+ * which is the only affordance: the art says "BUY · SELL · RENT" and the card does not
+ * repeat it in type.
+ *
+ * ## Sizes
+ *
+ * Banner keeps the art's own 1080 × 460 ratio (no crop: a cover crop takes the cheetah's
+ * ears and the strapline with it). The rail card is 152 wide so two and a half are visible
+ * on a 390 dp phone — enough to read as a rail, which is what makes a thumb try to swipe.
  */
 import { StyleSheet } from 'react-native';
-import { RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: SPACING.sm,
     marginHorizontal: SPACING.screenPadding,
-    /* 12, not 16: the block now sits directly under the category grid and the founder
-     * asked for the rails to be closer to the banner, so the air above it is the first
-     * place that could be given back. */
     marginTop: SPACING.md,
-    /* The art's own ratio, on the wrapper: React Native Web sizes an image box from
-     * the asset's pixels, so a ratio set on the image itself is right on a device and
-     * wrong in the browser. */
+    /* The art's own ratio, on the wrapper: React Native Web sizes an image box from the
+     * asset's pixels, so a ratio set on the image itself is right on a device and wrong
+     * in the browser. */
     aspectRatio: 1080 / 460,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
-    borderColor: WARM.gold,
+    borderColor: WARM.sandBorder,
     backgroundColor: WARM.surface,
     padding: SPACING.sm,
   },
   bannerPressed: { backgroundColor: WARM.canvas },
   bannerArt: { flex: 1, minHeight: 0 },
   bannerArtImage: { width: '100%', height: '100%' },
-  /* One arrow, beside the art rather than on top of it: the cheetah's shoe and the
-   * strapline live in the corners, and a disc over either is a smudge. The art already
-   * says "BUY · SELL · RENT", so the arrow is the only word the card adds. */
+  /* The one green in the card, and the only thing that looks like a button. 40 dp with a
+   * 4 dp `hitSlop` on the whole card around it: the card itself is the tap target. */
   bannerGo: {
-    width: 32,
-    height: 32,
+    width: 40,
+    height: 40,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: WARM.cta,
+    backgroundColor: WARM.leaf,
   },
 
-  /* 8 between "Used items" and "Rented items" (it was 16 twice over: a 16 margin and an
-   * 8 heading gap, so two rails that belong together read as two separate sections).
-   * The founder asked for them closer; the two headings are what separates them now,
-   * not empty space. */
-  railSection: { marginTop: SPACING.sm },
-  railHead: {
+  /* The door: one line, right-aligned, in the art's own green — it reads as the banner's
+   * continuation rather than as a second section. */
+  doorRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     paddingHorizontal: SPACING.screenPadding,
+    marginTop: SPACING.sm,
     marginBottom: SPACING.xs,
   },
-  railTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
-  railLink: { ...TYPOGRAPHY.labelMd, color: WARM.cta },
-  railLinkArrow: { ...TYPOGRAPHY.titleMd, color: WARM.cta },
-  rail: { gap: SPACING.md, paddingHorizontal: SPACING.screenPadding, paddingBottom: SPACING.xs },
+  door: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
+  doorText: { ...TYPOGRAPHY.labelLg, color: WARM.leaf, fontWeight: '600' },
 
-  railCard: {
-    /* 124 wide, 76 of photograph: three cards and a sliver of the fourth on a 390 dp
-     * phone, which is what makes a rail look like something to swipe. The card is
-     * ~134 dp tall against the 180 it was, and the price moving onto the photo is most
-     * of the saving. */
-    width: 124,
-    backgroundColor: WARM.surface,
-    borderRadius: RADII.md + 4,
-    padding: 6,
-    gap: 2,
+  /* 10 between cards, and between the two rails: the founder asked for the rails closer,
+   * and the chips on the cards now do the job the old headings did. */
+  rail: {
+    gap: 10,
+    paddingHorizontal: SPACING.screenPadding,
+    paddingBottom: SPACING.sm,
   },
-  railPhoto: {
-    height: 76,
-    borderRadius: RADII.md,
+
+  card: {
+    width: 152,
+    minHeight: 92,
+    flexDirection: 'row',
+    backgroundColor: WARM.surface,
+    borderRadius: RADII.md + 2,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    overflow: 'hidden',
+  },
+  /* The spine is what tells a customer "for rent" before they read a word: green = buy it,
+   * amber = by the day. It is a state of the card, not decoration. */
+  cardSpine: { width: 4, alignSelf: 'stretch' },
+  spineSale: { backgroundColor: WARM.leaf },
+  spineRent: { backgroundColor: WARM.cta },
+  cardPhoto: {
+    width: 46,
+    height: 46,
+    borderRadius: RADII.sm + 2,
+    margin: SPACING.sm,
+    alignSelf: 'center',
     backgroundColor: WARM.canvas,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  railPhotoImg: { width: '100%', height: '100%' },
-  railBadge: {
-    position: 'absolute',
-    top: 5,
-    left: 5,
-    backgroundColor: WARM.cta,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: RADII.sm,
-  },
-  railBadgeText: { ...TYPOGRAPHY.captionMin, color: WARM.surface, fontWeight: '600' },
-  /* The price on the photograph: white chip, ink number, tabular so two cards side by
-   * side line up their digits. */
-  railPriceChip: {
-    position: 'absolute',
-    left: 5,
-    bottom: 5,
-    maxWidth: '92%',
-    backgroundColor: WARM.surface,
-    borderRadius: RADII.full,
+  cardPhotoImg: { width: '100%', height: '100%' },
+  cardBody: { flex: 1, paddingVertical: SPACING.sm, paddingRight: SPACING.sm, gap: 3 },
+  cardTitle: { ...TYPOGRAPHY.labelMd, color: WARM.ink, fontWeight: '700' },
+  chip: {
+    alignSelf: 'flex-start',
     paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingVertical: 1,
+    borderRadius: RADII.full,
   },
-  railPriceText: {
-    ...TYPOGRAPHY.labelMd,
+  chipSale: { backgroundColor: SURFACE_CREAM.greenChipBg },
+  chipRent: { backgroundColor: SURFACE_CREAM.amberChipBg },
+  chipText: { ...TYPOGRAPHY.captionMin, fontWeight: '600' },
+  chipSaleText: { color: SURFACE_CREAM.greenChipText },
+  chipRentText: { color: SURFACE_CREAM.amberChipText },
+  cardPrice: {
+    ...TYPOGRAPHY.labelLg,
     color: WARM.ink,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
-  railName: { ...TYPOGRAPHY.labelMd, color: WARM.ink, minHeight: 30, marginTop: 2 },
-  railDistanceRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  railDistance: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400' },
-
-  railEnd: { width: 64, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  railEndDisc: {
-    width: 36,
-    height: 36,
-    borderRadius: RADII.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: WARM.cta,
-  },
-  railEndText: { ...TYPOGRAPHY.captionMin, color: WARM.cta, textAlign: 'center' },
 });
