@@ -7,7 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { formatINR } from '@zaff-it/shared/money';
 
-import { ReuseBanner, ReuseRail } from './ReuseEntry';
+import { ReuseBlock } from './ReuseEntry';
 import { ComingSoonCard } from '@/components/Chrome';
 import ReorderRail from '@/components/ReorderRail';
 import SearchBar from '@/components/SearchBar';
@@ -15,7 +15,6 @@ import type { SearchItem } from '@/components/SearchBar';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
 import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
-import { PROMO_SLIDES } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
 import { HomeHeaderTop } from './header/HomeHeaderTop';
 import { dailyEssentials, under99 } from '../railBuilders';
@@ -28,7 +27,7 @@ import type { BreakfastRailState } from '../hooks/useBreakfastRail';
 
 import type { TranslationDictionary } from '@/i18n';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
-import { AssuranceStrip, GradientBanner } from '@/shared/ui';
+import { AssuranceStrip } from '@/shared/ui';
 
 type Props = {
   navigation: NativeStackNavigationProp<CustomerStackParamList> &
@@ -95,7 +94,6 @@ type Props = {
    */
   freshRail: { items: CatalogueProduct[] };
   nearbyStores: StoreInfo[];
-  promoIndex: number;
   formatPaise: (paise: number) => string;
   startVoice: (onText: (value: string) => void, onFail?: (message: string) => void) => void;
   setParchiTab: (tab: 'photo' | 'text') => void;
@@ -140,7 +138,6 @@ type Props = {
   onOpenProduct,
   freshRail,
   nearbyStores,
-  promoIndex,
   startVoice,
   setParchiTab,
   setParchiOpen,
@@ -241,36 +238,6 @@ type Props = {
         onZaffyPress={() => openZaffyWithPrompt('')}
       />
 
-      {/* ── Zaff ReUse ───────────────────────────────────
-        The founder's block, at the top of the screen and out of a green card.
-
-        The artwork is their own sheet, recut by `tools/reuse-banner/cut.py`: white card,
-        sand hairline, green arrow disc, nothing redrawn and nothing retyped. Under it one
-        "View all" line and two rails — for sale, then for rent — whose cards carry a colour
-        spine and a chip instead of the two headings that used to sit above them. That is
-        the sample the founder sent on 2026-12-18, and it is also the order the rest of the
-        app already uses: brand, then a door, then things.
-
-        It sits directly under the search bar rather than below the category grid: the
-        sample puts it first, and a block that is the point of the screen cannot start
-        400 dp down it. The rails render nothing when nobody nearby has listed anything,
-        so on a quiet day this is one banner and its door.
-
-        The green fill that used to be here is gone on purpose — the art already carries a
-        green wordmark, and a green card behind it made the two greens argue.
-      */}
-      <ReuseBanner />
-
-      {/* Real things, three kilometres out: used in one rail, rentals in the other.
-          Both render nothing when there are none. */}
-      <ReuseRail />
-
-      {/*
-       * Shop By Category — two tiers stacked: Zaff Kwick with its products, then
-       * Zaff Same Day with its categories. Dead tiles route to search, live ones
-       * filter this feed in place; the section's own docblock records why the tiers
-       * are stacked rather than switched.
-       */}
       <ShopByCategorySection
         t={t}
         surface={surface}
@@ -539,34 +506,25 @@ type Props = {
           .slice(0, 8),
       )}
 
-      {/* Golden Promo Carousel — offers stack (Stitch-faithful placement) */}
+      {/*
+        The sliding promo carousel is gone (founder, 2026-12-18: "green sliding banner
+        hata ke uski jagah").
+
+        It was the auto-rotating GradientBanner above More Services: four slides, a 4.2 s
+        interval, and a CTA per slide. It sat exactly where the ReUse block belongs, and a
+        rotating banner competes for the same glance that a marketplace block needs. The
+        trust strip underneath it was the useful half and stays, on its own.
+      */}
       <View style={styles.promoBanner}>
-        <GradientBanner
-          slide={PROMO_SLIDES[promoIndex]}
-          index={promoIndex}
-          totalSlides={PROMO_SLIDES.length}
-          image={PROMO_SLIDES[promoIndex].image}
-          onPressCta={() => {
-            const slide = PROMO_SLIDES[promoIndex];
-            if (slide.openZaffy) openZaffyWithPrompt('What would you like to order?');
-            else if (slide.action === 'request') navigation.navigate('RequestIt');
-            else if (slide.action === 'stores') {
-              setSelectedCategory('All');
-              setHomeToast(t.homeStoresListedAbove);
-            } else setSelectedCategory(slide.category);
-          }}
+        <AssuranceStrip
+          mode="light"
+          items={[
+            { icon: 'shield-checkmark', label: t.homeAssureOriginal },
+            { icon: 'flash', label: t.homeAssureKwick },
+            { icon: 'trending-down', label: t.homeAssureMandi },
+            { icon: 'cash-outline', label: 'COD' },
+          ]}
         />
-        <View style={{ marginTop: SPACING.sm }}>
-          <AssuranceStrip
-            mode="light"
-            items={[
-              { icon: 'shield-checkmark', label: t.homeAssureOriginal },
-              { icon: 'flash', label: t.homeAssureKwick },
-              { icon: 'trending-down', label: t.homeAssureMandi },
-              { icon: 'cash-outline', label: 'COD' },
-            ]}
-          />
-        </View>
       </View>
 
       <ReorderRail />
@@ -578,6 +536,15 @@ type Props = {
               advertised as unavailable looks dead on the first screen anyone
               sees. Each card also carries its own LIVE chip.
             */}
+      {/* ── Zaff ReUse ───────────────────────────────────
+        Directly above More services, in the slot the sliding promo carousel used to hold.
+
+        The founder's sample (a Gemini mock, 2026-12-18) is one frame: the artwork, a small
+        "View all", then the two rails — for sale, then for rent. `ReuseBlock` draws that
+        frame; the rails render nothing when nobody nearby has listed anything.
+      */}
+      <ReuseBlock />
+
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
           {t.homeMoreServices}

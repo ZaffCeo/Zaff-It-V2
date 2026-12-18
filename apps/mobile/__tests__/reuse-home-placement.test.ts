@@ -41,64 +41,65 @@ const at = (needle: string) => {
   return index;
 };
 
-test('the ReUse banner is on the home screen, once', () => {
-  const mounts = HEADER.match(/<ReuseBanner\s*\/>/g) ?? [];
-  assert.equal(mounts.length, 1, 'exactly one banner, or the block renders twice');
-  assert.match(HEADER, /<ReuseRail\s*\/>/, 'the rails mount next to their banner');
-});
+const ENTRY = readFileSync(
+  join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'ReuseEntry.tsx'),
+  'utf8',
+);
 
-test('the block is the first thing under the search bar', () => {
-  const banner = at('<ReuseBanner');
-  /* The founder's sample (2026-12-18) puts the block at the top of the screen: after the
-   * search bar, before the category grid. A block that is the point of the screen cannot
-   * start below the catalogue it is competing with. */
-  assert.ok(banner > at('<SearchBar'), 'the search bar stays the first control');
+test('the home screen mounts the block once, and the block holds both pieces', () => {
+  const mounts = HEADER.match(/<ReuseBlock\s*\/>/g) ?? [];
+  assert.equal(mounts.length, 1, 'exactly one block, or the section renders twice');
   assert.ok(
-    banner < at('<ShopByCategorySection'),
-    'the ReUse block must come before the category grid',
+    !/<ReuseBanner\s*\/>/.test(HEADER),
+    'the banner is mounted by the block, not the screen',
   );
-  assert.ok(banner < at('<WelcomeOffersSlider'), 'offers carousel must come after ReUse');
-  assert.ok(banner < at('<MorningEssentialsRail'), 'the morning rail must come after ReUse');
-  assert.ok(banner < at('<BuyAgainRail'), 'buy-again must come after ReUse');
-  assert.ok(banner < at('<ReorderRail'), 'the reorder rail must come after ReUse');
+  assert.ok(!/<ReuseRail\s*\/>/.test(HEADER), 'the rails are mounted by the block, not the screen');
+
+  /* One frame around both: the founder's sample is a single card. */
+  const block = ENTRY.slice(ENTRY.indexOf('export const ReuseBlock'));
+  assert.match(block, /<ReuseBanner \/>/);
+  assert.match(block, /<ReuseRail \/>/);
+  assert.match(block, /styles\.frame/);
 });
 
-test('the two rails sit immediately under the banner', () => {
-  const banner = at('<ReuseBanner');
-  const rail = at('<ReuseRail');
-  assert.ok(rail > banner, 'the rails follow the banner');
-  /* Nothing but the comment explaining the move sits between them. */
-  const between = HEADER.slice(HEADER.indexOf('/>', banner), rail);
-  assert.ok(
-    !/<[A-Z]/.test(between),
-    `another component is mounted between the banner and the rails: ${between.slice(0, 80)}`,
-  );
+test('the block sits above More services, where the sliding carousel was', () => {
+  const block = at('<ReuseBlock');
+  const more = at('{t.homeMoreServices}');
+  assert.ok(block < more, 'ReUse is directly above the More services heading');
+  /* The carousel it replaced is gone, and its 4.2 s interval with it. */
+  assert.ok(!/<GradientBanner/.test(HEADER), 'the sliding promo banner is removed');
+  assert.ok(!/PROMO_SLIDES/.test(HEADER), 'and its slide data is no longer imported');
+  assert.ok(!/\bpromoIndex\b/.test(HEADER), 'nor its rotation state');
 });
 
-test('used and rented are two rails, in that order, with one door above them', () => {
-  const source = readFileSync(
-    join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'ReuseEntry.tsx'),
-    'utf8',
-  );
-  const used = source.indexOf("filterListings(items, 'buy')");
-  const rent = source.indexOf("filterListings(items, 'rent')");
+test('the block is after the catalogue rails, not above the category grid', () => {
+  const block = at('<ReuseBlock');
+  assert.ok(block > at('<ShopByCategorySection'), 'categories stay at the top of the screen');
+  assert.ok(block > at('<ReorderRail'), 'the reorder rail comes first');
+});
+
+test('used and rented are two rails, in that order, under one small door', () => {
+  const used = ENTRY.indexOf("filterListings(items, 'buy')");
+  const rent = ENTRY.indexOf("filterListings(items, 'rent')");
   assert.ok(used > 0 && rent > 0, 'both rails are rendered');
   assert.ok(used < rent, 'used items first, rentals second — the founder asked for that order');
 
-  /* One "View all", not one per rail: the sample has a single door, and the chip on each
-   * card answers what the old per-rail headings answered. */
   assert.equal(
-    (source.match(/reuseViewAll\}/g) ?? []).length,
+    (ENTRY.match(/reuseViewAll\}/g) ?? []).length,
     1,
     'exactly one View all line in the block',
   );
-  assert.ok(!/reuseUsedTitle|reuseRentTitle/.test(source), 'per-rail headings are gone');
+  assert.ok(!/reuseUsedTitle|reuseRentTitle/.test(ENTRY), 'per-rail headings are gone');
 
   const styles = readFileSync(
     join(import.meta.dirname, '..', 'src', 'features', 'home', 'components', 'reuseEntryStyles.ts'),
     'utf8',
   );
-  /* The card's anatomy is the sample's: a colour spine, a chip, a price. */
+  /* Smaller door, tighter to the artwork. */
+  const door = styles.slice(styles.indexOf('doorText:'), styles.indexOf('rail:'));
+  assert.match(door, /labelMd/, 'the View all line is the small label size');
+  assert.match(styles, /marginTop: 2,/);
+  /* The sample's card anatomy: a colour spine, a chip, a price. */
   assert.match(styles, /spineSale: \{ backgroundColor: WARM\.leaf \}/);
   assert.match(styles, /spineRent: \{ backgroundColor: WARM\.cta \}/);
   assert.match(styles, /chipSale: \{ backgroundColor: SURFACE_CREAM\.greenChipBg \}/);

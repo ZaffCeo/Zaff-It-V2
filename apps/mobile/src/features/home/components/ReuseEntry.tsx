@@ -77,6 +77,21 @@ export const ReuseBanner: React.FC = () => {
   );
 };
 
+/**
+ * The block the home screen mounts: one frame around the banner, the door and the rails.
+ *
+ * The founder's sample put them in a single card, and the reason is not decoration. Two
+ * separate white surfaces 8 dp apart read as two sections, and the "View all" line between
+ * them floated in dead space. One frame says "this is ReUse" the way a shop's window says
+ * it: the artwork is the sign, the rails are the shelf behind the glass.
+ */
+export const ReuseBlock: React.FC = () => (
+  <View style={styles.frame}>
+    <ReuseBanner />
+    <ReuseRail />
+  </View>
+);
+
 /* How many cards one rail shows before the hub takes over. The founder's sample shows a
  * rail that ends at the "View all" door, so this stays a scroll of things, not a grid. */
 const RAIL_LIMIT = 8;
@@ -211,7 +226,7 @@ export const ReuseRail: React.FC = () => {
           style={styles.door}
         >
           <Text style={styles.doorText}>{t.reuseViewAll}</Text>
-          <Ionicons name="chevron-forward" size={15} color={WARM.leaf} />
+          <Ionicons name="chevron-forward" size={13} color={WARM.leaf} />
         </Pressable>
       </View>
 

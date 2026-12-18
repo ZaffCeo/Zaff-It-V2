@@ -30,7 +30,6 @@ import { shouldShowWelcomeOffers } from '@/features/home/logic/welcomeVisibility
 import {
   FALLBACK_STORES,
   FALLBACK_PRODUCTS,
-  PROMO_SLIDES,
   type CatalogueProduct,
 } from '@/features/home/homeData';
 import { buildFreshRail } from '@/features/fresh/freshRail';
@@ -98,7 +97,6 @@ export const CustomerHomeScreen: React.FC = () => {
   // Parchi lives in its own hook — see features/home/hooks/useParchi.ts.
   // W4c/Zaff Ads Phase 1: admin-approved, paid-or-free sponsored placements (always labelled).
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [promoIndex, setPromoIndex] = useState(0);
   /**
    * Which welcome offer the customer has picked, if any.
    *
@@ -375,12 +373,6 @@ export const CustomerHomeScreen: React.FC = () => {
     const id = setTimeout(() => setHomeToast(null), 3200);
     return () => clearTimeout(id);
   }, [homeToast]);
-
-  // Wallet "Upload list" mission jumps here and opens the list modal.
-  useEffect(() => {
-    const id = setInterval(() => setPromoIndex((i) => (i + 1) % PROMO_SLIDES.length), 4200);
-    return () => clearInterval(id);
-  }, []);
 
   useEffect(() => {
     loadCatalogue();
@@ -666,7 +658,6 @@ export const CustomerHomeScreen: React.FC = () => {
       onOpenProduct={openProductDetail}
       freshRail={freshRail}
       nearbyStores={nearbyStores}
-      promoIndex={promoIndex}
       formatPaise={formatPaise}
       startVoice={startVoice}
       setParchiTab={setParchiTab}

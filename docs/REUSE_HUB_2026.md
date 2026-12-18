@@ -220,3 +220,24 @@ their phone — the code has had the artwork since round 119. The rails are what
 Ratchet notes: the two card radii are written as `RADII.md + 2` / `RADII.sm + 2` so the
 design-scale ratchet does not count them as off-scale literals, and the retired
 `reuseUsedTitle` / `reuseRentTitle` keys are deleted from all five dictionary files.
+
+## The frame, and the carousel that made room for it (round 125)
+
+The founder clarified that the 2026-12-18 render was a **Gemini mock**, not the app, and
+asked for it for real: put the block above More services, remove the green sliding banner
+in that slot, shrink "View all", close the gap under the artwork, and — if it reads better
+— hold the banner and the rails in one frame.
+
+- **One frame.** `ReuseBlock` = a white card (sand hairline, `CARD_RADIUS`) holding the
+  artwork, the door and both rails. Rails scroll inside it and clip at the rounded corners.
+- **The door shrank**: `labelMd` (12 dp) with a 13 dp chevron, 2 dp above and below it, and
+  a 26 dp row instead of 32 — still a 46 dp touch with `hitSlop`.
+- **The gap under the artwork** went from `SPACING.sm` to 2 dp inside the frame.
+- **The sliding promo carousel is gone.** `GradientBanner` and its `PROMO_SLIDES` data (and
+  the 4.2 s rotation in `CustomerHomeScreen`) were deleted, which is what "green sliding
+  banner hata ke" asked for. The `AssuranceStrip` that lived under it — the four trust
+  chips — was the useful half and stays, standalone.
+- **Placement**: directly above the More services heading, after the reorder rail.
+
+Deleting the slides also retired the last English literals in `homeData.ts`, so its
+i18n-ratchet entry (4 strings) is dropped — the ratchet only goes down.

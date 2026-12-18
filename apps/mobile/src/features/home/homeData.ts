@@ -218,68 +218,10 @@ export type AdBanner = {
   store_city: string;
 };
 
-export type PromoSlide = import('@/shared/ui/PremiumKit').BannerSlide & {
-  image?: number;
-  category: string;
-  /** W20: explicit destination for the CTA — 'request' opens Request-It
-   * (scheduling), 'stores' guides to the nearby-stores row. */
-  action?: 'request' | 'stores';
-  openZaffy?: boolean;
-};
-
-/** Auto-rotating premium promo carousel (2026 kinetic banner stack).
- * W20: art assets from founder's Drive upload (mascot banners, 2026-11-30). */
-export const PROMO_SLIDES: PromoSlide[] = [
-  {
-    headline: 'Festival Store is Live!',
-    sub: 'Utsav essentials — gifts, diya, dry fruits & sweets',
-    cta: 'Explore',
-    image: require('../../../assets/banner-festival.webp'),
-    category: 'All',
-    badge: 'UPCOMING FESTIVAL',
-    openZaffy: true,
-  },
-  {
-    headline: 'Groceries at your door',
-    sub: 'Sabzi, dairy aur daily essentials — 25–30 min',
-    cta: 'Order Now',
-    image: require('../../../assets/banner-art-kwick.webp'),
-    category: 'All',
-    badge: 'ZAFF KWICK • 25-30 MINS',
-  },
-  {
-    headline: 'Farm-Fresh Fruits & Veggies!',
-    sub: 'Straight from the mandi — fresh daily at mandi rates',
-    cta: 'Order Fresh Now',
-    image: require('../../../assets/banner-art-mandi.webp'),
-    category: 'Fruits & Veggies',
-    badge: 'ZAFF FRESH • DIRECT FROM MANDI',
-  },
-  {
-    headline: 'Need It? Zaff-It!',
-    sub: 'Zaffy AI — instant shopping help & smart answers',
-    cta: 'Ask Zaffy Now',
-    image: require('../../../assets/banner-art-zaffy.webp'),
-    category: 'All',
-    openZaffy: true,
-    badge: 'AI POWERED ASSISTANT',
-  },
-  {
-    headline: 'Delivered Today, Right on Time!',
-    sub: 'Scheduled & reliable same-day doorstep delivery',
-    cta: 'Schedule Order',
-    image: require('../../../assets/banner-art-sameday.webp'),
-    category: 'All',
-    action: 'request',
-    badge: 'ZAFF SAME DAY',
-  },
-  {
-    headline: 'Locate & Pick Up In-Store!',
-    sub: 'Find items nearby, reserve instantly, pick up on the way',
-    cta: 'Find Nearby Stores',
-    image: require('../../../assets/banner-art-pickup.webp'),
-    category: 'All',
-    action: 'stores',
-    badge: 'ZAFF PICKUP • SKIP THE WAIT',
-  },
-];
+/*
+ * `PROMO_SLIDES` lived here: four slides for the rotating GradientBanner that sat above
+ * More services. The founder removed that banner on 2026-12-18 — a carousel competing for
+ * the glance that the ReUse block needs — so the slide data went with it rather than
+ * sitting here as an export nothing imports. The artwork files are still in `assets/`
+ * (`banner-art-zaffy.webp` is the mascot `ZaffyPicksRail` draws).
+ */
