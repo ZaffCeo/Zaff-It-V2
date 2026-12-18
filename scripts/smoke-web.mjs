@@ -156,10 +156,18 @@ const EXPECT = {
    * height moves this number by tens of px, and a section that vanished moves it by
    * hundreds.
    */
-  feedOffsetMin: 1615,
-  feedOffsetMax: 1800,
-  scrollHeightMin: 2480,
-  scrollHeightMax: 2680,
+  //   1794 / 2659 — round 156 put the peeking hero carousel under the search bar,
+  //                 so every number below the header moved down by exactly one
+  //                 carousel block. Measured in the browser rather than estimated:
+  //                 at 385 px the card is 153 (337 / 2.2), the progress pill adds
+  //                 14 (4 + 10 margin) and the header section gap adds 12 —
+  //                 **179 px**, the same at any width because the card is
+  //                 `screenWidth - 48` and its aspect is fixed. Both windows kept
+  //                 their old width (185 / 200) and moved by that constant.
+  feedOffsetMin: 1790,
+  feedOffsetMax: 1980,
+  scrollHeightMin: 2655,
+  scrollHeightMax: 2860,
   minRowsAboveFold: 6,
   minTabsSwitched: 4,
 };
