@@ -54,9 +54,11 @@ import {
 /**
  * Cap on simultaneous tokens. Beyond this new flights are dropped rather than
  * queued: a user tapping six times in a second does not need six animations, and
- * queueing them would make the last one land two seconds late.
+ * queueing them would make the last one land two seconds late. Three is the Phase 2
+ * number: three 36 dp tokens in flight is already a busy screen, and each one is a
+ * separate `Animated.View` with four animated properties.
  */
-const MAX_CONCURRENT = 4;
+const MAX_CONCURRENT = 3;
 
 export interface CartFlightLayerProps {
   /** Window rect of the cart pill's centre, or null when the pill is hidden. */

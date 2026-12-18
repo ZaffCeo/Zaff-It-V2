@@ -47,11 +47,13 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
+  Platform,
   Pressable,
   StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { notchGeometry } from '@/core/navigation/notchGeometry';
 import {
@@ -205,7 +207,7 @@ export function StickyCartPill({
   }, [reduceMotionProp]);
   const reduceMotion = reduceMotionProp ?? systemReduced;
 
-  /* ── the landing squash ────────────────────────────────────────────────── */
+  /* ── the landing bump ──────────────────────────────────────────────────── */
   const pulse = useAnimatedValue(1);
   const previousPulseKey = useRef(pulseKey);
 
@@ -214,18 +216,43 @@ export function StickyCartPill({
     previousPulseKey.current = pulseKey;
     if (reduceMotion) return;
     /*
-     * A *compression*, not a pop: the pill is what the token hit, so it absorbs
-     * the item. A pop would read as celebration, which is the wrong story.
+     * 1 → 1.18 → 1, the Phase 2 landing: the token has just arrived, so the pill
+     * takes the hit and rebounds. This replaced a 0.955 *compression* — that shape
+     * read as absorbing the item, and the founder asked for the bump instead, which
+     * is a different sentence: "it's in".
+     *
+     * Two springs in sequence rather than one overshooting spring, so the peak is a
+     * number we chose (1.18) instead of whatever the physics happened to produce,
+     * and the return settles without a second bounce. `overshootClamping` on the way
+     * back keeps it from ringing.
+     *
+     * The light haptic fires here, not on the add press: a tap that travels 600 dp
+     * should be felt where it landed.
      */
-    pulse.setValue(0.955);
-    Animated.spring(pulse, {
-      toValue: 1,
-      damping: MOTION.springSnappy.damping,
-      stiffness: MOTION.springSnappy.stiffness,
-      mass: MOTION.springSnappy.mass,
-      overshootClamping: true,
-      useNativeDriver: true,
-    }).start();
+    if (Platform.OS !== 'web') {
+      try {
+        void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      } catch {
+        /* decorative; a buzz must never break a cart update */
+      }
+    }
+    Animated.sequence([
+      Animated.spring(pulse, {
+        toValue: 1.18,
+        damping: MOTION.springSnappy.damping,
+        stiffness: MOTION.springSnappy.stiffness,
+        mass: MOTION.springSnappy.mass,
+        useNativeDriver: true,
+      }),
+      Animated.spring(pulse, {
+        toValue: 1,
+        damping: MOTION.springSnappy.damping,
+        stiffness: MOTION.springSnappy.stiffness,
+        mass: MOTION.springSnappy.mass,
+        overshootClamping: true,
+        useNativeDriver: true,
+      }),
+    ]).start();
   }, [pulse, pulseKey, reduceMotion]);
 
   /* ── puffs for products that left ──────────────────────────────────────── */

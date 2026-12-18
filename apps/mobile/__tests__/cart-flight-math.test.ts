@@ -6,7 +6,8 @@
  * first attempt got the opacity backwards — `outputRange: [1, 0]` means the
  * token *fades out* as its progress value rises, and the worklet was written as
  * if the value were already opacity. Nothing would have caught that: the flight
- * is 560ms long, it happens once per add-to-cart, and a wrong fade is a slightly
+ * is under half a second long, it happens once per add-to-cart, and a wrong fade is a
+ * slightly
  * odd-looking animation, not a crash.
  *
  * So the four numbers the worklet writes every frame are pure functions in
@@ -96,6 +97,27 @@ test('the fade is the last 26% of the flight, not a separate animation', () => {
   assert.equal(startsAt, Math.round(ADD_DURATION * (1 - FADE_PORTION)));
   assert.ok(startsAt > ADD_DURATION / 2, 'the fade must begin in the second half');
   assert.ok(fadeMs > 0 && fadeMs < ADD_DURATION, 'the fade must be shorter than the flight');
+});
+
+test('the Phase 2 numbers, pinned', () => {
+  /*
+   * Round 158: the brief fixes four numbers and one cap. They live here as
+   * assertions rather than as comments so that "make the token a bit smaller" or
+   * "the flight feels long" becomes a failing test with the spec next to it,
+   * instead of a silent drift away from an approved value.
+   */
+  assert.equal(TOKEN, 36, 'the token is 36 dp per the Phase 2 spec');
+  assert.ok(
+    ADD_DURATION >= 420 && ADD_DURATION <= 480,
+    `add flight ${ADD_DURATION}ms is outside the spec's 420-480ms window`,
+  );
+  assert.equal(ADD_SCALE[0], 1, 'the token starts at its full size');
+  assert.equal(ADD_SCALE[1], 0.35, 'and shrinks to 0.35 as it enters the pill');
+  // The fade still has to finish inside the shorter flight.
+  assert.ok(
+    Math.round(ADD_DURATION * FADE_PORTION) < ADD_DURATION,
+    'the fade must complete before the flight does',
+  );
 });
 
 test('a remove is quicker than an add, on purpose', () => {
