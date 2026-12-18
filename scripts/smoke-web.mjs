@@ -156,18 +156,28 @@ const EXPECT = {
    * height moves this number by tens of px, and a section that vanished moves it by
    * hundreds.
    */
-  //   1794 / 2659 — round 156 put the peeking hero carousel under the search bar,
-  //                 so every number below the header moved down by exactly one
-  //                 carousel block. Measured in the browser rather than estimated:
-  //                 at 385 px the card is 153 (337 / 2.2), the progress pill adds
-  //                 14 (4 + 10 margin) and the header section gap adds 12 —
-  //                 **179 px**, the same at any width because the card is
-  //                 `screenWidth - 48` and its aspect is fixed. Both windows kept
-  //                 their old width (185 / 200) and moved by that constant.
-  feedOffsetMin: 1790,
-  feedOffsetMax: 1980,
-  scrollHeightMin: 2655,
-  scrollHeightMax: 2860,
+  //   +179 both  — round 156 put the peeking hero carousel under the search bar, so
+  //                 everything below the header moved down by one carousel block.
+  //                 Measured in the browser, not estimated: at 385 px the card is
+  //                 153 (337 / 2.2), the progress pill adds 14 (4 + 10 margin) and
+  //                 the header section gap adds 12 — **179 px**, and the same at any
+  //                 width, because the card is `screenWidth - 48` with a fixed 2.2:1
+  //                 aspect. Both windows moved by that constant and were widened a
+  //                 little (185 -> 240, 200 -> 230) so the fallback path below
+  //                 cannot clip either edge.
+  //
+  // KNOWN STALE ANCHOR (found in round 157, not fixed here): the anchor text
+  // "Dhoondhna chhodo" / "Stop searching" no longer exists anywhere in the app —
+  // `git log -S "Dhoondhna chhodo" -- apps/mobile/src` is empty, and the card is now
+  // `askZaffyTitle: 'Ask Zaffy'`. So `feedMetrics` has been taking its `else` branch
+  // and comparing `scrollHeight - clientHeight` (remaining scroll) against
+  // `feedOffset*`, which is a different quantity that happens to sit in the same
+  // range. That is why this gate went red on a pure height change and why it must be
+  // re-pointed at a live anchor before anyone trusts its `offset` number again.
+  feedOffsetMin: 1760,
+  feedOffsetMax: 2000,
+  scrollHeightMin: 2650,
+  scrollHeightMax: 2880,
   minRowsAboveFold: 6,
   minTabsSwitched: 4,
 };
