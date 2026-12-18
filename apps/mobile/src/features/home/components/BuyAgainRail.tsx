@@ -36,7 +36,7 @@
  * founder's catalogue photograph through `catalogueArtFor`, then emoji art. Reusing
  * it means one product can never look like two different things on one screen.
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -119,6 +119,9 @@ const BuyAgainPill: React.FC<{
   onOpenDetail: (item: CatalogueProduct) => void;
   addLabel: string;
 }> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel }) => {
+  /* A URL that 404s used to leave an empty square. Remember which URL failed so the
+   * card can fall through to the catalogue art instead of showing nothing. */
+  const [failedUpload, setFailedUpload] = useState<string | null>(null);
   const language = useAppStore((s) => s.language);
   const upload =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
@@ -133,13 +136,14 @@ const BuyAgainPill: React.FC<{
         accessibilityLabel={item.name}
         style={styles.art}
       >
-        {upload ? (
+        {upload && failedUpload !== upload ? (
           <Image
             source={{ uri: upload }}
             style={styles.artImage}
             contentFit="contain"
             cachePolicy="memory-disk"
             transition={120}
+            onError={() => setFailedUpload(upload)}
           />
         ) : catalogueArt ? (
           <Image
