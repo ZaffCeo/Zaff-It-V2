@@ -488,7 +488,6 @@ export const CartCheckoutScreen: React.FC = () => {
     }
     setErrorMsg('Address book unavailable. Restart the app and try again.');
   };
-
   /* The screen owns the callbacks; `placeOrderFlow` owns the order. */
   const placeOrderForGroup = async (
     group: (typeof storeGroups)[number],
@@ -504,6 +503,7 @@ export const CartCheckoutScreen: React.FC = () => {
       outsideZone,
       promoCode,
       useWallet: applyWallet,
+      razorpayPrefill: paySheet.pendingPrefillRef.current,
       paymentMethod: paySheet.pendingMethodRef.current ?? effectivePaymentMethod,
       idempotencyKey,
       supabaseConfigured: isSupabaseConfigured(),

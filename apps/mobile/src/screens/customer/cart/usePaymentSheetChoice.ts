@@ -13,10 +13,15 @@
 import { useCallback, useRef, useState } from 'react';
 import type { PaymentMethod } from './PaymentSelector';
 import type { PaymentChoice } from './PaymentMethodsPage';
+import { prefillForChoice } from './paymentPrefill';
+import type { RazorpayPrefill } from '@/integrations/razorpay/checkout';
 
 export function usePaymentSheetChoice(onChooseMethod: (method: PaymentMethod) => void) {
   const [open, setOpen] = useState(false);
   const pendingMethodRef = useRef<PaymentMethod | null>(null);
+  /* The rail the customer chose, in Razorpay's vocabulary. Read by the place-order flow
+   * in the same tick, for the same reason the method is a ref. */
+  const pendingPrefillRef = useRef<RazorpayPrefill | undefined>(undefined);
 
   const openSheet = useCallback(() => setOpen(true), []);
   const closeSheet = useCallback(() => setOpen(false), []);
@@ -25,11 +30,12 @@ export function usePaymentSheetChoice(onChooseMethod: (method: PaymentMethod) =>
     (choice: PaymentChoice) => {
       const method: PaymentMethod = choice.method === 'cod' ? 'cod' : 'razorpay';
       pendingMethodRef.current = method;
+      pendingPrefillRef.current = prefillForChoice(choice);
       setOpen(false);
       onChooseMethod(method);
     },
     [onChooseMethod],
   );
 
-  return { open, pendingMethodRef, openSheet, closeSheet, choose };
+  return { open, pendingMethodRef, pendingPrefillRef, openSheet, closeSheet, choose };
 }

@@ -54,6 +54,25 @@ cannot detect that from its own side. Before launch, someone must open Razorpay 
 methods → Wallets and either enable each one or delete its line from `WALLETS`. Nothing else
 in the app branches on a wallet name.
 
+## 1c. Prefill (round 138)
+
+The customer's choice now reaches the gateway instead of being thrown away at the door.
+
+`paymentPrefill.ts` maps our five rails to Razorpay's `prefill` keys and is pure, so it is
+tested (4 cases): a UPI tile -> `{method:'upi'}`, a typed handle -> `{method:'upi', vpa}`,
+card -> `{method:'card'}`, wallet -> `{method:'wallet', wallet}`, and QR/COD -> nothing.
+
+The value travels the same road as the order: `usePaymentSheetChoice` keeps it in a ref,
+`CartCheckoutScreen` passes it into the place-order deps, `placeOrderFlow` hands it to both
+paths — `openRazorpayCheckout` on web, `onNativeRazorpay` -> `RazorpayCheckout` route ->
+the WebView payload on native. One value, two engines, no second place to keep in sync.
+
+**What this buys, exactly:** checkout opens on the tab the customer picked, with the wallet
+named and a typed VPA filled in. **What it does not:** pick the UPI *app*. Razorpay's
+`prefill` has no app key — the app choice is Razorpay's UPI screen (and the OS intent on a
+phone). A Paytm tap opens UPI, not Paytm. Only a `razorpay-create-order` + native intent
+integration could skip that screen, and that is a different, server-side piece of work.
+
 ## 2. The state machine
 
 ```text
