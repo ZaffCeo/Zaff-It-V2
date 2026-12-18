@@ -27,6 +27,8 @@ import { getTranslation } from '@/i18n';
 import { AnyUpiMark, GooglePayMark, PaytmMark, UPI_APP_LABEL, type UpiApp } from './upiAppMarks';
 import { isValidVpa } from './vpa';
 import { WALLET_TINT, type WalletId } from './upiMarksTheme';
+import { useZaffyPaymentLine, zaffyLanguageFor } from '@/features/payment/zaffyPaymentLines';
+import { useAppStore } from '@/store/useAppStore';
 
 type T = ReturnType<typeof getTranslation>;
 
@@ -105,6 +107,9 @@ export function PaymentMethodsPage({
   onChoose,
 }: Props) {
   const [vpa, setVpa] = useState('');
+  /* Zaffy's line follows the app language and never repeats until the list is used up;
+   * tapping the bubble shuffles it, which is the only "animation" a quote needs. */
+  const zaffy = useZaffyPaymentLine(zaffyLanguageFor(useAppStore((state) => state.language)));
   const [walletOpen, setWalletOpen] = useState(false);
   const vpaValid = useMemo(() => isValidVpa(vpa), [vpa]);
 
@@ -141,11 +146,16 @@ export function PaymentMethodsPage({
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           {/* ── Zaffy, the amount, and the promise ─────────────────────── */}
           <View style={styles.hero}>
-            <View style={styles.heroBubble}>
-              <Text style={styles.heroBubbleText}>
-                {line(t, 'payHeroQuip', 'Chhutta mat dhoondho! UPI maaro!')}
+            <Pressable
+              onPress={zaffy.shuffle}
+              accessibilityRole="button"
+              accessibilityLabel={zaffy.line}
+              style={({ pressed }) => [styles.heroBubble, pressed && styles.pressed]}
+            >
+              <Text style={styles.heroBubbleText} numberOfLines={2} adjustsFontSizeToFit>
+                {zaffy.line}
               </Text>
-            </View>
+            </Pressable>
             <View style={styles.heroRow}>
               <Image
                 source={require('../../../../assets/zaffy-mascot-v2.webp')}
