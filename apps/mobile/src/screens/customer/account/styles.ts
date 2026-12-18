@@ -211,6 +211,13 @@ export const styles = StyleSheet.create({
     ...TYPOGRAPHY.bodySm,
     flex: 1,
   },
+  /* One row instead of four chips: label left, current language right, chevron that
+   * promises the sheet. 56dp so the touch target is honest. */
+  languageRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 4 },
+  languageRowPressed: { opacity: 0.7 },
+  languageRowLabel: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  languageRowRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  languageRowValue: { fontSize: 14, lineHeight: 19 },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

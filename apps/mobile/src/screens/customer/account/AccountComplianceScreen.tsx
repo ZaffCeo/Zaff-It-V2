@@ -28,7 +28,7 @@ import { BrandFooter } from '@/components/BrandFooter';
 import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
 import { useAppStore } from '@/store/useAppStore';
-import { getTranslation, LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n';
+import { getTranslation, LANGUAGE_LABELS } from '@/i18n';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { registerPushToken, unregisterPushToken } from '@/integrations/notifications/push';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
@@ -38,8 +38,8 @@ import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { LinkRow, SectionCard, StatTile, type ChromeMode } from '@/components/Chrome';
 import { formatPaise } from '@zaff-it/shared/money';
 import { useLanguagePreference } from '@/features/customer/hooks/useLanguagePreference';
+import { LanguageSheet } from './LanguageSheet';
 
-const LANGUAGES: AppLanguage[] = LANGUAGE_ORDER;
 type ProfileData = {
   fullName: string | null;
   avatarUrl: string | null;
@@ -65,6 +65,7 @@ export const AccountComplianceScreen: React.FC = () => {
 
   const [legalModal, setLegalModal] = useState<LegalDoc | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteDone, setDeleteDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -615,38 +616,30 @@ export const AccountComplianceScreen: React.FC = () => {
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
             {t.languageTitle.toUpperCase()}
           </Text>
-          <View style={styles.chipRow}>
-            {LANGUAGES.map((code) => {
-              const active = language === code;
-              return (
-                <Pressable
-                  key={code}
-                  onPress={() => handleLanguageChange(code)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  style={[
-                    styles.choiceChip,
-                    {
-                      backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface2,
-                      borderColor: active ? BRAND_COLORS.goldenYellow : surface.borderStrong,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.choiceChipText,
-                      {
-                        color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary,
-                      },
-                    ]}
-                  >
-                    {LANGUAGE_LABELS[code].native}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <Pressable
+            onPress={() => setLanguageSheetOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel={`${t.languageTitle}: ${LANGUAGE_LABELS[language].native}`}
+            style={({ pressed }) => [styles.languageRow, pressed && styles.languageRowPressed]}
+          >
+            <Text style={[styles.languageRowLabel, { color: surface.textPrimary }]}>
+              {t.languageTitle}
+            </Text>
+            <View style={styles.languageRowRight}>
+              <Text style={[styles.languageRowValue, { color: surface.textMuted }]}>
+                {LANGUAGE_LABELS[language].native}
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
+            </View>
+          </Pressable>
         </SectionCard>
+        <LanguageSheet
+          visible={languageSheetOpen}
+          language={language}
+          title={t.languageTitle}
+          onClose={() => setLanguageSheetOpen(false)}
+          onChange={handleLanguageChange}
+        />
 
         {/* ── Partner with Zaff-It ────────────────────────────────────
             Round 43: PersonaWorkspace and MerchantRecruitBanner were two blocks
