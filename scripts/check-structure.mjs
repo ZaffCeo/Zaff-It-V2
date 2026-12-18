@@ -451,6 +451,12 @@ const HEX_BUDGET = {
   'screens/rider/riderTasksStyles.ts': 3,
   'shared/ui/CoreKit.tsx': 1,
   'shared/ui/PremiumKit.tsx': 5,
+  /*
+   * 0 -> 2: the Paytm and Google Pay marks' own colours. `theme:check` wants them in a
+   * *Theme.ts file, and they are (upiMarksTheme.ts) — but a brand colour must not come
+   * from our palette, so the two literals are budgeted here and nowhere else.
+   */
+  'screens/customer/cart/upiMarksTheme.ts': 2,
 };
 const HEX_RE = /#[0-9A-Fa-f]{6}\b/g;
 const stripComments = (src) =>
