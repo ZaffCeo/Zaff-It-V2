@@ -8,13 +8,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
-import {
-  BRAND_COLORS,
-  pickProductArt,
-  SPACING,
-  SURFACE_CREAM,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, pickProductArt, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { styles } from './styles';
 import { computePriceDrift, type PriceDrift } from './priceDrift';
@@ -142,6 +136,12 @@ export const CartCheckoutScreen: React.FC = () => {
    * latter lets us stop worrying about it.
    */
   const [priceDrift, setPriceDrift] = useState<PriceDrift | null>(null);
+  /*
+   * Zaff Coins stay OFF until the customer turns them on, **every order**. This is a
+   * deliberate refusal to remember the choice: redeeming coins is spending balance, and
+   * a switch that stays on spends it again next time without being asked. Local state is
+   * what makes that guarantee — never lift this into the persisted store.
+   */
   const [applyWallet, setApplyWallet] = useState(false);
   const [walletInfo, setWalletInfo] = useState<{
     balanceCoins: number;
@@ -835,45 +835,6 @@ export const CartCheckoutScreen: React.FC = () => {
                       </View>
                     ) : null}
 
-                    {(walletInfo?.balanceCoins ?? 0) > 0 ? (
-                      <Pressable
-                        onPress={() => setApplyWallet((v) => !v)}
-                        style={{
-                          flexDirection: 'row',
-                          alignItems: 'center',
-                          gap: 8,
-                          marginTop: 8,
-                          paddingVertical: 8,
-                          paddingHorizontal: 10,
-                          borderRadius: 12,
-                          backgroundColor: applyWallet ? 'rgba(30,215,96,0.10)' : 'transparent',
-                          borderWidth: 1,
-                          borderColor: applyWallet ? BRAND_COLORS.electricGreen : surface.border,
-                        }}
-                        accessibilityRole="button"
-                        accessibilityLabel="Apply wallet coins"
-                      >
-                        <Ionicons
-                          name={applyWallet ? 'checkbox' : 'square-outline'}
-                          size={18}
-                          color={BRAND_COLORS.electricGreen}
-                        />
-                        <Text
-                          style={{
-                            flex: 1,
-                            fontSize: TYPOGRAPHY.bodySm.fontSize,
-                            fontWeight: '700',
-                            color: surface.textPrimary,
-                          }}
-                        >
-                          Z-Coins wallet · {walletInfo?.balanceCoins ?? 0} coins
-                          {applyWallet && walletDiscountPaise > 0
-                            ? ` (−${formatPaise(walletDiscountPaise)})`
-                            : ` · save up to ${formatPaise(walletInfo?.usablePaise ?? 0)}`}
-                        </Text>
-                      </Pressable>
-                    ) : null}
-
                     {walletDiscountPaise > 0 ? (
                       <View style={styles.billLine}>
                         <Text style={[styles.billLabel, { color: BRAND_COLORS.electricGreen }]}>
@@ -909,6 +870,15 @@ export const CartCheckoutScreen: React.FC = () => {
                   codBlockedReason={codAvailability?.reason ?? null}
                   submitting={submitting}
                   t={t}
+                  coins={
+                    (walletInfo?.balanceCoins ?? 0) > 0
+                      ? {
+                          availableLabel: formatPaise(walletInfo?.usablePaise ?? 0),
+                          applied: applyWallet,
+                          onToggle: setApplyWallet,
+                        }
+                      : undefined
+                  }
                   onClose={paySheet.closeSheet}
                   onChoose={paySheet.choose}
                 />
