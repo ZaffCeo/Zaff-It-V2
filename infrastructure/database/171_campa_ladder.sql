@@ -28,6 +28,11 @@
 -- that is visible rather than discovered later.
 
 -- ── 1. undo the QA-store placement ───────────────────────────────────────────
+-- Everything below runs in one transaction, because the staging tables are
+-- declared `on commit drop`: outside a transaction block each bare CREATE commits
+-- on its own and drops the table immediately, so the very next `insert into` the
+-- staging table failed with `relation ... does not exist`.
+begin;
 delete from public.inventory i
 using public.store_products sp,
       public.products p,
@@ -196,3 +201,5 @@ begin
 
   raise notice 'drinks: % placed, % unplaced — the free tier has 30 SKUs per shop', placed, skipped;
 end $$;
+
+commit;

@@ -197,54 +197,64 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The migrations schedule jobs (`cron.schedule`), so the database the suites
-      # run against needs pg_cron. Ubuntu's postgresql-16 does not ship it and the
-      # PGDG repo is not configured on this image, which is why the harness's
-      # `apt-get download postgresql-16-cron` could never have worked: the first
-      # cron-calling migration aborted, and *everything after that line* was missing
-      # — including the wallet columns 025_w6_wallet_rules.sql adds below its cron
-      # call, which five suites then failed over.
+      # The migrations need two extensions Ubuntu's postgresql-16 does not carry:
+      # `cron.schedule` (pg_cron) and `postgis`. The first run of the readable
+      # harness said so itself —
       #
-      # Two routes, in order of cheapness, and every failure names itself: a step
-      # that dies silently is how this gate stayed red for weeks.
-      #   pg_config must be on PATH for PGXS, and it is not on this image's PATH.
-      - name: pg_cron for PostgreSQL 16 (the migrations schedule jobs)
+      #   pg_cron installed: (absent)                    → 167_geo_indexing.sql:
+      #   orders.wallet columns: (none)                     extension "postgis" is not available
+      #
+      # — and a migration that aborts leaves the schema *behind* the repo, so the
+      # suites after it fail for reasons that are not their own. The PGDG repo is
+      # not configured on this image, which is why `apt-get download
+      # postgresql-16-cron` in the harness could never have worked either.
+      #
+      # Every failure path annotates its reason: a step that dies silently is how
+      # this gate stayed red for weeks.
+      - name: PostgreSQL 16 extensions (pg_cron, postgis)
         run: |
           set -u
           ext=/usr/share/postgresql/16/extension
-          if [ -f "$ext/pg_cron.control" ]; then
-            echo "pg_cron already installed"
-            exit 0
-          fi
-          fail() { echo "::error title=pg_cron::$1"; exit 1; }
+          fail() { echo "::error title=sql-tamper extensions::$1"; exit 1; }
           export PATH=/usr/lib/postgresql/16/bin:$PATH
           pg_config --version || fail "pg_config is missing — no PostgreSQL 16 to build against"
 
-          echo "attempt 1: PGDG prebuilt"
-          if sudo install -d /usr/share/postgresql-common/pgdg \
-            && sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
-                 https://www.postgresql.org/media/keys/ACCC4CF8.asc \
-            && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
-                 | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null \
-            && sudo apt-get update -qq \
-            && sudo apt-get install -y -qq postgresql-16-cron; then
-            echo "pg_cron installed from PGDG"
-            test -f "$ext/pg_cron.control" || fail "PGDG installed postgresql-16-cron but $ext/pg_cron.control is still missing"
-            exit 0
+          if [ ! -f "$ext/pg_cron.control" ] || [ ! -f "$ext/postgis.control" ]; then
+            echo "configuring PGDG (the image's own sources do not carry these)"
+            sudo install -d /usr/share/postgresql-common/pgdg || true
+            sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+              https://www.postgresql.org/media/keys/ACCC4CF8.asc || true
+            echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+              | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null || true
+            sudo apt-get update -qq || fail "apt-get update failed"
           fi
 
-          echo "attempt 2: build from source with the image's own pg_config"
-          sudo apt-get update -qq || true
-          sudo apt-get install -y -qq postgresql-server-dev-16 build-essential \
-            || fail "neither PGDG nor postgresql-server-dev-16 + build-essential is installable"
-          git clone --depth 1 https://github.com/citusdata/pg_cron.git /tmp/pg_cron \
-            || fail "could not clone citusdata/pg_cron"
-          make -C /tmp/pg_cron -j"$(nproc)" > /tmp/pg_cron.log 2>&1 \
-            || { tail -20 /tmp/pg_cron.log; fail "make failed in citusdata/pg_cron"; }
-          sudo make -C /tmp/pg_cron install >> /tmp/pg_cron.log 2>&1 \
-            || { tail -20 /tmp/pg_cron.log; fail "make install failed in citusdata/pg_cron"; }
-          test -f "$ext/pg_cron.control" || fail "pg_cron built but $ext/pg_cron.control is missing"
-          echo "pg_cron built and installed: $(ls "$ext" | grep -c pg_cron) file(s)"
+          if [ ! -f "$ext/pg_cron.control" ]; then
+            echo "installing postgresql-16-cron"
+            sudo apt-get install -y -qq postgresql-16-cron \
+              || echo "postgresql-16-cron not available — will build pg_cron from source"
+          fi
+          if [ ! -f "$ext/pg_cron.control" ]; then
+            sudo apt-get install -y -qq postgresql-server-dev-16 build-essential \
+              || fail "neither the pg_cron package nor its build deps are installable"
+            git clone --depth 1 https://github.com/citusdata/pg_cron.git /tmp/pg_cron \
+              || fail "could not clone citusdata/pg_cron"
+            make -C /tmp/pg_cron -j"$(nproc)" > /tmp/pg_cron.log 2>&1 \
+              || { tail -20 /tmp/pg_cron.log; fail "make failed in citusdata/pg_cron"; }
+            sudo make -C /tmp/pg_cron install >> /tmp/pg_cron.log 2>&1 \
+              || { tail -20 /tmp/pg_cron.log; fail "make install failed in citusdata/pg_cron"; }
+          fi
+
+          if [ ! -f "$ext/postgis.control" ]; then
+            echo "installing postgis"
+            sudo apt-get install -y -qq postgresql-16-postgis-3 \
+              || sudo apt-get install -y -qq postgresql-16-postgis-3 postgresql-16-postgis-3-scripts \
+              || fail "postgresql-16-postgis-3 is not installable from any configured source"
+          fi
+
+          test -f "$ext/pg_cron.control" || fail "pg_cron is still missing after both routes"
+          test -f "$ext/postgis.control" || fail "postgis is still missing"
+          echo "extensions ready: $(ls "$ext" | grep -c pg_cron) pg_cron file(s), postgis $(ls "$ext" | grep -c '^postgis.control')"
 
       # `pipefail` matters: without it the pipeline exits with tee's status and a
       # red suite would read as green — the same shape of bug as the old

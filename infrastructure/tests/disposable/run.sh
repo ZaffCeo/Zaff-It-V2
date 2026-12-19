@@ -190,7 +190,7 @@ build_db() {
   fi
   psql_db -q -f "$ROOT/infrastructure/tests/disposable/bootstrap.sql"
   psql_db -q -c 'alter database '"$TEST_DB"' set search_path = "$user", public, extensions'
-  local failed=0
+  local failed=0 details=""
   mkdir -p /tmp/zaff-migration-logs
   while IFS= read -r f; do
     local name log
@@ -198,22 +198,27 @@ build_db() {
     log="/tmp/zaff-migration-logs/$name.log"
     if ! psql_db -q -f "$f" > "$log" 2>&1; then
       local first_error
-      first_error="$(grep -m1 ERROR "$log" | cut -c1-400)"
+      first_error="$(grep -m1 ERROR "$log" | cut -c1-300)"
       echo "MIGRATION FAILED $name :: $first_error"
       # A migration that aborts leaves the schema *behind* the repo, and every
-      # suite after it fails for a reason that is not its own — the first run of
-      # this harness to be readable showed five suites red on a missing column
-      # that a failed ALTER would explain. Name the file and its first error, or
-      # the suites take the blame.
-      announce "migration $name" "$(printf '%s' "$first_error" | escape_annotation)"
+      # suite after it fails for a reason that is not its own. Collect instead of
+      # announcing one by one: GitHub stops *showing* annotations long before it
+      # stops accepting them, and three broken migrations that surface as one
+      # annotation per run is how a five-failure job looks like a one-failure job
+      # — 170, 171 and 172 all failed on the same `on commit drop` bug and only
+      # 172 ever reached the checks tab.
+      details="$details%0A$name :: $(printf '%s' "$first_error" | escape_annotation)"
       failed=$((failed + 1))
     fi
   done < <(ls "$ROOT"/infrastructure/database/*.sql | sort)
+  if [ "$failed" -gt 0 ]; then
+    announce "migrations" "migrations that did not apply ($failed):${details}"
+  fi
   echo "migrations: $failed file(s) did not apply (see AUDIT_REPORT.md Appendix A)"
 }
 
 run_tests() {
-  local failed=0
+  local failed=0 details=""
   for f in "$ROOT"/infrastructure/tests/*.sql; do
     local name out
     name="$(basename "$f")"
@@ -225,15 +230,19 @@ run_tests() {
       echo "PASS  $name"
     else
       echo "FAIL  $name"
+      local first_error
+      first_error="$(grep -E "ERROR|ATTACK|REGRESSION|FAILED" <<< "$out" | head -3)"
       grep -E "ERROR|ATTACK|REGRESSION|FAILED" <<< "$out" | head -3
-      # The suite names itself, with its own errors inside the annotation. This is
-      # the line that turns "the SQL job is red" into "shield_tamper.sql failed
-      # because …" for anyone reading the checks tab.
-      announce "suite $name" \
-        "$(grep -E "ERROR|ATTACK|REGRESSION|FAILED" <<< "$out" | head -3 | escape_annotation)"
+      # Collected, not announced one by one: the checks tab shows a limited number
+      # of annotations, and a job with six red suites must not read as a job with
+      # three. One annotation per stage, every failure line inside it.
+      details="$details%0A$name :: $(printf '%s' "$first_error" | escape_annotation)"
       failed=$((failed + 1))
     fi
   done
+  if [ "$failed" -gt 0 ]; then
+    announce "suites" "suites that failed ($failed):${details}"
+  fi
   echo "suites failed: $failed"
   [ "$failed" -eq 0 ]
 }
