@@ -139,11 +139,12 @@ test('CI installs pg_cron before it builds the database', () => {
    * them. The step builds pg_cron with the image's own pg_config instead.
    */
   const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
-  assert.match(ci, /- name: pg_cron for PostgreSQL 16/, 'the pg_cron step is gone');
+  assert.match(ci, /- name: PostgreSQL 16 extensions \(pg_cron, postgis\)/, 'the extensions step is gone');
   assert.match(ci, /github\.com\/citusdata\/pg_cron/, 'pg_cron is no longer built from source');
   assert.match(ci, /sudo make -C \/tmp\/pg_cron install/, 'pg_cron is not installed into the image tree');
+  assert.match(ci, /postgresql-16-postgis-3/, 'postgis is not installed — 167_geo_indexing.sql cannot apply without it');
   assert.ok(
-    ci.indexOf('- name: pg_cron for PostgreSQL 16') <
+    ci.indexOf('- name: PostgreSQL 16 extensions') <
       ci.indexOf('- name: Build the database and run every SQL suite'),
     'pg_cron must be installed before the suites run',
   );
