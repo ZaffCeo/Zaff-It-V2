@@ -100,6 +100,27 @@ test('a migration that fails names itself in an annotation', () => {
   assert.match(build![1], /escape_annotation/, 'the migration annotation is not escaped');
 });
 
+test('the failure path asks the schema its own questions', () => {
+  /*
+   * A suite name is not a cause. When the job goes red, CI now runs `run.sh diag`,
+   * which announces whether `orders` has the wallet columns the suites read, what
+   * state the immutability triggers are in, and whether pg_cron was installed —
+   * the three facts that decide which failure is the real one.
+   */
+  assert.match(src, /^diag\(\) \{/m, 'diag is gone — a red run is back to guessing');
+  for (const probe of ['wallet%', 'pg_trigger', 'pg_cron', 'reuse_listings']) {
+    assert.ok(src.includes(probe), `diag no longer checks ${probe}`);
+  }
+  assert.match(src, /announce "diag/, 'diag output does not reach an annotation');
+
+  const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.match(
+    ci,
+    /- name: Schema facts behind the failure\n\s+if: failure\(\)\n\s+run: bash infrastructure\/tests\/disposable\/run\.sh diag/,
+    'CI does not run diag when the SQL job fails',
+  );
+});
+
 test('pg_cron is preloaded only when it exists', () => {
   // A missing pg_cron used to take down the cluster with "could not access file
   // pg_cron", which reads as a harness bug rather than a missing package.

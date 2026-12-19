@@ -220,6 +220,15 @@ jobs:
             exit 1
           fi
 
+      # When a suite fails, the *why* is a schema fact: is the column the suite
+      # reads actually there, did a tamper suite leave a trigger disabled, is
+      # pg_cron present or did the migrations run without it? The job log is an
+      # artifact; this step announces the facts on the same channel as the
+      # failure, so a red run answers its own question.
+      - name: Schema facts behind the failure
+        if: failure()
+        run: bash infrastructure/tests/disposable/run.sh diag || true
+
       # build_db() reports a migration that fails and then carries on, on purpose:
       # one broken file should not hide the five suites. The cost is that this job
       # went green over a schema the repo does not actually have. Since 101 adds
