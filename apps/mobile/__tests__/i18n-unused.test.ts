@@ -1,10 +1,9 @@
 /**
  * The unused-key ratchet.
  *
- * The dictionary is 1662 keys × 4 languages and part of what a session downloads; 203 of
- * them are read by nothing. This test does not demand the cleanup — it refuses to let the
- * number grow while the cleanup waits, which is what happens to a "we'll prune later" note
- * in a file nobody opens.
+ * The dictionary is ~1460 keys × 4 languages and part of what a session downloads. Pass 34
+ * pruned the 203 keys nothing read, so the ratchet now sits at zero: any new dead key fails
+ * this test by name, instead of joining a baseline nobody revisits.
  *
  * It also proves the gate can fail: a checker that cannot report a violation is a comment.
  */

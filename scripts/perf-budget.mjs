@@ -73,15 +73,16 @@ const BUDGETS = {
   /**
    * One language's dictionary + phrase book, the pair a session actually loads.
    *
-   * 900 → 930 on 2026-12-19, measured at 902 KB. The i18n pass over roughly forty
-   * screens moved ~600 strings out of English literals and into all four dictionaries;
-   * that is the copy getting *translated*, not new copy being written, and it is the
-   * one kind of growth this line should accept. Worth knowing before the next raise:
-   * 203 of 1662 dictionary keys (12 %) are never referenced anywhere in `src` — dead
-   * weight left by refactors — so the honest fix is a prune + an unused-key ratchet,
-   * not another 30 KB.
+   * 900 -> 930 on 2026-12-19, measured at 902 KB: the i18n pass over roughly forty
+   * screens moved ~600 strings out of English literals into all four dictionaries, which
+   * is copy getting *translated*, not written. That same day the 203 keys (12 %) nothing
+   * read were deleted, and the ceiling came **down** with them — 930 -> 880, measured at
+   * 860 KB. A prune is not a licence to spend the saved kilobytes: the headroom is ~20 KB,
+   * which is about seventy translated strings, and it exists so the next batch of real
+   * copy does not need a decision. Measured numbers move; this ceiling should follow them
+   * down, never up without saying so.
    */
-  localesTotalKB: 930,
+  localesTotalKB: 880,
   /**
    * Images are the second-biggest category after JS.
    *

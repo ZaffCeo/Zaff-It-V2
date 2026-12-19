@@ -42,8 +42,6 @@ export const LANGUAGE_LABELS: Record<AppLanguage, { label: string; native: strin
 export interface TranslationDictionary {
   // Common
   appName: string;
-  zaffyPicksTitle: string;
-  zaffyPicksSubtitle: string;
   /** The founder's tagline for this language — brand copy, not a translation. */
   brandTagline: string;
   /** Product photo affordances. */
@@ -55,7 +53,6 @@ export interface TranslationDictionary {
   appLockTitle: string;
   appLockBody: string;
   appLockUnlockBtn: string;
-  continueBtn: string;
   retryBtn: string;
   /** A4 — the offline banner. Must say what WORKS offline, not just what does not. */
   offlineTitle: string;
@@ -78,15 +75,10 @@ export interface TranslationDictionary {
   a11yRetryMerchants: string;
   a11yReadyClosedOrders: string;
   a11yBackToOrders: string;
-  a11yRetryOrders: string;
   a11yGoBackRegistration: string;
   a11ySubmitRegistration: string;
-  a11yExpandInsights: string;
-  a11yCollapseInsights: string;
   a11yClearRecents: string;
   a11ySearchAgain: string;
-  a11yDismissBasketDialog: string;
-  a11yBasketDialog: string;
   /*
    * The crash screen (components/ErrorBoundary.tsx). Its own keys rather than
    * reusing errorGeneric: a render failure means the app is in an unknown state,
@@ -96,11 +88,8 @@ export interface TranslationDictionary {
   crashTitle: string;
   crashBody: string;
   crashRetry: string;
-  offlineHint: string;
 
   // Onboarding / Splash
-  onboardingTagline: string;
-  onboardingSubtext: string;
   onboardingCta: string;
   dynamicEtaBadge: string;
   trustDelivery: string;
@@ -108,31 +97,20 @@ export interface TranslationDictionary {
   trustSecure: string;
 
   // Auth / Login OTP
-  loginTitle: string;
-  loginSubtitle: string;
-  loginHeroTitleA: string;
-  loginHeroTitleGold: string;
-  loginHeroTitleB: string;
   loginHeroOtpA: string;
-  loginHeroOtpB: string;
   loginSignInMakrana: string;
   loginEnterEmail: string;
   loginHeroSubPhone: string;
-  loginHeroSubOtp: string;
   phoneLabel: string;
   phonePlaceholder: string;
   sendOtpBtn: string;
   otpLabel: string;
-  otpPlaceholder: string;
-  otpChannelLabel: string;
   verifyOtpBtn: string;
   resendOtpBtn: string;
   changePhoneBtn: string;
   invalidPhoneError: string;
   invalidOtpError: string;
   loginHintPrivacy: string;
-  demoGatewayNote: string;
-  privacyConsentPrefix: string;
 
   authTagline: string;
   authChangeLanguage: string;
@@ -166,7 +144,6 @@ export interface TranslationDictionary {
    * that fell off the end of the capsule, and a clipped "…" reads as a layout
    * fault while a complete sentence reads as a prompt.
    */
-  searchPlaceholderAnywhere: string;
   searchA11yField: string;
   searchA11yClear: string;
   searchA11yVoice: string;
@@ -226,10 +203,7 @@ export interface TranslationDictionary {
   addrLandmark: string;
   addrInstructions: string;
   deliveringTo: string;
-  makranaServiceable: string;
   outsideServiceArea: string;
-  voteForCityBtn: string;
-  searchPlaceholder: string;
   askZaffyTitle: string;
   askZaffySubtitle: string;
   /**
@@ -505,9 +479,6 @@ export interface TranslationDictionary {
   wlFilterVip: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
-  categoriesTitle: string;
-  nearbyStoresTitle: string;
-  featuredProductsTitle: string;
   addBtn: string;
   outOfStock: string;
   viewCartBtn: string;
@@ -558,7 +529,6 @@ export interface TranslationDictionary {
   /** Heading over results that came from outside the catalogue (never buyable). */
   searchWebHeading: string;
   searchWebRequest: string;
-  storeIssueTitle: string;
   storeIssueClosedNote: string;
   storeIssueZoneNote: string;
   storeIssueBrowse: string;
@@ -587,11 +557,7 @@ export interface TranslationDictionary {
   razorpaySubtitle: string;
   codTitle: string;
   codSubtitle: string;
-  placeOrderBtn: string;
-  swipeToPayPrompt: string;
-  swipeToPaySuffix: string;
   swipeToPayConfirmed: string;
-  swipeToPayA11y: string;
   /**
    * The checkout quote refused to charge (migration 139). "Price updated" and the
    * two sentences beside it are the only thing standing between a customer and a
@@ -606,7 +572,6 @@ export interface TranslationDictionary {
   checkoutPriceChangedUnreadable: string;
   /** Shown when Razorpay's confirmation is still with the bank/webhook. */
   checkoutPaymentConfirming: string;
-  validatingTotals: string;
   serverValidatedBadge: string;
 
   // Order Tracking
@@ -641,17 +606,13 @@ export interface TranslationDictionary {
   stCatPaymentRefund: string;
   stCatDeliveryDelay: string;
   stCatOther: string;
-  riderAssignedLabel: string;
 
   // Account & Compliance
   accountTitle: string;
   languageTitle: string;
-  workspaceRoleTitle: string;
-  legalSectionTitle: string;
   privacyPolicyTitle: string;
   termsOfServiceTitle: string;
   deleteAccountTitle: string;
-  deleteAccountWarning: string;
   deleteAccountConfirmBtn: string;
   deleteAccountSuccess: string;
   logoutBtn: string;
@@ -665,16 +626,11 @@ export interface TranslationDictionary {
   guestWalletSubtitle: string;
   guestWalletCta: string;
   guestWalletTileLabel: string;
-  zaffidCardTitle: string;
-  zaffidCardExplainer: string;
   zaffidIssuedExplainer: string;
   zaffidStatusActive: string;
   zaffidStatusDeactivated: string;
   zaffidStatusComingSoon: string;
   zaffidIssuedTitle: string;
-  zaffidNothingTitle: string;
-  zaffidAcrossTitle: string;
-  zaffidHowTitle: string;
   zaffidHeaderTitle: string;
   zaffidHeaderBy: string;
   zaffidHeroTitle: string;
@@ -717,16 +673,12 @@ export interface TranslationDictionary {
   guestOrdersEmptySubtitle: string;
   guestOrdersEmptyCta: string;
   guestCoinsTitle: string;
-  guestCoinsSubtitle: string;
 
   // ── Home feed: section titles, badges, service cards ──
   homeUsualsTitle: string;
   homeUsualsBadge: string;
   homeZaffFreshTitle: string;
   homeZaffFreshSubtitle: string;
-  homeDirectSupplyBadge: string;
-  homeMandiTitle: string;
-  homeDirectHarvestBadge: string;
   /** Buy Again — the recency rail above the hero banner. */
   homeBuyAgainTitle: string;
   /** Morning Essentials — only ever rendered between 06:00 and 11:00 IST. */
@@ -758,12 +710,8 @@ export interface TranslationDictionary {
   homeStoreCatalogueShown: string;
   homeMoreServices: string;
   homeTrendingNow: string;
-  homeGodownCatalogueToast: string;
   homeMedicineTitle: string;
   /** Assurance strip under the promo carousel. */
-  homeAssureOriginal: string;
-  homeAssureKwick: string;
-  homeAssureMandi: string;
   /** Rotating search-field placeholders, in rotation order. */
   searchPlaceholder1: string;
   searchPlaceholder2: string;
@@ -774,7 +722,6 @@ export interface TranslationDictionary {
   searchPlaceholder7: string;
   searchPlaceholder8: string;
   homeMedicineNote: string;
-  homeMedicineToast: string;
   homeLaundryTitle: string;
   homeServiceTitle: string;
   homeServiceSubtitle: string;
@@ -822,8 +769,6 @@ export interface TranslationDictionary {
   svcPostNewJob: string;
   svcBecomeProvider: string;
   svcOpenInbox: string;
-  svcMarkSatisfy: string;
-  svcReportNoShow: string;
   svcCatRepair: string;
   svcCatRepairHint: string;
   svcCatCleaning: string;
@@ -862,12 +807,10 @@ export interface TranslationDictionary {
   rvSubtitle: string;
   rvNotePlaceholder: string;
   rvSubmit: string;
-  rvSaving: string;
   rvSaved: string;
   rvNeedStars: string;
   rvSignIn: string;
   rvOffline: string;
-  rvCharsLeft: string;
   rvAlready: string;
   pdQualityChecked: string;
   pdVeg: string;
@@ -941,25 +884,10 @@ export interface TranslationDictionary {
   vipRunnerLabel: string;
 
   // Persona workspace — Pass 27.
-  perCustomerTitle: string;
-  perCustomerDesc: string;
-  perMerchantTitle: string;
-  perMerchantSwitch: string;
-  perMerchantPending: string;
-  perRiderTitle: string;
-  perRiderDesc: string;
-  perRiderSwitch: string;
-  perAdminTitle: string;
-  perAdminDesc: string;
-  perAdminSwitch: string;
-  perActive: string;
   /* Short tab labels for the workspace switch (round 43). */
   perCustomer: string;
   perMerchant: string;
   perRider: string;
-  perVerified: string;
-  perOpen: string;
-  perClosed: string;
 
   // Merchant khata — Pass 28.
   khLedgerNotLinked: string;
@@ -1052,7 +980,6 @@ export interface TranslationDictionary {
   vaultShortfallBody: string;
   vaultShortfallWaive: string;
   vaultShortfallRecovered: string;
-  vaultShortfallSettled: string;
   vaultShortfallLoadFailed: string;
   vaultShortfallWaited: string;
   vaultShortfallA11y: string;
@@ -1077,7 +1004,6 @@ export interface TranslationDictionary {
   reEmptyTitle: string;
   reEmptyBody: string;
   reRefreshA11y: string;
-  reBackA11y: string;
   rePayoutNote: string;
   // Referral code entry — the referee half of the invite loop.
   invHaveCodeTitle: string;
@@ -1106,7 +1032,6 @@ export interface TranslationDictionary {
   // A rider states the cash they actually took, and can report a failed attempt
   // instead of abandoning the order. Both were English-only before.
   rdCashLabel: string;
-  rdCashA11y: string;
   rdCashAmountA11y: string;
   rdCashInvalid: string;
   rdCashTooHigh: string;
@@ -1277,7 +1202,6 @@ export interface TranslationDictionary {
   apErrExists: string;
   apErrOwner: string;
   apErrGeneric: string;
-  apLinkedByPhone: string;
   miNoProducts: string;
   miResetFilters: string;
   miAvailable: string;
@@ -1338,7 +1262,6 @@ export interface TranslationDictionary {
   spError: string;
   spSeePlans: string;
   spCardFree: string;
-  spCardTrial: string;
   spCardActive: string;
   spTrialPlanNote: string;
   msShoppingMode: string;
@@ -1387,7 +1310,6 @@ export interface TranslationDictionary {
   homeBackToTop: string;
   homeTierKwickTitle: string;
   homeTierSameDayTitle: string;
-  homeProductsTitle: string;
   homeExploreAll: string;
   homeSeeAll: string;
   homePhotoOrList: string;
@@ -1400,18 +1322,13 @@ export interface TranslationDictionary {
   homeErrCatalogueUnreachable: string;
   homeErrNotInCatalogue: string;
   homeErrMatchFirst: string;
-  homeStoresListedAbove: string;
 
   // ── Home feed: concierge, parchi tabs ──
   homeParchiInputHint: string;
   homeParchiTabText: string;
   homeParchiTabPhoto: string;
-  homeSingleStoreNote: string;
 
   // ── Home: basket switch, Zaffy copy ──
-  homeZaffyDemoReply: string;
-  homeZaffySessionExpired: string;
-  homeThisStore: string;
   homeVerifiedPartnersOne: string;
   homeVerifiedPartnersMany: string;
 
@@ -1475,7 +1392,6 @@ export interface TranslationDictionary {
   shopComingSoonNote: string;
   /** The word on the gold pill that marks a category tile with no stock yet. */
   shopSoonChip: string;
-  shopNotLiveBadge: string;
   shopTierJumpA11y: string;
 
   /* Legal & Safety documents (see legalCopy.ts). Explicit so a
@@ -1503,97 +1419,6 @@ export interface TranslationDictionary {
   exploreNoResults: string;
   exploreNoResultsSub: string;
   exploreBrowseAll: string;
-  exploreHeaderSub: string;
-  exploreSearchHint: string;
-  exploreFeaturedSection: string;
-  exploreFeaturedTitle: string;
-  exploreDoorMoveTitle: string;
-  exploreDoorMoveBodyLong: string;
-  exploreDoorServicesTitle: string;
-  exploreDoorServicesBody: string;
-  exploreDoorServicesBodyLong: string;
-  exploreDoorFreshTitle: string;
-  exploreDoorFreshBody: string;
-  exploreEverydayShops: string;
-  exploreDoorShopsTitle: string;
-  exploreDoorShopsBody: string;
-  exploreServicesTitle: string;
-  exploreServicesSub: string;
-  exploreServicesEmpty: string;
-  exploreServicesHaircut: string;
-  exploreServicesPlumber: string;
-  exploreServicesElectrician: string;
-  exploreServicesTutor: string;
-  exploreServicesPorter: string;
-  exploreServicesRepair: string;
-  exploreMoveTitle: string;
-  exploreMoveSub: string;
-  exploreMoveTagline: string;
-  exploreMoveEnquire: string;
-  exploreMoveTempo: string;
-  exploreMoveTrolley: string;
-  exploreMovePickup: string;
-  exploreMoveMarble: string;
-  exploreMoveInterstate: string;
-  explorePrintTitle: string;
-  explorePrintSub: string;
-  explorePrintBody: string;
-  explorePrintBadge: string;
-  exploreEcoTitle: string;
-  exploreEcoSub: string;
-  exploreEcoBody: string;
-  exploreEcoBadge: string;
-  exploreDoorMoveBody: string;
-  exploreEverydayTitle: string;
-  exploreEverydaySub: string;
-  exploreEverydayMove: string;
-  exploreEverydayMore: string;
-  exploreAroundSection: string;
-  exploreAroundSub: string;
-  exploreAroundBody: string;
-  exploreAroundEmpty: string;
-  exploreOpenNow: string;
-  exploreClosedNow: string;
-  exploreViewShop: string;
-  exploreCategoryTitle: string;
-  exploreCategorySub: string;
-  exploreCatRepairs: string;
-  exploreCatMobility: string;
-  exploreCatHealth: string;
-  exploreCatShops: string;
-  exploreCatLearning: string;
-  exploreCatPersonalCare: string;
-  exploreCatHomeCare: string;
-  exploreExclusivesTitle: string;
-  exploreExclusivesSub: string;
-  exploreExclusiveFestival: string;
-  exploreExclusiveFestivalBody: string;
-  exploreExclusiveCombos: string;
-  exploreExclusiveCombosBody: string;
-  exploreExclusiveLocal: string;
-  exploreExclusiveLocalBody: string;
-  exploreExploreCollection: string;
-  exploreExploreCombos: string;
-  exploreExploreLocal: string;
-  exploreRewardsTitle: string;
-  exploreRewardsSub: string;
-  exploreRewardsCoinBody: string;
-  exploreRewardsInviteTitle: string;
-  exploreRewardsInviteBody: string;
-  exploreRewardsPicksTitle: string;
-  exploreRewardsPicksBody: string;
-  exploreRewardsFeedbackTitle: string;
-  exploreRewardsFeedbackBody: string;
-  exploreGrowTitle: string;
-  exploreGrowSub: string;
-  exploreGrowSellerTitle: string;
-  exploreGrowSellerBody: string;
-  exploreGrowRiderTitle: string;
-  exploreGrowRiderBody: string;
-  exploreGrowPartnerTitle: string;
-  exploreGrowPartnerBody: string;
-  exploreEcosystemTitle: string;
-  exploreEcosystemSub: string;
   feedEndCta: string;
   /* A2 — search paging. `{n}` is substituted by the caller, not by the engine. */
   searchAllStores: string;
@@ -1608,7 +1433,6 @@ export interface TranslationDictionary {
   explore2Title: string;
   explore2Sub: string;
   explore2SearchHint: string;
-  explore2Parchi: string;
   explore2Ecosystem: string;
   explore2Utilities: string;
   explore2Services: string;
@@ -1666,12 +1490,10 @@ export interface TranslationDictionary {
   explore2MoveRfqBasis: string;
   explore2MoveSwapNote: string;
   a11yOpenWalletChip: string;
-  explore2Wallet: string;
   explore2VerifiedPartner: string;
   explore2Insured: string;
   explore2Listings: string;
   explore2ZoneA11y: string;
-  explore2ParchiScan: string;
   /** "se" / "से" — the word after a starting price. */
   explore2FromSuffix: string;
 
@@ -1794,36 +1616,27 @@ export interface TranslationDictionary {
   explore2BizElecHours: string;
 
   // Shared badges
-  explore2Verified: string;
-  explore2InsuredBadge: string;
   explore2Licensed: string;
   explore2RxUpload: string;
   explore2ColdChain: string;
   legalLastUpdated: string;
   legalContactFootnote: string;
-  accGroupActivity: string;
   accGroupAccount: string;
-  accGroupServices: string;
-  accGroupPrefs: string;
   accGroupLegal: string;
   /* Round 43 — Account screen restructure. */
   accEditName: string;
   accPhoneHidden: string;
   accGroupOrders: string;
-  accGroupPartner: string;
   accOrdersSub: string;
   accAddressSub: string;
   accHelpTitle: string;
   accHelpSub: string;
-  accNotificationsSub: string;
-  accLanguageSub: string;
   accPasskeysGuest: string;
   accPasskeysSub: string;
   accZaffIdSub: string;
   accPartnerTitle: string;
   accPartnerCta: string;
   accPrivacyPill: string;
-  accDataSafety: string;
   accSwitchWorkspace: string;
   accProActive: string;
   accProJoin: string;
@@ -1835,7 +1648,6 @@ export interface TranslationDictionary {
   accPasskeyAdding: string;
   accVipSub: string;
   accOpenVip: string;
-  accGroupWorkspace: string;
   legalPrivacySubtitle: string;
   legalTermsSubtitle: string;
   legalDataSubtitle: string;
@@ -1894,8 +1706,6 @@ export interface TranslationDictionary {
   walletExpiryNotice: string;
   walletExpiryHint: string; // Zaff ReUse — buy, rent, sell between neighbours.
   reuseTitle: string;
-  reuseSubtitle: string;
-  reuseTabAll: string;
   reuseTabBuy: string;
   reuseTabRent: string;
   reuseTabWishlist: string;
@@ -1967,8 +1777,6 @@ export interface TranslationDictionary {
   reuseBannerLabel: string;
   reuseBannerSub: string;
   reuseExplore: string;
-  reuseRailTitle: string;
-  reuseViewAll: string;
   reuseChipForSale: string;
   reuseChipForRent: string;
   reuseViewAllLabel: string;
@@ -1977,7 +1785,6 @@ export interface TranslationDictionary {
   reuseBadgeVerified: string;
   reuseBadgeDoorstep: string;
   reuseBadgeRent: string;
-  reuseSellTape: string;
   reuseSearchPlaceholder: string;
   reuseFilterVerified: string;
   reuseFilterDoorstep: string;
