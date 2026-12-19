@@ -35,6 +35,14 @@
 --   B11 an invalid GTIN is refused with a reason                       -> 22023
 --   B12 a selling price above MRP is refused                           -> 22023
 --   B13 the writer is service-role only; the reader is public          -> grants
+--   B14 attaching a packet to a curated row keeps it curated           -> platform
+--   B15 attaching the same packet twice writes once                    -> false, 1 row
+--   B16 a wrong check digit is refused on the attach path              -> 22023
+--   B17 a packet another row claims is refused, by name                -> 23505
+--   B18 an openfoodfacts attach needs its source URL                   -> 22023 / true
+--   B19 a row is not re-pointed at a different packet                  -> 23505
+--   B20 attach is service-role only                                    -> grants
+--   B21 barcode and barcode_source stand or fall together              -> 23514
 --
 -- HOW IT RUNS
 -- -----------
@@ -219,6 +227,122 @@ begin
     raise exception 'B13 FAILED: the ingest cannot write — imports would fail silently';
   end if;
   raise notice 'B13 ok: read to anon, write to service_role';
+
+  /* B14–B21 · attaching a packet to a row we already stock -------------------
+   *
+   * `196_master_barcode_attach.sql` fills the barcode column for curated rows, which
+   * is how the two hundred and nineteen rows without one stop answering a scan with
+   * "not in the catalogue". A barcode is a fact and carries no licence of its own,
+   * so it must not flip the row's `source_system` — that column decides whether the
+   * app prints an Open Food Facts credit under our own name and price.
+   */
+  declare
+    v_attach_sku   constant text := 'TEST-ATTACH-1';
+    v_attach_sku2  constant text := 'TEST-ATTACH-2';
+    v_packet       constant text := '8902080000227';  -- Sting Energy 250 ml
+    v_attached     boolean;
+    v_gtin         text;
+    v_source_sys   text;
+    v_n            int;
+    v_ks           text;
+  begin
+    insert into public.catalogue_master
+      (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise,
+       source_system, barcode)
+    values (v_attach_sku, 'Test Attach One', 'snacks-drinks', '250 ml', 2500, 2000, 'platform', null),
+           (v_attach_sku2, 'Test Attach Two', 'snacks-drinks', '250 ml', 2500, 2000, 'platform', null);
+
+    -- B14 · a curated row gets a number, keeps its provenance
+    select a.attached, a.gtin14 into v_attached, v_gtin
+      from public.attach_master_barcode(v_attach_sku, v_packet, 'openfoodfacts',
+        'https://world.openfoodfacts.org/product/' || v_packet) a;
+    if v_attached is not true or v_gtin <> public.gtin14(v_packet) then
+      raise exception 'B14 FAILED: attach did not write the packet (% / %)', v_attached, v_gtin;
+    end if;
+    select m.source_system, m.barcode_source into v_source_sys, v_ks
+      from public.catalogue_master m where m.sku = v_attach_sku;
+    if v_source_sys <> 'platform' then
+      raise exception 'B14 FAILED: attaching a barcode changed source_system to % — the row now '
+        'claims to be imported, and its photo gets credited to a stranger', v_source_sys;
+    end if;
+    if v_ks <> 'openfoodfacts' then
+      raise exception 'B14 FAILED: barcode_source is %, expected openfoodfacts', v_ks;
+    end if;
+    raise notice 'B14 ok: a curated row takes the packet and stays curated';
+
+    -- B15 · re-running is a no-op, not a second write
+    select a.attached into v_attached
+      from public.attach_master_barcode(v_attach_sku, v_packet, 'packet') a;
+    if v_attached is not false then
+      raise exception 'B15 FAILED: a second attach of the same packet reported a write';
+    end if;
+    select count(*) into v_n from public.catalogue_master where barcode = public.gtin14(v_packet);
+    if v_n <> 1 then
+      raise exception 'B15 FAILED: % rows claim the packet after two attaches', v_n;
+    end if;
+    raise notice 'B15 ok: attaching twice writes once';
+
+    -- B16 · a wrong check digit is not a barcode
+    begin
+      perform public.attach_master_barcode(v_attach_sku2, '8902080000228', 'packet');
+      raise exception 'B16 FAILED: an invalid GTIN was attached';
+    exception when invalid_parameter_value then
+      null;  -- 22023
+    end;
+    raise notice 'B16 ok: a bad check digit is refused';
+
+    -- B17 · one packet, one row — even through the attach path
+    begin
+      perform public.attach_master_barcode(v_attach_sku2, v_packet, 'packet');
+      raise exception 'B17 FAILED: two rows claimed one packet';
+    exception when unique_violation then
+      null;  -- 23505
+    end;
+    raise notice 'B17 ok: a packet another row already claims is refused by name';
+
+    -- B18 · a looked-up number must say where it was looked up
+    begin
+      perform public.attach_master_barcode(v_attach_sku2, '8904043901015', 'openfoodfacts');
+      raise exception 'B18 FAILED: an openfoodfacts attach went through with no source_url';
+    exception when invalid_parameter_value then
+      null;  -- 22023
+    end;
+    select a.attached into v_attached
+      from public.attach_master_barcode(v_attach_sku2, '8904043901015', 'openfoodfacts',
+        'https://world.openfoodfacts.org/product/8904043901015') a;
+    if v_attached is not true then
+      raise exception 'B18 FAILED: a sourced attach did not write';
+    end if;
+    raise notice 'B18 ok: an unsourced look-up is refused, a sourced one is not';
+
+    -- B19 · a row is not quietly re-pointed at a different packet
+    begin
+      perform public.attach_master_barcode(v_attach_sku2, '8901719134845', 'packet');
+      raise exception 'B19 FAILED: a row was re-pointed at a different packet';
+    exception when unique_violation then
+      null;  -- 23505
+    end;
+    raise notice 'B19 ok: re-pointing is a correction, not a side effect';
+
+    -- B20 · the write path is service-role only
+    if has_function_privilege('anon', 'public.attach_master_barcode(text,text,text,text)', 'execute')
+       or has_function_privilege('authenticated', 'public.attach_master_barcode(text,text,text,text)', 'execute') then
+      raise exception 'B20 FAILED: a phone can attach barcodes to the master catalogue';
+    end if;
+    if not has_function_privilege('service_role', 'public.attach_master_barcode(text,text,text,text)', 'execute') then
+      raise exception 'B20 FAILED: the ingest cannot attach a barcode';
+    end if;
+    raise notice 'B20 ok: attach is service_role only';
+
+    -- B21 · a barcode without a source cannot exist
+    begin
+      update public.catalogue_master set barcode_source = null where sku = v_attach_sku;
+      raise exception 'B21 FAILED: a barcode was left with no source';
+    exception when check_violation then
+      null;  -- 23514
+    end;
+    raise notice 'B21 ok: barcode and barcode_source stand or fall together';
+  end;
 
   raise notice 'catalogue_barcode: all checks passed';
 end $$;
