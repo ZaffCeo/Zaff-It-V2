@@ -34,8 +34,15 @@ module.exports = {
       name: 'no-orphans',
       comment:
         'An unimported module is either dead code or an entry point. Dead code ' +
-        'rots silently; entry points are declared below.',
-      severity: 'info',
+        'rots silently; entry points are declared below. Blocking since pass 35: ' +
+        'the four remaining modules are each a written decision (see the paths).',
+      /*
+       * What `orphan: true` cannot see: a file reached by a *platform* resolver, and
+       * a module written ahead of its screen. Both are real; neither is dead code, so
+       * each one below is named with the reason it exists and the condition that
+       * would let it go.
+       */
+      severity: 'error',
       from: {
         orphan: true,
         pathNot: [
@@ -46,6 +53,18 @@ module.exports = {
           '(^|/)app\\.config\\.ts$',
           '(^|/)metro\\.config\\.js$',
           '(^|/)babel\\.config\\.js$',
+          // Metro resolves `indicFontAssets.web.ts` for the web build, so nothing
+          // imports it by name and nothing should: deleting it would put 374 KB of
+          // TTFs in the web bundle. Its native twin is imported normally.
+          '(^|/)i18n/fonts/indicFontAssets\\.web\\.ts$',
+          // The split-payment arithmetic, shelved with its UI ("abhi nahi banate",
+          // round 147). Tested, documented in docs/architecture/DEAD_CODE_DECISIONS.md,
+          // and deleted together with the slider if the spec is ever dropped.
+          '(^|/)features/payment/splitShares\\.ts$',
+          // The substitution engine: offers with a price difference, consent recorded
+          // by the customer, no `apply` on purpose. Gated by the `orders.substitutions`
+          // flag and the kill switch, which is why no screen calls it yet.
+          '(^|/)features/orders/logic/substitution\\.ts$',
         ],
       },
       to: {},
