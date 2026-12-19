@@ -85,7 +85,7 @@ entry lives in `docs/architecture/DEAD_CODE_DECISIONS.md`.
 | `APP_LOCK_STORAGE_KEY` | `core/security/appLock.ts` | **Keep** — whole module is a deliberate down-payment, unwired by design |
 | `WELCOME_TRANSITION_MS` | `components/welcomeOffersConfig.ts` | **Keep** — carousel animates, number inlined at call site; should be re-plumbed, not deleted |
 | `SUPABASE_ANON_KEY` | `core/api/supabase.ts` | **DEAD — should be deleted.** The client already holds it; exporting a key invites someone to log it |
-| `activeOtpChannelLabel` | `core/auth/otpAuth.ts` | **DEAD** — returned a caption the login screen no longer renders |
+| ~~`activeOtpChannelLabel`~~ | `core/auth/otpAuth.ts` | **DELETED** (pass 35) — the whole file went; AUTH-1 now scans every source file for demo-OTP markers |
 | `revealBar` | `core/navigation/useScrollVisibility.ts` | **DEAD** — force-showed the dock for modals; the newer modals own their own backdrop |
 | `isBannerRow` | `features/home/homeRows.ts` | **DEAD** — type guard; consumers switch on `row.kind` directly |
 

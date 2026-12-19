@@ -97,33 +97,39 @@ const codeOnly = (src) =>
 // all. A gate is always one env var away from being a bypass; absence is not.
 // The old rule is kept as a second check so a re-introduced demo path cannot
 // pass by being "properly gated".
-const otp = codeOnly(read('apps/mobile/src/core/auth/otpAuth.ts'));
+/*
+ * The demo channel used to have a file of its own (`core/auth/otpAuth.ts`), and
+ * these rules read that one file. Pass 35 deleted the file — its last export was a
+ * caption the login screen no longer rendered — so the rule now scans **every**
+ * source file instead. That is not a like-for-like replacement, it is a wider one:
+ * the markers were previously only fatal in the one file that was allowed to hold
+ * them, and a demo path pasted into `LoginOtpScreen` would have passed.
+ */
 const DEMO_AUTH_MARKERS = [
   [/DEMO_OTP_ENABLED/, 'DEMO_OTP_ENABLED'],
   [/generateDemoOtp/, 'generateDemoOtp'],
   [/DEMO_LOGIN_(PHONE|OTP|EMAIL|PASSWORD)/, 'DEMO_LOGIN_* constants'],
+  [/EXPO_PUBLIC_DEMO_OTP/, 'EXPO_PUBLIC_DEMO_OTP'],
 ];
-for (const [re, label] of DEMO_AUTH_MARKERS) {
-  if (re.test(otp)) {
+for (const f of SRC) {
+  const src = codeOnly(read(f));
+  for (const [re, label] of DEMO_AUTH_MARKERS) {
+    const hit = find(src, re);
+    if (!hit) continue;
     problems.push(
-      `AUTH-1 core/auth/otpAuth.ts: ${label} is back. Demo sign-in was removed for launch ` +
-        '(2026-12-04) — the app signs in only through Supabase SMS. If a dev shortcut is ' +
-        'needed, use a real test account, not code-on-screen.',
+      `AUTH-1 ${f}:${lineOf(src, hit.at)} — ${label} is back. Demo sign-in was removed for ` +
+        'launch (2026-12-04) and the app signs in only through Supabase SMS/email. A gate is ' +
+        'one env var away from a bypass; absence is not. Use a real test account instead.',
     );
   }
-}
-if (/EXPO_PUBLIC_DEMO_OTP/.test(otp)) {
-  problems.push(
-    'AUTH-1 core/auth/otpAuth.ts: EXPO_PUBLIC_DEMO_OTP is back. The demo channel is deleted; ' +
-      'an env var must not be able to re-open a sign-in bypass.',
-  );
-}
-// Belt and braces: the old fail-open patterns must never reappear anywhere.
-if (/EXPO_PUBLIC_ENV\s*!==\s*['"]production['"]/.test(otp)) {
-  problems.push(
-    'AUTH-1 core/auth/otpAuth.ts: fail-open comparison `EXPO_PUBLIC_ENV !== "production"` is back. ' +
-      'An unset env var must NOT enable a dev session.',
-  );
+  // The old fail-open pattern: an unset env var must never enable a dev session.
+  const failOpen = find(src, /EXPO_PUBLIC_ENV\s*!==\s*['"]production['"]/);
+  if (failOpen) {
+    problems.push(
+      `AUTH-1 ${f}:${lineOf(src, failOpen.at)} — fail-open comparison ` +
+        '`EXPO_PUBLIC_ENV !== "production"` is back. An unset env var must NOT enable a dev session.',
+    );
+  }
 }
 for (const f of SRC) {
   const src = codeOnly(read(f));
