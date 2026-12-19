@@ -144,8 +144,13 @@ const styles = StyleSheet.create({
    */
   label: {
     marginTop: 4,
-    fontSize: 10,
-    lineHeight: 12,
+    /* 11 px is `TYPE_FLOOR` — the premium layer's rule, enforced by a ratchet test
+     * that counts every `fontSize` below it. This label started at 10 and the ratchet
+     * caught it in CI: `npm test` before staging had passed, because the test scans
+     * `git ls-files` and an untracked file is invisible to it. */
+    fontSize: 11,
+    lineHeight: 13,
+    letterSpacing: 0.2,
     color: WARM.muted,
     maxWidth: SIZE + 16,
     textAlign: 'center',
