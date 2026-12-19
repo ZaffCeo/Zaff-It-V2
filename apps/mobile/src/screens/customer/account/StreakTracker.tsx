@@ -25,6 +25,8 @@ import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, SEMANTIC_RAMPS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './walletStyles';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 
 export interface StreakTrackerProps {
   /** Last seven days, oldest first; `true` = a delivered order earned coins. */
@@ -38,6 +40,7 @@ const DAY_DONE = SEMANTIC_RAMPS.success.textOnSurface;
 
 export const StreakTracker: React.FC<StreakTrackerProps> = ({ streakDays, isLive }) => {
   const surface = SURFACE_CREAM;
+  const t = getTranslation(useAppStore((s) => s.language));
   const doneCount = streakDays.filter(Boolean).length;
 
   return (
@@ -45,9 +48,7 @@ export const StreakTracker: React.FC<StreakTrackerProps> = ({ streakDays, isLive
       <View style={styles.streakHead}>
         <View style={styles.streakTitleWrap}>
           <Ionicons name="flame" size={18} color={FLAME} />
-          <Text style={[styles.streakTitle, { color: surface.textPrimary }]}>
-            Daily Streak Tracker
-          </Text>
+          <Text style={[styles.streakTitle, { color: surface.textPrimary }]}>{t.streakTitle}</Text>
         </View>
         <View style={styles.hotChip}>
           <Text style={styles.hotChipText}>{doneCount} Days Hot!</Text>

@@ -572,7 +572,7 @@ export const CartCheckoutScreen: React.FC = () => {
         <Pressable
           onPress={() => navigation.navigate('HomeTab')}
           accessibilityRole="button"
-          accessibilityLabel="Close basket and go home"
+          accessibilityLabel={t.ccCloseBasketA11y}
           style={[
             styles.cartCloseBtn,
             { backgroundColor: surface.surface2, borderColor: surface.border },
@@ -787,7 +787,7 @@ export const CartCheckoutScreen: React.FC = () => {
                     {mrpSavingsPaise > 0 ? (
                       <View style={styles.billLine}>
                         <Text style={[styles.billLabel, { color: BRAND_COLORS.electricGreen }]}>
-                          Total MRP Savings
+                          {t.ccMrpSavings}
                         </Text>
                         <Text style={[styles.billValue, { color: BRAND_COLORS.electricGreen }]}>
                           {formatPaise(mrpSavingsPaise)}

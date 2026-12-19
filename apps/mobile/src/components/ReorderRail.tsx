@@ -7,6 +7,7 @@ import { ProductThumb } from '@/features/catalogue/components/ProductThumb';
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
@@ -36,6 +37,7 @@ interface ReorderSuggestion {
 export default function ReorderRail() {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const cartStoreId = useAppStore((s) => s.cartStoreId);
   const addToCart = useAppStore((s) => s.addToCart);
   const isGuest = useAppStore((s) => s.userId === null);
@@ -75,8 +77,10 @@ export default function ReorderRail() {
     <View style={styles.wrap}>
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: SURFACE_CREAM.textPrimary }]}>Buy it again</Text>
-          <Text style={styles.subtitle}>Based on your usual restock rhythm</Text>
+          <Text style={[styles.title, { color: SURFACE_CREAM.textPrimary }]}>
+            {t.reorderBuyAgain}
+          </Text>
+          <Text style={styles.subtitle}>{t.reorderRhythm}</Text>
         </View>
         {cartStoreId !== null && notice !== null ? (
           <Text style={styles.notice} numberOfLines={1}>

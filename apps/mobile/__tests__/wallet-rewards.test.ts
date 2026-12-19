@@ -13,13 +13,28 @@ import {
   BAZAAR_FILTERS,
   HOW_IT_WORKS,
   REDEMPTIONS,
-  SEED_LEDGER,
   canAfford,
   coinsShort,
   perksForFilter,
   redemptionMessage,
 } from '../src/screens/customer/account/walletRewards.ts';
 import { COIN_VALUE_PAISE } from '../../../packages/shared/src/reward.ts';
+import type { LedgerEntry } from '../src/screens/customer/account/walletRewards.ts';
+
+/*
+ * The five invented rows that used to ship as `SEED_LEDGER` in `walletRewards.ts`.
+ * The screen no longer imports them — a passbook that is empty until the server
+ * answers is the whole point of `walletState` — but the rules they were used to
+ * pin (one negative row, and it is a redemption, not a perk) still hold for any
+ * ledger, so the fixture lives here instead of in the wallet chunk.
+ */
+const SEED_LEDGER: LedgerEntry[] = [
+  { id: 'e1', kind: 'earn', label: 'Order #ZAF-84291 delivered', coins: 42, when: 'Today' },
+  { id: 'e2', kind: 'earn', label: 'Photo review bonus', coins: 15, when: 'Today' },
+  { id: 'e3', kind: 'earn', label: 'Order #ZAF-84105 delivered', coins: 68, when: 'Yesterday' },
+  { id: 'e4', kind: 'earn', label: 'Referral — Suresh joined', coins: 100, when: 'Mon' },
+  { id: 'e5', kind: 'redeem', label: '100 Z-Coins used at checkout', coins: -100, when: 'Sun' },
+];
 
 test('a balance exactly equal to the cost is affordable', () => {
   const perk = { coins: 100 };

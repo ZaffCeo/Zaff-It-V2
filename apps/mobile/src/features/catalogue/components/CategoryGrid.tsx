@@ -33,6 +33,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, BRAND_GRADIENTS, SURFACE_CREAM, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type CategoryTile } from '@/features/catalogue/categoryTiles';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import type { CategoryTitleKey } from '@/features/catalogue/categoryMeta';
 import { NOT_LIVE_TILE_IDS, REQUEST_IT_TILE } from '@/features/catalogue/categoryMeta';
 import { cardWidthFor, styles } from './categoryGridStyles';
@@ -240,43 +242,48 @@ const CategoryCard: React.FC<{
   );
 };
 
-const RequestItCard: React.FC<{ width: number; onPress?: () => void }> = ({ width, onPress }) => (
-  <Pressable
-    onPress={onPress}
-    accessibilityRole="button"
-    accessibilityLabel="Request-It — ask for something we don't stock"
-    style={({ pressed }) => [
-      styles.requestCard,
-      { width },
-      pressed && { transform: [{ scale: 0.97 }] },
-    ]}
-  >
-    <LinearGradient
-      colors={[SURFACE_DARK.background, BRAND_GRADIENTS.goldHalo[0]]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.requestGradient}
+const RequestItCard: React.FC<{ width: number; onPress?: () => void }> = ({ width, onPress }) => {
+  const tr = getTranslation(useAppStore((s) => s.language));
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={tr.reqItHint}
+      style={({ pressed }) => [
+        styles.requestCard,
+        { width },
+        pressed && { transform: [{ scale: 0.97 }] },
+      ]}
     >
-      <View
-        style={[
-          styles.requestIconBox,
-          {
-            backgroundColor: BRAND_COLORS.goldenYellowGlow,
-            borderColor: BRAND_COLORS.goldenYellowLight,
-          },
-        ]}
+      <LinearGradient
+        colors={[SURFACE_DARK.background, BRAND_GRADIENTS.goldHalo[0]]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={styles.requestGradient}
       >
-        <Ionicons name={REQUEST_IT_TILE.icon} size={24} color={SURFACE_DARK.brandOnDark} />
-      </View>
-      <Text style={[styles.requestLabel, { color: SURFACE_DARK.brandOnDark }]} numberOfLines={1}>
-        {REQUEST_IT_TILE.title}
-      </Text>
-      <View style={[styles.requestChip, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-        <Text style={[styles.requestChipText, { color: BRAND_COLORS.charcoalBlack }]}>SPECIAL</Text>
-      </View>
-    </LinearGradient>
-  </Pressable>
-);
+        <View
+          style={[
+            styles.requestIconBox,
+            {
+              backgroundColor: BRAND_COLORS.goldenYellowGlow,
+              borderColor: BRAND_COLORS.goldenYellowLight,
+            },
+          ]}
+        >
+          <Ionicons name={REQUEST_IT_TILE.icon} size={24} color={SURFACE_DARK.brandOnDark} />
+        </View>
+        <Text style={[styles.requestLabel, { color: SURFACE_DARK.brandOnDark }]} numberOfLines={1}>
+          {REQUEST_IT_TILE.title}
+        </Text>
+        <View style={[styles.requestChip, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
+          <Text style={[styles.requestChipText, { color: BRAND_COLORS.charcoalBlack }]}>
+            SPECIAL
+          </Text>
+        </View>
+      </LinearGradient>
+    </Pressable>
+  );
+};
 
 export const CategoryGrid: React.FC<CategoryGridProps> = ({
   tiles,

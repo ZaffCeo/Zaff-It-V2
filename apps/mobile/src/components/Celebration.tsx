@@ -11,6 +11,8 @@ import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
+import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 
 const CONFETTI_COLORS = [
   BRAND_COLORS.goldenYellow,
@@ -43,6 +45,7 @@ export const OrderPlacedCelebration: React.FC<{
   orderNumber?: string | null;
   onDone: () => void;
 }> = ({ orderNumber, onDone }) => {
+  const tr = getTranslation(useAppStore((s) => s.language));
   const reduced = usePrefersReducedMotion();
   const check = useAnimatedValue(reduced ? 1 : 0.3);
   const scrim = useAnimatedValue(0);
@@ -84,7 +87,7 @@ export const OrderPlacedCelebration: React.FC<{
   }, [reduced]);
 
   return (
-    <View style={StyleSheet.absoluteFill} accessibilityLabel="Order placed successfully">
+    <View style={StyleSheet.absoluteFill} accessibilityLabel={tr.celeOrderPlaced}>
       <Animated.View style={[styles.scrim, { opacity: scrim }]} />
       <View style={styles.centerCol} pointerEvents="none">
         <View style={styles.checkWrap}>

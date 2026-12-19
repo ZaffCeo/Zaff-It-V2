@@ -88,8 +88,7 @@ const FALLBACK_PRODUCT: ProductDetailInput = {
   store_name: 'Marwar Kirana & General Store',
   name: 'India Gate Basmati Rice (Classic)',
   brand: 'India Gate',
-  description:
-    'Aged long-grain basmati rice sourced fresh from Marwar Kirana & General Store, Makrana.',
+  description: '',
   unit_label: '5 kg',
   mrp_paise: 49900,
   selling_price_paise: 45900,
@@ -169,7 +168,9 @@ export const ProductDetailScreen: React.FC = () => {
   const addToCart = useAppStore((s) => s.addToCart);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
 
-  const [product, setProduct] = useState<ProductDetailInput>(params.product ?? FALLBACK_PRODUCT);
+  const [product, setProduct] = useState<ProductDetailInput>(
+    params.product ?? { ...FALLBACK_PRODUCT, description: t.pdFallbackDesc },
+  );
   const fetchSeqRef = useRef(0);
   const [categoryName, setCategoryName] = useState<string | null>(null);
   const [isVeg, setIsVeg] = useState<boolean | null>(null);

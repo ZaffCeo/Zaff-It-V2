@@ -313,7 +313,7 @@ type Props = {
             <Pressable
               onPress={() => setSearchQuery('')}
               accessibilityRole="button"
-              accessibilityLabel="Clear catalogue filter"
+              accessibilityLabel={t.homeClearFilter}
               style={styles.activeFilterClear}
               hitSlop={8}
             >

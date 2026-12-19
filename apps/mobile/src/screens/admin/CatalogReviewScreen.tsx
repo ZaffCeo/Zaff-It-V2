@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   Pressable,
@@ -56,6 +57,7 @@ const SOURCE_LABELS: Record<string, string> = {
 };
 
 export const CatalogReviewScreen: React.FC = () => {
+  const t = getTranslation(useAppStore((s) => s.language));
   const language = useAppStore((s) => s.language);
   const navigation = useNavigation<any>();
   const [rows, setRows] = useState<ReviewRow[]>([]);
@@ -204,7 +206,7 @@ export const CatalogReviewScreen: React.FC = () => {
           <Ionicons name="shield-checkmark" size={20} color={BRAND_COLORS.goldenYellow} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Catalog Review</Text>
+          <Text style={styles.title}>{t.crTitle}</Text>
           <Text style={styles.subtitle}>
             Products flagged by the AI worker — approve to issue a Zaff product ID
           </Text>
@@ -224,7 +226,7 @@ export const CatalogReviewScreen: React.FC = () => {
         {state === 'error' ? (
           <View style={styles.stateBox}>
             <Ionicons name="cloud-offline-outline" size={28} color={STATUS_COLORS.warning} />
-            <Text style={styles.stateText}>Could not load the review queue. Pull to retry.</Text>
+            <Text style={styles.stateText}>{t.crLoadFailed}</Text>
           </View>
         ) : null}
         {state === 'empty' ? (
