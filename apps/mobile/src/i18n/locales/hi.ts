@@ -205,6 +205,17 @@ export const hi: TranslationDictionary = {
   closeLabel: 'बंद करें',
   updateReadyTitle: 'अपडेट तैयार है',
   updateReadySubtitle: 'इसे पाने के लिए ऐप फिर से खोलें',
+  paymentSecureTitle: 'सुरक्षित भुगतान',
+  paymentTestModeA11y: 'टेस्ट भुगतान मोड',
+  paymentOffTitle: 'भुगतान अभी उपलब्ध नहीं है',
+  paymentOffBody:
+    'इस बिल्ड में ऑनलाइन भुगतान बंद है। आपका ऑर्डर सुरक्षित है — भुगतान चालू होते ही यह ऑर्डर में दिखेगा।',
+  paymentViewOrder: 'ऑर्डर देखें',
+  paymentFailedTitle: 'भुगतान नहीं हो पाया',
+  paymentClosedTitle: 'भुगतान विंडो बंद हो गई',
+  paymentSavedBody:
+    'आपका ऑर्डर सुरक्षित है। भुगतान आप बाद में ऑर्डर से दोबारा कर सकते हैं — भुगतान पक्का होते ही ऑर्डर की स्थिति बदल जाएगी।',
+  paymentTrackingA11y: 'ऑर्डर ट्रैकिंग पर जाएं',
   categoriesTitle: 'श्रेणी से खरीदें',
   nearbyStoresTitle: 'आस-पास की दुकानें',
   featuredProductsTitle: 'रोज़ की ज़रूरतें',

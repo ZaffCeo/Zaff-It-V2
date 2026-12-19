@@ -295,6 +295,16 @@ export interface TranslationDictionary {
    */
   updateReadyTitle: string;
   updateReadySubtitle: string;
+  /** Razorpay checkout chrome. Payment failure is the worst moment to switch languages. */
+  paymentSecureTitle: string;
+  paymentTestModeA11y: string;
+  paymentOffTitle: string;
+  paymentOffBody: string;
+  paymentViewOrder: string;
+  paymentFailedTitle: string;
+  paymentClosedTitle: string;
+  paymentSavedBody: string;
+  paymentTrackingA11y: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;

@@ -208,6 +208,17 @@ export const hiLatn: TranslationDictionary = {
   closeLabel: 'Band karein',
   updateReadyTitle: 'Update taiyaar hai',
   updateReadySubtitle: 'Ise paane ke liye app phir se kholein',
+  paymentSecureTitle: 'Surakshit bhugtaan',
+  paymentTestModeA11y: 'Test bhugtaan mode',
+  paymentOffTitle: 'Bhugtaan abhi uplabdh nahi hai',
+  paymentOffBody:
+    'Is build mein online bhugtaan band hai. Aapka order surakshit hai — bhugtaan chalu hote hi yeh Orders mein dikhega.',
+  paymentViewOrder: 'Order dekhein',
+  paymentFailedTitle: 'Bhugtaan nahi ho paaya',
+  paymentClosedTitle: 'Bhugtaan window band ho gayi',
+  paymentSavedBody:
+    'Aapka order surakshit hai. Bhugtaan aap baad mein Orders se dobara kar sakte hain — bhugtaan pakka hote hi order ki sthiti badal jaayegi.',
+  paymentTrackingA11y: 'Order tracking par jaayein',
   categoriesTitle: 'Category se kharidein',
   nearbyStoresTitle: 'Aas-paas ki dukanein',
   featuredProductsTitle: 'Roz ki zarooratein',

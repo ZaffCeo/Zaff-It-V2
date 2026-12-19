@@ -206,6 +206,17 @@ export const mwr: TranslationDictionary = {
   closeLabel: 'बंद करो',
   updateReadyTitle: 'अपडेट तैयार है',
   updateReadySubtitle: 'यो पावण खातिर ऐप फेर खोलो',
+  paymentSecureTitle: 'सुरक्षित भुगतान',
+  paymentTestModeA11y: 'टेस्ट भुगतान मोड',
+  paymentOffTitle: 'भुगतान अजे उपलब्ध कोनी',
+  paymentOffBody:
+    'इस बिल्ड में ऑनलाइन भुगतान बंद है। थारो ऑर्डर सुरक्षित है — भुगतान चालू होतां ही यो ऑर्डर में दीखेलो।',
+  paymentViewOrder: 'ऑर्डर देखो',
+  paymentFailedTitle: 'भुगतान कोनी हो पायो',
+  paymentClosedTitle: 'भुगतान विंडो बंद हो गी',
+  paymentSavedBody:
+    'थारो ऑर्डर सुरक्षित है। भुगतान थे बाद में ऑर्डर सूं दोबारा कर सको — भुगतान पक्को होतां ही ऑर्डर री स्थिति बदल ज्यासी।',
+  paymentTrackingA11y: 'ऑर्डर ट्रैकिंग पर जावो',
   categoriesTitle: 'श्रेणी सूं खरीदो',
   nearbyStoresTitle: 'आस-पास री दुकानां',
   featuredProductsTitle: 'रोज री जरूरत',

@@ -207,6 +207,17 @@ export const en: TranslationDictionary = {
   closeLabel: 'Close',
   updateReadyTitle: 'Update ready',
   updateReadySubtitle: 'Restart the app to use it',
+  paymentSecureTitle: 'Secure Payment',
+  paymentTestModeA11y: 'Test payment mode',
+  paymentOffTitle: 'Payments are not available yet',
+  paymentOffBody:
+    'Online payment is switched off on this build. Your order is saved — it will appear under Orders once payments are enabled.',
+  paymentViewOrder: 'View order',
+  paymentFailedTitle: 'Payment failed',
+  paymentClosedTitle: 'Payment window closed',
+  paymentSavedBody:
+    'Your order is saved. You can retry the payment from Orders later — your order status updates once the payment is confirmed.',
+  paymentTrackingA11y: 'Go to order tracking',
   categoriesTitle: 'Shop by category',
   nearbyStoresTitle: 'Nearby stores',
   featuredProductsTitle: 'Daily essentials',

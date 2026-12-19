@@ -12,6 +12,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { getRazorpayKeyId, isCheckoutConfigured } from '@/integrations/razorpay/checkout';
 import { verifyRazorpayPayment } from '@/core/api/payments';
 import { formatINR } from '@zaff-it/shared/money';
+import { getTranslation } from '@/i18n';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RazorpayCheckout'>;
 
@@ -38,6 +39,16 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     prefill,
   } = route.params ?? {};
   const clearCart = useAppStore((s) => s.clearCart);
+  /*
+   * Payment chrome follows the customer's language like everything else.
+   *
+   * This screen had no language access at all, and the copy here is what a customer reads
+   * at the two worst moments in the app: the payment did not go through, and the payment
+   * window closed before anything was charged. In both cases the app is asking them to
+   * trust that the order is saved — in a language they may not read.
+   */
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   // Resolved lazily: a production build without EXPO_PUBLIC_RAZORPAY_KEY_ID must
   // still render this screen (with a clear banner) rather than white-screen.
   const checkoutConfigured = isCheckoutConfigured();
@@ -130,19 +141,19 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
         <Pressable
           onPress={() => navigation.goBack()}
           style={styles.headerBtn}
-          accessibilityLabel="Back"
+          accessibilityLabel={t.a11yBack}
         >
           <Ionicons name="arrow-back" size={20} color={SURFACE_CREAM.textPrimary} />
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>Secure Payment</Text>
+          <Text style={styles.headerTitle}>{t.paymentSecureTitle}</Text>
           <Text style={styles.headerSub}>
             {orderNumber} · {formatINR(amountPaise)}
           </Text>
         </View>
         {razorpayKeyId.startsWith('rzp_test_') ? (
           // W33 honesty: test-mode keys must be unmistakable on-device
-          <View style={styles.testChip} accessibilityLabel="Test payment mode">
+          <View style={styles.testChip} accessibilityLabel={t.paymentTestModeA11y}>
             <Text style={styles.testChipText}>TEST PAYMENT</Text>
           </View>
         ) : null}
@@ -154,18 +165,15 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
         // a crashed screen or a fake payment.
         <View style={styles.stateWrap}>
           <Ionicons name="alert-circle" size={54} color={BRAND_COLORS.coralRed} />
-          <Text style={styles.stateTitle}>Payments are not available yet</Text>
-          <Text style={styles.stateSub}>
-            Online payment is switched off on this build. Your order is saved — it will appear under
-            Orders once payments are enabled.
-          </Text>
+          <Text style={styles.stateTitle}>{t.paymentOffTitle}</Text>
+          <Text style={styles.stateSub}>{t.paymentOffBody}</Text>
           <Pressable
             onPress={() => finishToTracking()}
             style={styles.laterBtn}
             accessibilityRole="button"
-            accessibilityLabel="Go to order tracking"
+            accessibilityLabel={t.paymentTrackingA11y}
           >
-            <Text style={styles.laterText}>View order</Text>
+            <Text style={styles.laterText}>{t.paymentViewOrder}</Text>
           </Pressable>
         </View>
       ) : outcome === 'pending' ? (
@@ -196,27 +204,27 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
             color={outcome === 'failed' ? BRAND_COLORS.coralRed : BRAND_COLORS.goldenYellow}
           />
           <Text style={styles.stateTitle}>
-            {outcome === 'failed' ? 'Payment failed' : 'Payment window closed'}
+            {outcome === 'failed' ? t.paymentFailedTitle : t.paymentClosedTitle}
           </Text>
           <Text style={styles.stateSub}>
-            {failureText ? `${failureText}. ` : ''}Your order is saved. You can retry the payment
-            from Orders later — your order status updates once the payment is confirmed.
+            {failureText ? `${failureText}. ` : ''}
+            {t.paymentSavedBody}
           </Text>
           <Pressable
             onPress={retry}
             style={styles.retryBtn}
             accessibilityRole="button"
-            accessibilityLabel="Retry payment"
+            accessibilityLabel={t.retryBtn}
           >
-            <Text style={styles.retryText}>Try again</Text>
+            <Text style={styles.retryText}>{t.retryBtn}</Text>
           </Pressable>
           <Pressable
             onPress={() => finishToTracking()}
             style={styles.laterBtn}
             accessibilityRole="button"
-            accessibilityLabel="Go to order tracking"
+            accessibilityLabel={t.paymentTrackingA11y}
           >
-            <Text style={styles.laterText}>View order</Text>
+            <Text style={styles.laterText}>{t.paymentViewOrder}</Text>
           </Pressable>
         </View>
       )}
