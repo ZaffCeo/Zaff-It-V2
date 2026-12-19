@@ -32,6 +32,18 @@ made it claim to be an import — and printed a stranger's credit under our shel
 The constraint is `(barcode is null) = (barcode_source is null)`: a number with no
 source, or a source with no number, cannot be stored.
 
+Two layers keep that true, for two different arrivals:
+
+- a **trigger** fills the source for a row that arrives with a number already — the
+  Open Food Facts ingest (`catalogue_record_barcode`, 193) writes barcodes and has
+  no opinion about where they came from, so its row's provenance is its barcode's
+  provenance;
+- the **constraint** refuses a source that is removed from a row that keeps its
+  number, which the trigger does not look at.
+
+`attach_master_barcode()` sets the column itself, because `packet` is the one value
+nothing can derive: it means a person read the digits off the carton.
+
 ## The only writer
 
 ```sql

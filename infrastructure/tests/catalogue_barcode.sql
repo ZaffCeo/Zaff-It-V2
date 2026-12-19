@@ -42,7 +42,7 @@
 --   B18 an openfoodfacts attach needs its source URL                   -> 22023 / true
 --   B19 a row is not re-pointed at a different packet                  -> 23505
 --   B20 attach is service-role only                                    -> grants
---   B21 barcode and barcode_source stand or fall together              -> 23514
+--   B21 a barcode always has a source; removing one is refused         -> import / 23514
 --
 -- B8/B10 insert rows with a barcode directly, so they set `barcode_source` too:
 -- since 196 the constraint is `(barcode is null) = (barcode_source is null)`, and a
@@ -344,19 +344,17 @@ begin
     end if;
     raise notice 'B20 ok: attach is service_role only';
 
-    -- B21 · a barcode without a source cannot exist
+    -- B21 · a barcode always has a source, and the constraint can still refuse one
     /*
-     * Asserted twice, because one assertion is not enough here:
+     * Asserted three ways, because the first two are the ones that break:
      *
-     *   * the constraint must *say* what 196 wrote — a later migration can drop and
-     *     re-add it, and a CHECK that no longer mentions both columns is a CHECK
-     *     that stops guarding anything;
-     *   * and a row that carries a number without a source must be refused.
-     *
-     * The refusal is tested with an insert of a new row rather than by blanking a
-     * column on an existing one: `catalogue_master` is read by more than this suite,
-     * and an update that trips an unrelated trigger on a shared row reports a
-     * failure that belongs to the trigger.
+     *   * the ingest (193's `catalogue_record_barcode`) writes barcodes and has no
+     *     opinion about `barcode_source` — B5/B6 already prove it still works, which
+     *     it only does because 196 derives the source for rows that arrive with one;
+     *   * a row inserted with a barcode and no source gets the row's own provenance,
+     *     not a guess;
+     *   * and the constraint still refuses a source that is *removed* from a row that
+     *     keeps its number — the layer under the trigger.
      */
     select pg_get_constraintdef(c.oid) into v_def
       from pg_constraint c
@@ -369,16 +367,22 @@ begin
       raise exception 'B21 FAILED: the constraint no longer ties the two columns together: %', v_def;
     end if;
 
+    insert into public.catalogue_master
+      (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise, barcode)
+    values ('TEST-NOSOURCE', 'Number, no source', 'snacks-drinks', '1 unit', 500, 400,
+            public.gtin14('8901719134852'));
+    select m.barcode_source into v_ks from public.catalogue_master m where m.sku = 'TEST-NOSOURCE';
+    if v_ks is distinct from 'import' then
+      raise exception 'B21 FAILED: a derived source came out as %, expected import', v_ks;
+    end if;
+
     begin
-      insert into public.catalogue_master
-        (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise, barcode)
-      values ('TEST-NOSOURCE', 'Number, no source', 'snacks-drinks', '1 unit', 500, 400,
-              public.gtin14('8901719134852'));
-      raise exception 'B21 FAILED: a barcode was stored with no source';
+      update public.catalogue_master set barcode_source = null where sku = 'TEST-NOSOURCE';
+      raise exception 'B21 FAILED: a barcode was left with no source';
     exception when check_violation then
       null;  -- 23514
     end;
-    raise notice 'B21 ok: barcode and barcode_source stand or fall together';
+    raise notice 'B21 ok: a number always has a source, and removing one is refused';
   end;
 
   raise notice 'catalogue_barcode: all checks passed';

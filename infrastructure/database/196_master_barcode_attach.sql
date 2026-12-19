@@ -34,6 +34,8 @@
 -- where it came from, and the same row being re-pointed at a different packet.
 --
 -- ROLLBACK
+--   DROP TRIGGER IF EXISTS trg_catalogue_master_barcode_source ON public.catalogue_master;
+--   DROP FUNCTION IF EXISTS public.catalogue_master_barcode_source();
 --   DROP FUNCTION IF EXISTS public.attach_master_barcode(text, text, text, text);
 --   ALTER TABLE public.catalogue_master DROP CONSTRAINT IF EXISTS catalogue_master_barcode_source_ck,
 --     DROP COLUMN IF EXISTS barcode_source;
@@ -67,7 +69,47 @@ alter table public.catalogue_master
     and (barcode_source is null or barcode_source in ('packet', 'openfoodfacts', 'import'))
   );
 
--- ── 2. The writer ───────────────────────────────────────────────────────────
+-- ── 2. A number that arrives with a row keeps the row's source ──────────────
+/*
+ * `catalogue_record_barcode()` (193) is the Open Food Facts ingest, and it knows
+ * nothing about `barcode_source` — it was written before the column existed. With
+ * the constraint above in place, every row that ingest creates would fail on the
+ * next import, and the failure would name a constraint nobody at the ingest has
+ * heard of.
+ *
+ * So the provenance is derived where it is obvious: a barcode that arrives with an
+ * imported row came from wherever that row came from. `attach_master_barcode()`
+ * always sets the column itself (including 'packet', which nothing can derive), and
+ * the constraint stays as the second line — an `update` that blanks the source on a
+ * row that keeps its barcode is still refused.
+ */
+create or replace function public.catalogue_master_barcode_source()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.barcode is not null and new.barcode_source is null then
+    new.barcode_source := case
+                            when new.source_system = 'openfoodfacts' then 'openfoodfacts'
+                            else 'import'
+                          end;
+  end if;
+  return new;
+end;
+$$;
+
+comment on function public.catalogue_master_barcode_source() is
+  'Derives barcode_source for rows that arrive with one already (193''s ingest writes '
+  'barcodes and has no opinion about where they came from). attach_master_barcode() '
+  'sets it explicitly instead — nothing can derive "a person read it off the carton".';
+
+drop trigger if exists trg_catalogue_master_barcode_source on public.catalogue_master;
+create trigger trg_catalogue_master_barcode_source
+  before insert or update of barcode, source_system on public.catalogue_master
+  for each row execute function public.catalogue_master_barcode_source();
+
+-- ── 3. The writer ───────────────────────────────────────────────────────────
 /*
  * Attach a packet to a row we already stock.
  *
@@ -155,7 +197,7 @@ revoke all on function public.attach_master_barcode(text, text, text, text)
 grant execute on function public.attach_master_barcode(text, text, text, text)
   to service_role;
 
--- ── 3. The first row filled this way ────────────────────────────────────────
+-- ── 4. The first row filled this way ────────────────────────────────────────
 /*
  * Sting Energy, 250 ml. Our row is `BEV-STING-250` — curated: our name, our ₹20
  * price, our category, no OFF credit anywhere on it. The packet's number is
