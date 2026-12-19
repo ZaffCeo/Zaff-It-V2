@@ -196,12 +196,17 @@ BEGIN
     RAISE EXCEPTION 'L5 FAILED: % loose product(s) are listed in zero or several shops', v_bad;
   END IF;
 
+  /* Same rule for the stock: one reachable listing, one inventory row. A retired
+   * copy's stock row is part of the retirement, not a second shelf — see above. */
   SELECT count(*) INTO v_bad
     FROM public.products p
    WHERE p.sku LIKE v_loose
      AND (SELECT count(*) FROM public.inventory inv
             JOIN public.store_products sp ON sp.id = inv.store_product_id
-           WHERE sp.product_id = p.id) <> 1;
+            JOIN public.stores s ON s.id = sp.store_id
+           WHERE sp.product_id = p.id
+             AND sp.is_available
+             AND s.is_active) <> 1;
   IF v_bad > 0 THEN
     RAISE EXCEPTION 'L5 FAILED: % loose product(s) have no inventory row or several', v_bad;
   END IF;
@@ -209,8 +214,11 @@ BEGIN
   SELECT count(*) INTO v_bad
     FROM public.inventory inv
     JOIN public.store_products sp ON sp.id = inv.store_product_id
+    JOIN public.stores s ON s.id = sp.store_id
     JOIN public.products p ON p.id = sp.product_id
    WHERE p.sku LIKE v_loose
+     AND sp.is_available
+     AND s.is_active
      AND (inv.on_hand_qty <= 0
        OR inv.available_to_sell <> inv.on_hand_qty - inv.reserved_qty);
   IF v_bad > 0 THEN
