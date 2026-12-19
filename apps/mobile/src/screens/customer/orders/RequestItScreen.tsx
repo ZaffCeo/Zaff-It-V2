@@ -32,6 +32,7 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -88,6 +89,7 @@ type SubmitState =
   | { phase: 'error'; message: string };
 
 export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, route }) => {
+  const t = getTranslation(useAppStore((s) => s.language));
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const surface = SURFACE_CREAM;
@@ -179,7 +181,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
       // sign-in instead of showing a reference number that leads nowhere.
       setState({
         phase: 'error',
-        message: 'Sign in to send us a request — we need your number to call you.',
+        message: t.reqSignInBody,
       });
       return;
     }
@@ -218,7 +220,9 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           <View style={styles.doneIcon}>
             <Ionicons name="checkmark-circle" size={54} color={BRAND_COLORS.electricGreen} />
           </View>
-          <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>Request received</Text>
+          <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>
+            {t.reqReceivedTitle}
+          </Text>
           <Text style={[styles.doneSub, { color: surface.textMuted }]}>
             Our team will source the item and send you a price quote. You will be notified when it
             is ready.
@@ -238,7 +242,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
               end={{ x: 1, y: 1 }}
               style={styles.doneBtnGradient}
             >
-              <Text style={styles.doneBtnText}>Continue shopping</Text>
+              <Text style={styles.doneBtnText}>{t.reqContinueShopping}</Text>
             </LinearGradient>
           </Pressable>
         </View>
@@ -384,7 +388,9 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           />
 
           {/* Area */}
-          <Text style={[styles.fieldLabel, { color: surface.textPrimary }]}>Delivery area</Text>
+          <Text style={[styles.fieldLabel, { color: surface.textPrimary }]}>
+            {t.reqDeliveryArea}
+          </Text>
           <TextInput
             value={areaText}
             onChangeText={setAreaText}
@@ -413,7 +419,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
             onPress={submit}
             disabled={!canSubmit}
             accessibilityRole="button"
-            accessibilityLabel="Submit request"
+            accessibilityLabel={t.reqSubmitA11y}
             style={({ pressed }) => [
               styles.submitBtn,
               { opacity: !canSubmit ? 0.5 : pressed ? 0.9 : 1 },
@@ -430,7 +436,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
               ) : (
                 <>
                   <Ionicons name="send" size={16} color={BRAND_COLORS.charcoalBlack} />
-                  <Text style={styles.submitText}>Send request</Text>
+                  <Text style={styles.submitText}>{t.reqSend}</Text>
                 </>
               )}
             </LinearGradient>

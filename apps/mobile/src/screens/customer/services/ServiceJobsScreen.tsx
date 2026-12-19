@@ -31,6 +31,7 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
+import { getTranslation } from '@/i18n';
 
 type OpenRequest = {
   id: string;
@@ -43,6 +44,7 @@ type OpenRequest = {
 
 export const ServiceJobsScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const navigation = useNavigation<any>();
   const surface = SURFACE_CREAM;
 
@@ -149,7 +151,7 @@ export const ServiceJobsScreen: React.FC = () => {
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: surface.textPrimary }]}>Provider Jobs</Text>
+          <Text style={[styles.title, { color: surface.textPrimary }]}>{t.svcProviderJobs}</Text>
           <Text style={[styles.subtitle, { color: surface.textMuted }]}>
             Open jobs · send a quote, the customer chooses
           </Text>
@@ -178,7 +180,7 @@ export const ServiceJobsScreen: React.FC = () => {
           <View style={[styles.emptyCard, { borderColor: surface.border }]}>
             <Ionicons name="briefcase-outline" size={34} color={BRAND_COLORS.goldenYellow} />
             <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
-              No open jobs right now
+              {t.svcNoOpenJobs}
             </Text>
             <Text style={[styles.emptyText, { color: surface.textMuted }]}>
               New jobs appear here — send your quote within the 30-minute window.
@@ -218,7 +220,7 @@ export const ServiceJobsScreen: React.FC = () => {
                 style={styles.quoteBtn}
               >
                 <Ionicons name="send-outline" size={14} color="#121416" />
-                <Text style={styles.quoteBtnText}>Send quote</Text>
+                <Text style={styles.quoteBtnText}>{t.svcSendQuote}</Text>
               </Pressable>
             </View>
           ))
@@ -246,7 +248,7 @@ export const ServiceJobsScreen: React.FC = () => {
               <Pressable
                 onPress={() => setQJob(null)}
                 accessibilityRole="button"
-                accessibilityLabel="Close quote form"
+                accessibilityLabel={t.svcCloseQuoteA11y}
               >
                 <Ionicons name="close" size={22} color={surface.textMuted} />
               </Pressable>
@@ -285,13 +287,13 @@ export const ServiceJobsScreen: React.FC = () => {
               onPress={submitQuote}
               disabled={submitting}
               accessibilityRole="button"
-              accessibilityLabel="Submit quote"
+              accessibilityLabel={t.svcSubmitQuoteA11y}
               style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
             >
               {submitting ? (
                 <ActivityIndicator size="small" color="#121416" />
               ) : (
-                <Text style={styles.submitBtnText}>Send quote</Text>
+                <Text style={styles.submitBtnText}>{t.svcSendQuote}</Text>
               )}
             </Pressable>
           </View>

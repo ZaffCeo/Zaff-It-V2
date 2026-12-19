@@ -364,6 +364,24 @@ export interface TranslationDictionary {
   apvKindSeller: string;
   apvKindRider: string;
   apvKindServicePro: string;
+  /** Request-It (reverse bidding). */
+  reqReceivedTitle: string;
+  reqContinueShopping: string;
+  reqDeliveryArea: string;
+  reqSend: string;
+  reqSubmitA11y: string;
+  reqSignInBody: string;
+  /** Services marketplace: the provider's job list and the customer's post-a-job form. */
+  svcProviderJobs: string;
+  svcNoOpenJobs: string;
+  svcSendQuote: string;
+  svcCloseQuoteA11y: string;
+  svcSubmitQuoteA11y: string;
+  jobPostTitle: string;
+  jobWhatIsIt: string;
+  jobPostCta: string;
+  jobCloseA11y: string;
+  jobSubmitA11y: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;
