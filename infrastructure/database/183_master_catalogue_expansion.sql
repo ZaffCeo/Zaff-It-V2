@@ -204,3 +204,38 @@ SELECT 'ZAF-CAT-' || upper(left(replace(i.slug, 'zafcat-', ''), 44)),
        c.id, 'platform', 'unverified', true
   FROM incoming i JOIN public.categories c ON c.slug = i.cat_slug
 ON CONFLICT (sku) DO NOTHING;
+
+-- ── the produce rows get the Hindi name Hindi search looks for --------------
+--
+-- These fifteen landed without `hi_name` while the rest of the fruits-and-veg
+-- shelf (018, 099) has it, so a customer typing "आलू" or "pyaz" found nothing —
+-- `fresh_produce_shelf.sql` F2 exists for exactly that. The Devanagari spelling
+-- is a transcription of the transliteration already in the name ("Potato Aloo",
+-- "Brinjal Baingan"), not a new product claim, and it is written only where the
+-- column is still empty, so a reviewed name is never overwritten.
+--
+-- The other ~146 rows of this file are still without Hindi names on purpose: that
+-- is a copy pass over branded packets, and it is the founder's call, not a
+-- find-and-replace. This statement fixes the shelf that is searched in Hindi
+-- today — produce — and nothing else.
+update public.products p
+   set hi_name = v.hi_name
+  from (values
+  ('zafcat-local-farm-onion-pyaz-1-kg', 'प्याज़'),
+  ('zafcat-local-farm-potato-aloo-1-kg', 'आलू'),
+  ('zafcat-local-farm-tomato-tamatar-500-g', 'टमाटर'),
+  ('zafcat-local-farm-green-chilli-hari-mirch-100-g', 'हरी मिर्च'),
+  ('zafcat-local-farm-coriander-dhaniya-100-g', 'धनिया'),
+  ('zafcat-local-farm-ginger-adrak-250-g', 'अदरक'),
+  ('zafcat-local-farm-garlic-lehsun-250-g', 'लहसुन'),
+  ('zafcat-local-farm-banana-kela-1-dozen', 'केला (दर्जन)'),
+  ('zafcat-local-farm-apple-shimla-1-kg', 'सेब (शिमला)'),
+  ('zafcat-local-farm-lemon-nimbu-4-pc', 'नींबू'),
+  ('zafcat-local-farm-cucumber-kheera-500-g', 'खीरा'),
+  ('zafcat-local-farm-spinach-palak-250-g', 'पालक'),
+  ('zafcat-local-farm-cauliflower-gobhi-1-pc', 'फूलगोभी'),
+  ('zafcat-local-farm-carrot-gajar-500-g', 'गाजर'),
+  ('zafcat-local-farm-brinjal-baingan-500-g', 'बैंगन')
+  ) as v(slug, hi_name)
+ where p.slug = v.slug
+   and (p.hi_name is null or btrim(p.hi_name) = '');
