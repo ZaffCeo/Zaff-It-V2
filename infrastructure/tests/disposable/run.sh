@@ -54,16 +54,92 @@ export PATH="$PGROOT/usr/lib/postgresql/$PG_VERSION/bin:$PATH"
 psql_master() { psql -h /tmp -p "$PGPORT" -U postgres --no-psqlrc -v ON_ERROR_STOP=1 "$@"; }
 psql_db()     { psql_master -d "$TEST_DB" "$@"; }
 
+# ── Stage runner ────────────────────────────────────────────────────────────
+#
+# Why this exists: the job's own log is only reachable as an uploaded artifact,
+# so a red run used to say "Process completed with exit code 1" and nothing
+# else — no stage, no reason. The 20-second failures on 2026-12-19 were read
+# blind for a week because the apt output was going to /dev/null.
+#
+# Every stage now runs through `run_stage`: its output is captured, and on
+# failure the stage is named in a GitHub annotation (readable through the API,
+# unlike the logs) with the last lines of the real error underneath. `all` also
+# stops at the first failed stage, because carrying on after a failed fetch only
+# buries the cause under later commands' noise.
+# `::error` messages are single-line: newlines, % and carriage returns have to be
+# escaped or the annotation is cut at the first one. GitHub unescapes %0A back into
+# a line break, which is how the failing suite's own error lines reach the checks
+# tab — the one channel that survives when the job log cannot be downloaded.
+escape_annotation() { sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}' | sed 's/%0A$//'; }
+
+announce() { printf '::error title=sql-tamper %s::%s\n' "$1" "$2"; }
+
+run_stage() {
+  local name="$1"; shift
+  local log="/tmp/sql-tamper-$name.log"
+  if ! "$@" > "$log" 2>&1; then
+    local lines tail_text
+    lines="$(wc -l < "$log" | tr -d ' ')"
+    tail_text="$(tail -n 6 "$log" | escape_annotation)"
+    announce "$name" "stage '$name' failed after ${lines} lines of output; last 6 follow%0A${tail_text}"
+    tail -n 25 "$log" | sed 's/^/    /'
+    echo "sql-tamper-$name: FAIL (full output: $log)"
+    return 1
+  fi
+  echo "sql-tamper-$name: ok"
+  tail -n 2 "$log" | sed 's/^/    /'
+  return 0
+}
+
 fetch_postgres() {
   local pkgs=(postgresql-"$PG_VERSION" postgresql-client-"$PG_VERSION" libpq5 postgresql-"$PG_VERSION"-cron)
+
+  # A machine that already has PostgreSQL 16 (a dev laptop, a container image)
+  # does not need apt at all. Before this, every run downloaded four packages
+  # even when `postgres --version` already answered correctly.
+  # The GitHub ubuntu-24.04 image ships PostgreSQL 16 under
+  # /usr/lib/postgresql/16/bin (not on PATH), so the download below is only
+  # needed for the pieces the image does not carry.
+  local dir
+  for dir in /usr/lib/postgresql/"$PG_VERSION"/bin "$PGROOT/usr/lib/postgresql/$PG_VERSION/bin"; do
+    if [ -x "$dir/postgres" ] && "$dir/postgres" --version 2>/dev/null | grep -q " $PG_VERSION\."; then
+      export PATH="$dir:$PATH"
+      echo "using the PostgreSQL $PG_VERSION already installed at $dir"
+      return 0
+    fi
+  done
+  if command -v postgres >/dev/null 2>&1 &&
+     postgres --version 2>/dev/null | grep -q " $PG_VERSION\."; then
+    echo "using the PostgreSQL $PG_VERSION already on PATH: $(command -v postgres)"
+    return 0
+  fi
+
   mkdir -p "$PGROOT" "$APTLISTS/lists/partial" "$APTLISTS/cache/archives/partial"
   # Package lists land in a writable directory: the system one needs root.
   apt-get -o "Dir::State::lists=$APTLISTS/lists" \
           -o "Dir::Cache::archives=$APTLISTS/cache" \
           -o "Dir::State::status=$APTLISTS/status" update >/dev/null
-  ( cd "$PGROOT" && apt-get -o "Dir::State::lists=$APTLISTS/lists" \
-                             -o "Dir::Cache::archives=$APTLISTS/cache" \
-                             -o "Dir::State::status=$APTLISTS/status" download "${pkgs[@]}" >/dev/null )
+
+  # `download` is the step that fails when the runner's apt sources do not carry
+  # PostgreSQL 16, and until now its output went to /dev/null while the function
+  # carried on to `dpkg-deb -x *.deb` and `postgres --version` — two errors about
+  # the consequence instead of one about the cause. Stop here and name the
+  # packages, because that message is the whole diagnosis.
+  if ! ( cd "$PGROOT" && apt-get -o "Dir::State::lists=$APTLISTS/lists" \
+                                    -o "Dir::Cache::archives=$APTLISTS/cache" \
+                                    -o "Dir::State::status=$APTLISTS/status" download "${pkgs[@]}" ); then
+    echo "FATAL: apt could not download: ${pkgs[*]}" >&2
+    echo "  This host's apt sources do not carry PostgreSQL $PG_VERSION." >&2
+    echo "  Nothing was installed, so nothing below this line would have run." >&2
+    return 1
+  fi
+  local deb
+  for deb in "${pkgs[@]}"; do
+    if ! ls "$PGROOT/$deb"_*.deb >/dev/null 2>&1; then
+      echo "FATAL: ${deb} produced no .deb in $PGROOT" >&2
+      return 1
+    fi
+  done
   ( cd "$PGROOT" && for f in *.deb; do dpkg-deb -x "$f" "$PGROOT"; rm -f "$f"; done )
   postgres --version
 }
@@ -76,10 +152,21 @@ start_cluster() {
   # A killed runner leaves a stale pid file and socket behind.
   rm -f "$PGDATA/postmaster.pid" "/tmp/.s.PGSQL.$PGPORT" "/tmp/.s.PGSQL.$PGPORT.lock"
   initdb -D "$PGDATA" -U postgres --no-sync -A trust >/dev/null
-  {
-    echo "shared_preload_libraries = 'pg_cron'"
-    echo "cron.database_name = '$TEST_DB'"
-  } >> "$PGDATA/postgresql.conf"
+  # pg_cron is only a preload library if the extension is actually installed. When
+  # it is not, asking postgres to preload it makes the *cluster* fail with
+  # "could not access file pg_cron", which reads as a harness bug; starting
+  # without it lets the migrations that call `cron.schedule` fail by name instead.
+  local cronlib
+  cronlib="$(dirname "$(command -v postgres)")/../lib/pg_cron.so"
+  if [ -f "$cronlib" ]; then
+    {
+      echo "shared_preload_libraries = 'pg_cron'"
+      echo "cron.database_name = '$TEST_DB'"
+    } >> "$PGDATA/postgresql.conf"
+  else
+    echo "WARN: pg_cron not found at $cronlib — starting without it; any migration" >&2
+    echo "      that calls cron.schedule() will now fail by name." >&2
+  fi
   pg_ctl -D "$PGDATA" -l "$PGLOG" -o "-p $PGPORT -k /tmp -c listen_addresses=''" start >/dev/null
   sleep 2
   pg_isready -h /tmp -p "$PGPORT"
@@ -131,6 +218,11 @@ run_tests() {
     else
       echo "FAIL  $name"
       grep -E "ERROR|ATTACK|REGRESSION|FAILED" <<< "$out" | head -3
+      # The suite names itself, with its own errors inside the annotation. This is
+      # the line that turns "the SQL job is red" into "shield_tamper.sql failed
+      # because …" for anyone reading the checks tab.
+      announce "suite $name" \
+        "$(grep -E "ERROR|ATTACK|REGRESSION|FAILED" <<< "$out" | head -3 | escape_annotation)"
       failed=$((failed + 1))
     fi
   done
@@ -139,10 +231,15 @@ run_tests() {
 }
 
 case "${1:-all}" in
-  up)    fetch_postgres; start_cluster ;;
-  build) start_cluster; build_db ;;
-  test)  run_tests ;;
-  all)   fetch_postgres; start_cluster; build_db; run_tests ;;
+  up)    run_stage fetch_postgres fetch_postgres || exit 1
+         run_stage start_cluster  start_cluster  || exit 1 ;;
+  build) run_stage start_cluster start_cluster || exit 1
+         run_stage build_db      build_db      || exit 1 ;;
+  test)  run_stage run_tests run_tests || exit 1 ;;
+  all)   run_stage fetch_postgres fetch_postgres || exit 1
+         run_stage start_cluster  start_cluster  || exit 1
+         run_stage build_db      build_db      || exit 1
+         run_stage run_tests     run_tests     || exit 1 ;;
   psql)  psql_db ;;
   *)     echo "usage: $0 {up|build|test|all|psql}"; exit 2 ;;
 esac
