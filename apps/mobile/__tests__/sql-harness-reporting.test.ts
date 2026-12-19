@@ -83,7 +83,16 @@ test('a failing SQL suite names itself in an annotation', () => {
    */
   const tests = /run_tests\(\) \{([\s\S]*?)\n\}/.exec(src);
   assert.ok(tests, 'run_tests is gone');
-  assert.match(tests![1], /announce "suite \$name"/, 'a failing suite is announced anonymously');
+  assert.match(
+    tests![1],
+    /details="\$details%0A\$name/,
+    'a failing suite is not collected for the summary',
+  );
+  assert.match(
+    tests![1],
+    /announce "suites" "suites that failed \(\$failed\):/,
+    'the failing suites never reach one annotation',
+  );
   assert.match(tests![1], /escape_annotation/, 'the suite annotation is not escaped');
 });
 
@@ -96,7 +105,7 @@ test('a migration that fails names itself in an annotation', () => {
    */
   const build = /build_db\(\) \{([\s\S]*?)\n\}/.exec(src);
   assert.ok(build, 'build_db is gone');
-  assert.match(build![1], /announce "migration \$name"/, 'a failed migration is announced anonymously');
+  assert.match(build![1], /details="\$details%0A\$name/, 'a failed migration is not collected for the summary');
   assert.match(build![1], /escape_annotation/, 'the migration annotation is not escaped');
 });
 
