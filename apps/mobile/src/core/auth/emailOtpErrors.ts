@@ -1,5 +1,7 @@
+import type { TranslationDictionary } from '@/i18n/types';
+
 /**
- * What to tell a customer when email OTP fails.
+ * Why email OTP failed, as a code — not as a sentence.
  *
  * ── WHY THIS FILE EXISTS ────────────────────────────────────────────────────
  * The login screen used to render Supabase's raw `error.message` verbatim:
@@ -15,18 +17,27 @@
  * members of the Supabase organisation. Telling them "not authorized" makes
  * them think *they* are not allowed to use the app.
  *
- * The mapping below turns each known failure into one sentence a person can act
- * on. Unknown errors never leak the raw string either: they get the generic
- * "try again" line, and the original goes to the console for whoever is on
- * support that day.
+ * ── WHY IT RETURNS A CODE ───────────────────────────────────────────────────
+ * It used to return the sentence. That put the copy in a pure module with no
+ * access to the dictionary, so the one screen a locked-out customer sees was the
+ * one that answered in English — and `retryable` was the only part a caller could
+ * reason about. The mapper's real job is classification; the wording belongs to
+ * the language. `otpErrorCopy(reason, t)` below maps the classification to the
+ * customer's language, and each reason's sentence lives in all four dictionaries.
+ *
+ * Unknown errors never leak the raw string either: they get `unknown`, and the
+ * original goes to the console for whoever is on support that day.
  */
+/** The failure classes a customer can be told apart from one another. */
+export type OtpErrorReason =
+  'not_authorized' | 'rate_limited' | 'send_failed' | 'bad_address' | 'offline' | 'unknown';
 
 export interface OtpErrorCopy {
-  /** What the customer reads. One sentence, no jargon, actionable. */
-  message: string;
+  /** What went wrong, in the only vocabulary the UI needs. */
+  reason: OtpErrorReason;
   /**
-   * True when saying "code is on its way" would be a lie. The screen keeps the
-   * email step open instead of advancing to the code box.
+   * True when saying "code is on its way" would be a lie — and, separately, when the
+   * 60-second resend cooldown must not start, because waiting cannot fix this one.
    */
   retryable: boolean;
 }
@@ -43,22 +54,17 @@ export function describeEmailOtpError(error: {
 }): OtpErrorCopy {
   const message = (error.message ?? '').toLowerCase();
   const code = (error.code ?? '').toLowerCase();
-  const status = error.status ?? 0;
+  const status = error.status ?? null;
 
   /*
-   * THE ONE THAT WAS BREAKING SIGN-IN.
-   *
    * Supabase's built-in mailer delivers only to members of the project's
    * Supabase organisation (`email_address_not_authorized`, HTTP 400 in most
    * SDKs). Every real customer hits this, so it is the first branch — and the
-   * copy has to be honest without being alarming: it is our setup, not their
+   * advice has to be honest without being alarming: it is our setup, not their
    * fault, and phone sign-in is the working path.
    */
   if (code.includes('email_address_not_authorized') || message.includes('not authorized')) {
-    return {
-      message: 'Email sign-in is not available right now. Please sign in with your phone number.',
-      retryable: false,
-    };
+    return { reason: 'not_authorized', retryable: false };
   }
 
   /* Throttled — either the project's hourly cap or the provider's. */
@@ -67,11 +73,7 @@ export function describeEmailOtpError(error: {
     message.includes('rate limit') ||
     status === 429
   ) {
-    return {
-      message:
-        'Too many codes requested. Please wait a few minutes and try again, or use your phone number.',
-      retryable: true,
-    };
+    return { reason: 'rate_limited', retryable: true };
   }
 
   /* Supabase could not hand the message to its mailer at all. */
@@ -80,13 +82,7 @@ export function describeEmailOtpError(error: {
     code.includes('email_send_failed') ||
     message.includes('smtp')
   ) {
-    return {
-      /* Deliberately leads with "Our email service" — a customer should never
-       * read an outage line and wonder what they did wrong. */
-      message:
-        'Our email service could not send the code just now. Please try again in a minute, or use your phone number.',
-      retryable: true,
-    };
+    return { reason: 'send_failed', retryable: true };
   }
 
   /* Malformed address the client-side regex let through (e.g. plus-only local part). */
@@ -98,10 +94,7 @@ export function describeEmailOtpError(error: {
     message.includes('invalid format') ||
     status === 422
   ) {
-    return {
-      message: 'That email address does not look right. Please check it and try again.',
-      retryable: true,
-    };
+    return { reason: 'bad_address', retryable: true };
   }
 
   /* Network dropped before the request reached Supabase. */
@@ -110,16 +103,33 @@ export function describeEmailOtpError(error: {
     message.includes('failed to fetch') ||
     message.includes('timeout')
   ) {
-    return {
-      message: 'No internet connection. Please check your network and try again.',
-      retryable: true,
-    };
+    return { reason: 'offline', retryable: true };
   }
 
-  return {
-    message: 'We could not send the code. Please try again, or sign in with your phone number.',
-    retryable: true,
-  };
+  return { reason: 'unknown', retryable: true };
+}
+
+/**
+ * The sentence a customer reads, in their language.
+ *
+ * Kept next to the classifier so a new reason cannot be added without deciding what it
+ * says — the switch has no `default`, so TypeScript refuses to compile a missing branch.
+ */
+export function otpErrorCopy(reason: OtpErrorReason, t: TranslationDictionary): string {
+  switch (reason) {
+    case 'not_authorized':
+      return t.authOtpErrNotAuthorized;
+    case 'rate_limited':
+      return t.authOtpErrRateLimited;
+    case 'send_failed':
+      return t.authOtpErrSendFailed;
+    case 'bad_address':
+      return t.authOtpErrBadAddress;
+    case 'offline':
+      return t.authOtpErrOffline;
+    case 'unknown':
+      return t.authOtpErrUnknown;
+  }
 }
 
 /**

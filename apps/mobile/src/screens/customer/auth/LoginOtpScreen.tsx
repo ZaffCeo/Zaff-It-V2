@@ -38,6 +38,7 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import {
   describeEmailOtpError,
+  otpErrorCopy,
   EMAIL_OTP_LENGTH,
   SMS_OTP_LENGTH,
 } from '@/core/auth/emailOtpErrors';
@@ -175,7 +176,10 @@ export const LoginOtpScreen: React.FC = () => {
         /* Raw Supabase strings ("Email address not authorized") read as the
          * customer's fault — map to actionable copy first (emailOtpErrors.ts). */
         const copy = describeEmailOtpError(error);
-        setErrorMsg(copy.message);
+        /* The classifier says *what* went wrong; the dictionary says it in the
+         * customer's language. This screen is the last thing a locked-out customer
+         * reads, and it used to be the one screen that always answered in English. */
+        setErrorMsg(otpErrorCopy(copy.reason, t));
         if (copy.retryable) log.warn('[email-otp]', error.code ?? '', error.message);
         /* A failure that retrying cannot fix must not start the 60s cooldown. */
         if (!copy.retryable) setResendIn(0);

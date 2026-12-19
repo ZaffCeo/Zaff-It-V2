@@ -440,6 +440,17 @@ export interface TranslationDictionary {
   ccHintZaff: string;
   ccHintReferral: string;
   ccHintGoodwill: string;
+  /**
+   * Email-OTP failures. The login screen used to print Supabase's raw message
+   * ("Email address not authorized"), which reads as the customer's fault; these are the
+   * sentences that replace it, one per reason the mapper can return.
+   */
+  authOtpErrNotAuthorized: string;
+  authOtpErrRateLimited: string;
+  authOtpErrSendFailed: string;
+  authOtpErrBadAddress: string;
+  authOtpErrOffline: string;
+  authOtpErrUnknown: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;

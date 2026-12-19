@@ -1,10 +1,9 @@
 {
-  "total": 63,
+  "total": 59,
   "files": {
     "components/Celebration.tsx": 1,
     "components/ReorderRail.tsx": 2,
     "components/StateViews.tsx": 1,
-    "core/auth/emailOtpErrors.ts": 4,
     "features/catalogue/categoryMeta.ts": 1,
     "features/catalogue/components/CategoryGrid.tsx": 1,
     "features/home/components/HomeHeader.tsx": 1,

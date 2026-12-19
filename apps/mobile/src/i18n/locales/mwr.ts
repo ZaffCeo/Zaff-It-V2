@@ -334,6 +334,13 @@ export const mwr: TranslationDictionary = {
   ccHintZaff: 'प्लेटफ़ॉर्म बजट, सीमित',
   ccHintReferral: 'लायक ऑर्डर पछै भुगतान',
   ccHintGoodwill: 'एडमिन-मंजूर मुआवज़ो',
+  authOtpErrNotAuthorized: 'ईमेल साइन-इन अजे उपलब्ध कोनी। किरपा करी थारे फ़ोन नंबर सूं साइन इन करो।',
+  authOtpErrRateLimited: 'बौत बार कोड मंगायो। कांई मिनट रुक कै फेर कोशिश करो, या फ़ोन नंबर काम में लो।',
+  authOtpErrSendFailed:
+    'म्हारी ईमेल सर्विस अजे कोड कोनी भेज सकी। एक मिनट में फेर कोशिश करो, या फ़ोन नंबर काम में लो।',
+  authOtpErrBadAddress: 'यो ईमेल पतो सही कोनी लाग रह्यो। किरपा करी जांच करो अर फेर कोशिश करो।',
+  authOtpErrOffline: 'इंटरनेट कनेक्शन कोनी है। किरपा करी थारो नेटवर्क जांच करो अर फेर कोशिश करो।',
+  authOtpErrUnknown: 'म्हें कोड कोनी भेज सक्या। किरपा करी फेर कोशिश करो, या फ़ोन नंबर सूं साइन इन करो।',
   categoriesTitle: 'श्रेणी सूं खरीदो',
   nearbyStoresTitle: 'आस-पास री दुकानां',
   featuredProductsTitle: 'रोज री जरूरत',

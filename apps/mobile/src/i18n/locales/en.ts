@@ -335,6 +335,16 @@ export const en: TranslationDictionary = {
   ccHintZaff: 'Platform budget, capped',
   ccHintReferral: 'Paid after a qualifying order',
   ccHintGoodwill: 'Admin-approved compensation',
+  authOtpErrNotAuthorized:
+    'Email sign-in is not available right now. Please sign in with your phone number.',
+  authOtpErrRateLimited:
+    'Too many codes requested. Please wait a few minutes and try again, or use your phone number.',
+  authOtpErrSendFailed:
+    'Our email service could not send the code just now. Please try again in a minute, or use your phone number.',
+  authOtpErrBadAddress: 'That email address does not look right. Please check it and try again.',
+  authOtpErrOffline: 'No internet connection. Please check your network and try again.',
+  authOtpErrUnknown:
+    'We could not send the code. Please try again, or sign in with your phone number.',
   categoriesTitle: 'Shop by category',
   nearbyStoresTitle: 'Nearby stores',
   featuredProductsTitle: 'Daily essentials',

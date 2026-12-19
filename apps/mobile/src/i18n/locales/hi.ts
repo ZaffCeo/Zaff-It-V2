@@ -333,6 +333,13 @@ export const hi: TranslationDictionary = {
   ccHintZaff: 'प्लेटफ़ॉर्म बजट, सीमित',
   ccHintReferral: 'योग्य ऑर्डर के बाद भुगतान',
   ccHintGoodwill: 'एडमिन-मंज़ूर मुआवज़ा',
+  authOtpErrNotAuthorized: 'ईमेल साइन-इन अभी उपलब्ध नहीं है। कृपया अपने फ़ोन नंबर से साइन इन करें।',
+  authOtpErrRateLimited: 'बहुत बार कोड मांगा गया। कुछ मिनट रुककर फिर कोशिश करें, या फ़ोन नंबर इस्तेमाल करें।',
+  authOtpErrSendFailed:
+    'हमारी ईमेल सेवा अभी कोड नहीं भेज सकी। एक मिनट में फिर कोशिश करें, या फ़ोन नंबर इस्तेमाल करें।',
+  authOtpErrBadAddress: 'यह ईमेल पता सही नहीं लग रहा। कृपया जांचें और फिर कोशिश करें।',
+  authOtpErrOffline: 'इंटरनेट कनेक्शन नहीं है। कृपया अपना नेटवर्क जांचें और फिर कोशिश करें।',
+  authOtpErrUnknown: 'हम कोड नहीं भेज सके। कृपया फिर कोशिश करें, या फ़ोन नंबर से साइन इन करें।',
   categoriesTitle: 'श्रेणी से खरीदें',
   nearbyStoresTitle: 'आस-पास की दुकानें',
   featuredProductsTitle: 'रोज़ की ज़रूरतें',
