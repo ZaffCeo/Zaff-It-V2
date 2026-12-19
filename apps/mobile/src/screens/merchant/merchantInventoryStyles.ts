@@ -136,6 +136,11 @@ export const styles = StyleSheet.create({
     color: SURFACE_DARK.textSecondary,
     fontVariant: ['tabular-nums'],
   },
+  /* Quieter than the price: an attribution is a legal line, not merchandising. */
+  photoCreditText: {
+    ...TYPOGRAPHY.captionMin,
+    color: SURFACE_DARK.textMuted,
+  },
   stockBadge: {
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
