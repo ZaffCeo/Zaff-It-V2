@@ -1,5 +1,5 @@
 {
-  "total": 101,
+  "total": 96,
   "files": {
     "components/Celebration.tsx": 1,
     "components/ReorderRail.tsx": 2,
@@ -36,7 +36,6 @@
     "screens/customer/orders/OrderCard.tsx": 3,
     "screens/customer/orders/OrdersAndSupportScreen.tsx": 3,
     "screens/customer/orders/PagingFooter.tsx": 2,
-    "screens/customer/orders/invoiceBill.ts": 5,
     "screens/customer/orders/orderStatus.ts": 1,
     "shared/ui/CoreKit.tsx": 2,
     "variants/web/index.tsx": 1
