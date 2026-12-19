@@ -78,7 +78,7 @@
     "doctor:gate": "node scripts/code-doctor.mjs --fail-on=warn"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "author": "ZaffmIND Technology / ZAFF Group",
   "license": "PROPRIETARY",
