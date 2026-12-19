@@ -131,6 +131,24 @@ for (const f of SRC) {
     );
   }
 }
+/*
+ * KEY-EXPORT — the anon key is a client credential: it is *meant* to ship, and
+ * exporting it as a named value adds nothing except an invitation to log it.
+ * `core/api/supabase.ts` did exactly that; the export was deleted (pass 36) once
+ * two docs had called it "should be removed, not kept". Any `ANON_KEY` binding
+ * outside the client's own construction is now a failure.
+ */
+for (const f of SRC) {
+  const src = codeOnly(read(f));
+  const hit = find(src, /export\s+(?:const|let)\s+[A-Z_]*ANON_KEY\b/);
+  if (hit) {
+    problems.push(
+      `KEY-EXPORT ${f}:${lineOf(src, hit.at)} — a Supabase anon key is exported as a value. ` +
+        'The client already holds it; a named export only makes it easy to log. Keep it local.',
+    );
+  }
+}
+
 for (const f of SRC) {
   const src = codeOnly(read(f));
   const hit = find(src, /isDevelopmentEnv\s*=\s*(?!__DEV__)(?![\s\S]{0,20}__DEV__)/);
