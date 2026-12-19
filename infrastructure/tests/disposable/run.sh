@@ -197,7 +197,15 @@ build_db() {
     name="$(basename "$f")"
     log="/tmp/zaff-migration-logs/$name.log"
     if ! psql_db -q -f "$f" > "$log" 2>&1; then
-      echo "MIGRATION FAILED $name :: $(grep -m1 ERROR "$log" | cut -c1-160)"
+      local first_error
+      first_error="$(grep -m1 ERROR "$log" | cut -c1-400)"
+      echo "MIGRATION FAILED $name :: $first_error"
+      # A migration that aborts leaves the schema *behind* the repo, and every
+      # suite after it fails for a reason that is not its own — the first run of
+      # this harness to be readable showed five suites red on a missing column
+      # that a failed ALTER would explain. Name the file and its first error, or
+      # the suites take the blame.
+      announce "migration $name" "$(printf '%s' "$first_error" | escape_annotation)"
       failed=$((failed + 1))
     fi
   done < <(ls "$ROOT"/infrastructure/database/*.sql | sort)

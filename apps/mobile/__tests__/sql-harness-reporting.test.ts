@@ -87,6 +87,19 @@ test('a failing SQL suite names itself in an annotation', () => {
   assert.match(tests![1], /escape_annotation/, 'the suite annotation is not escaped');
 });
 
+test('a migration that fails names itself in an annotation', () => {
+  /*
+   * `build_db` deliberately carries on after a failed migration so one broken
+   * file does not hide five suites — but that means the *suites* take the blame
+   * for a schema the migrations never built. Five of them were red on a missing
+   * column that a failed ALTER explains; the annotation now points at the file.
+   */
+  const build = /build_db\(\) \{([\s\S]*?)\n\}/.exec(src);
+  assert.ok(build, 'build_db is gone');
+  assert.match(build![1], /announce "migration \$name"/, 'a failed migration is announced anonymously');
+  assert.match(build![1], /escape_annotation/, 'the migration annotation is not escaped');
+});
+
 test('pg_cron is preloaded only when it exists', () => {
   // A missing pg_cron used to take down the cluster with "could not access file
   // pg_cron", which reads as a harness bug rather than a missing package.
