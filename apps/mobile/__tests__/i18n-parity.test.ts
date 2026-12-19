@@ -125,6 +125,11 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'svcTradeInternet',
   'svcTradePlumber',
   'svcTradeTuition',
+  /* Product names. "Zaff Pro" is the product; the role word after it is transliterated in
+   * the Devanagari columns and left as written in the Roman one. */
+  'proPlanCustomer',
+  'proPlanRider',
+  'proPlanSeller',
   'raVehiclePlaceholder',
   'raDlPlaceholder',
   'spCardTrial', // "Pro trial" — Pro is a product name

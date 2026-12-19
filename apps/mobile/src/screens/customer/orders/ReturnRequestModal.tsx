@@ -18,7 +18,11 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { formatPaise } from '@/store/useAppStore';
-import { RETURN_REASONS, type OrderReturnState } from '@/features/customer/hooks/useOrderReturn';
+import {
+  RETURN_REASONS,
+  returnReasonLabel,
+  type OrderReturnState,
+} from '@/features/customer/hooks/useOrderReturn';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { styles } from './styles';
@@ -77,7 +81,9 @@ export const ReturnRequestModal: React.FC<ReturnRequestModalProps> = ({ state })
 
             <View style={[styles.divider, { backgroundColor: surface.border }]} />
 
-            <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>Reason</Text>
+            <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
+              {t.retReasonSection}
+            </Text>
             <View style={styles.chipWrap}>
               {RETURN_REASONS.map((r) => {
                 const selected = orderReturn.reason === r.id;
@@ -103,7 +109,7 @@ export const ReturnRequestModal: React.FC<ReturnRequestModalProps> = ({ state })
                         },
                       ]}
                     >
-                      {r.label}
+                      {returnReasonLabel(r.id, t)}
                     </Text>
                   </Pressable>
                 );
