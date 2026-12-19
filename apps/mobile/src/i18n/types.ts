@@ -401,6 +401,29 @@ export interface TranslationDictionary {
   proApplyYourServices: string;
   proApplyCloseA11y: string;
   proApplySubmitA11y: string;
+  retReasonSection: string;
+  retReasonDamaged: string;
+  retReasonWrongItem: string;
+  retReasonMissing: string;
+  retReasonQuality: string;
+  retReasonNotAsDescribed: string;
+  retReasonLate: string;
+  retReasonOther: string;
+  /** Promo code entry, the wallet's booster missions, and the Pro plan cards. */
+  promoCardTitle: string;
+  promoRemoveA11y: string;
+  promoApplyA11y: string;
+  promoPlaceholder: string;
+  wlMissionRateTitle: string;
+  wlMissionRateSub: string;
+  wlMissionReferSub: string;
+  wlMissionParchiSub: string;
+  proReferralsJoined: string;
+  proBuyA11y: string;
+  /** Product names — "Zaff Pro" stays as written; only the role word follows the locale. */
+  proPlanSeller: string;
+  proPlanRider: string;
+  proPlanCustomer: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;

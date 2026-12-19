@@ -14,28 +14,54 @@
 import { useState } from 'react';
 
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import type { TranslationDictionary } from '@/i18n/types';
 
 export type ReturnReason =
   'damaged' | 'wrong_item' | 'missing_item' | 'quality' | 'not_as_described' | 'late' | 'other';
 
 /**
- * The reasons the modal renders. Labels are customer-facing copy and are
- * unchanged from before the extraction.
+ * The reasons the modal renders, as ids only.
  *
  * This list must stay in step with `request_order_return` (052), whose
  * validation is `v_reason NOT IN (...)`. Drop one here and the server still
  * accepts it; add one here that the server does not know and the request fails
  * at submit time with "Invalid return reason".
+ *
+ * The labels are *not* here any more. They were English literals, which made the
+ * chips the one part of the return flow that ignored the customer's language — and
+ * the chips are the whole answer a customer gives when something arrived wrong.
+ * `p_reason` still sends the id, so the server contract is untouched; only the
+ * display moved (`returnReasonLabel`).
  */
-export const RETURN_REASONS: Array<{ id: ReturnReason; label: string }> = [
-  { id: 'damaged', label: 'Damaged / broken' },
-  { id: 'wrong_item', label: 'Wrong item' },
-  { id: 'missing_item', label: 'Item missing' },
-  { id: 'quality', label: 'Poor quality' },
-  { id: 'not_as_described', label: 'Not as described' },
-  { id: 'late', label: 'Very late' },
-  { id: 'other', label: 'Other' },
+export const RETURN_REASONS: ReadonlyArray<{ id: ReturnReason }> = [
+  { id: 'damaged' },
+  { id: 'wrong_item' },
+  { id: 'missing_item' },
+  { id: 'quality' },
+  { id: 'not_as_described' },
+  { id: 'late' },
+  { id: 'other' },
 ];
+
+/** Chip label for a return reason, in the customer's language. */
+export function returnReasonLabel(id: ReturnReason, t: TranslationDictionary): string {
+  switch (id) {
+    case 'damaged':
+      return t.retReasonDamaged;
+    case 'wrong_item':
+      return t.retReasonWrongItem;
+    case 'missing_item':
+      return t.retReasonMissing;
+    case 'quality':
+      return t.retReasonQuality;
+    case 'not_as_described':
+      return t.retReasonNotAsDescribed;
+    case 'late':
+      return t.retReasonLate;
+    default:
+      return t.retReasonOther;
+  }
+}
 
 /**
  * The order the modal is open for. Just enough of `OrderRecord` to render the
