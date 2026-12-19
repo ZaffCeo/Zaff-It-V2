@@ -269,6 +269,11 @@ diag() {
     printf 'orders triggers: %s\n' "$(q "select coalesce(string_agg(tgname || ':' || tgenabled, ',' order by tgname), '(none)') from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal")"
     printf 'pg_cron installed: %s\n' "$(q "select coalesce((select extversion from pg_extension where extname='pg_cron'), '(absent)')")"
     printf 'reuse_listings rows: %s\n' "$(q "select case when to_regclass('public.reuse_listings') is null then '(no table)' else (select count(*)::text from public.reuse_listings) end")"
+    # The two suites that fail on data rather than schema answer to these, and the
+    # catalogue work answers to the third.
+    printf 'loose SKUs by listing count: %s\n' "$(q "select coalesce(string_agg(cnt || ' listing(s) x ' || n, ', ' order by cnt), '(none)') from (select (select count(*) from public.store_products sp where sp.product_id = p.id) as cnt, count(*) as n from public.products p where p.sku like 'ZAF-LSE-%' group by 1) t")"
+    printf 'produce rows without hi_name (e.g.): %s\n' "$(q "select count(*) || coalesce(' :: ' || string_agg(sku, ','), '') from (select p.sku from public.products p join public.categories c on c.id = p.category_id where c.slug = 'fruits-veggies' and (p.hi_name is null or btrim(p.hi_name) = '') limit 5) t")"
+    printf 'master rows with a barcode: %s\n' "$(q "select count(*) || ' of ' || (select count(*) from public.catalogue_master) from public.catalogue_master where barcode is not null")"
   )"
   printf '%s\n' "$facts"
   announce "diag $(date -u +%H:%M:%SZ)" "$(printf '%s' "$facts" | escape_annotation)"
