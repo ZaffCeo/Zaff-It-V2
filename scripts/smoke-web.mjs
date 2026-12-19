@@ -579,4 +579,28 @@ async function main() {
   }
 }
 
-process.exitCode = await main();
+/*
+ * A smoke that dies must say so where the check run can carry it.
+ *
+ * `main()` can throw before it reaches the report — a page that will not load, a
+ * puppeteer call that rejects, a selector evaluated against a torn-down frame. When it
+ * did, the job went red with a single "Process completed with exit code 1" annotation
+ * and nothing else: no measurements, no reason, no way to tell a broken render from a
+ * broken harness. A gate nobody can read gets re-run, not fixed.
+ */
+process.exitCode = await main().catch((error) => {
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  console.error('[smoke-web] threw before it could report:', error);
+  console.log(`::error title=smoke-web::the smoke threw before it could report — ${message}`);
+  writeSummary([
+    '### Web smoke — feed geometry + tab switching',
+    '',
+    '**THREW before reporting.**',
+    '',
+    '```',
+    message,
+    '```',
+    '',
+  ]);
+  return 1;
+});
