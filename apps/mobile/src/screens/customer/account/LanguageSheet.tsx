@@ -10,12 +10,13 @@
  * it is launched and nothing in this file changes.
  */
 import React from 'react';
-import { AccessibilityInfo, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n';
+import { announceLanguageChange } from '@/i18n/announceLanguage';
 
 type Props = {
   visible: boolean;
@@ -70,7 +71,7 @@ export const LanguageSheet: React.FC<Props> = ({
                    * is left wondering whether the tap registered. The new language's
                    * own name, in that language, is the confirmation.
                    */
-                  AccessibilityInfo.announceForAccessibility(LANGUAGE_LABELS[code].native);
+                  announceLanguageChange(code);
                   onClose();
                 }}
                 accessibilityRole="button"

@@ -33,6 +33,7 @@ import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { loadLanguage } from '@/i18n';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types'; // labels for the picker
+import { announceLanguageChange } from '@/i18n/announceLanguage';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import {
@@ -524,6 +525,7 @@ export const LoginOtpScreen: React.FC = () => {
                         void loadLanguage(code).then(() => {
                           setLanguage(code);
                           setLangOpen(false);
+                          announceLanguageChange(code);
                         });
                       }}
                       accessibilityRole="button"
