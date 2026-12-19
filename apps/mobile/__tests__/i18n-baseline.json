@@ -1,16 +1,13 @@
 {
-  "total": 78,
+  "total": 63,
   "files": {
     "components/Celebration.tsx": 1,
     "components/ReorderRail.tsx": 2,
     "components/StateViews.tsx": 1,
     "core/auth/emailOtpErrors.ts": 4,
-    "features/admin/components/RejectReasonDialog.tsx": 4,
     "features/catalogue/categoryMeta.ts": 1,
     "features/catalogue/components/CategoryGrid.tsx": 1,
     "features/home/components/HomeHeader.tsx": 1,
-    "features/zaffcoin/components/CampaignComposer.tsx": 7,
-    "screens/admin/AdminCoinVaultScreen.tsx": 4,
     "screens/admin/AdminMerchantsScreen.tsx": 2,
     "screens/admin/CatalogReviewScreen.tsx": 2,
     "screens/customer/account/AccountComplianceScreen.tsx": 2,

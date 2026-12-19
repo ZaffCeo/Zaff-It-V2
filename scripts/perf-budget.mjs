@@ -70,8 +70,18 @@ const BUDGETS = {
    * (3474 KB of a 4200 KB budget) is still the number to watch.
    */
   jsTotalKB: 4900,
-  /** One language's dictionary + phrase book, the pair a session actually loads. */
-  localesTotalKB: 900,
+  /**
+   * One language's dictionary + phrase book, the pair a session actually loads.
+   *
+   * 900 → 930 on 2026-12-19, measured at 902 KB. The i18n pass over roughly forty
+   * screens moved ~600 strings out of English literals and into all four dictionaries;
+   * that is the copy getting *translated*, not new copy being written, and it is the
+   * one kind of growth this line should accept. Worth knowing before the next raise:
+   * 203 of 1662 dictionary keys (12 %) are never referenced anywhere in `src` — dead
+   * weight left by refactors — so the honest fix is a prune + an unused-key ratchet,
+   * not another 30 KB.
+   */
+  localesTotalKB: 930,
   /**
    * Images are the second-biggest category after JS.
    *

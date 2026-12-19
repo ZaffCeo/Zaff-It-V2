@@ -424,6 +424,22 @@ export interface TranslationDictionary {
   proPlanSeller: string;
   proPlanRider: string;
   proPlanCustomer: string;
+  /** Admin: the rejection dialog, the coin funding console, the campaign composer. */
+  rjCloseA11y: string;
+  rjCancelA11y: string;
+  rjConfirmA11y: string;
+  rjConfirmBtn: string;
+  cvTitle: string;
+  cvSubtitle: string;
+  cvRecordFunding: string;
+  cvReloadA11y: string;
+  ccNewCampaign: string;
+  ccCreateDraft: string;
+  ccCreateDraftA11y: string;
+  ccHintShop: string;
+  ccHintZaff: string;
+  ccHintReferral: string;
+  ccHintGoodwill: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;

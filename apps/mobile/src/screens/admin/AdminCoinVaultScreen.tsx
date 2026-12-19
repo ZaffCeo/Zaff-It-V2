@@ -46,6 +46,7 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { recordCampaignFunding, type CoinCampaign } from '@/core/api/zaffcoin';
 import { CampaignComposer } from '@/features/zaffcoin/components/CampaignComposer';
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 
 type CampaignRow = CoinCampaign & {
   budget_paise: number;
@@ -57,6 +58,7 @@ type CampaignRow = CoinCampaign & {
 
 export const AdminCoinVaultScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const colorScheme = useAppStore((s) => s.colorScheme);
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
@@ -156,10 +158,8 @@ export const AdminCoinVaultScreen: React.FC = () => {
       contentContainerStyle={styles.wrap}
       keyboardShouldPersistTaps="handled"
     >
-      <Text style={[styles.title, { color: surface.textPrimary }]}>ZaffCoin Control Center</Text>
-      <Text style={[styles.sub, { color: surface.textMuted }]}>
-        Rewards are funded before they are issued. Nothing here creates coins.
-      </Text>
+      <Text style={[styles.title, { color: surface.textPrimary }]}>{t.cvTitle}</Text>
+      <Text style={[styles.sub, { color: surface.textMuted }]}>{t.cvSubtitle}</Text>
 
       <CampaignComposer surface={surface} onCreated={() => void loadData()} />
 
@@ -168,7 +168,7 @@ export const AdminCoinVaultScreen: React.FC = () => {
         <Pressable
           onPress={() => void loadData()}
           accessibilityRole="button"
-          accessibilityLabel="Reload campaigns"
+          accessibilityLabel={t.cvReloadA11y}
           style={styles.retry}
         >
           <Text style={styles.retryText}>Could not load campaigns — tap to retry</Text>
@@ -246,7 +246,7 @@ export const AdminCoinVaultScreen: React.FC = () => {
         );
       })}
 
-      <Text style={[styles.section, { color: surface.textPrimary }]}>Record funding</Text>
+      <Text style={[styles.section, { color: surface.textPrimary }]}>{t.cvRecordFunding}</Text>
       <Text style={[styles.hint, { color: surface.textMuted }]}>
         Committed is what was agreed. Collected is what has arrived — the engine only spends
         collected.
@@ -270,7 +270,7 @@ export const AdminCoinVaultScreen: React.FC = () => {
         onPress={() => void submit()}
         disabled={busy}
         accessibilityRole="button"
-        accessibilityLabel="Record funding"
+        accessibilityLabel={t.cvRecordFunding}
         accessibilityState={{ disabled: busy }}
         style={[styles.submit, busy && styles.submitBusy]}
       >
@@ -279,7 +279,7 @@ export const AdminCoinVaultScreen: React.FC = () => {
         ) : (
           <>
             <Ionicons name="lock-closed-outline" size={15} color={BRAND_COLORS.charcoalBlack} />
-            <Text style={styles.submitText}>Record funding</Text>
+            <Text style={styles.submitText}>{t.cvRecordFunding}</Text>
           </>
         )}
       </Pressable>
