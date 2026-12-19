@@ -93,7 +93,6 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'appName', // brand
   'freeLabel', // "FREE" is printed on the price tag itself
   'phonePlaceholder', // digits
-  'otpPlaceholder', // dots
   'razorpayTitle', // product name
   'authLegalEntity', // legal entity name — printed in Latin script in every language
   'sdStockOut', // "Stock khatam" *is* the Hinglish; the Hindi column carries Devanagari
@@ -140,7 +139,6 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'lhPalaceA11y',
   'raVehiclePlaceholder',
   'raDlPlaceholder',
-  'spCardTrial', // "Pro trial" — Pro is a product name
   'spFivePercent', // "5% commission" — Hinglish says kameeshan only in jest
   'spZeroCommission', // "0% commission" — same
   'liveStatusBadge', // "LIVE" read as a badge, not a sentence
@@ -188,24 +186,10 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'homeTierSameDayTitle',
   'tierSameDay', // brand name of the tier
   /*
-   * Zaff Move and its vehicle types.
-   *
-   * "Tempo", "tractor trolley", "pickup" and "marble gang saw" are the words this
-   * town uses for these things — they are not English loanwords to be translated,
-   * they are the local names. Same for the trades: a plumber in Makrana says he is
-   * a plumber.
+   * The exemptions for Zaff Move's vehicle names and the service trades went with
+   * the copy: those keys belonged to the v1 Explore screen, which the v2 ExploreKit
+   * replaced. What is left here is only what is still in the dictionary.
    */
-  'exploreMoveTitle',
-  'exploreMoveTempo',
-  'exploreMoveTrolley',
-  'exploreMovePickup',
-  'exploreMoveMarble',
-  'exploreServicesPlumber',
-  'exploreServicesElectrician',
-  'exploreServicesTutor',
-  'exploreDoorFreshTitle', // "Zaff Fresh" is a brand name
-  'explorePrintTitle', // "Print & Xerox" — the shop's own signage
-  'exploreEcoTitle', // "Eco return" is a programme name
   'navHome', // dock nouns Hinglish keeps
   'navOrders',
   'catPharmacy', // "Zaff Pharmacy" — brand
@@ -214,7 +198,6 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'homeParchiTabText', // "WhatsApp / Text" — both product names
   'catModestWear', // "ReSha Modest Wear" — brand name
   'deliveryOtpLabel', // "PIN" is an acronym, not a word to translate
-  'riderAssignedLabel', // the role's name in Indian logistics English
   'rtSosA11y', // "SOS" is the emergency acronym everywhere, Hinglish included
   'maImpressions', // ad-industry term, said as-is in Hinglish
   'maSearchKeyword', // "search keyword" is how sellers describe it
@@ -252,7 +235,6 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * Pass 21 — "Best substitute" is the term Hinglish shoppers use for the
    * replacement option; "behtar vikalp" reads like a government form.
    */
-  'pdPolicyBestTitle',
   /*
    * Pass 24 — "Zaff Concierge VIP" is a product name, "Concierge request" is the
    * label on the box where you type one (Hinglish says "concierge"), and
@@ -268,8 +250,6 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * "Verified" is the badge word Hinglish uses (a translated "सत्यापित" reads like
    * a government form). Both are decisions, not skipped translations.
    */
-  'perAdminTitle',
-  'perVerified',
   /*
    * Pass 38 — "Mujhe ye chahiye" is what the customer says to Zaffy, in the
    * words they would actually type. hi (Devanagari) transliterates it to
@@ -302,13 +282,7 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * fifth is Makrana: a place is called what it is called. Every door *body*
    * around them is real Hinglish, which is the part that carries meaning.
    */
-  'exploreDoorServicesTitle',
-  'exploreDoorCoinsTitle',
-  'exploreDoorVipTitle',
-  'exploreDoorLaundryTitle',
-  'exploreSectionMakrana',
   // The hero badge names the trade itself, in the words the trade uses.
-  'exploreMarbleBadge',
   // "Zaff Fresh" is the counter's name, not a phrase: the founder chose the
   // words and Hinglish says them as they are. The subtitle beneath it is real
   // Hinglish, which is where the meaning lives.
@@ -322,14 +296,6 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * brief specified. All their body copy underneath is real Hinglish — that is
    * where the meaning is, and none of it is on this list.
    */
-  'exploreHeaderTitle',
-  'exploreDoorMoveTitle',
-  'exploreEverydayMeds',
-  'exploreEverydayMove',
-  'exploreExclusiveCombos',
-  'exploreExclusivesTitle',
-  'exploreRewardsCoinTitle',
-  'exploreRewardsPicksTitle',
   /*
    * Explore v2 (2026-12-10). Everything below is a proper noun, a unit or a word
    * Hinglish keeps verbatim — the assertions under it in `hi-Latn.ts` are real
@@ -340,7 +306,6 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    *    says; a Hinglish speaker in Makrana uses them unchanged.
    *  - `20–30 min`, `City Bike`, `Chhota Hathi`, `Parchi` are units and nouns.
    */
-  'explore2Parchi',
   'explore2SampleWhatKarigars',
   'explore2SampleWhatPharmacies',
   'explore2ZoneStation',
@@ -373,7 +338,6 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'explore2ColdChain',
   // ── Explore: units and trust words Hinglish says in English ────────────────
   'explore2Eta25to30', // "25–30 min" — units, same as capacityLabel
-  'explore2Delivery25to30', // same window, hub card
   'explore2VerifiedPartner', // "Verified partner" is the badge's printed wording
   'explore2Insured', // "100% insured" is a policy phrase, kept verbatim
   'explore2UtilParcelSub', // "Parcel · ₹29 pickup" — noun + price

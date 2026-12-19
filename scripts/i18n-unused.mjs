@@ -4,18 +4,18 @@
  *
  * ## Why this exists
  *
- * The locale dictionary is 1662 keys × 4 languages and it is part of what a session
- * downloads. While measuring the per-language budget it turned out **203 of them (12 %)
- * are never referenced anywhere in `apps/mobile/src`** — strings left behind when the
- * screen that used them was rewritten: an onboarding tagline replaced by a hero, an OTP
- * placeholder replaced, a basket-dialog label replaced by a sheet. Each one is dead weight
- * in four files, and nothing was counting them.
+ * The locale dictionary is ~1460 keys × 4 languages and it is part of what a session
+ * downloads. Measured on 2026-12-19, **203 of 1662 (12 %) were never referenced anywhere
+ * in `apps/mobile/src`** — strings left behind when the screen that used them was
+ * rewritten: an onboarding tagline replaced by a hero, an OTP placeholder replaced, a
+ * basket-dialog label replaced by a sheet, and the whole v1 Explore vocabulary after
+ * ExploreKit v2 landed. Each one was dead weight in four files.
  *
- * So this is a **ratchet, not a cleanup**: it does not demand the 203 disappear today, it
- * demands the number does not grow. Deleting them safely is its own change (a key can be
- * reached through `t[labelKey]` with the key held in data, which this scan can see because
- * it searches for the identifier as text everywhere — but a key composed by string
- * concatenation it cannot).
+ * Pass 34 deleted them (203 -> 0, ~19 KB off every session's language chunk) and this
+ * gate is now a **ratchet at zero**: a string nobody reads is a string to delete, not a
+ * number to bump. The scan is generous by design — a key reached through `t[labelKey]`
+ * with the key held in data counts as used, because the identifier appears as text — and
+ * `DYNAMIC_READS` below names the one place where a key is fetched by a *built* name.
  *
  * ## How it decides
  *
@@ -64,13 +64,34 @@ export async function dictionaryKeys() {
   return [...source.matchAll(/^ {2}([A-Za-z0-9_]+):/gm)].map((m) => m[1]);
 }
 
+/**
+ * Keys read through a *built* name, which no amount of grepping can see.
+ *
+ * There is exactly one of these and it is worth writing down rather than
+ * guessing at: the ReUse screen's category names are looked up as
+ * ``map[`reuseCat_${slug}`]`` (ReUseScreen.tsx), so the ten `reuseCat_*` keys
+ * never appear in a file as text. Without this list the scan calls them unused;
+ * the list is the statement "a dynamic read is a use, and here is where".
+ */
+export const DYNAMIC_READS = [
+  {
+    pattern: /^reuseCat_/,
+    where: 'screens/customer/reuse/ReUseScreen.tsx',
+    how: '`REUSE_CAT_LABELS[`reuseCat_${slug}`]`',
+  },
+];
+
+const isDynamicallyRead = (key) => DYNAMIC_READS.some((d) => d.pattern.test(key));
+
 /** The keys nothing under `src` mentions. */
 export async function unusedKeys() {
   const keys = await dictionaryKeys();
   const files = (await walk(SRC)).filter((f) => !isDefinitionFile(f));
   const sources = await Promise.all(files.map((f) => readFile(f, 'utf8')));
   const blob = sources.join('\n');
-  return keys.filter((key) => !new RegExp(`\\b${key}\\b`).test(blob));
+  return keys
+    .filter((key) => !isDynamicallyRead(key))
+    .filter((key) => !new RegExp(`\\b${key}\\b`).test(blob));
 }
 
 const main = async () => {
