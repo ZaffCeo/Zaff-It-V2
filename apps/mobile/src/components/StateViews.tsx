@@ -1,4 +1,6 @@
 import React, { useEffect } from 'react';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import {
   Animated,
   ActivityIndicator,
@@ -115,6 +117,7 @@ export interface LoadingSkeletonProps extends ThemeProps {
 }
 
 export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ rows = 3, mode = 'light' }) => {
+  const t = getTranslation(useAppStore((s) => s.language));
   const surface = getSurface(mode);
   const pulseAnim = useAnimatedValue(0.45);
 
@@ -138,7 +141,7 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ rows = 3, mode
   }, [pulseAnim]);
 
   return (
-    <View style={styles.skeletonContainer} accessibilityLabel="Loading content">
+    <View style={styles.skeletonContainer} accessibilityLabel={t.stateLoading}>
       {Array.from({ length: rows }).map((_, idx) => (
         <Animated.View
           key={`skeleton-row-${idx}`}

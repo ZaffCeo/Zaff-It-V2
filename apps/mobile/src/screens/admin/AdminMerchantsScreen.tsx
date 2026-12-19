@@ -147,7 +147,7 @@ export const AdminMerchantsScreen: React.FC = () => {
         {load === 'idle' && merchants.length === 0 ? (
           <SectionCard mode={mode}>
             <Text style={[styles.loadingText, { color: surface.textMuted }]}>
-              No merchants registered yet.
+              {t.amNoMerchants}
             </Text>
           </SectionCard>
         ) : null}
@@ -220,7 +220,7 @@ export const AdminMerchantsScreen: React.FC = () => {
                   ))}
                 </View>
               ) : (
-                <Text style={[styles.mGstin, { color: surface.textMuted }]}>No stores</Text>
+                <Text style={[styles.mGstin, { color: surface.textMuted }]}>{t.amNoStores}</Text>
               )}
             </SectionCard>
           );

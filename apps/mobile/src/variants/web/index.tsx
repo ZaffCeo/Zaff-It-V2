@@ -37,6 +37,7 @@ import React, { Suspense, lazy, useMemo } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import { useAppStore } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { StaffDock } from '@/core/navigation/docks/StaffDock';
 
 import { SplashAndOnboardingScreen } from '@/screens/customer/auth/SplashAndOnboardingScreen';
@@ -95,41 +96,44 @@ import type { AdminTabParamList } from '@/navigation/types';
 
 const AdminTab = createBottomTabNavigator<AdminTabParamList>();
 
-const AdminTabs: React.FC = () => (
-  <AdminTab.Navigator
-    tabBar={(props) => <StaffDock {...props} />}
-    screenOptions={{ headerShown: false }}
-  >
-    <AdminTab.Screen name="AdminApprovals" options={{ title: 'Approvals' }}>
-      {() => <AdminApprovalsScreen />}
-    </AdminTab.Screen>
-    <AdminTab.Screen name="AdminRadar" options={{ title: 'Radar' }}>
-      {() => <AdminOpsBoardScreen />}
-    </AdminTab.Screen>
-    <AdminTab.Screen name="AdminCatalog" options={{ title: 'Catalog' }}>
-      {() => <CatalogReviewScreen />}
-    </AdminTab.Screen>
-    <AdminTab.Screen name="AdminMerchants" options={{ title: 'Merchants' }}>
-      {() => <AdminMerchantsScreen />}
-    </AdminTab.Screen>
-    {/*
+const AdminTabs: React.FC = () => {
+  const t = getTranslation(useAppStore((s) => s.language));
+  return (
+    <AdminTab.Navigator
+      tabBar={(props) => <StaffDock {...props} />}
+      screenOptions={{ headerShown: false }}
+    >
+      <AdminTab.Screen name="AdminApprovals" options={{ title: 'Approvals' }}>
+        {() => <AdminApprovalsScreen />}
+      </AdminTab.Screen>
+      <AdminTab.Screen name="AdminRadar" options={{ title: 'Radar' }}>
+        {() => <AdminOpsBoardScreen />}
+      </AdminTab.Screen>
+      <AdminTab.Screen name="AdminCatalog" options={{ title: 'Catalog' }}>
+        {() => <CatalogReviewScreen />}
+      </AdminTab.Screen>
+      <AdminTab.Screen name="AdminMerchants" options={{ title: 'Merchants' }}>
+        {() => <AdminMerchantsScreen />}
+      </AdminTab.Screen>
+      {/*
       Funded rewards, separate from cash-on-delivery: two vaults, two questions.
       Ordered before COD Vault because `AdminVault` is the dock's raised disc —
       it splits the row [left] disc [right], so the three tabs to its right
       balance the three to its left. Adding a seventh tab anywhere else would
       have left the disc off-centre by half an item.
     */}
-    <AdminTab.Screen name="AdminCoinVault" options={{ title: 'Coin Vault' }}>
-      {() => <AdminCoinVaultScreen />}
-    </AdminTab.Screen>
-    <AdminTab.Screen name="AdminVault" options={{ title: 'COD Vault' }}>
-      {() => <AdminVaultScreen />}
-    </AdminTab.Screen>
-    <AdminTab.Screen name="AdminGeofence" options={{ title: 'Geofence' }}>
-      {() => <AdminZonesScreen />}
-    </AdminTab.Screen>
-  </AdminTab.Navigator>
-);
+      <AdminTab.Screen name="AdminCoinVault" options={{ title: t.webCoinVault }}>
+        {() => <AdminCoinVaultScreen />}
+      </AdminTab.Screen>
+      <AdminTab.Screen name="AdminVault" options={{ title: 'COD Vault' }}>
+        {() => <AdminVaultScreen />}
+      </AdminTab.Screen>
+      <AdminTab.Screen name="AdminGeofence" options={{ title: 'Geofence' }}>
+        {() => <AdminZonesScreen />}
+      </AdminTab.Screen>
+    </AdminTab.Navigator>
+  );
+};
 
 /**
  * The web root: choose by signed-in role, defaulting to the customer app.

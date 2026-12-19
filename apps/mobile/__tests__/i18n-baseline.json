@@ -1,30 +1,8 @@
 {
-  "total": 46,
+  "total": 6,
   "files": {
-    "components/Celebration.tsx": 1,
-    "components/ReorderRail.tsx": 2,
-    "components/StateViews.tsx": 1,
     "features/catalogue/categoryMeta.ts": 1,
-    "features/catalogue/components/CategoryGrid.tsx": 1,
-    "features/home/components/HomeHeader.tsx": 1,
-    "screens/admin/AdminMerchantsScreen.tsx": 2,
-    "screens/admin/CatalogReviewScreen.tsx": 2,
-    "screens/customer/account/AccountComplianceScreen.tsx": 2,
-    "screens/customer/account/AddressBookScreen.tsx": 2,
-    "screens/customer/account/NameEditorModal.tsx": 2,
-    "screens/customer/account/NotificationCenterScreen.tsx": 2,
-    "screens/customer/account/PassbookList.tsx": 2,
-    "screens/customer/account/StreakTracker.tsx": 1,
-    "screens/customer/account/walletRewards.ts": 11,
-    "screens/customer/auth/LoginOtpScreen.tsx": 1,
-    "screens/customer/auth/LoginTrustFooter.tsx": 1,
-    "screens/customer/cart/CartCheckoutScreen.tsx": 2,
-    "screens/customer/cart/RazorpayCheckoutScreen.tsx": 1,
-    "screens/customer/discovery/ProductDetailScreen.tsx": 1,
-    "screens/customer/discovery/StoreDetailScreen.tsx": 2,
-    "screens/customer/home/CartPreviewSheet.tsx": 1,
-    "screens/customer/merchant/MerchantRegistrationScreen.tsx": 2,
-    "screens/customer/orders/orderStatus.ts": 1,
-    "variants/web/index.tsx": 1
+    "screens/customer/account/walletRewards.ts": 4,
+    "screens/customer/cart/RazorpayCheckoutScreen.tsx": 1
   }
 }

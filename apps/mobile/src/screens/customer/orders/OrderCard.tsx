@@ -57,7 +57,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
 }) => {
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);
-  const pill = getStatusPillStyle(order.status);
+  const pill = getStatusPillStyle(order.status, t);
   return (
     <View
       key={order.id}

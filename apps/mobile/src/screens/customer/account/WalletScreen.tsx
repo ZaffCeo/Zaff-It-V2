@@ -68,6 +68,14 @@ export const WalletScreen: React.FC = () => {
   const setParchiRequestTick = useAppStore((s) => s.setParchiRequestTick);
   const userId = useAppStore((s) => s.userId);
   const t = getTranslation(useAppStore((s) => s.language));
+  /* The chips are chrome — "Free Items" has to read as Hindi — while the perk
+   * cards below them are a catalogue, and those keep their own names. */
+  const BAZAAR_FILTER_LABELS: Record<'all' | 'free' | 'flat' | 'vip', string> = {
+    all: t.wlFilterAll,
+    free: t.wlFilterFree,
+    flat: t.wlFilterFlat,
+    vip: t.wlFilterVip,
+  };
   /** Guest (no session): show the real zero state — never seeded coins/ledger. */
   const isGuest = userId === null;
 
@@ -754,7 +762,7 @@ export const WalletScreen: React.FC = () => {
                       { color: active ? BRAND_COLORS.goldenYellow : surface.textSecondary },
                     ]}
                   >
-                    {f.label}
+                    {BAZAAR_FILTER_LABELS[f.id]}
                   </Text>
                 </Pressable>
               );

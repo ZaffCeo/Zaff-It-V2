@@ -14,10 +14,14 @@
  */
 import { STATUS_COLORS } from '@zaff-it/shared/tokens';
 import type { OrderStatus } from '@zaff-it/shared/types';
+import type { TranslationDictionary } from '@/i18n/types';
 
 export const RETURN_WINDOW_MS = 48 * 60 * 60 * 1000;
 
-export function getStatusPillStyle(status: OrderStatus): {
+export function getStatusPillStyle(
+  status: OrderStatus,
+  t: TranslationDictionary,
+): {
   label: string;
   bg: string;
   fg: string;
@@ -45,7 +49,7 @@ export function getStatusPillStyle(status: OrderStatus): {
     case 'out_for_delivery':
     case 'picked_up':
       return {
-        label: 'ON THE WAY',
+        label: t.osOnTheWay,
         bg: STATUS_COLORS.successBgLight,
         fg: STATUS_COLORS.successTextLight,
       };

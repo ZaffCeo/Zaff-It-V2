@@ -13,6 +13,7 @@ import {
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
@@ -83,6 +84,7 @@ export const NotificationCenterScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const setUnreadCount = useAppStore((s) => s.setUnreadNotificationCount);
+  const t = getTranslation(useAppStore((s) => s.language));
 
   const syncUnread = useCallback(
     (list: NotificationRow[]) => {
@@ -178,12 +180,12 @@ export const NotificationCenterScreen: React.FC = () => {
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>Notifications</Text>
+        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.notifTitle}</Text>
         {unread > 0 && (
           <Pressable
             onPress={markAllRead}
             accessibilityRole="button"
-            accessibilityLabel="Mark all read"
+            accessibilityLabel={t.notifMarkAll}
             style={styles.markAllBtn}
           >
             <Text style={[styles.markAllText, { color: BRAND_COLORS.goldenYellow }]}>

@@ -32,6 +32,8 @@ import { BRAND_COLORS, STATUS_COLORS } from '@zaff-it/shared/tokens';
 import type { LedgerEntry } from './walletRewards';
 import { styles } from './walletStyles';
 import type { WalletLoadState } from './walletState';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 
 export type PassbookFilter = 'all' | 'earn' | 'spent';
 
@@ -64,6 +66,7 @@ export const PassbookList: React.FC<PassbookListProps> = ({
   onRetry,
   surface,
 }) => {
+  const t = getTranslation(useAppStore((s) => s.language));
   /*
    * A failed load says so and offers the one useful action. It deliberately does
    * NOT fall back to anything cached: on a statement, "we could not reach the
@@ -75,7 +78,7 @@ export const PassbookList: React.FC<PassbookListProps> = ({
       <PressableScale
         onPress={onRetry}
         accessibilityRole="button"
-        accessibilityLabel="Retry loading your Z-Coin passbook"
+        accessibilityLabel={t.pbRetryA11y}
       >
         <EmptyState
           icon="cloud-offline-outline"
@@ -89,7 +92,7 @@ export const PassbookList: React.FC<PassbookListProps> = ({
 
   if (state === 'loading') {
     return (
-      <View accessibilityLabel="Loading your transactions">
+      <View accessibilityLabel={t.pbLoading}>
         {Array.from({ length: SKELETON_ROWS }).map((_, i) => (
           <View
             key={i}

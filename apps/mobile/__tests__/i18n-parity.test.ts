@@ -95,6 +95,8 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'phonePlaceholder', // digits
   'otpPlaceholder', // dots
   'razorpayTitle', // product name
+  'authLegalEntity', // legal entity name — printed in Latin script in every language
+  'sdStockOut', // "Stock khatam" *is* the Hinglish; the Hindi column carries Devanagari
   'privacyPolicyTitle', // legal document title, quoted verbatim
   /* Rider application: the brand, the platform's own verb ('Sign out'), and two
    * format examples (a number plate and four digits) say the same thing in

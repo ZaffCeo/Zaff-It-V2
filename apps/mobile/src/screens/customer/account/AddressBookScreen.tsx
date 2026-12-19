@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
@@ -28,6 +29,7 @@ function formatAddressLabel(
 
 export const AddressBookScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const navigation = useNavigation();
   const userId = useAppStore((s) => s.userId);
   const phone = useAppStore((s) => s.phone);
@@ -271,9 +273,7 @@ export const AddressBookScreen: React.FC = () => {
             </Pressable>
           ) : null}
           <View style={styles.headerTextWrap}>
-            <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-              Delivery Addresses
-            </Text>
+            <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.abTitle}</Text>
             <Text style={[styles.headerSub, { color: surface.textMuted }]}>
               Makrana Pilot Zone • 20–30 min delivery
             </Text>
@@ -281,7 +281,7 @@ export const AddressBookScreen: React.FC = () => {
           <Pressable
             onPress={() => setAddModalOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel="Add new address"
+            accessibilityLabel={t.abAddNew}
             style={styles.addTopBtn}
           >
             <Ionicons name="add" size={18} color={BRAND_COLORS.charcoalBlack} />

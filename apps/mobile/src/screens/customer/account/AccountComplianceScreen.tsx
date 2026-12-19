@@ -527,7 +527,7 @@ export const AccountComplianceScreen: React.FC = () => {
                     { color: surface.textSecondary, paddingHorizontal: 4 },
                   ]}
                 >
-                  No passkeys registered yet.
+                  {t.pkNoneRegistered}
                 </Text>
               ) : (
                 <View style={{ alignSelf: 'stretch', paddingHorizontal: 4, gap: 6, marginTop: 4 }}>
@@ -585,7 +585,7 @@ export const AccountComplianceScreen: React.FC = () => {
                         onPress={() => void handleDeletePasskey(pk.id)}
                         disabled={passkeyDeletingId === pk.id}
                         accessibilityRole="button"
-                        accessibilityLabel="Remove passkey"
+                        accessibilityLabel={t.pkRemoveA11y}
                         hitSlop={8}
                         style={({ pressed }) => [
                           { opacity: pressed || passkeyDeletingId === pk.id ? 0.5 : 1 },
