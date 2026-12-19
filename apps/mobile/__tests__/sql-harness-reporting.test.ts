@@ -121,6 +121,25 @@ test('the failure path asks the schema its own questions', () => {
   );
 });
 
+test('CI installs pg_cron before it builds the database', () => {
+  /*
+   * Ubuntu's postgresql-16 has no pg_cron and the PGDG repo is not configured on
+   * the runner, so `apt-get download postgresql-16-cron` could never succeed. The
+   * first migration that calls `cron.schedule` aborted there, and everything after
+   * that line was missing — the wallet columns and the immutability triggers among
+   * them. The step builds pg_cron with the image's own pg_config instead.
+   */
+  const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.match(ci, /- name: pg_cron for PostgreSQL 16/, 'the pg_cron step is gone');
+  assert.match(ci, /github\.com\/citusdata\/pg_cron/, 'pg_cron is no longer built from source');
+  assert.match(ci, /sudo make -C \/tmp\/pg_cron install/, 'pg_cron is not installed into the image tree');
+  assert.ok(
+    ci.indexOf('- name: pg_cron for PostgreSQL 16') <
+      ci.indexOf('- name: Build the database and run every SQL suite'),
+    'pg_cron must be installed before the suites run',
+  );
+});
+
 test('pg_cron is preloaded only when it exists', () => {
   // A missing pg_cron used to take down the cluster with "could not access file
   // pg_cron", which reads as a harness bug rather than a missing package.

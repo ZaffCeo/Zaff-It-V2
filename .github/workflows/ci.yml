@@ -197,6 +197,33 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The migrations schedule jobs (`cron.schedule`), so the database the suites
+      # run against needs pg_cron. Ubuntu's postgresql-16 does not ship it and the
+      # PGDG repo is not configured on this image, which is why the harness's
+      # `apt-get download postgresql-16-cron` could never have worked: the first
+      # cron-calling migration aborted, and *everything after that line* was missing
+      # — including the wallet columns 025_w6_wallet_rules.sql adds below its cron
+      # call, which five suites then failed over.
+      #
+      # Building it from source with the image's own pg_config puts pg_cron.so and
+      # pg_cron.control exactly where that PostgreSQL looks, and takes about a
+      # minute. The shell `if` keeps it a no-op once the extension is present.
+      - name: pg_cron for PostgreSQL 16 (the migrations schedule jobs)
+        run: |
+          set -eu
+          ext=/usr/share/postgresql/16/extension
+          if [ -f "$ext/pg_cron.control" ]; then
+            echo "pg_cron already installed"
+            exit 0
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-server-dev-16 build-essential
+          git clone --depth 1 https://github.com/citusdata/pg_cron.git /tmp/pg_cron
+          make -C /tmp/pg_cron -j"$(nproc)"
+          sudo make -C /tmp/pg_cron install
+          test -f "$ext/pg_cron.control"
+          echo "pg_cron installed: $(ls "$ext" | grep -c pg_cron) file(s)"
+
       # `pipefail` matters: without it the pipeline exits with tee's status and a
       # red suite would read as green — the same shape of bug as the old
       # `|| echo` on the web smoke step.
