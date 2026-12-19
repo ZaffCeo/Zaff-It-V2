@@ -118,7 +118,7 @@ export const OrderCard: React.FC<OrderCardProps> = ({
         >
           <Ionicons name="repeat" size={16} color={BRAND_COLORS.charcoalBlack} />
           <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
-            Order again
+            {t.ocOrderAgain}
           </Text>
         </Pressable>
 
@@ -187,11 +187,11 @@ export const OrderCard: React.FC<OrderCardProps> = ({
                 borderColor: surface.borderStrong,
               },
             ]}
-            accessibilityLabel="Return status unavailable"
+            accessibilityLabel={t.ocReturnUnavailableA11y}
           >
             <Ionicons name="cloud-offline-outline" size={16} color={surface.textMuted} />
             <Text style={[styles.secondaryBtnText, { color: surface.textMuted }]}>
-              Return state?
+              {t.ocReturnState}
             </Text>
           </View>
         ) : (order.status === 'delivered' || order.status === 'refunded') && openReturn ? (

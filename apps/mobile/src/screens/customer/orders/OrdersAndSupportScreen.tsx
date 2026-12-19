@@ -496,17 +496,13 @@ export const OrdersAndSupportScreen: React.FC = () => {
             </Pressable>
           ) : null}
           <View style={styles.headerTextWrap}>
-            <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-              Orders & Support
-            </Text>
-            <Text style={[styles.headerSub, { color: surface.textMuted }]}>
-              Invoices, cancellations & help desk
-            </Text>
+            <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.ordTitle}</Text>
+            <Text style={[styles.headerSub, { color: surface.textMuted }]}>{t.ordSubtitle}</Text>
           </View>
           <Pressable
             onPress={() => openSupportForOrder(null)}
             accessibilityRole="button"
-            accessibilityLabel="Create support ticket"
+            accessibilityLabel={t.ordCreateTicketA11y}
             style={styles.supportTopBtn}
           >
             <Ionicons name="help-buoy-outline" size={18} color={BRAND_COLORS.charcoalBlack} />

@@ -451,6 +451,21 @@ export interface TranslationDictionary {
   authOtpErrBadAddress: string;
   authOtpErrOffline: string;
   authOtpErrUnknown: string;
+  /** The order card's secondary buttons, the login hero's images, the orders header. */
+  ocOrderAgain: string;
+  ocReturnState: string;
+  ocReturnUnavailableA11y: string;
+  lhPalaceA11y: string;
+  lhMascotA11y: string;
+  lhLogoA11y: string;
+  ordTitle: string;
+  ordSubtitle: string;
+  ordCreateTicketA11y: string;
+  qtyDecreaseA11y: string;
+  qtyIncreaseA11y: string;
+  pgLoading: string;
+  pgLoadingA11y: string;
+  pgRetryA11y: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;

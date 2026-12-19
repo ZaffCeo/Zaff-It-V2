@@ -28,6 +28,8 @@ import React from 'react';
 import { Text } from '@/components/LocalizedText';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 
 export interface PagingFooterProps {
   loading: boolean;
@@ -45,13 +47,14 @@ export const PagingFooter: React.FC<PagingFooterProps> = ({
   hasRows,
   onRetry,
 }) => {
+  const t = getTranslation(useAppStore((s) => s.language));
   if (!hasRows) return null;
 
   if (loading) {
     return (
-      <View style={styles.footer} accessibilityLabel="Loading older orders">
+      <View style={styles.footer} accessibilityLabel={t.pgLoadingA11y}>
         <ActivityIndicator size="small" color={BRAND_COLORS.goldenYellowPressed} />
-        <Text style={[styles.text, { color: SURFACE_CREAM.textMuted }]}>Loading older orders…</Text>
+        <Text style={[styles.text, { color: SURFACE_CREAM.textMuted }]}>{t.pgLoading}</Text>
       </View>
     );
   }
@@ -61,7 +64,7 @@ export const PagingFooter: React.FC<PagingFooterProps> = ({
       <Pressable
         onPress={onRetry}
         accessibilityRole="button"
-        accessibilityLabel="Retry loading older orders"
+        accessibilityLabel={t.pgRetryA11y}
         style={styles.footer}
         hitSlop={8}
       >

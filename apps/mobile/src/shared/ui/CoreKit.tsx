@@ -21,6 +21,8 @@ import {
   View,
 } from 'react-native';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -210,6 +212,7 @@ export const QuantityStepper: React.FC<{
   onDecrement: () => void;
   height?: number;
 }> = ({ qty, onIncrement, onDecrement, height = 44 }) => {
+  const t = getTranslation(useAppStore((s) => s.language));
   const bump = useAnimatedValue(1);
   const lastQty = useRef(qty);
   React.useEffect(() => {
@@ -226,7 +229,7 @@ export const QuantityStepper: React.FC<{
       <Pressable
         onPress={onDecrement}
         accessibilityRole="button"
-        accessibilityLabel="Decrease quantity"
+        accessibilityLabel={t.qtyDecreaseA11y}
         style={[styles.stepperBtn, { backgroundColor: SURFACE_CREAM.creamDeep }]}
       >
         <Ionicons name="remove" size={18} color={SURFACE_CREAM.textPrimary} />
@@ -237,7 +240,7 @@ export const QuantityStepper: React.FC<{
       <Pressable
         onPress={onIncrement}
         accessibilityRole="button"
-        accessibilityLabel="Increase quantity"
+        accessibilityLabel={t.qtyIncreaseA11y}
         style={[styles.stepperBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
       >
         <Ionicons name="add" size={18} color={SURFACE_CREAM.onPrimary} />
