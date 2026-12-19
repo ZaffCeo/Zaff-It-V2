@@ -256,8 +256,10 @@ begin
     insert into public.catalogue_master
       (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise,
        source_system, barcode)
-    values (v_attach_sku, 'Test Attach One', 'snacks-drinks', '250 ml', 2500, 2000, 'platform', null),
-           (v_attach_sku2, 'Test Attach Two', 'snacks-drinks', '250 ml', 2500, 2000, 'platform', null);
+    /* `source_system` is null: curated, typed by an operator, nobody to credit —
+     * which is the state 193's provenance constraint allows without a licence. */
+    values (v_attach_sku, 'Test Attach One', 'snacks-drinks', '250 ml', 2500, 2000, null, null),
+           (v_attach_sku2, 'Test Attach Two', 'snacks-drinks', '250 ml', 2500, 2000, null, null);
 
     -- B14 · a curated row gets a number, keeps its provenance
     select a.attached, a.gtin14 into v_attached, v_gtin
@@ -268,7 +270,7 @@ begin
     end if;
     select m.source_system, m.barcode_source into v_source_sys, v_ks
       from public.catalogue_master m where m.sku = v_attach_sku;
-    if v_source_sys <> 'platform' then
+    if v_source_sys is not null then
       raise exception 'B14 FAILED: attaching a barcode changed source_system to % — the row now '
         'claims to be imported, and its photo gets credited to a stranger', v_source_sys;
     end if;
