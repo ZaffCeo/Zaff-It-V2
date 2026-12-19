@@ -252,6 +252,7 @@ begin
     v_source_sys   text;
     v_n            int;
     v_ks           text;
+    v_def          text;
   begin
     insert into public.catalogue_master
       (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise,
@@ -344,9 +345,36 @@ begin
     raise notice 'B20 ok: attach is service_role only';
 
     -- B21 · a barcode without a source cannot exist
+    /*
+     * Asserted twice, because one assertion is not enough here:
+     *
+     *   * the constraint must *say* what 196 wrote — a later migration can drop and
+     *     re-add it, and a CHECK that no longer mentions both columns is a CHECK
+     *     that stops guarding anything;
+     *   * and a row that carries a number without a source must be refused.
+     *
+     * The refusal is tested with an insert of a new row rather than by blanking a
+     * column on an existing one: `catalogue_master` is read by more than this suite,
+     * and an update that trips an unrelated trigger on a shared row reports a
+     * failure that belongs to the trigger.
+     */
+    select pg_get_constraintdef(c.oid) into v_def
+      from pg_constraint c
+     where c.conrelid = 'public.catalogue_master'::regclass
+       and c.conname = 'catalogue_master_barcode_source_ck';
+    if v_def is null then
+      raise exception 'B21 FAILED: catalogue_master has no barcode_source constraint';
+    end if;
+    if v_def not ilike '%barcode is null%' or v_def not ilike '%barcode_source is null%' then
+      raise exception 'B21 FAILED: the constraint no longer ties the two columns together: %', v_def;
+    end if;
+
     begin
-      update public.catalogue_master set barcode_source = null where sku = v_attach_sku;
-      raise exception 'B21 FAILED: a barcode was left with no source';
+      insert into public.catalogue_master
+        (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise, barcode)
+      values ('TEST-NOSOURCE', 'Number, no source', 'snacks-drinks', '1 unit', 500, 400,
+              public.gtin14('8901719134852'));
+      raise exception 'B21 FAILED: a barcode was stored with no source';
     exception when check_violation then
       null;  -- 23514
     end;
