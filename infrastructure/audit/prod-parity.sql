@@ -335,6 +335,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'reuse_notification_body', '195_reuse_notifications.sql'),
   ('function', 'reuse_notify_message', '195_reuse_notifications.sql'),
   ('function', 'reuse_notify_offer', '195_reuse_notifications.sql'),
+  ('function', 'catalogue_master_barcode_source', '196_master_barcode_attach.sql'),
   ('function', 'attach_master_barcode', '196_master_barcode_attach.sql'),
   ('function', 'reuse_notify_deal', '196_reuse_deal_settled.sql'),
   ('function', 'reuse_accept_offer', '196_reuse_deal_settled.sql'),

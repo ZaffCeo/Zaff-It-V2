@@ -246,7 +246,13 @@ begin
   declare
     v_attach_sku   constant text := 'TEST-ATTACH-1';
     v_attach_sku2  constant text := 'TEST-ATTACH-2';
-    v_packet       constant text := '8902080000227';  -- Sting Energy 250 ml
+    /* Invented, check-digit-valid, and nothing else in the catalogue claims them:
+     * the real packets (Sting, Campa) are attached by 196's seed and by 171, and a
+     * suite that reuses one is testing the unique index, not the attach path. */
+    v_packet       constant text := '8909999000010';
+    v_packet_two   constant text := '8909999000027';
+    v_packet_three constant text := '8909999000034';
+    v_packet_four  constant text := '8909999000041';
     v_attached     boolean;
     v_gtin         text;
     v_source_sys   text;
@@ -312,14 +318,14 @@ begin
 
     -- B18 · a looked-up number must say where it was looked up
     begin
-      perform public.attach_master_barcode(v_attach_sku2, '8904043901015', 'openfoodfacts');
+      perform public.attach_master_barcode(v_attach_sku2, v_packet_two, 'openfoodfacts');
       raise exception 'B18 FAILED: an openfoodfacts attach went through with no source_url';
     exception when invalid_parameter_value then
       null;  -- 22023
     end;
     select a.attached into v_attached
-      from public.attach_master_barcode(v_attach_sku2, '8904043901015', 'openfoodfacts',
-        'https://world.openfoodfacts.org/product/8904043901015') a;
+      from public.attach_master_barcode(v_attach_sku2, v_packet_two, 'openfoodfacts',
+        'https://world.openfoodfacts.org/product/' || v_packet_two) a;
     if v_attached is not true then
       raise exception 'B18 FAILED: a sourced attach did not write';
     end if;
@@ -327,7 +333,7 @@ begin
 
     -- B19 · a row is not quietly re-pointed at a different packet
     begin
-      perform public.attach_master_barcode(v_attach_sku2, '8901719134845', 'packet');
+      perform public.attach_master_barcode(v_attach_sku2, v_packet_three, 'packet');
       raise exception 'B19 FAILED: a row was re-pointed at a different packet';
     exception when unique_violation then
       null;  -- 23505
@@ -370,7 +376,7 @@ begin
     insert into public.catalogue_master
       (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise, barcode)
     values ('TEST-NOSOURCE', 'Number, no source', 'snacks-drinks', '1 unit', 500, 400,
-            public.gtin14('8901719134852'));
+            public.gtin14(v_packet_four));
     select m.barcode_source into v_ks from public.catalogue_master m where m.sku = 'TEST-NOSOURCE';
     if v_ks is distinct from 'import' then
       raise exception 'B21 FAILED: a derived source came out as %, expected import', v_ks;
