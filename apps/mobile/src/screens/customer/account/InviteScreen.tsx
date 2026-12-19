@@ -191,7 +191,7 @@ export const InviteScreen: React.FC = () => {
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>Invite & Earn</Text>
+        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.inviteTitle}</Text>
         <View style={{ width: 38 }} />
       </View>
 
@@ -243,7 +243,7 @@ export const InviteScreen: React.FC = () => {
                    * ₹5 — a 10× under-report of their own reward. */}
                   {formatINR(coinsToPaise(summary.earned_coins))}
                 </Text>
-                <Text style={styles.heroStatLabel}>Coins Earned</Text>
+                <Text style={styles.heroStatLabel}>{t.inviteCoinsEarned}</Text>
               </View>
               <View style={styles.heroStatDivider} />
               <View style={styles.heroStat}>
@@ -274,7 +274,7 @@ export const InviteScreen: React.FC = () => {
             style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
           >
             <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-              Your personal code
+              {t.inviteYourCode}
             </Text>
             <View style={styles.verifiedChip}>
               <Ionicons name="checkmark-circle" size={12} color={BRAND_COLORS.electricGreen} />
@@ -293,7 +293,7 @@ export const InviteScreen: React.FC = () => {
               onPress={handleCopy}
               style={[styles.actionBtnSolid, { opacity: summary ? 1 : 0.5 }]}
               accessibilityRole="button"
-              accessibilityLabel="Share referral code"
+              accessibilityLabel={t.inviteShareA11y}
             >
               <Ionicons
                 name={copied ? 'checkmark' : 'copy'}
@@ -367,17 +367,17 @@ export const InviteScreen: React.FC = () => {
           style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
         >
           <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            Send to your friends
+            {t.inviteSendToFriends}
           </Text>
           <Pressable
             onPress={handleWhatsApp}
             disabled={!summary}
             style={[styles.waBtn, { opacity: summary ? 1 : 0.5 }]}
             accessibilityRole="button"
-            accessibilityLabel="Share on WhatsApp"
+            accessibilityLabel={t.inviteShareWhatsApp}
           >
             <Ionicons name="logo-whatsapp" size={20} color="#FFFFFF" />
-            <Text style={styles.waBtnText}>Share on WhatsApp</Text>
+            <Text style={styles.waBtnText}>{t.inviteShareWhatsApp}</Text>
           </Pressable>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
             <Pressable
@@ -385,7 +385,7 @@ export const InviteScreen: React.FC = () => {
               disabled={!summary}
               style={[styles.chipBtn, { borderColor: surface.border, opacity: summary ? 1 : 0.5 }]}
               accessibilityRole="button"
-              accessibilityLabel="Share via SMS"
+              accessibilityLabel={t.inviteSmsA11y}
             >
               <Ionicons name="chatbubble-ellipses" size={16} color={surface.textPrimary} />
               <Text style={[styles.chipBtnText, { color: surface.textPrimary }]}>SMS</Text>
@@ -395,7 +395,7 @@ export const InviteScreen: React.FC = () => {
               disabled={!summary}
               style={[styles.chipBtn, { borderColor: surface.border, opacity: summary ? 1 : 0.5 }]}
               accessibilityRole="button"
-              accessibilityLabel="Copy code"
+              accessibilityLabel={t.inviteCopyA11y}
             >
               <Ionicons name="copy" size={16} color={surface.textPrimary} />
               <Text style={[styles.chipBtnText, { color: surface.textPrimary }]}>Copy</Text>
@@ -448,7 +448,7 @@ export const InviteScreen: React.FC = () => {
             ]}
           >
             <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-              Your recent rewards
+              {t.inviteRecentRewards}
             </Text>
             {rewards.map((r) => (
               <View key={r.id} style={styles.rewardRow}>
