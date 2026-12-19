@@ -23,6 +23,11 @@
 -- bend: the exemption is keyed on `store_is_house()`, which is true for exactly
 -- one shop, and false forever for every merchant.
 --
+-- The body below is the same one `137_seller_plans_trial.sql` now carries. It is
+-- repeated here because the deployed database has already run 137 with the old
+-- body and will never run it again — a fresh build gets it at 137, an existing one
+-- gets it here. `seller-sku-limit-house.test.ts` compares the two texts.
+--
 -- ROLLBACK
 --   -- restore the 137 body of seller_sku_limit() (the plan lookup and
 --   -- `seller_free_sku_limit()` default), then expect 163 to need the cap-aware
@@ -62,10 +67,8 @@ declare
   v_plan public.seller_subscriptions%rowtype;
   v_limit INTEGER;
 begin
-  /* The platform's own shelf, which nobody bills. Keyed on the flag 135 set, and
-   * true for one shop in the database. */
   if public.store_is_house(p_store_id) then
-    return 1000000;   -- the same sentinel 137 uses for Elite's NULL limit
+    return 1000000;   -- the house shelf: unbilled, so uncapped
   end if;
 
   select * into v_plan from public.seller_plan_now(p_store_id);
