@@ -18,7 +18,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
-import { getTranslation } from '@/i18n';
+import { getTranslation, type TranslationDictionary } from '@/i18n';
 import {
   zaffyApi,
   ZaffyApiError,
@@ -81,22 +81,30 @@ function uid(): string {
   return `b-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 }
 
-function proposalTitle(p: ZaffyProposal): string {
+/**
+ * The confirmation card's headline, in the customer's language.
+ *
+ * Takes the dictionary rather than importing `getTranslation` and reading the store:
+ * this is a formatting function, and a formatter that reaches into global state is a
+ * formatter that renders in the wrong language for one frame after a switch. The one
+ * call site already has `tr` in scope.
+ */
+function proposalTitle(p: ZaffyProposal, t: TranslationDictionary): string {
   switch (p.action_type) {
     case 'place_order': {
       const pm = String((p.action_payload as { payment_method?: string }).payment_method ?? 'cod');
-      return pm === 'razorpay' ? 'Place order (pay online)' : 'Place order (cash on delivery)';
+      return pm === 'razorpay' ? t.zaffyActionPlaceOnline : t.zaffyActionPlaceCod;
     }
     case 'update_product_price':
-      return 'Update product price';
+      return t.zaffyActionProductPrice;
     case 'update_stock':
-      return 'Update stock';
+      return t.zaffyActionStock;
     case 'update_shop_availability':
-      return 'Open or close the shop';
+      return t.zaffyActionShopOpen;
     case 'bulk_update_stock':
-      return 'Update stock in bulk';
+      return t.zaffyActionStockBulk;
     default:
-      return 'Confirm action';
+      return t.zaffyActionConfirm;
   }
 }
 
@@ -465,7 +473,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   }
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Retry sending your message"
+                accessibilityLabel={tr.zaffyChatRetryA11y}
                 style={styles.retryBtn}
               >
                 <Ionicons name="refresh" size={13} color={BRAND_COLORS.charcoalBlack} />
@@ -520,7 +528,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           <View key={p.id} style={styles.proposalCard}>
             <View style={styles.proposalHead}>
               <Ionicons name="hand-left" size={13} color={BRAND_COLORS.charcoalBlack} />
-              <Text style={styles.proposalTitle}>{proposalTitle(p)}</Text>
+              <Text style={styles.proposalTitle}>{proposalTitle(p, tr)}</Text>
             </View>
             {proposalBasketLines(p).map((line) => (
               <Text
@@ -538,7 +546,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 disabled={confirmingId === p.id}
                 style={({ pressed }) => [styles.proposalConfirm, pressed && { opacity: 0.9 }]}
                 accessibilityRole="button"
-                accessibilityLabel="Confirm action"
+                accessibilityLabel={tr.zaffyChatConfirmA11y}
               >
                 {confirmingId === p.id ? (
                   <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
@@ -557,7 +565,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 }
                 style={styles.proposalReject}
                 accessibilityRole="button"
-                accessibilityLabel="Reject action"
+                accessibilityLabel={tr.zaffyChatRejectA11y}
               >
                 <Text style={styles.proposalRejectText}>Reject</Text>
               </Pressable>
@@ -597,14 +605,14 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           <Pressable
             onPress={() => void openHistory()}
             style={styles.headerBtn}
-            accessibilityLabel="Chat history"
+            accessibilityLabel={tr.zaffyChatHistory}
           >
             <Ionicons name="time-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <Pressable
             onPress={() => void openSettings()}
             style={styles.headerBtn}
-            accessibilityLabel="Zaffy settings"
+            accessibilityLabel={tr.zaffyChatSettings}
           >
             <Ionicons name="settings-outline" size={19} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
@@ -627,7 +635,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
               <Text style={styles.emptyMascot}>🤖</Text>
-              <Text style={styles.emptyTitle}>Main Zaffy hoon!</Text>
+              <Text style={styles.emptyTitle}>{tr.zaffyChatGreeting}</Text>
               <Text style={styles.emptySub}>
                 I can help with shopping, order tracking and support — in Hindi, Hinglish or
                 English.
@@ -652,7 +660,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           <TextInput
             value={input}
             onChangeText={setInput}
-            placeholder="Ask Zaffy anything…"
+            placeholder={tr.zaffyChatPlaceholder}
             placeholderTextColor="rgba(255,255,255,0.45)"
             style={styles.input}
             multiline
@@ -671,7 +679,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               (pressed || sending || input.trim().length === 0) && { opacity: 0.6 },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Send message"
+            accessibilityLabel={tr.zaffyChatSendA11y}
           >
             {sending ? (
               <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
@@ -687,7 +695,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <Pressable style={styles.modalBackdrop} onPress={() => setHistoryOpen(false)} />
             <View style={styles.modalSheet}>
               <View style={styles.modalHead}>
-                <Text style={styles.modalTitle}>Chat history</Text>
+                <Text style={styles.modalTitle}>{tr.zaffyChatHistory}</Text>
                 <Pressable onPress={startNewChat} style={styles.newChatBtn}>
                   <Ionicons name="add" size={16} color={BRAND_COLORS.charcoalBlack} />
                   <Text style={styles.newChatText}>New chat</Text>
@@ -695,7 +703,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               </View>
               <ScrollView style={styles.historyList}>
                 {history.length === 0 ? (
-                  <Text style={styles.historyEmpty}>No chats yet.</Text>
+                  <Text style={styles.historyEmpty}>{tr.zaffyChatHistoryEmpty}</Text>
                 ) : null}
                 {history.map((c) => (
                   <View key={c.id} style={styles.historyRow}>
@@ -718,7 +726,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                           .catch(() => undefined);
                       }}
                       style={styles.historyDelete}
-                      accessibilityLabel="Delete conversation"
+                      accessibilityLabel={tr.zaffyChatDeleteA11y}
                     >
                       <Ionicons name="trash-outline" size={16} color={BRAND_COLORS.charcoalBlack} />
                     </Pressable>
@@ -734,7 +742,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           <View style={styles.modalOverlay}>
             <Pressable style={styles.modalBackdrop} onPress={() => setSettingsOpen(false)} />
             <ScrollView style={styles.modalSheet}>
-              <Text style={styles.modalTitle}>Zaffy settings</Text>
+              <Text style={styles.modalTitle}>{tr.zaffyChatSettings}</Text>
               <Text style={styles.sectionLabel}>Language</Text>
               <View style={styles.langRow}>
                 {(['en-IN', 'hi', 'hinglish'] as ZaffyLocale[]).map((l) => (

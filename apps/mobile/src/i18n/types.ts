@@ -238,6 +238,38 @@ export interface TranslationDictionary {
    * stays grammatical in all four languages instead of concatenating.
    */
   zaffyOpeningScreen: string;
+  /* ── Zaffy chat ──────────────────────────────────────────────────────────
+   * Chrome, prompts and the names of the actions its confirmation card can carry.
+   * These were English-only inside `ZaffyChatScreen`, which is the one screen a
+   * Marwari-speaking customer reaches *because* they cannot find what they want —
+   * an English-only help screen is the worst place in the app to leave untranslated.
+   */
+  zaffyChatGreeting: string;
+  zaffyChatHistory: string;
+  zaffyChatHistoryEmpty: string;
+  zaffyChatSettings: string;
+  zaffyChatRetryA11y: string;
+  zaffyChatConfirmA11y: string;
+  zaffyChatRejectA11y: string;
+  zaffyChatSendA11y: string;
+  zaffyChatDeleteA11y: string;
+  zaffyChatPlaceholder: string;
+  zaffyActionConfirm: string;
+  zaffyActionPlaceOnline: string;
+  zaffyActionPlaceCod: string;
+  zaffyActionProductPrice: string;
+  zaffyActionStock: string;
+  zaffyActionShopOpen: string;
+  zaffyActionStockBulk: string;
+  inviteTitle: string;
+  inviteCoinsEarned: string;
+  inviteYourCode: string;
+  inviteSendToFriends: string;
+  inviteShareWhatsApp: string;
+  inviteRecentRewards: string;
+  inviteShareA11y: string;
+  inviteSmsA11y: string;
+  inviteCopyA11y: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;
@@ -1115,6 +1147,11 @@ export interface TranslationDictionary {
   rtCustomAmount: string;
 
   homeShopByCategory: string;
+  /**
+   * The floating "back to top" control on the home feed. Doubles as its accessible
+   * name, so it has to work as a label read aloud, not just as a caption.
+   */
+  homeBackToTop: string;
   homeTierKwickTitle: string;
   homeTierSameDayTitle: string;
   homeProductsTitle: string;

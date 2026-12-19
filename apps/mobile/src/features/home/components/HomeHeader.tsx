@@ -35,6 +35,12 @@ type Props = {
     BottomTabNavigationProp<CustomerTabParamList>;
   t: TranslationDictionary;
   surface: typeof SURFACE_CREAM;
+  /**
+   * The feed is being flung, so the hero carousel holds its page.
+   *
+   * Owned by the list, not by this header: only the scroller knows the velocity.
+   */
+  railPaused?: boolean;
   zone: { city: string; serviceable: boolean };
   selectedAddressLabel: string | null;
   products: CatalogueProduct[];
@@ -111,6 +117,7 @@ type Props = {
  */ export function HomeHeader({
   navigation,
   t,
+  railPaused = false,
   surface,
   zone,
   selectedAddressLabel,
@@ -263,6 +270,7 @@ type Props = {
       <View style={styles.carouselWrap}>
         <PeekingBannerCarousel
           slides={bannerSlides}
+          paused={railPaused}
           surfaceColor={surface.surface1}
           /* borderStrong: the neighbours sit at 0.78 opacity and the plain hairline
              disappears at that alpha — the peek has to survive the dim. */

@@ -127,6 +127,11 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * keeps it, which is the difference the customer hears. */
   'authMobileOtp',
   'authEmailOtp',
+  /* Zaffy's two: the greeting is Hinglish already ("Main Zaffy hoon!" — translating it
+   * would make it Hindi, which is the other tab), and "settings" is the word Hinglish
+   * uses for settings; "setingz" is not a thing anyone says. */
+  'zaffyChatGreeting',
+  'zaffyChatSettings',
 
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard

@@ -65,6 +65,16 @@ export interface PeekingBannerCarouselProps {
   titleColor: string;
   subtitleColor: string;
   accentColor: string;
+  /**
+   * Hold the current page.
+   *
+   * Set while the feed is being flung: a carousel that advances underneath a thumb
+   * that is scrolling past it reads as a page doing its own thing. The clock is
+   * cancelled mid-page — the progress bar freezes where it is and restarts from zero
+   * when the hold lifts, because resuming a half-filled bar after a 3 s fling would
+   * advance the page a fraction of a second after the user stopped.
+   */
+  paused?: boolean;
 }
 
 /** Each side of the centre card shows this much of its neighbour. */
@@ -77,6 +87,7 @@ const PROGRESS_W = 96;
 export const PeekingBannerCarousel: React.FC<PeekingBannerCarouselProps> = ({
   slides,
   intervalMs = 3800,
+  paused = false,
   surfaceColor,
   borderColor,
   titleColor,
@@ -120,34 +131,34 @@ export const PeekingBannerCarousel: React.FC<PeekingBannerCarouselProps> = ({
 
   /** Restart the 3.8 s clock. Called on focus, after a drag, and after each page. */
   const startClock = useCallback(() => {
-    if (reduced || slides.length < 2) return;
+    if (reduced || paused || slides.length < 2) return;
     cancelAnimation(progress);
     progress.value = 0;
     progress.value = withTiming(1, { duration: intervalMs, easing: Easing.linear }, (finished) => {
       'worklet';
       if (finished) runOnJS(goTo)(indexRef.current + 1);
     });
-  }, [reduced, slides.length, intervalMs, progress, goTo]);
+  }, [reduced, paused, slides.length, intervalMs, progress, goTo]);
 
   /*
    * The clock is a loop over page changes, not over the animation: each `goTo` resets
    * `progress` to 0, so the next `startClock` is also the next bar fill.
    */
   useEffect(() => {
-    if (!focused.current) return;
+    if (!focused.current || paused) return;
     startClock();
     return () => cancelAnimation(progress);
-  }, [startClock, progress, index]);
+  }, [startClock, progress, index, paused]);
 
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
-      startClock();
+      if (!paused) startClock();
       return () => {
         focused.current = false;
         cancelAnimation(progress);
       };
-    }, [startClock, progress]),
+    }, [paused, startClock, progress]),
   );
 
   const onBeginDrag = useCallback(() => {
@@ -232,6 +243,16 @@ interface BannerCardProps {
   titleColor: string;
   subtitleColor: string;
   accentColor: string;
+  /**
+   * Hold the current page.
+   *
+   * Set while the feed is being flung: a carousel that advances underneath a thumb
+   * that is scrolling past it reads as a page doing its own thing. The clock is
+   * cancelled mid-page — the progress bar freezes where it is and restarts from zero
+   * when the hold lifts, because resuming a half-filled bar after a 3 s fling would
+   * advance the page a fraction of a second after the user stopped.
+   */
+  paused?: boolean;
 }
 
 const BannerCard: React.FC<BannerCardProps> = ({

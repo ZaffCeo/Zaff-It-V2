@@ -1,5 +1,5 @@
 {
-  "total": 218,
+  "total": 199,
   "files": {
     "components/Celebration.tsx": 1,
     "components/ReorderRail.tsx": 2,
@@ -19,7 +19,6 @@
     "screens/admin/CatalogReviewScreen.tsx": 2,
     "screens/customer/account/AccountComplianceScreen.tsx": 2,
     "screens/customer/account/AddressBookScreen.tsx": 2,
-    "screens/customer/account/InviteScreen.tsx": 9,
     "screens/customer/account/NameEditorModal.tsx": 2,
     "screens/customer/account/NotificationCenterScreen.tsx": 2,
     "screens/customer/account/PassbookList.tsx": 2,
@@ -51,7 +50,6 @@
     "screens/customer/services/ProviderApplyModal.tsx": 4,
     "screens/customer/services/ServiceJobsScreen.tsx": 5,
     "screens/customer/services/ServicesScreen.tsx": 4,
-    "screens/customer/support/ZaffyChatScreen.tsx": 10,
     "shared/ui/CoreKit.tsx": 2,
     "variants/web/index.tsx": 1
   }
