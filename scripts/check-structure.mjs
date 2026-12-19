@@ -518,6 +518,15 @@ const I18N_BUDGET = {
   // live yet. Translating "Request-It" would rename the product.
   'features/catalogue/categoryMeta.ts': 1,
 
+  /*
+   * Zero, stated on purpose. Round 43 replaced `PersonaWorkspace` with this file
+   * (the role switch and the merchant pitch are one question), and
+   * `i18n-audit-coverage.test.ts` asserts the number stays 0 by reading it out of
+   * this table — an entry that quietly disappeared would satisfy "no new strings"
+   * while the copy came back.
+   */
+  'screens/customer/account/PartnerSection.tsx': 0,
+
   // `post({ type: 'failed', description: 'Checkout failed to start: ' + e.message })`
   // — the one string inside the Razorpay checkout *webview's* inline HTML. It never
   // reaches a customer (the RN side owns the failure copy), and the webview has no
