@@ -1,10 +1,9 @@
 {
-  "total": 63,
+  "total": 46,
   "files": {
     "components/Celebration.tsx": 1,
     "components/ReorderRail.tsx": 2,
     "components/StateViews.tsx": 1,
-    "core/auth/emailOtpErrors.ts": 4,
     "features/catalogue/categoryMeta.ts": 1,
     "features/catalogue/components/CategoryGrid.tsx": 1,
     "features/home/components/HomeHeader.tsx": 1,
@@ -17,7 +16,6 @@
     "screens/customer/account/PassbookList.tsx": 2,
     "screens/customer/account/StreakTracker.tsx": 1,
     "screens/customer/account/walletRewards.ts": 11,
-    "screens/customer/auth/LoginHero.tsx": 3,
     "screens/customer/auth/LoginOtpScreen.tsx": 1,
     "screens/customer/auth/LoginTrustFooter.tsx": 1,
     "screens/customer/cart/CartCheckoutScreen.tsx": 2,
@@ -26,11 +24,7 @@
     "screens/customer/discovery/StoreDetailScreen.tsx": 2,
     "screens/customer/home/CartPreviewSheet.tsx": 1,
     "screens/customer/merchant/MerchantRegistrationScreen.tsx": 2,
-    "screens/customer/orders/OrderCard.tsx": 3,
-    "screens/customer/orders/OrdersAndSupportScreen.tsx": 3,
-    "screens/customer/orders/PagingFooter.tsx": 2,
     "screens/customer/orders/orderStatus.ts": 1,
-    "shared/ui/CoreKit.tsx": 2,
     "variants/web/index.tsx": 1
   }
 }

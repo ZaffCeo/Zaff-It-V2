@@ -131,6 +131,11 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'proPlanRider',
   'proPlanSeller',
   'ccHintZaff', // "platform budget, capped" — the ops team says it in English
+  /* Image descriptions for the login hero: the palace, the mascot and the logo are named
+   * the same way in Hinglish, which is how a screen reader in Makrana says them. */
+  'lhLogoA11y',
+  'lhMascotA11y',
+  'lhPalaceA11y',
   'raVehiclePlaceholder',
   'raDlPlaceholder',
   'spCardTrial', // "Pro trial" — Pro is a product name

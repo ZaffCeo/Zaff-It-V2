@@ -338,6 +338,32 @@ export const hiLatn: TranslationDictionary = {
   ccHintZaff: 'Platform budget, capped',
   ccHintReferral: 'Qualifying order ke baad payment',
   ccHintGoodwill: 'Admin-approved muawza',
+  authOtpErrNotAuthorized:
+    'Email sign-in abhi available nahi hai. Kripya apne phone number se sign in karein.',
+  authOtpErrRateLimited:
+    'Bahut baar code maanga gaya. Kuch minute ruk kar phir koshish karein, ya phone number use karein.',
+  authOtpErrSendFailed:
+    'Hamari email service abhi code nahi bhej saki. Ek minute mein phir koshish karein, ya phone number use karein.',
+  authOtpErrBadAddress:
+    'Yeh email address sahi nahi lag raha. Kripya check karein aur phir koshish karein.',
+  authOtpErrOffline:
+    'Internet connection nahi hai. Kripya apna network check karein aur phir koshish karein.',
+  authOtpErrUnknown:
+    'Hum code nahi bhej sake. Kripya phir koshish karein, ya phone number se sign in karein.',
+  ocOrderAgain: 'Phir se order karein',
+  ocReturnState: 'Return ki sthiti?',
+  ocReturnUnavailableA11y: 'Return status available nahi',
+  lhPalaceA11y: 'Makrana palace skyline',
+  lhMascotA11y: 'Zaffy mascot',
+  lhLogoA11y: 'Zaff-It logo',
+  ordTitle: 'Orders aur support',
+  ordSubtitle: 'Invoice, cancellation aur help desk',
+  ordCreateTicketA11y: 'Support ticket banayein',
+  qtyDecreaseA11y: 'Quantity kam karein',
+  qtyIncreaseA11y: 'Quantity badhayein',
+  pgLoading: 'Purane order load ho rahe hain…',
+  pgRetryA11y: 'Purane order phir load karein',
+  pgLoadingA11y: 'Purane order load ho rahe hain',
   categoriesTitle: 'Category se kharidein',
   nearbyStoresTitle: 'Aas-paas ki dukanein',
   featuredProductsTitle: 'Roz ki zarooratein',
