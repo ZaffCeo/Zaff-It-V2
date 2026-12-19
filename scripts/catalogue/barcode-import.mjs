@@ -207,7 +207,7 @@ export function buildAttachSql(rows) {
   lines.push(
     '',
     'select count(*) filter (where barcode is not null) as rows_with_a_barcode,',
-    '       count(*) filter (where barcode_source = \'packet\') as read_off_a_packet',
+    "       count(*) filter (where barcode_source = 'packet') as read_off_a_packet",
     '  from public.catalogue_master;',
     '',
     'commit;',

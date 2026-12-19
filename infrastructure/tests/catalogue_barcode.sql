@@ -44,6 +44,11 @@
 --   B20 attach is service-role only                                    -> grants
 --   B21 barcode and barcode_source stand or fall together              -> 23514
 --
+-- B8/B10 insert rows with a barcode directly, so they set `barcode_source` too:
+-- since 196 the constraint is `(barcode is null) = (barcode_source is null)`, and a
+-- test that inserted a number without a source would be testing against a schema the
+-- repo does not have.
+--
 -- HOW IT RUNS
 -- -----------
 --   psql "$DATABASE_URL" -f infrastructure/tests/catalogue_barcode.sql
@@ -154,9 +159,10 @@ begin
 
   -- B8 · a curated row is not the import''s to rename ----------------------
   insert into public.catalogue_master
-    (sku, name, category_slug, brand, unit_label, mrp_paise, selling_price_paise, barcode)
+    (sku, name, category_slug, brand, unit_label, mrp_paise, selling_price_paise,
+     barcode, barcode_source)
   values ('TEST-CURATED-1', 'Makrana Atta (operator)', 'atta-rice-dal', 'Local mill',
-          '5 kg', 31000, 28900, public.gtin14('8907654321012'));
+          '5 kg', 31000, 28900, public.gtin14('8907654321012'), 'packet');
 
   perform public.catalogue_record_barcode(
     '8907654321012', 'MAKRANA ATTA WHOLE WHEAT 5KG', 'Some Brand', '5 kg', 'atta-rice-dal',
@@ -186,9 +192,10 @@ begin
   -- B10 · two SKUs cannot claim one packet ---------------------------------
   begin
     insert into public.catalogue_master
-      (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise, barcode)
+      (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise,
+       barcode, barcode_source)
     values ('TEST-DUP-1', 'Second copy', 'snacks-drinks', '1 unit', 500, 400,
-            public.gtin14(v_gtin13));
+            public.gtin14(v_gtin13), 'packet');
     raise exception 'B10 FAILED: a second SKU claimed the same packet';
   exception when unique_violation then
     null;  -- 23505, as intended

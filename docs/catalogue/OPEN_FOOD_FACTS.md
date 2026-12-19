@@ -59,7 +59,7 @@ would never be reachable by a scan.
 
 **Where the number came from is its own column.** `source_system` says where the
 row's name, pack and photo came from and therefore whether a credit is printed;
-`barcode_source` (`packet` / `openfoodfacts` / `import`) says where the *digits*
+`barcode_source` (`packet` / `openfoodfacts` / `import`) says where the _digits_
 came from. A barcode is a fact and carries no licence of its own, so attaching one
 to a curated row must not make that row claim to be an import. The only writer is
 `attach_master_barcode()` (`196`); the sheet-to-SQL path for filling the 219 rows

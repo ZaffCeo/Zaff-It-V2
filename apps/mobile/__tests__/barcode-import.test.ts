@@ -98,7 +98,9 @@ test('an openfoodfacts row needs the page it was read from', () => {
   assert.match(missing.errors[0].reason, /URL/);
 
   const present = parseBarcodeSheet(
-    sheet('BEV-STING-250,8902080000227,openfoodfacts,https://world.openfoodfacts.org/product/8902080000227'),
+    sheet(
+      'BEV-STING-250,8902080000227,openfoodfacts,https://world.openfoodfacts.org/product/8902080000227',
+    ),
   );
   assert.equal(present.rows.length, 1);
 });
@@ -156,7 +158,15 @@ test('the CLI refuses a bad sheet with a non-zero exit and writes no SQL', () =>
   const dir = mkdtempSync(join(tmpdir(), 'barcodes-'));
   const file = join(dir, 'sheet.csv');
   writeFileSync(file, sheet('GRO-TEA-002,8901234567891,packet,'));
-  const script = join(import.meta.dirname, '..', '..', '..', 'scripts', 'catalogue', 'barcode-import.mjs');
+  const script = join(
+    import.meta.dirname,
+    '..',
+    '..',
+    '..',
+    'scripts',
+    'catalogue',
+    'barcode-import.mjs',
+  );
   assert.throws(
     () => execFileSync(process.execPath, [script, file], { encoding: 'utf8', stdio: 'pipe' }),
     (error) => error.status === 1 && /line 2/.test(error.stderr),
