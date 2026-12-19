@@ -1,0 +1,90 @@
+/**
+ * The SQL harness has to say *why* it failed.
+ *
+ * `sql-tamper` was red for weeks with a single line of output — "Process
+ * completed with exit code 1" — because `fetch_postgres` sent apt's output to
+ * /dev/null, then carried on to `dpkg-deb -x *.deb` and `postgres --version`, so
+ * the visible errors were about the *consequences* of a failed download rather
+ * than the download itself. The job's real log only exists as an uploaded
+ * artifact, which is not much better than no log.
+ *
+ * These tests pin the reporting contract: named stages, a GitHub annotation on
+ * failure (annotations are readable through the API even when the log is not),
+ * a fail-fast download, and a cluster that does not die over a missing pg_cron.
+ */
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+
+const ROOT = new URL('../../..', import.meta.url).pathname;
+const SCRIPT = join(ROOT, 'infrastructure', 'tests', 'disposable', 'run.sh');
+const src = readFileSync(SCRIPT, 'utf8');
+
+test('the harness still parses', () => {
+  // `bash -n` catches the failure mode a shell edit actually has: a typo that
+  // only shows up two stages into a 25-minute CI job.
+  execFileSync('bash', ['-n', SCRIPT], { stdio: 'pipe' });
+});
+
+test('every stage goes through run_stage, and a failure is announced', () => {
+  assert.match(src, /^run_stage\(\) \{/m, 'run_stage is gone — stages can fail silently again');
+
+  /*
+   * The annotation format is the whole point: `::error title=…::…` is what turns
+   * a red job into a named stage in the checks tab and the API.
+   */
+  assert.match(
+    src,
+    /printf '::error title=sql-tamper %s::%s\\n'/,
+    'the stage failure no longer emits a GitHub annotation',
+  );
+
+  const all = /all\)([\s\S]*?);;/m.exec(src);
+  assert.ok(all, 'the `all` branch of the dispatch is missing');
+  for (const stage of ['fetch_postgres', 'start_cluster', 'build_db', 'run_tests']) {
+    assert.match(
+      all![1],
+      new RegExp(`run_stage\\s+${stage}\\s+${stage}\\s*\\|\\|\\s*exit 1`),
+      `stage ${stage} does not fail fast through run_stage`,
+    );
+  }
+});
+
+test('a failed package download stops there, and says which packages', () => {
+  /*
+   * Before: `apt-get download …` was followed unconditionally by `dpkg-deb -x`
+   * and `postgres --version`. After: it returns 1 with the package list, so the
+   * annotation names the cause instead of two derived errors.
+   */
+  const fetch = /fetch_postgres\(\) \{([\s\S]*?)\n\}/.exec(src);
+  assert.ok(fetch, 'fetch_postgres is gone');
+  assert.match(fetch![1], /apt could not download: \$\{pkgs\[\*\]\}/, 'the download failure is unnamed');
+  assert.match(
+    fetch![1],
+    /download "\$\{pkgs\[@\]\}" \); then[\s\S]{0,400}return 1/,
+    'the download failure does not return non-zero — the stage would carry on',
+  );
+});
+
+test('pg_cron is preloaded only when it exists', () => {
+  // A missing pg_cron used to take down the cluster with "could not access file
+  // pg_cron", which reads as a harness bug rather than a missing package.
+  assert.match(src, /pg_cron\.so/, 'the pg_cron presence check was removed');
+  assert.match(
+    src,
+    /if \[ -f "\$cronlib" \]; then[\s\S]{0,300}shared_preload_libraries/,
+    'shared_preload_libraries is set unconditionally again',
+  );
+});
+
+test('an installed PostgreSQL 16 is used instead of downloading one', () => {
+  // The ubuntu-24.04 runner image carries /usr/lib/postgresql/16/bin; using it
+  // removes three of the four packages the harness used to need from apt.
+  assert.match(
+    src,
+    /for dir in \/usr\/lib\/postgresql\/"\$PG_VERSION"\/bin/,
+    'the already-installed-PostgreSQL shortcut is gone',
+  );
+});
