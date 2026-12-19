@@ -130,6 +130,7 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'proPlanCustomer',
   'proPlanRider',
   'proPlanSeller',
+  'ccHintZaff', // "platform budget, capped" — the ops team says it in English
   'raVehiclePlaceholder',
   'raDlPlaceholder',
   'spCardTrial', // "Pro trial" — Pro is a product name
