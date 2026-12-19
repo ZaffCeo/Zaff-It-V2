@@ -115,6 +115,7 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * Devanagari columns transliterate them, the Roman column is already the word. */
   'apvKindRider',
   'apvKindServicePro',
+  'reqDeliveryArea', // the shop signage in Makrana says "Delivery Area"
   'raVehiclePlaceholder',
   'raDlPlaceholder',
   'spCardTrial', // "Pro trial" — Pro is a product name

@@ -18,6 +18,7 @@
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
+import { getTranslation } from '@/i18n';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -63,6 +64,7 @@ export const PostJobModal: React.FC<Props> = ({
   dark,
 }) => {
   const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   useOverlayPresence(visible);
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -74,11 +76,13 @@ export const PostJobModal: React.FC<Props> = ({
           ]}
         >
           <View style={styles.modalHeader}>
-            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Post a new job</Text>
+            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
+              {t.jobPostTitle}
+            </Text>
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Close post job form"
+              accessibilityLabel={t.jobCloseA11y}
             >
               <Ionicons name="close" size={22} color={surface.textMuted} />
             </Pressable>
@@ -121,7 +125,7 @@ export const PostJobModal: React.FC<Props> = ({
             ))}
           </View>
 
-          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>What is the job?</Text>
+          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>{t.jobWhatIsIt}</Text>
           <TextInput
             value={title}
             onChangeText={onTitle}
@@ -160,7 +164,7 @@ export const PostJobModal: React.FC<Props> = ({
             onPress={onSubmit}
             disabled={submitting}
             accessibilityRole="button"
-            accessibilityLabel="Submit service job"
+            accessibilityLabel={t.jobSubmitA11y}
             style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
           >
             {submitting ? (
@@ -168,7 +172,7 @@ export const PostJobModal: React.FC<Props> = ({
             ) : (
               <>
                 <Ionicons name="send" size={16} color="#121416" />
-                <Text style={styles.submitBtnText}>Post a job, get quotes</Text>
+                <Text style={styles.submitBtnText}>{t.jobPostCta}</Text>
               </>
             )}
           </Pressable>
