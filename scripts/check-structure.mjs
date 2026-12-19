@@ -562,7 +562,9 @@ const I18N_BUDGET = {
   'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,
   'screens/customer/cart/CartCheckoutScreen.tsx': 2, // 3 -> 2: the coins checkbox copy left with the toggle
   'screens/customer/cart/PromoCodeCard.tsx': 4,
-  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 7,
+  // 7 → 1: the whole payment surface took a dictionary; the 1 left is the
+  // `postMessage` diagnostic ('Checkout failed to start: '), which no customer sees.
+  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 1,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,
   'screens/customer/discovery/ProductDetailScreen.tsx': 1, // pass 21: 18 -> 1 (the 1 is the demo FALLBACK_PRODUCT description)
   // 5 → 2: the replace-basket modal became BasketReplaceDialog, and its two scrim/card

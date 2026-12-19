@@ -84,6 +84,9 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
   t,
 }) => {
   const language = useAppStore((s) => s.language);
+  /* The sheet is handed a `t` for its long copy; the short labels on its controls were
+   * still English. One dictionary, read once. */
+  const tr = getTranslation(language);
   useOverlayPresence(open);
   const surface = SURFACE_CREAM;
 
@@ -93,7 +96,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
         style={styles.modalOverlay}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="Close list"
+        accessibilityLabel={tr.parchiCloseA11y}
       >
         <Pressable
           style={[styles.modalSheet, { backgroundColor: surface.canvasLowest }]}
@@ -199,7 +202,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
                     { backgroundColor: SCAN_GREEN, opacity: ocrBusy ? 0.5 : 1 },
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel="Scan a list with the camera"
+                  accessibilityLabel={tr.parchiScanA11y}
                 >
                   <Ionicons name="camera-outline" size={15} color={BRAND_COLORS.pureWhite} />
                   <Text style={[styles.parchiPhotoBtnText, { color: BRAND_COLORS.pureWhite }]}>
@@ -214,7 +217,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
                     { backgroundColor: surface.surface3, opacity: ocrBusy ? 0.5 : 1 },
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel="Choose a list from your gallery"
+                  accessibilityLabel={tr.parchiGalleryA11y}
                 >
                   <Ionicons name="images-outline" size={15} color={surface.textPrimary} />
                   <Text style={[styles.parchiPhotoBtnText, { color: surface.textPrimary }]}>
@@ -256,7 +259,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
                   )
                 }
                 accessibilityRole="button"
-                accessibilityLabel="Speak your list"
+                accessibilityLabel={tr.parchiSpeakA11y}
                 style={[
                   styles.parchiVoiceBtn,
                   { backgroundColor: surface.surface2, borderColor: surface.border },
@@ -360,19 +363,19 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
               onPress={() => void onParse()}
               disabled={parsing}
               accessibilityRole="button"
-              accessibilityLabel="Match list"
+              accessibilityLabel={tr.parchiMatch}
               style={({ pressed }) => [
                 styles.parchiParseBtn,
                 { opacity: parsing || text.trim().length === 0 ? 0.6 : pressed ? 0.9 : 1 },
               ]}
             >
-              <Text style={styles.parchiParseText}>{parsing ? 'Matching…' : 'Match list'}</Text>
+              <Text style={styles.parchiParseText}>{parsing ? 'Matching…' : tr.parchiMatch}</Text>
             </Pressable>
             <Pressable
               onPress={addMatchesToCart}
               disabled={!matches.some((m) => m.row !== null && m.qty > 0)}
               accessibilityRole="button"
-              accessibilityLabel="Add matched items to basket"
+              accessibilityLabel={tr.parchiAddMatched}
               style={({ pressed }) => [
                 styles.parchiAddAllBtn,
                 {

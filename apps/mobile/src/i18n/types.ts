@@ -270,6 +270,41 @@ export interface TranslationDictionary {
   inviteShareA11y: string;
   inviteSmsA11y: string;
   inviteCopyA11y: string;
+  invoiceTaxTitle: string;
+  invoiceOlderOrder: string;
+  invoicePromoDiscount: string;
+  invoiceCloseA11y: string;
+  invoiceRetryShareA11y: string;
+  invoiceDismissShareA11y: string;
+  parchiCloseA11y: string;
+  parchiScanA11y: string;
+  parchiGalleryA11y: string;
+  parchiSpeakA11y: string;
+  parchiMatch: string;
+  parchiAddMatched: string;
+  searchRecent: string;
+  searchPrompt: string;
+  searchVoiceA11y: string;
+  searchNeedIt: string;
+  /** Dismiss verb for sheets and modals that only need a label. */
+  closeLabel: string;
+  /**
+   * The OTA offer row in Account. It appears only when a bundle has finished
+   * downloading: "restart to update" is a promise the app can keep at that moment and
+   * cannot keep while the download is still running.
+   */
+  updateReadyTitle: string;
+  updateReadySubtitle: string;
+  /** Razorpay checkout chrome. Payment failure is the worst moment to switch languages. */
+  paymentSecureTitle: string;
+  paymentTestModeA11y: string;
+  paymentOffTitle: string;
+  paymentOffBody: string;
+  paymentViewOrder: string;
+  paymentFailedTitle: string;
+  paymentClosedTitle: string;
+  paymentSavedBody: string;
+  paymentTrackingA11y: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;

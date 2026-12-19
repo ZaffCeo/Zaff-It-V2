@@ -1,5 +1,5 @@
 {
-  "total": 199,
+  "total": 173,
   "files": {
     "components/Celebration.tsx": 1,
     "components/ReorderRail.tsx": 2,
@@ -31,14 +31,11 @@
     "screens/customer/auth/LoginTrustFooter.tsx": 1,
     "screens/customer/cart/CartCheckoutScreen.tsx": 2,
     "screens/customer/cart/PromoCodeCard.tsx": 4,
-    "screens/customer/cart/RazorpayCheckoutScreen.tsx": 7,
+    "screens/customer/cart/RazorpayCheckoutScreen.tsx": 1,
     "screens/customer/discovery/ProductDetailScreen.tsx": 1,
     "screens/customer/discovery/StoreDetailScreen.tsx": 2,
-    "screens/customer/discovery/UniversalSearchScreen.tsx": 6,
     "screens/customer/home/CartPreviewSheet.tsx": 1,
-    "screens/customer/home/ParchiSheet.tsx": 6,
     "screens/customer/merchant/MerchantRegistrationScreen.tsx": 2,
-    "screens/customer/orders/InvoiceModal.tsx": 8,
     "screens/customer/orders/OrderCard.tsx": 3,
     "screens/customer/orders/OrdersAndSupportScreen.tsx": 3,
     "screens/customer/orders/PagingFooter.tsx": 2,
