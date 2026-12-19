@@ -466,7 +466,7 @@ export const UniversalSearchScreen: React.FC = () => {
             onSubmitEditing={() => rememberRecent(query)}
             autoFocus
             selectionColor={BRAND_COLORS.goldenYellow}
-            placeholder="Need it? Zaff-It. Search anything..."
+            placeholder={t.searchNeedIt}
             placeholderTextColor={BRAND_COLORS.goldenYellow}
             returnKeyType="search"
             style={[styles.searchInput, { color: BRAND_COLORS.goldenYellow }]}
@@ -479,7 +479,7 @@ export const UniversalSearchScreen: React.FC = () => {
                 runSearch('');
               }}
               accessibilityRole="button"
-              accessibilityLabel="Clear search"
+              accessibilityLabel={t.exploreClearSearch}
             >
               <Ionicons name="close-circle" size={18} color={BRAND_COLORS.goldenYellow} />
             </Pressable>
@@ -492,7 +492,7 @@ export const UniversalSearchScreen: React.FC = () => {
               })
             }
             accessibilityRole="button"
-            accessibilityLabel="Voice search"
+            accessibilityLabel={t.searchVoiceA11y}
             style={{ paddingHorizontal: 2 }}
           >
             <Ionicons name="mic-outline" size={18} color={BRAND_COLORS.goldenYellow} />
@@ -518,7 +518,7 @@ export const UniversalSearchScreen: React.FC = () => {
               <View style={styles.sectionBlock}>
                 <View style={styles.sectionRow}>
                   <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                    Recent searches
+                    {t.searchRecent}
                   </Text>
                   <Pressable
                     onPress={() => {
@@ -560,7 +560,7 @@ export const UniversalSearchScreen: React.FC = () => {
 
             <View style={styles.sectionBlock}>
               <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                What would you like today?
+                {t.searchPrompt}
               </Text>
               <View style={styles.chipWrap}>
                 {SUGGESTED_PROMPTS.map((p) => (
@@ -590,7 +590,7 @@ export const UniversalSearchScreen: React.FC = () => {
                 resizeMode="contain"
               />
               <Text style={[styles.mascotTitle, { color: surface.textPrimary }]}>
-                Main Zaffy hoon!
+                {t.zaffyChatGreeting}
               </Text>
               <Text style={[styles.mascotSub, { color: surface.textSecondary }]}>
                 Type karo — milk, atta, doodh, sab mil jayega.{'\n'}

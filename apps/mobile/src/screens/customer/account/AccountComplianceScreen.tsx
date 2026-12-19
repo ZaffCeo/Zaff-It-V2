@@ -635,6 +635,7 @@ export const AccountComplianceScreen: React.FC = () => {
         </SectionCard>
         <LanguageSheet
           visible={languageSheetOpen}
+          closeLabel={t.closeLabel}
           language={language}
           title={t.languageTitle}
           onClose={() => setLanguageSheetOpen(false)}

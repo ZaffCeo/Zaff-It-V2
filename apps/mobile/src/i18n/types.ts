@@ -270,6 +270,24 @@ export interface TranslationDictionary {
   inviteShareA11y: string;
   inviteSmsA11y: string;
   inviteCopyA11y: string;
+  invoiceTaxTitle: string;
+  invoiceOlderOrder: string;
+  invoicePromoDiscount: string;
+  invoiceCloseA11y: string;
+  invoiceRetryShareA11y: string;
+  invoiceDismissShareA11y: string;
+  parchiCloseA11y: string;
+  parchiScanA11y: string;
+  parchiGalleryA11y: string;
+  parchiSpeakA11y: string;
+  parchiMatch: string;
+  parchiAddMatched: string;
+  searchRecent: string;
+  searchPrompt: string;
+  searchVoiceA11y: string;
+  searchNeedIt: string;
+  /** Dismiss verb for sheets and modals that only need a label. */
+  closeLabel: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;

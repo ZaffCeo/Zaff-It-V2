@@ -10,7 +10,7 @@
  * it is launched and nothing in this file changes.
  */
 import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,11 +21,25 @@ type Props = {
   visible: boolean;
   language: AppLanguage;
   title: string;
+  /**
+   * The screen-reader name of the backdrop, which is the sheet's real dismiss control.
+   *
+   * It was the literal string `"Close"` — in a language picker, of all places, where the
+   * user by definition may not read English. Passed in now, like every other word here.
+   */
+  closeLabel: string;
   onClose: () => void;
   onChange: (language: AppLanguage) => void;
 };
 
-export const LanguageSheet: React.FC<Props> = ({ visible, language, title, onClose, onChange }) => {
+export const LanguageSheet: React.FC<Props> = ({
+  visible,
+  language,
+  title,
+  closeLabel,
+  onClose,
+  onChange,
+}) => {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -33,7 +47,7 @@ export const LanguageSheet: React.FC<Props> = ({ visible, language, title, onClo
         <Pressable
           style={StyleSheet.absoluteFill}
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={closeLabel}
           onPress={onClose}
         />
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, SPACING.lg) }]}>
@@ -48,6 +62,15 @@ export const LanguageSheet: React.FC<Props> = ({ visible, language, title, onClo
                 key={code}
                 onPress={() => {
                   onChange(code);
+                  /*
+                   * Say the choice out loud.
+                   *
+                   * A language change re-renders every string on the screen, and a
+                   * screen reader announces none of it: the sheet closes and the user
+                   * is left wondering whether the tap registered. The new language's
+                   * own name, in that language, is the confirmation.
+                   */
+                  AccessibilityInfo.announceForAccessibility(LANGUAGE_LABELS[code].native);
                   onClose();
                 }}
                 accessibilityRole="button"
