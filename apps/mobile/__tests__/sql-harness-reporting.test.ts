@@ -87,6 +87,59 @@ test('a failing SQL suite names itself in an annotation', () => {
   assert.match(tests![1], /escape_annotation/, 'the suite annotation is not escaped');
 });
 
+test('a migration that fails names itself in an annotation', () => {
+  /*
+   * `build_db` deliberately carries on after a failed migration so one broken
+   * file does not hide five suites — but that means the *suites* take the blame
+   * for a schema the migrations never built. Five of them were red on a missing
+   * column that a failed ALTER explains; the annotation now points at the file.
+   */
+  const build = /build_db\(\) \{([\s\S]*?)\n\}/.exec(src);
+  assert.ok(build, 'build_db is gone');
+  assert.match(build![1], /announce "migration \$name"/, 'a failed migration is announced anonymously');
+  assert.match(build![1], /escape_annotation/, 'the migration annotation is not escaped');
+});
+
+test('the failure path asks the schema its own questions', () => {
+  /*
+   * A suite name is not a cause. When the job goes red, CI now runs `run.sh diag`,
+   * which announces whether `orders` has the wallet columns the suites read, what
+   * state the immutability triggers are in, and whether pg_cron was installed —
+   * the three facts that decide which failure is the real one.
+   */
+  assert.match(src, /^diag\(\) \{/m, 'diag is gone — a red run is back to guessing');
+  for (const probe of ['wallet%', 'pg_trigger', 'pg_cron', 'reuse_listings']) {
+    assert.ok(src.includes(probe), `diag no longer checks ${probe}`);
+  }
+  assert.match(src, /announce "diag/, 'diag output does not reach an annotation');
+
+  const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.match(
+    ci,
+    /- name: Schema facts behind the failure\n\s+if: failure\(\)\n\s+run: bash infrastructure\/tests\/disposable\/run\.sh diag/,
+    'CI does not run diag when the SQL job fails',
+  );
+});
+
+test('CI installs pg_cron before it builds the database', () => {
+  /*
+   * Ubuntu's postgresql-16 has no pg_cron and the PGDG repo is not configured on
+   * the runner, so `apt-get download postgresql-16-cron` could never succeed. The
+   * first migration that calls `cron.schedule` aborted there, and everything after
+   * that line was missing — the wallet columns and the immutability triggers among
+   * them. The step builds pg_cron with the image's own pg_config instead.
+   */
+  const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+  assert.match(ci, /- name: pg_cron for PostgreSQL 16/, 'the pg_cron step is gone');
+  assert.match(ci, /github\.com\/citusdata\/pg_cron/, 'pg_cron is no longer built from source');
+  assert.match(ci, /sudo make -C \/tmp\/pg_cron install/, 'pg_cron is not installed into the image tree');
+  assert.ok(
+    ci.indexOf('- name: pg_cron for PostgreSQL 16') <
+      ci.indexOf('- name: Build the database and run every SQL suite'),
+    'pg_cron must be installed before the suites run',
+  );
+});
+
 test('pg_cron is preloaded only when it exists', () => {
   // A missing pg_cron used to take down the cluster with "could not access file
   // pg_cron", which reads as a harness bug rather than a missing package.

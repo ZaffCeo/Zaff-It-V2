@@ -197,7 +197,15 @@ build_db() {
     name="$(basename "$f")"
     log="/tmp/zaff-migration-logs/$name.log"
     if ! psql_db -q -f "$f" > "$log" 2>&1; then
-      echo "MIGRATION FAILED $name :: $(grep -m1 ERROR "$log" | cut -c1-160)"
+      local first_error
+      first_error="$(grep -m1 ERROR "$log" | cut -c1-400)"
+      echo "MIGRATION FAILED $name :: $first_error"
+      # A migration that aborts leaves the schema *behind* the repo, and every
+      # suite after it fails for a reason that is not its own — the first run of
+      # this harness to be readable showed five suites red on a missing column
+      # that a failed ALTER would explain. Name the file and its first error, or
+      # the suites take the blame.
+      announce "migration $name" "$(printf '%s' "$first_error" | escape_annotation)"
       failed=$((failed + 1))
     fi
   done < <(ls "$ROOT"/infrastructure/database/*.sql | sort)
@@ -230,6 +238,33 @@ run_tests() {
   [ "$failed" -eq 0 ]
 }
 
+# ── diag ───────────────────────────────────────────────────────────────────
+#
+# The suites name themselves now, but a name is not a cause. This prints the few
+# facts that decide *why* a suite could fail — and announces them, because the
+# job log is an artifact and an annotation is not:
+#
+#   * does `public.orders` actually have the wallet columns a suite reads?
+#   * do the immutability triggers still exist (a tamper suite may have left one
+#     disabled, and the next suite then blames the schema)?
+#   * is `pg_cron` installed or did the migrations run without it?
+#
+# CI calls this with `if: failure()`, so a red run answers its own question.
+diag() {
+  local q facts
+  q() { psql_master -d "$TEST_DB" -Atc "$1" 2>/dev/null; }
+
+  facts="$(
+    printf 'orders.wallet columns: %s\n' "$(q "select coalesce(string_agg(column_name, ',' order by column_name), '(none)') from information_schema.columns where table_schema='public' and table_name='orders' and column_name like 'wallet%'")"
+    printf 'orders columns total: %s\n' "$(q "select count(*) from information_schema.columns where table_schema='public' and table_name='orders'")"
+    printf 'orders triggers: %s\n' "$(q "select coalesce(string_agg(tgname || ':' || tgenabled, ',' order by tgname), '(none)') from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal")"
+    printf 'pg_cron installed: %s\n' "$(q "select coalesce((select extversion from pg_extension where extname='pg_cron'), '(absent)')")"
+    printf 'reuse_listings rows: %s\n' "$(q "select case when to_regclass('public.reuse_listings') is null then '(no table)' else (select count(*)::text from public.reuse_listings) end")"
+  )"
+  printf '%s\n' "$facts"
+  announce "diag $(date -u +%H:%M:%SZ)" "$(printf '%s' "$facts" | escape_annotation)"
+}
+
 case "${1:-all}" in
   up)    run_stage fetch_postgres fetch_postgres || exit 1
          run_stage start_cluster  start_cluster  || exit 1 ;;
@@ -241,5 +276,6 @@ case "${1:-all}" in
          run_stage build_db      build_db      || exit 1
          run_stage run_tests     run_tests     || exit 1 ;;
   psql)  psql_db ;;
-  *)     echo "usage: $0 {up|build|test|all|psql}"; exit 2 ;;
+  diag)  run_stage diag diag ;;
+  *)     echo "usage: $0 {up|build|test|all|psql|diag}"; exit 2 ;;
 esac
