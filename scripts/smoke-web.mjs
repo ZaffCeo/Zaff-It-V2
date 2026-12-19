@@ -473,6 +473,28 @@ async function main() {
   await page.setViewport({ width: 385, height: 850, deviceScaleFactor: 2 });
 
   const consoleErrors = [];
+  /*
+   * Which requests actually failed, with their URLs.
+   *
+   * Chrome's console only says "Failed to load resource: the server responded with a
+   * status of 404 ()" — no URL, no file, nothing to act on. That is how a stale
+   * `dotlottie-player.wasm` sat in the export for months: every run printed a 404-shaped
+   * line that named nothing, and the only visible symptom was an animation that did not
+   * play. Recording the responses puts the URL in the report.
+   *
+   * Backend hosts are expected to fail here (no Supabase, no gateway) and are filtered;
+   * anything served from our own origin is not, because our own origin is the thing
+   * under test.
+   */
+  const failedRequests = [];
+  page.on('response', (response) => {
+    const status = response.status();
+    if (status < 400) return;
+    const url = response.url();
+    if (/supabase|razorpay|jsdelivr|unpkg|fonts\.googleapis/i.test(url)) return;
+    failedRequests.push(`${status} ${url.replace(BASE.replace(/\/$/, ''), '')}`);
+  });
+
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
     const text = m.text();
@@ -669,6 +691,11 @@ async function main() {
 
     if (consoleErrors.length) {
       failures.push(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`);
+    }
+    if (failedRequests.length) {
+      /* Same-origin requests that 404'd are ours to fix — a missing chunk, a stale
+       * asset, a wasm the player expects and the export does not carry. */
+      failures.push(`failed same-origin requests: ${failedRequests.slice(0, 4).join(' | ')}`);
     }
 
     // --- report -------------------------------------------------------------
