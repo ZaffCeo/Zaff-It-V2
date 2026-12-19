@@ -218,8 +218,9 @@ build_db() {
 }
 
 run_tests() {
-  local failed=0 details=""
+  local failed=0 details="" passed=0 total=0
   for f in "$ROOT"/infrastructure/tests/*.sql; do
+    total=$((total + 1))
     local name out
     name="$(basename "$f")"
     out="$(psql_db -f "$f" 2>&1)"
@@ -228,6 +229,7 @@ run_tests() {
     # both, but still require the marker: a file that aborts early must not pass.
     if [ $? -eq 0 ] && grep -qE "ALL CHECKS PASSED|: completed|: all checks completed" <<< "$out"; then
       echo "PASS  $name"
+      passed=$((passed + 1))
     else
       echo "FAIL  $name"
       local first_error
@@ -243,7 +245,10 @@ run_tests() {
   if [ "$failed" -gt 0 ]; then
     announce "suites" "suites that failed ($failed):${details}"
   fi
-  echo "suites failed: $failed"
+  # The count on one line, because `run_stage` keeps a stage's output in a file and
+  # only echoes its last two lines: the job log used to carry no `PASS  ` line at
+  # all, so a step that grepped it for eleven of them failed on a green run.
+  echo "suites: $passed passed, $failed failed, $total file(s)"
   [ "$failed" -eq 0 ]
 }
 

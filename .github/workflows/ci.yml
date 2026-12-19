@@ -270,10 +270,17 @@ jobs:
       - name: Every suite file in infrastructure/tests ran and passed
         run: |
           set -o pipefail
-          passes=$(grep -c '^PASS  ' /tmp/sql-tamper.log || true)
+          # `run_stage` writes each stage's output to its own file and echoes only
+          # the last two lines of it, so the step log never carried the per-suite
+          # `PASS  ` lines this step used to grep for — it reported "0 of 11" on a
+          # run where every suite had passed. Read the stage's own file.
+          log=/tmp/sql-tamper-run_tests.log
+          [ -f "$log" ] || log=/tmp/sql-tamper.log
+          passes=$(grep -c '^PASS  ' "$log" || true)
           files=$(ls infrastructure/tests/*.sql | wc -l)
           echo "suites passed: $passes of $files files"
-          grep -E '^migrations: ' /tmp/sql-tamper.log || true
+          grep -E '^suites: ' "$log" || true
+          grep -E '^migrations: ' /tmp/sql-tamper-build_db.log || true
           if [ "$passes" -ne "$files" ]; then
             echo "::error::only $passes of $files SQL suites passed"
             exit 1
@@ -296,10 +303,14 @@ jobs:
       - name: Every migration in infrastructure/database applied
         run: |
           set -o pipefail
-          failed=$(grep -c '^MIGRATION FAILED ' /tmp/sql-tamper.log || true)
+          # Same trap as the suite step: the per-migration lines live in the build
+          # stage's own file, not in the step log.
+          log=/tmp/sql-tamper-build_db.log
+          [ -f "$log" ] || log=/tmp/sql-tamper.log
+          failed=$(grep -c '^MIGRATION FAILED ' "$log" || true)
           total=$(ls infrastructure/database/*.sql | wc -l)
           echo "migrations: $total files, $failed did not apply"
-          grep '^MIGRATION FAILED ' /tmp/sql-tamper.log || true
+          grep '^MIGRATION FAILED ' "$log" || true
           if [ "$failed" -ne 0 ]; then
             echo "::error::$failed of $total migration(s) did not apply — the suites ran against a different schema than the repo"
             exit 1
@@ -335,6 +346,7 @@ jobs:
           name: sql-tamper-logs
           path: |
             /tmp/sql-tamper.log
+            /tmp/sql-tamper-*.log
             /tmp/zaff-migration-logs/
           if-no-files-found: ignore
 
