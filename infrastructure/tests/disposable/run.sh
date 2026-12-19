@@ -66,15 +66,22 @@ psql_db()     { psql_master -d "$TEST_DB" "$@"; }
 # unlike the logs) with the last lines of the real error underneath. `all` also
 # stops at the first failed stage, because carrying on after a failed fetch only
 # buries the cause under later commands' noise.
+# `::error` messages are single-line: newlines, % and carriage returns have to be
+# escaped or the annotation is cut at the first one. GitHub unescapes %0A back into
+# a line break, which is how the failing suite's own error lines reach the checks
+# tab — the one channel that survives when the job log cannot be downloaded.
+escape_annotation() { sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}' | sed 's/%0A$//'; }
+
 announce() { printf '::error title=sql-tamper %s::%s\n' "$1" "$2"; }
 
 run_stage() {
   local name="$1"; shift
   local log="/tmp/sql-tamper-$name.log"
   if ! "$@" > "$log" 2>&1; then
-    local lines
+    local lines tail_text
     lines="$(wc -l < "$log" | tr -d ' ')"
-    announce "$name" "stage '$name' failed after ${lines} lines of output; last 25 follow"
+    tail_text="$(tail -n 6 "$log" | escape_annotation)"
+    announce "$name" "stage '$name' failed after ${lines} lines of output; last 6 follow%0A${tail_text}"
     tail -n 25 "$log" | sed 's/^/    /'
     echo "sql-tamper-$name: FAIL (full output: $log)"
     return 1
@@ -211,6 +218,11 @@ run_tests() {
     else
       echo "FAIL  $name"
       grep -E "ERROR|ATTACK|REGRESSION|FAILED" <<< "$out" | head -3
+      # The suite names itself, with its own errors inside the annotation. This is
+      # the line that turns "the SQL job is red" into "shield_tamper.sql failed
+      # because …" for anyone reading the checks tab.
+      announce "suite $name" \
+        "$(grep -E "ERROR|ATTACK|REGRESSION|FAILED" <<< "$out" | head -3 | escape_annotation)"
       failed=$((failed + 1))
     fi
   done

@@ -40,6 +40,13 @@ test('every stage goes through run_stage, and a failure is announced', () => {
     /printf '::error title=sql-tamper %s::%s\\n'/,
     'the stage failure no longer emits a GitHub annotation',
   );
+  /*
+   * A `::error` message is one line. Without escaping, the tail of the log is cut
+   * at the first newline and the annotation ends at "last 6 follow" — which is
+   * exactly what the first version of this change did in CI.
+   */
+  assert.match(src, /escape_annotation\(\)/, 'annotation escaping was removed');
+  assert.match(src, /%0A/, 'annotations no longer carry multi-line text (%%0A)');
 
   const all = /all\)([\s\S]*?);;/m.exec(src);
   assert.ok(all, 'the `all` branch of the dispatch is missing');
@@ -66,6 +73,18 @@ test('a failed package download stops there, and says which packages', () => {
     /download "\$\{pkgs\[@\]\}" \); then[\s\S]{0,400}return 1/,
     'the download failure does not return non-zero — the stage would carry on',
   );
+});
+
+test('a failing SQL suite names itself in an annotation', () => {
+  /*
+   * The whole point of the exercise: "the SQL job is red" has to become
+   * "shield_tamper.sql failed because …" in a channel that can be read without
+   * the artifact download.
+   */
+  const tests = /run_tests\(\) \{([\s\S]*?)\n\}/.exec(src);
+  assert.ok(tests, 'run_tests is gone');
+  assert.match(tests![1], /announce "suite \$name"/, 'a failing suite is announced anonymously');
+  assert.match(tests![1], /escape_annotation/, 'the suite annotation is not escaped');
 });
 
 test('pg_cron is preloaded only when it exists', () => {
