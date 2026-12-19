@@ -10,6 +10,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
+import { getTranslation, type TranslationDictionary } from '@/i18n';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -75,14 +76,29 @@ const RETURN_REASON_LABEL: Record<string, string> = {
   other: 'Other',
 };
 
-const KIND_META: Record<
-  VKind,
-  { label: string; icon: keyof typeof Ionicons.glyphMap; tint: string }
-> = {
-  seller: { label: 'Seller / Shop', icon: 'storefront-outline', tint: BRAND_COLORS.goldInkDeep },
-  rider: { label: 'Rider', icon: 'bicycle-outline', tint: '#0B6BA8' },
-  service_provider: { label: 'Service Pro', icon: 'build-outline', tint: '#7A3E00' },
+const KIND_META: Record<VKind, { icon: keyof typeof Ionicons.glyphMap; tint: string }> = {
+  seller: { icon: 'storefront-outline', tint: BRAND_COLORS.goldInkDeep },
+  rider: { icon: 'bicycle-outline', tint: '#0B6BA8' },
+  service_provider: { icon: 'build-outline', tint: '#7A3E00' },
 };
+
+/**
+ * Group heading for a kind of applicant, in the reviewer's language.
+ *
+ * The labels used to sit in `KIND_META` as literals, which meant the three headings and
+ * the reject dialog's subject line (`name (Seller / Shop)`) were the only English left on
+ * a screen whose whole job is reading what people wrote.
+ */
+function kindLabel(kind: VKind, t: TranslationDictionary): string {
+  switch (kind) {
+    case 'seller':
+      return t.apvKindSeller;
+    case 'service_provider':
+      return t.apvKindServicePro;
+    default:
+      return t.apvKindRider;
+  }
+}
 
 const PAYLOAD_LABELS: Record<string, string> = {
   services: 'Services',
@@ -120,7 +136,12 @@ const payloadChips = (payload: Record<string, unknown>) =>
     }));
 
 export const AdminApprovalsScreen: React.FC = () => {
+  /*
+   * `language` is also passed straight to `translateTemplate` at a few call sites, so the
+   * dictionary is derived from the same read rather than from a second store subscription.
+   */
   const language = useAppStore((s) => s.language);
+  const t = useMemo(() => getTranslation(language), [language]);
   const colorScheme = useAppStore((s) => s.colorScheme);
   const dark = colorScheme === 'dark';
   const surface = dark ? SURFACE_DARK : SURFACE_LIGHT;
@@ -413,7 +434,7 @@ export const AdminApprovalsScreen: React.FC = () => {
             <Ionicons name="shield-checkmark" size={22} color={BRAND_COLORS.charcoalBlack} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.heroTitle}>Approvals</Text>
+            <Text style={styles.heroTitle}>{t.apvTitle}</Text>
             <Text style={styles.heroSub}>
               Seller · Rider · Service Pro — verify documents, then grant the role
             </Text>
@@ -421,7 +442,7 @@ export const AdminApprovalsScreen: React.FC = () => {
           <Pressable
             onPress={() => void onRefresh()}
             accessibilityRole="button"
-            accessibilityLabel="Refresh approvals"
+            accessibilityLabel={t.apvRefreshA11y}
             style={styles.heroRefresh}
           >
             <Ionicons name="refresh" size={18} color={BRAND_COLORS.charcoalBlack} />
@@ -442,17 +463,17 @@ export const AdminApprovalsScreen: React.FC = () => {
         <Pressable
           onPress={() => setQueueMode('verifications')}
           accessibilityRole="button"
-          accessibilityLabel="Verifications queue"
+          accessibilityLabel={t.apvVerifyQueueA11y}
           style={[styles.segBtn, queueMode === 'verifications' && styles.segBtnActive]}
         >
           <Text style={[styles.segText, queueMode === 'verifications' && styles.segTextActive]}>
-            Verifications
+            {t.apvVerifyQueue}
           </Text>
         </Pressable>
         <Pressable
           onPress={() => setQueueMode('returns')}
           accessibilityRole="button"
-          accessibilityLabel="Returns queue"
+          accessibilityLabel={t.apvReturnsQueueA11y}
           style={[styles.segBtn, queueMode === 'returns' && styles.segBtnActive]}
         >
           <Text style={[styles.segText, queueMode === 'returns' && styles.segTextActive]}>
@@ -520,10 +541,10 @@ export const AdminApprovalsScreen: React.FC = () => {
                 color={BRAND_COLORS.goldenYellow}
               />
               <Text style={[styles.emptyTitle, { color: surface.textPrimary }]}>
-                No open returns
+                {t.apvNoOpenReturns}
               </Text>
               <Text style={[styles.emptyText, { color: surface.textMuted }]}>
-                Customer returns appear here for a decision.
+                {t.apvReturnsEmptyBody}
               </Text>
             </View>
           ) : (
@@ -790,7 +811,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                 : `${STATUS_LABEL[statusFilter]} queue is empty`}
             </Text>
             <Text style={[styles.emptyText, { color: surface.textMuted }]}>
-              New applications from Services and Merchant Registration appear here.
+              {t.apvNewApplicationsBody}
             </Text>
           </View>
         ) : (
@@ -802,7 +823,9 @@ export const AdminApprovalsScreen: React.FC = () => {
               <View key={k} style={{ gap: SPACING.sm }}>
                 <View style={styles.kindHeader}>
                   <Ionicons name={meta.icon} size={14} color={meta.tint} />
-                  <Text style={[styles.kindHeaderText, { color: meta.tint }]}>{meta.label}</Text>
+                  <Text style={[styles.kindHeaderText, { color: meta.tint }]}>
+                    {kindLabel(k, t)}
+                  </Text>
                   <View
                     style={[
                       styles.kindCount,
@@ -1023,7 +1046,7 @@ export const AdminApprovalsScreen: React.FC = () => {
       <RejectReasonDialog
         visible={rejectFor !== null}
         onClose={() => setRejectFor(null)}
-        subject={rejectFor ? `${rejectFor.display_name} (${KIND_META[rejectFor.kind].label})` : ''}
+        subject={rejectFor ? `${rejectFor.display_name} (${kindLabel(rejectFor.kind, t)})` : ''}
         placeholder="e.g. Driving licence photo was unclear — please resend"
         value={rejectNote}
         onChangeText={setRejectNote}
@@ -1042,7 +1065,7 @@ export const AdminApprovalsScreen: React.FC = () => {
             ? `${returnRejectFor.order_number} return reject karna hai? Reason note me likho.`
             : 'Rejection reason'
         }
-        placeholder="Reason (e.g. do not reject without photo evidence)"
+        placeholder={t.apvReasonPlaceholder}
         value={returnRejectNote}
         onChangeText={setReturnRejectNote}
         error={returnRejectErr}

@@ -351,6 +351,19 @@ export interface TranslationDictionary {
   sosTypeHealth: string;
   sosTypeThreat: string;
   sosTypeFallback: string;
+  /** Approvals queue: one admin reviews sellers, riders and service pros all day. */
+  apvTitle: string;
+  apvVerifyQueue: string;
+  apvVerifyQueueA11y: string;
+  apvReturnsQueueA11y: string;
+  apvRefreshA11y: string;
+  apvNoOpenReturns: string;
+  apvReturnsEmptyBody: string;
+  apvNewApplicationsBody: string;
+  apvReasonPlaceholder: string;
+  apvKindSeller: string;
+  apvKindRider: string;
+  apvKindServicePro: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;

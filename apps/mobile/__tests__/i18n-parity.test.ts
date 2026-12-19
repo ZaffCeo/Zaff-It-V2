@@ -111,6 +111,10 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'sosTypeFallback',
   'sosTypeHealth',
   'sosTypeThreat',
+  /* 'Rider' and 'Service Pro' are how the team names the roles in Hinglish too; the
+   * Devanagari columns transliterate them, the Roman column is already the word. */
+  'apvKindRider',
+  'apvKindServicePro',
   'raVehiclePlaceholder',
   'raDlPlaceholder',
   'spCardTrial', // "Pro trial" — Pro is a product name
