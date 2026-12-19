@@ -502,6 +502,9 @@ async function main() {
      * Expected noise in a static export with no backend:
      *   supabase / razopay — requests to hosts this job cannot reach;
      *   net:: / ERR_      — the same, in the browser's own words;
+     *   Failed to load resource — a bare 404/401 line with no URL. The response
+     *                     listener above reports the same failures *with* their paths,
+     *                     filtered to our own origin, so this copy is only noise;
      *   WebAssembly / WASM URL — Chrome's image decoders (AVIF, JPEG-XL) fall back to a
      *                     WASM module when a picture cannot be decoded, and the loudest
      *                     thing in the log becomes a decoder complaining about a picture
@@ -510,7 +513,7 @@ async function main() {
      *                     exception or a React error from the render tree itself.
      */
     if (
-      /supabase|Failed to fetch|net::|ERR_|razorpay|WebAssembly|WASM URL|Buffered fallback/i.test(
+      /supabase|Failed to fetch|net::|ERR_|razorpay|WebAssembly|WASM URL|Buffered fallback|Failed to load resource/i.test(
         text,
       )
     )
