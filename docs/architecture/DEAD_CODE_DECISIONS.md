@@ -203,11 +203,17 @@ that the kit now has one declared surface, and these two are on it.
 
 | Symbol              | Where                                    | Why it is dead                                                                                                                                                                                                                                                   |
 | ------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SUPABASE_ANON_KEY` | `core/api/supabase.ts`                   | Exports the anon key as a value. Nothing needs it: the client is already constructed with it, and exporting a key invites someone to log it. **This one should be removed, not kept** — it is listed here so the test does not fail while the file is untouched. |
 | `revealBar`         | `core/navigation/useScrollVisibility.ts` | Force-shows the bottom bar when a modal opens. The modals added since own their own backdrop and never needed it.                                                                                                                                                |
 | `isBannerRow`       | `features/home/homeRows.ts`              | A type guard for the banner row; `buildHomeRows` constructs the banner and its consumer switches on `row.kind` directly.                                                                                                                                         |
 
 | `FRESH_VOCABULARY` | `features/fresh/freshArtIndex.ts` | An alias for `VOCABULARY` added in the Explore rewrite (`2471abb`) as the intended public name for the Fresh artwork vocabulary. Its consumer is the category deep-dive screen reading `VOCABULARY` directly. Kept so the intended name survives until that call site is switched over. |
+
+### Added 2026-12-19 (pass 36): `SUPABASE_ANON_KEY`
+
+Deleted, as this file said it should be. The client is already constructed with
+the key, so the named export served no reader and made the credential easy to log;
+`scripts/security-check.mjs` now fails on any `export … ANON_KEY` under `src`
+(proved with a planted probe), so it cannot come back as a convenience.
 
 ### Added 2026-12-19 (pass 35): the orphan sweep
 
