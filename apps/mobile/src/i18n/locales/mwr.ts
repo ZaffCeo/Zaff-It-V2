@@ -204,6 +204,8 @@ export const mwr: TranslationDictionary = {
   searchVoiceA11y: 'बोलकर खोजो',
   searchNeedIt: 'चाइजे? Zaff-It. कुछ भी खोजो…',
   closeLabel: 'बंद करो',
+  updateReadyTitle: 'अपडेट तैयार है',
+  updateReadySubtitle: 'यो पावण खातिर ऐप फेर खोलो',
   categoriesTitle: 'श्रेणी सूं खरीदो',
   nearbyStoresTitle: 'आस-पास री दुकानां',
   featuredProductsTitle: 'रोज री जरूरत',

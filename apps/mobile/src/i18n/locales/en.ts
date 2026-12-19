@@ -205,6 +205,8 @@ export const en: TranslationDictionary = {
   searchVoiceA11y: 'Voice search',
   searchNeedIt: 'Need it? Zaff-It. Search anything…',
   closeLabel: 'Close',
+  updateReadyTitle: 'Update ready',
+  updateReadySubtitle: 'Restart the app to use it',
   categoriesTitle: 'Shop by category',
   nearbyStoresTitle: 'Nearby stores',
   featuredProductsTitle: 'Daily essentials',

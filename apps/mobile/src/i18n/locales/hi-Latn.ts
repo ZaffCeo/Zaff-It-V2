@@ -206,6 +206,8 @@ export const hiLatn: TranslationDictionary = {
   searchVoiceA11y: 'Bolkar khojein',
   searchNeedIt: 'Chahiye? Zaff-It. Kuch bhi khojein…',
   closeLabel: 'Band karein',
+  updateReadyTitle: 'Update taiyaar hai',
+  updateReadySubtitle: 'Ise paane ke liye app phir se kholein',
   categoriesTitle: 'Category se kharidein',
   nearbyStoresTitle: 'Aas-paas ki dukanein',
   featuredProductsTitle: 'Roz ki zarooratein',

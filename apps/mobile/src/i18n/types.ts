@@ -288,6 +288,13 @@ export interface TranslationDictionary {
   searchNeedIt: string;
   /** Dismiss verb for sheets and modals that only need a label. */
   closeLabel: string;
+  /**
+   * The OTA offer row in Account. It appears only when a bundle has finished
+   * downloading: "restart to update" is a promise the app can keep at that moment and
+   * cannot keep while the download is still running.
+   */
+  updateReadyTitle: string;
+  updateReadySubtitle: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;

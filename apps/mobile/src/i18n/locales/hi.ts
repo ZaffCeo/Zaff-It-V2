@@ -203,6 +203,8 @@ export const hi: TranslationDictionary = {
   searchVoiceA11y: 'बोलकर खोजें',
   searchNeedIt: 'चाहिए? Zaff-It. कुछ भी खोजें…',
   closeLabel: 'बंद करें',
+  updateReadyTitle: 'अपडेट तैयार है',
+  updateReadySubtitle: 'इसे पाने के लिए ऐप फिर से खोलें',
   categoriesTitle: 'श्रेणी से खरीदें',
   nearbyStoresTitle: 'आस-पास की दुकानें',
   featuredProductsTitle: 'रोज़ की ज़रूरतें',
