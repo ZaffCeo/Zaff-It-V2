@@ -57,6 +57,14 @@ a row without a barcode is legal (loose grain, a cut of vegetables), two rows wi
 the same barcode are not — that is the same packet listed twice, and the second one
 would never be reachable by a scan.
 
+**Where the number came from is its own column.** `source_system` says where the
+row's name, pack and photo came from and therefore whether a credit is printed;
+`barcode_source` (`packet` / `openfoodfacts` / `import`) says where the *digits*
+came from. A barcode is a fact and carries no licence of its own, so attaching one
+to a curated row must not make that row claim to be an import. The only writer is
+`attach_master_barcode()` (`196`); the sheet-to-SQL path for filling the 219 rows
+that have no number yet is in [BARCODES.md](./BARCODES.md).
+
 ## Scan → row, in this order
 
 1. `catalogue_lookup_barcode(barcode)` — our own master row. If we stock it, the
