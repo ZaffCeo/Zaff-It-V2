@@ -4,6 +4,12 @@ import { FlatList, RefreshControl, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { lookupBarcodeMasterFirst } from '@/features/catalogue/services/catalogueBarcode';
+import {
+  EMPTY_PHOTOS,
+  photosAfterScan,
+  photosAfterUpload,
+  type PhotoState,
+} from '@/features/catalogue/services/photoAttribution';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { styles } from './merchantInventoryStyles';
 import { getTranslation } from '@/i18n';
@@ -84,11 +90,14 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
    * `store_products` needs a column that does not exist yet, and inventing one
    * from the client would be the kind of fake integration this repo does not do.
    */
-  const [photoUrls, setPhotoUrls] = useState<Record<string, string | null>>({});
+  /* Photo URLs and their credits move as one: the credit used to sit in
+   * `barcodeStatus`, which the next scan overwrites, while the photograph stayed on
+   * the row. `photoAttribution.ts` owns that rule and is tested without a screen. */
+  const [photos, setPhotos] = useState<PhotoState>(EMPTY_PHOTOS);
   /** The add-product sheet: the one write this screen can perform on the shelf. */
   const [addOpen, setAddOpen] = useState(false);
   const handlePhotoUploaded = useCallback((productId: string, url: string | null) => {
-    setPhotoUrls((prev) => ({ ...prev, [productId]: url }));
+    setPhotos((prev) => photosAfterUpload(prev, productId, url));
   }, []);
 
   const handleBarcodeLookup = useCallback(async () => {
@@ -117,9 +126,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
          * OFF photograph until the mirror upload exists, which is why the credit is
          * printed above it — CC-BY-SA requires the credit wherever the photo is
          * shown, not only where it is stored. */
-        if (found.imageUrl) {
-          setPhotoUrls((prev) => ({ ...prev, [nextItem.id]: found.imageUrl }));
-        }
+        setPhotos((prev) => photosAfterScan(prev, nextItem.id, found));
         const where =
           found.source === 'master' ? 'from the master catalogue' : 'from Open Food Facts';
         /* The credit is part of the answer, not a footnote: ODbL and CC-BY-SA
@@ -346,7 +353,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
                     <InventoryPhotoSlot
                       productId={item.id}
                       productName={item.name}
-                      existingUrl={photoUrls[item.id] ?? null}
+                      existingUrl={photos.urls[item.id] ?? null}
                       onUploaded={handlePhotoUploaded}
                     />
                   </Suspense>
@@ -356,6 +363,11 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
                     <Text style={styles.unitPriceText}>
                       {item.unitLabel} · {formatPaiseToINR(item.pricePaise)}
                     </Text>
+                    {photos.credits[item.id] ? (
+                      <Text style={styles.photoCreditText} numberOfLines={2}>
+                        {photos.credits[item.id]}
+                      </Text>
+                    ) : null}
                   </View>
 
                   <View
