@@ -619,9 +619,32 @@ async function main() {
       console.log('[smoke-web] the feed anchor never appeared — measuring anyway, to report it');
     /* The metrics below include the height of every rail above the feed, so they
        move while card art is still decoding — measured once at 1646 and once at
-       1657 from the same build. Wait for the images, then a beat for layout. */
+       1657 from the same build. Wait for the images, then for the height to stop
+       moving.
+
+       "Images complete" is not "the feed has arrived": the rails mount on demand,
+       so between the last `<img>` finishing and a lazily-mounted row appearing the
+       document is still growing. That is the whole of round 161's 13 px — a red
+       gate on a change that touched a lazy screen, where the only difference
+       between the two builds was which chunk the shared module landed in. A fixed
+       600 ms sleep cannot tell "settled" from "not yet", so this waits for the
+       same number twice, 250 ms apart, up to 6 s, and reports the
+       last height it saw if it never settles. */
     await waitFor(page, () => [...document.images].every((img) => img.complete), 15_000);
-    await sleep(600);
+    await waitFor(
+      page,
+      () => {
+        const scroller =
+          document.scrollingElement ||
+          [...document.querySelectorAll('div')].find((d) => d.scrollHeight > d.clientHeight + 8);
+        const height = scroller ? scroller.scrollHeight : document.body.scrollHeight;
+        const previous = window.__zaffLastHeight;
+        window.__zaffLastHeight = height;
+        return previous === height;
+      },
+      6_000,
+    );
+    await sleep(150);
 
     // --- 1. the feed renders ------------------------------------------------
     const home = await activeTabs(page);
