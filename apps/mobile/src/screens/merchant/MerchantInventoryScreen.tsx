@@ -3,7 +3,7 @@ import { translateTemplate } from '@/i18n/phrases';
 import { FlatList, RefreshControl, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { lookupBarcodeAny } from '@/features/catalogue/services/productLookup';
+import { lookupBarcodeMasterFirst } from '@/features/catalogue/services/catalogueBarcode';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { styles } from './merchantInventoryStyles';
 import { getTranslation } from '@/i18n';
@@ -97,25 +97,33 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
     setBarcodeLoading(true);
     setBarcodeStatus(null);
     try {
-      const found = await lookupBarcodeAny(code);
+      const found = await lookupBarcodeMasterFirst(code);
       if (!found) {
-        setBarcodeStatus(
-          'Barcode not found (Food Facts, Products Facts & UPCitemdb). Add manually.',
-        );
+        setBarcodeStatus('Barcode not found in the master catalogue or Food Facts. Add manually.');
       } else {
         const nextItem: StoreProductItem = {
           id: `sp_off_${found.barcode}`,
           sku: `EAN-${found.barcode}`,
           name: `${found.brand} ${found.name}`.trim(),
-          unitLabel: found.quantityLabel,
+          unitLabel: found.unitLabel,
           pricePaise: 0,
           on_hand: 10,
           reserved: 0,
           lowStockThreshold: 3,
         };
         setProducts((prev) => [nextItem, ...prev.filter((p) => p.id !== nextItem.id)]);
+        const where =
+          found.source === 'master' ? 'from the master catalogue' : 'from Open Food Facts';
+        /* The credit is part of the answer, not a footnote: ODbL and CC-BY-SA
+         * require it wherever an imported row or photo is shown. A curated row
+         * carries none, which is also how the operator can tell the two apart. */
         setBarcodeStatus(
-          `Auto-filled: ${nextItem.name} (${nextItem.unitLabel}) — set selling price`,
+          [
+            `Auto-filled: ${nextItem.name} (${nextItem.unitLabel}) — ${where}; set selling price`,
+            found.credit ? `Credit: ${found.credit}` : null,
+          ]
+            .filter(Boolean)
+            .join('\n'),
         );
         setBarcodeInput('');
       }
