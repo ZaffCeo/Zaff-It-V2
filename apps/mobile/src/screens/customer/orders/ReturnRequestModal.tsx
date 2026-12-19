@@ -19,6 +19,8 @@ import {
 } from '@zaff-it/shared/tokens';
 import { formatPaise } from '@/store/useAppStore';
 import { RETURN_REASONS, type OrderReturnState } from '@/features/customer/hooks/useOrderReturn';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import { styles } from './styles';
 
 export interface ReturnRequestModalProps {
@@ -27,6 +29,7 @@ export interface ReturnRequestModalProps {
 }
 
 export const ReturnRequestModal: React.FC<ReturnRequestModalProps> = ({ state }) => {
+  const t = getTranslation(useAppStore((s) => s.language));
   const orderReturn = state;
   const surface = SURFACE_CREAM;
 
@@ -43,12 +46,12 @@ export const ReturnRequestModal: React.FC<ReturnRequestModalProps> = ({ state })
         <View style={[styles.header, { borderBottomColor: surface.border }]}>
           <View style={styles.headerRow}>
             <Text style={[styles.headerTitle, { color: surface.textPrimary, flex: 1 }]}>
-              Return Request
+              {t.retReqTitle}
             </Text>
             <Pressable
               onPress={() => orderReturn.close()}
               accessibilityRole="button"
-              accessibilityLabel="Close return modal"
+              accessibilityLabel={t.retCloseA11y}
               style={[styles.iconBtn, { borderColor: surface.border }]}
             >
               <Ionicons name="close" size={22} color={surface.textPrimary} />
@@ -110,7 +113,7 @@ export const ReturnRequestModal: React.FC<ReturnRequestModalProps> = ({ state })
             <TextInput
               value={orderReturn.description}
               onChangeText={orderReturn.setDescription}
-              placeholder="Add details (optional) — what went wrong?"
+              placeholder={t.retDetailsPlaceholder}
               placeholderTextColor={surface.textMuted}
               multiline
               maxLength={500}
@@ -142,7 +145,7 @@ export const ReturnRequestModal: React.FC<ReturnRequestModalProps> = ({ state })
               onPress={orderReturn.submit}
               disabled={orderReturn.submitting}
               accessibilityRole="button"
-              accessibilityLabel="Submit return request"
+              accessibilityLabel={t.retSubmitA11y}
               style={[
                 styles.secondaryBtn,
                 {

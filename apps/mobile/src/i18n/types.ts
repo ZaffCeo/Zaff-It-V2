@@ -382,6 +382,25 @@ export interface TranslationDictionary {
   jobPostCta: string;
   jobCloseA11y: string;
   jobSubmitA11y: string;
+  /** Returns, service categories and the provider application. */
+  retReqTitle: string;
+  retCloseA11y: string;
+  retSubmitA11y: string;
+  retDetailsPlaceholder: string;
+  svcMarkSatisfiedA11y: string;
+  svcReportNoShowA11y: string;
+  svcTradeElectrician: string;
+  svcTradePlumber: string;
+  svcTradeCarpenter: string;
+  svcTradeAcRepair: string;
+  svcTradeInternet: string;
+  svcTradeCleaning: string;
+  svcTradeTuition: string;
+  svcTradeBeauty: string;
+  proApplyYourName: string;
+  proApplyYourServices: string;
+  proApplyCloseA11y: string;
+  proApplySubmitA11y: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;
