@@ -197,8 +197,27 @@ const EXPECT = {
   // anchor.
   feedOffsetMin: 401,
   feedOffsetMax: 471,
-  scrollHeightMin: 2650,
-  scrollHeightMax: 2880,
+  /*
+   * ROUND 159 — and this is the number that proves the harness was lying.
+   *
+   * 2650–2880 was set from CI runs that reported 2577 and 2757. Both of those were the
+   * *onboarding* screen: the tap that was supposed to leave it clicked a pair of
+   * coordinates measured in an earlier frame, so on most runs it missed, the app stayed
+   * where it was, and the "home feed" that got measured was the screen with the language
+   * row. The 179 px the carousel moved that number by was real; the number underneath it
+   * was not the feed.
+   *
+   * With the tap fixed (element handle + retry) CI reports what is actually there:
+   * **6347 px** of home feed, offset 436 to the anchor, 4/4 tabs. The window is 6100–6600
+   * — wide enough for the rails' image rows to load or not on a cold runner (the audit
+   * has always known this screen's height depends on how many product rows arrive), and
+   * narrow enough that a section disappearing (tens to hundreds of px) still fails.
+   *
+   * The header is guarded by the *anchor offset*, not by this number: 436 is the same
+   * locally and in CI, which is the whole reason it was re-pointed at a static heading.
+   */
+  scrollHeightMin: 6100,
+  scrollHeightMax: 6600,
   minTabsSwitched: 4,
 };
 
@@ -457,8 +476,23 @@ async function main() {
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
     const text = m.text();
-    // Expected noise in a static demo export with no backend.
-    if (/supabase|Failed to fetch|net::|ERR_|razorpay/i.test(text)) return;
+    /*
+     * Expected noise in a static export with no backend:
+     *   supabase / razopay — requests to hosts this job cannot reach;
+     *   net:: / ERR_      — the same, in the browser's own words;
+     *   WebAssembly / WASM URL — Chrome's image decoders (AVIF, JPEG-XL) fall back to a
+     *                     WASM module when a picture cannot be decoded, and the loudest
+     *                     thing in the log becomes a decoder complaining about a picture
+     *                     that was never fetched. Nothing the app can fix, and it buried
+     *                     the one class of message this gate exists to catch: a JS
+     *                     exception or a React error from the render tree itself.
+     */
+    if (
+      /supabase|Failed to fetch|net::|ERR_|razorpay|WebAssembly|WASM URL|Buffered fallback/i.test(
+        text,
+      )
+    )
+      return;
     consoleErrors.push(text.slice(0, 120));
   });
 
