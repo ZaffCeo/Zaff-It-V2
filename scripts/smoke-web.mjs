@@ -259,7 +259,23 @@ const writeSummary = (lines) => {
 const waitFor = async (page, condition, budgetMs = 30_000, arg = undefined) => {
   const started = Date.now();
   while (Date.now() - started < budgetMs) {
-    if (await page.evaluate(condition, arg)) return true;
+    /*
+     * A closed target is an answer, not an exception.
+     *
+     * If the page goes away mid-poll (a renderer crash, a navigation that replaces
+     * the frame), `evaluate` rejects with `TargetCloseError` — which used to travel
+     * all the way out of `main()` and turn the whole gate into "exit code 1". The
+     * condition is simply not true any more, so it says so and the caller reports the
+     * assertion that needed it.
+     */
+    try {
+      if (await page.evaluate(condition, arg)) return true;
+    } catch (error) {
+      if (page.isClosed()) return false;
+      const message = error instanceof Error ? error.message : String(error);
+      if (/Target closed|Session closed|detached/i.test(message)) return false;
+      throw error;
+    }
     await sleep(250);
   }
   return false;
@@ -335,7 +351,16 @@ const ANCHOR_TEXTS = [
 ];
 
 async function feedMetrics(page) {
-  return page.evaluate(() => {
+  /*
+   * The anchor list is passed IN, not closed over.
+   *
+   * `page.evaluate` serialises the function and runs it in the page: module-scope
+   * identifiers from this file do not exist there. Referencing `ANCHOR_TEXTS` inside
+   * the body threw `ReferenceError: ANCHOR_TEXTS is not defined` on every run — which
+   * is why this gate could fail without a single measurement or annotation, and why
+   * "the app is fine, the harness is broken" looked exactly like "the app is broken".
+   */
+  return page.evaluate((anchorTexts) => {
     const cands = [];
     for (const e of document.querySelectorAll('*')) {
       const r = e.getBoundingClientRect();
@@ -360,7 +385,7 @@ async function feedMetrics(page) {
     const anchor = [...document.querySelectorAll('div,span,h2,h3')]
       .filter((e) => {
         const t = (e.textContent || '').trim();
-        return ANCHOR_TEXTS.some((k) => t === k || t.startsWith(k));
+        return anchorTexts.some((k) => t === k || t.startsWith(k));
       })
       .sort((a, b) => (a.textContent || '').length - (b.textContent || '').length)[0];
 
@@ -374,7 +399,7 @@ async function feedMetrics(page) {
       anchored: Boolean(anchor),
       anchorText: anchor ? (anchor.textContent || '').trim() : null,
     };
-  });
+  }, ANCHOR_TEXTS);
 }
 
 async function main() {
@@ -391,7 +416,32 @@ async function main() {
     browser = await puppeteer.launch({
       executablePath: executablePath ?? undefined,
       headless: true,
-      args: ['--no-sandbox', '--disable-dev-shm-usage', '--single-process'],
+      /*
+       * `--single-process` is gone, and its removal is the fix for a gate that has
+       * been failing for the wrong reasons for weeks.
+       *
+       * It was there to keep memory down on a constrained runner. What it actually
+       * does is run the renderer inside the browser process, which Chrome has not
+       * supported for years: navigation and `Runtime.callFunctionOn` race the
+       * renderer's teardown, and the smoke dies with
+       *
+       *     TargetCloseError: Protocol error (Runtime.callFunctionOn): Target closed
+       *
+       * or, more often, with a page that half-rendered — which then reads as "Home tab
+       * not present", "no scrolling feed", "0/4 tabs switched". Every one of those
+       * messages is a lie about the app; they were the harness falling over.
+       *
+       * The memory it was guarding against is a GitHub runner's to give (7 GB), and
+       * `--disable-dev-shm-usage` — which stays — is the flag that actually matters in
+       * a container, because `/dev/shm` is 64 MB there and Chrome's default use of it
+       * is what OOMs the renderer.
+       */
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+      ],
       protocolTimeout: 300_000,
     });
   } catch (err) {
@@ -442,16 +492,58 @@ async function main() {
     );
 
     // The demo export opens on onboarding; walk past it the way a user does.
-    await page.evaluate(() => {
-      const el = [...document.querySelectorAll('[role="button"],button,div')]
-        .filter((e) => (e.textContent || '').trim() === 'Get started')
-        .sort((a, b) => a.getBoundingClientRect().width - b.getBoundingClientRect().width)[0];
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      window.__cta = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    });
-    const cta = await page.evaluate(() => window.__cta);
-    if (cta) await page.mouse.click(cta.x, cta.y);
+    /*
+     * Click the button, not a pair of numbers computed from it.
+     *
+     * This used to measure the CTA's centre in one `evaluate`, then click those
+     * coordinates in another. Between the two the layout moves — the language row
+     * settles, fonts swap, the hero above finishes measuring — and the click lands on
+     * whatever is now at those coordinates. The screen stays on onboarding, and every
+     * assertion downstream ("home tab not present", "no scrolling feed", "0/4 tabs
+     * switched") reports a broken app that was never broken.
+     *
+     * Element handles do what a thumb does: scroll it into view, wait for it to stop
+     * moving, click where it is. Proven by hand against the served export on
+     * 2026-12-18 — `handle.click()` reaches Home with four tabs and the feed anchor,
+     * where the coordinate click did not.
+     */
+    /*
+     * Tap until the app moves, not once and hope.
+     *
+     * Locally the element handle click is still a coin toss at this exact moment:
+     * the onboarding screen re-renders twice while the locale chunk and the hero
+     * measure, so the node that was queried can be replaced between the query and the
+     * click — and clicking a detached node is a silent no-op. Three attempts, each
+     * followed by "did the tab bar appear?", is the difference between a harness that
+     * reports the app and a harness that reports itself.
+     */
+    const reachedShell = () =>
+      waitFor(page, () => document.querySelectorAll('[role="tab"]').length >= 3, 6_000);
+
+    let tapped = false;
+    for (let attempt = 0; attempt < 3 && !tapped; attempt++) {
+      if (attempt > 0) {
+        tapped = await reachedShell();
+        if (tapped) break;
+      }
+      const handle = await page.$('[aria-label="Get started"]');
+      if (handle) {
+        await handle.click().catch(() => undefined);
+      } else {
+        // Older builds labelled it by text only. Same tap, found the other way.
+        await page.evaluate(() => {
+          const el = [...document.querySelectorAll('[role="button"],button,div')].find(
+            (e) => (e.textContent || '').trim() === 'Get started',
+          );
+          if (el instanceof HTMLElement) el.click();
+        });
+      }
+      await sleep(600);
+    }
+    if (!(await reachedShell())) {
+      failures.push('onboarding never led to the tab bar — three taps, no shell');
+    }
+
     /* And now for the feed's own anchor: the number this gate exists to measure
        must not be read before the section that defines it is on screen. */
     const anchorSeen = await waitFor(
