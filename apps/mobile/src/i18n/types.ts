@@ -305,6 +305,65 @@ export interface TranslationDictionary {
   paymentClosedTitle: string;
   paymentSavedBody: string;
   paymentTrackingA11y: string;
+  /**
+   * The Makrana control tower. Admin copy, but admin is a person in this office, not a
+   * machine: the words a supervisor reads while an order is stuck are the words they act
+   * on. Product nouns (Control Tower, ops board, geofence, surge) stay recognisable in
+   * transliteration because the team says them in English.
+   */
+  opsSyncErrorTitle: string;
+  opsSyncErrorBody: string;
+  opsRetrySync: string;
+  opsNotInitTitle: string;
+  opsNotInitBody: string;
+  opsReloadTower: string;
+  opsCustomerMode: string;
+  opsExitConsoleA11y: string;
+  opsBoardTitle: string;
+  opsToggleDarkStoreA11y: string;
+  opsToggleP1A11y: string;
+  opsNoExceptions: string;
+  opsReassignRider: string;
+  opsMarkResolved: string;
+  opsGeofenceTitle: string;
+  opsZoneName: string;
+  opsCenterLat: string;
+  opsCenterLng: string;
+  opsSurgeMultiplier: string;
+  opsSaveZoneRules: string;
+  opsEnableFlag: string;
+  /**
+   * Rider SOS. A rider taps this with one hand, in the street, possibly hurt — the four
+   * type labels are already the words riders use ("Chot / Accident", "Gaadi kharab"), so
+   * the English column keeps them and the others transliterate rather than translate.
+   */
+  sosTitle: string;
+  sosCloseA11y: string;
+  sosCall112A11y: string;
+  sosWhatIsEmergency: string;
+  sosCallFirst: string;
+  sosCloseResultA11y: string;
+  sosSendNowA11y: string;
+  sosCancelA11y: string;
+  sosTypeA11yPrefix: string;
+  sosTypeAccident: string;
+  sosTypeBreakdown: string;
+  sosTypeHealth: string;
+  sosTypeThreat: string;
+  sosTypeFallback: string;
+  /** Approvals queue: one admin reviews sellers, riders and service pros all day. */
+  apvTitle: string;
+  apvVerifyQueue: string;
+  apvVerifyQueueA11y: string;
+  apvReturnsQueueA11y: string;
+  apvRefreshA11y: string;
+  apvNoOpenReturns: string;
+  apvReturnsEmptyBody: string;
+  apvNewApplicationsBody: string;
+  apvReasonPlaceholder: string;
+  apvKindSeller: string;
+  apvKindRider: string;
+  apvKindServicePro: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
   categoriesTitle: string;

@@ -111,6 +111,13 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
   onRefresh,
 }) => {
   const language = useAppStore((s) => s.language);
+  /*
+   * One dictionary read for the whole console. The supervisor who runs this board at
+   * midnight is the same person who reads the ops copy in Marwari; the product nouns
+   * (Control Tower, ops board, geofence, surge) stay loanwords because that is what the
+   * team calls them out loud.
+   */
+  const t = getTranslation(language);
   const setRole = useAppStore((s) => s.setRole);
   const [loadState, setLoadState] = useState<AdminLoadState>(initialState);
   const [exceptions, setExceptions] = useState<OrderExceptionItem[]>(initialExceptions);
@@ -207,16 +214,14 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>Control Tower Sync Error</Text>
-          <Text style={styles.stateBody}>
-            Unable to load live Makrana ops board, geofence rules, or feature flags.
-          </Text>
+          <Text style={styles.stateTitle}>{t.opsSyncErrorTitle}</Text>
+          <Text style={styles.stateBody}>{t.opsSyncErrorBody}</Text>
           <TouchableOpacity
             style={styles.primaryCta}
             onPress={handleRefresh}
             accessibilityRole="button"
           >
-            <Text style={styles.primaryCtaText}>Retry Ops Sync</Text>
+            <Text style={styles.primaryCtaText}>{t.opsRetrySync}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -228,16 +233,14 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
       <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>Ops Board Not Initialized</Text>
-          <Text style={styles.stateBody}>
-            Configure the Makrana service polygon and merchant zones to start monitoring.
-          </Text>
+          <Text style={styles.stateTitle}>{t.opsNotInitTitle}</Text>
+          <Text style={styles.stateBody}>{t.opsNotInitBody}</Text>
           <TouchableOpacity
             style={styles.primaryCta}
             onPress={handleRefresh}
             accessibilityRole="button"
           >
-            <Text style={styles.primaryCtaText}>Reload Control Tower</Text>
+            <Text style={styles.primaryCtaText}>{t.opsReloadTower}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -261,15 +264,15 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
           <Pressable
             onPress={() => setRole('customer')}
             accessibilityRole="button"
-            accessibilityLabel="Exit admin console, back to customer mode"
+            accessibilityLabel={t.opsExitConsoleA11y}
             style={styles.exitConsoleBtn}
             hitSlop={8}
           >
             <Ionicons name="arrow-back" size={16} color={BRAND_COLORS.goldenYellow} />
-            <Text style={styles.exitConsoleText}>Customer Mode</Text>
+            <Text style={styles.exitConsoleText}>{t.opsCustomerMode}</Text>
           </Pressable>
           <Text style={styles.eyebrow}>ADMIN CONTROL TOWER</Text>
-          <Text style={styles.screenTitle}>Makrana Live Ops Board</Text>
+          <Text style={styles.screenTitle}>{t.opsBoardTitle}</Text>
         </View>
 
         {/* 1. Dark Store 500 Orders/Day Readiness Meter & Feature Flags */}
@@ -305,7 +308,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                 onValueChange={handleDarkStoreToggle}
                 trackColor={{ false: SURFACE_DARK.surface3, true: BRAND_COLORS.electricGreen }}
                 thumbColor={BRAND_COLORS.pureWhite}
-                accessibilityLabel="Toggle enable_dark_store feature flag"
+                accessibilityLabel={t.opsToggleDarkStoreA11y}
               />
             </View>
           </View>
@@ -326,7 +329,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                 }}
                 trackColor={{ false: SURFACE_DARK.surface3, true: BRAND_COLORS.electricGreen }}
                 thumbColor={BRAND_COLORS.pureWhite}
-                accessibilityLabel="Toggle enable_p1_verticals feature flag"
+                accessibilityLabel={t.opsToggleP1A11y}
               />
             </View>
           </View>
@@ -360,9 +363,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
 
           {filteredExceptions.length === 0 ? (
             <View style={styles.inlineEmptyBox}>
-              <Text style={styles.inlineEmptyText}>
-                No active exceptions in this filter. Operations are running smoothly.
-              </Text>
+              <Text style={styles.inlineEmptyText}>{t.opsNoExceptions}</Text>
             </View>
           ) : (
             filteredExceptions.map((exc) => {
@@ -406,14 +407,14 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                       onPress={() => onReassignRider?.(exc.id)}
                       accessibilityRole="button"
                     >
-                      <Text style={styles.excSecondaryBtnText}>Reassign Rider</Text>
+                      <Text style={styles.excSecondaryBtnText}>{t.opsReassignRider}</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.excResolveBtn}
                       onPress={() => handleResolve(exc.id)}
                       accessibilityRole="button"
                     >
-                      <Text style={styles.excResolveBtnText}>Mark Resolved</Text>
+                      <Text style={styles.excResolveBtnText}>{t.opsMarkResolved}</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -426,7 +427,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
             Before this, `set_laundry_status`/`set_medicine_status` had no caller
             anywhere in the app, so a vertical order sat where it was created. */}
         <VerticalOrderQueue
-          title={getTranslation(language).adminVerticalOrders}
+          title={t.adminVerticalOrders}
           orders={verticalOrders}
           busyId={verticalBusyId}
           error={verticalError}
@@ -436,10 +437,10 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
 
         {/* 4. Makrana Geofence & Service Zone Rules Editor */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Makrana Geofence & Zone Rules</Text>
+          <Text style={styles.sectionTitle}>{t.opsGeofenceTitle}</Text>
 
           <View style={styles.fieldGroup}>
-            <Text style={styles.inputLabel}>Service Zone Name</Text>
+            <Text style={styles.inputLabel}>{t.opsZoneName}</Text>
             <TextInput
               style={styles.textInput}
               value={zoneRules.zoneName}
@@ -449,7 +450,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
 
           <View style={styles.twoColRow}>
             <View style={styles.halfCol}>
-              <Text style={styles.inputLabel}>Center Lat</Text>
+              <Text style={styles.inputLabel}>{t.opsCenterLat}</Text>
               <TextInput
                 style={styles.textInput}
                 value={zoneRules.centerLat}
@@ -458,7 +459,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
               />
             </View>
             <View style={styles.halfCol}>
-              <Text style={styles.inputLabel}>Center Lng</Text>
+              <Text style={styles.inputLabel}>{t.opsCenterLng}</Text>
               <TextInput
                 style={styles.textInput}
                 value={zoneRules.centerLng}
@@ -479,7 +480,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
               />
             </View>
             <View style={styles.halfCol}>
-              <Text style={styles.inputLabel}>Surge Multiplier</Text>
+              <Text style={styles.inputLabel}>{t.opsSurgeMultiplier}</Text>
               <TextInput
                 style={styles.textInput}
                 value={zoneRules.surgeMultiplier}
@@ -545,7 +546,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
             onPress={handleSaveRules}
             accessibilityRole="button"
           >
-            <Text style={styles.primaryCtaText}>Save Makrana Zone Rules</Text>
+            <Text style={styles.primaryCtaText}>{t.opsSaveZoneRules}</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -584,7 +585,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                 }}
                 accessibilityRole="button"
               >
-                <Text style={styles.excResolveBtnText}>Enable Flag</Text>
+                <Text style={styles.excResolveBtnText}>{t.opsEnableFlag}</Text>
               </TouchableOpacity>
             </View>
           </View>

@@ -18,6 +18,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { getTranslation, type TranslationDictionary } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 
 export type SosResultUi = {
   ok: boolean;
@@ -26,13 +28,35 @@ export type SosResultUi = {
   ticketNumber?: string | null;
 };
 
-const EMERGENCY_TYPES: Array<{ id: string; label: string; icon: keyof typeof Ionicons.glyphMap }> =
-  [
-    { id: 'accident', label: 'Chot / Accident', icon: 'medkit-outline' },
-    { id: 'breakdown', label: 'Gaadi kharab', icon: 'bicycle-outline' },
-    { id: 'health', label: 'Tabiyat kharab', icon: 'heart-half-outline' },
-    { id: 'threat', label: 'Suraksha khatra', icon: 'warning-outline' },
-  ];
+/**
+ * The four emergencies, by id and icon only.
+ *
+ * The labels used to live here as literals, which made them the one part of the SOS flow
+ * that could not follow the rider's language — including the label that gets *sent to the
+ * control room* in the note. They come from the dictionary now (`sosLabelFor`).
+ */
+const EMERGENCY_TYPES: Array<{ id: string; icon: keyof typeof Ionicons.glyphMap }> = [
+  { id: 'accident', icon: 'medkit-outline' },
+  { id: 'breakdown', icon: 'bicycle-outline' },
+  { id: 'health', icon: 'heart-half-outline' },
+  { id: 'threat', icon: 'warning-outline' },
+];
+
+/** Chip label for an emergency id, in the rider's language. */
+function sosLabelFor(id: string, t: TranslationDictionary): string {
+  switch (id) {
+    case 'accident':
+      return t.sosTypeAccident;
+    case 'breakdown':
+      return t.sosTypeBreakdown;
+    case 'health':
+      return t.sosTypeHealth;
+    case 'threat':
+      return t.sosTypeThreat;
+    default:
+      return t.sosTypeFallback;
+  }
+}
 
 export const RiderSosModal: React.FC<{
   visible: boolean;
@@ -41,6 +65,7 @@ export const RiderSosModal: React.FC<{
   onClose: () => void;
   onSend: (note: string | null) => void;
 }> = ({ visible, sending, result, onClose, onSend }) => {
+  const t = getTranslation(useAppStore((s) => s.language));
   const [emergencyType, setEmergencyType] = useState<string>('accident');
   const [note, setNote] = useState('');
 
@@ -51,7 +76,7 @@ export const RiderSosModal: React.FC<{
     }
   }, [visible, result]);
 
-  const typeLabel = EMERGENCY_TYPES.find((t) => t.id === emergencyType)?.label ?? 'Emergency';
+  const typeLabel = sosLabelFor(emergencyType, t);
   const sendDisabled = sending || result !== null;
 
   return (
@@ -70,14 +95,14 @@ export const RiderSosModal: React.FC<{
               <Ionicons name="alert" size={18} color={BRAND_COLORS.goldenYellow} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Emergency SOS</Text>
+              <Text style={styles.title}>{t.sosTitle}</Text>
               <Text style={styles.subtitle}>
                 Alerts the control room immediately and moves your active order to a backup rider
               </Text>
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close SOS"
+              accessibilityLabel={t.sosCloseA11y}
               onPress={() => {
                 if (!sending) onClose();
               }}
@@ -113,17 +138,17 @@ export const RiderSosModal: React.FC<{
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Call emergency helpline 112"
+              accessibilityLabel={t.sosCall112A11y}
               onPress={() => void Linking.openURL('tel:112').catch(() => undefined)}
               style={styles.callBtn}
             >
               <Ionicons name="call" size={18} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.callText}>Call the emergency helpline 112</Text>
+              <Text style={styles.callText}>{t.sosCall112A11y}</Text>
             </Pressable>
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Close result"
+              accessibilityLabel={t.sosCloseResultA11y}
               onPress={onClose}
               style={styles.doneBtn}
             >
@@ -133,26 +158,25 @@ export const RiderSosModal: React.FC<{
         ) : (
           /* ---------------- form step ---------------- */
           <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-            <Text style={styles.sectionLabel}>What is the emergency?</Text>
+            <Text style={styles.sectionLabel}>{t.sosWhatIsEmergency}</Text>
             <View style={styles.typeGrid}>
-              {EMERGENCY_TYPES.map((t) => {
-                const active = emergencyType === t.id;
+              {EMERGENCY_TYPES.map((type) => {
+                const active = emergencyType === type.id;
+                const label = sosLabelFor(type.id, t);
                 return (
                   <Pressable
-                    key={t.id}
+                    key={type.id}
                     accessibilityRole="button"
-                    accessibilityLabel={`Emergency type ${t.label}`}
-                    onPress={() => setEmergencyType(t.id)}
+                    accessibilityLabel={`${t.sosTypeA11yPrefix}: ${label}`}
+                    onPress={() => setEmergencyType(type.id)}
                     style={[styles.typeChip, active && styles.typeChipActive]}
                   >
                     <Ionicons
-                      name={t.icon}
+                      name={type.icon}
                       size={18}
                       color={active ? BRAND_COLORS.goldenYellow : SURFACE_DARK.textSecondary}
                     />
-                    <Text style={[styles.typeText, active && styles.typeTextActive]}>
-                      {t.label}
-                    </Text>
+                    <Text style={[styles.typeText, active && styles.typeTextActive]}>{label}</Text>
                   </Pressable>
                 );
               })}
@@ -182,7 +206,7 @@ export const RiderSosModal: React.FC<{
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Send emergency SOS now"
+              accessibilityLabel={t.sosSendNowA11y}
               disabled={sendDisabled}
               onPress={() => {
                 if (sendDisabled) return;
@@ -196,17 +220,17 @@ export const RiderSosModal: React.FC<{
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Call emergency helpline 112"
+              accessibilityLabel={t.sosCall112A11y}
               onPress={() => void Linking.openURL('tel:112').catch(() => undefined)}
               style={styles.callBtn}
             >
               <Ionicons name="call-outline" size={16} color={SURFACE_DARK.textSecondary} />
-              <Text style={styles.callMuted}>Tap here to call the 112 helpline first</Text>
+              <Text style={styles.callMuted}>{t.sosCallFirst}</Text>
             </Pressable>
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Cancel SOS"
+              accessibilityLabel={t.sosCancelA11y}
               onPress={onClose}
               style={styles.cancelBtn}
             >

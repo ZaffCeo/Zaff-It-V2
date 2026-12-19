@@ -1,9 +1,8 @@
 {
-  "total": 173,
+  "total": 129,
   "files": {
     "components/Celebration.tsx": 1,
     "components/ReorderRail.tsx": 2,
-    "components/RiderSosModal.tsx": 13,
     "components/StateViews.tsx": 1,
     "core/auth/emailOtpErrors.ts": 4,
     "features/admin/components/RejectReasonDialog.tsx": 4,
@@ -12,10 +11,8 @@
     "features/customer/hooks/useOrderReturn.ts": 5,
     "features/home/components/HomeHeader.tsx": 1,
     "features/zaffcoin/components/CampaignComposer.tsx": 7,
-    "screens/admin/AdminApprovalsScreen.tsx": 11,
     "screens/admin/AdminCoinVaultScreen.tsx": 4,
     "screens/admin/AdminMerchantsScreen.tsx": 2,
-    "screens/admin/AdminOpsBoardScreen.tsx": 20,
     "screens/admin/CatalogReviewScreen.tsx": 2,
     "screens/customer/account/AccountComplianceScreen.tsx": 2,
     "screens/customer/account/AddressBookScreen.tsx": 2,

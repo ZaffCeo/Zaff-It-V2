@@ -102,6 +102,19 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'raAppTitle',
   'raSignOut',
   'raA11ySignOut',
+  /* Rider SOS: riders say these four in Hinglish out loud — "chot", "gaadi kharab",
+   * "tabiyat kharab", "suraksha khatra" — and "Emergency SOS" is the shape of the term
+   * as spoken. Devanagari columns translate; the Roman column is already the words. */
+  'sosTitle',
+  'sosTypeAccident',
+  'sosTypeBreakdown',
+  'sosTypeFallback',
+  'sosTypeHealth',
+  'sosTypeThreat',
+  /* 'Rider' and 'Service Pro' are how the team names the roles in Hinglish too; the
+   * Devanagari columns transliterate them, the Roman column is already the word. */
+  'apvKindRider',
+  'apvKindServicePro',
   'raVehiclePlaceholder',
   'raDlPlaceholder',
   'spCardTrial', // "Pro trial" — Pro is a product name
