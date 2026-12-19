@@ -112,6 +112,14 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
           lowStockThreshold: 3,
         };
         setProducts((prev) => [nextItem, ...prev.filter((p) => p.id !== nextItem.id)]);
+        /* The packet's own photo goes straight onto the shelf row, so the merchant
+         * recognises what the scan found instead of reading a name back. It is the
+         * OFF photograph until the mirror upload exists, which is why the credit is
+         * printed above it — CC-BY-SA requires the credit wherever the photo is
+         * shown, not only where it is stored. */
+        if (found.imageUrl) {
+          setPhotoUrls((prev) => ({ ...prev, [nextItem.id]: found.imageUrl }));
+        }
         const where =
           found.source === 'master' ? 'from the master catalogue' : 'from Open Food Facts';
         /* The credit is part of the answer, not a footnote: ODbL and CC-BY-SA
