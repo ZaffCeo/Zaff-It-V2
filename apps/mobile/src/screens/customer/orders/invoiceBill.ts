@@ -111,9 +111,9 @@ td.c { text-align: right; white-space: nowrap; }
   ${o.store_address ? `<div class="addr">${escHtml(o.store_address)}</div>` : ''}
 </div>
 <div class="meta">
-  <div><b>Invoice No</b>${escHtml(o.order_number)}</div>
-  <div><b>Order Date</b>${fmtBillDate(o.created_at)}</div>
-  <div><b>Delivered</b>${o.delivered_at ? fmtBillDate(o.delivered_at) : '—'}</div>
+  <div><b>${tr('Invoice No')}</b>${escHtml(o.order_number)}</div>
+  <div><b>${tr('Order Date')}</b>${fmtBillDate(o.created_at)}</div>
+  <div><b>${tr('Delivered')}</b>${o.delivered_at ? fmtBillDate(o.delivered_at) : '—'}</div>
   <div><b>${tr('Payment')}</b>${o.payment_method === 'cod' ? tr('Cash on Delivery') : tr('Prepaid · Online')}${o.payment_id ? ` · ${escHtml(o.payment_id)}` : ''}</div>
   <div><b>${tr('Billed To')}</b>${escHtml(customer.name ?? tr('Customer'))}${customer.phone ? ` · ${escHtml(customer.phone)}` : ''}</div>
 </div>
@@ -122,10 +122,10 @@ td.c { text-align: right; white-space: nowrap; }
   ${itemRows}
 </table>
 <table class="totals">
-  <tr><td>Subtotal</td><td class="c">${rs(o.subtotal_paise)}</td></tr>
+  <tr><td>${tr('Subtotal')}</td><td class="c">${rs(o.subtotal_paise)}</td></tr>
   <tr><td>${tr('Delivery Fee')}</td><td class="c">${o.delivery_fee_paise === 0 ? tr('FREE') : rs(o.delivery_fee_paise)}</td></tr>
-  ${o.handling_fee_paise > 0 ? `<tr><td>Handling Fee</td><td class="c">${rs(o.handling_fee_paise)}</td></tr>` : ''}
-  ${o.discount_paise > 0 ? `<tr><td>Promo Discount</td><td class="c">-${rs(o.discount_paise)}</td></tr>` : ''}
+  ${o.handling_fee_paise > 0 ? `<tr><td>${tr('Handling Fee')}</td><td class="c">${rs(o.handling_fee_paise)}</td></tr>` : ''}
+  ${o.discount_paise > 0 ? `<tr><td>${tr('Promo Discount')}</td><td class="c">-${rs(o.discount_paise)}</td></tr>` : ''}
   ${taxNote}
   ${o.tax_paise === 0 ? `<tr><td class="taxnote" colspan="2">A line-wise GST breakup arrives in Phase 2 — GST is currently included in prices.</td></tr>` : ''}
   <tr class="grand"><td>GRAND TOTAL</td><td class="c">${rs(o.total_paise)}</td></tr>
@@ -164,10 +164,10 @@ export const buildInvoiceText = (
   lines.push('');
   lines.push(`${tr('Subtotal')}: ${rs(o.subtotal_paise)}`);
   lines.push(
-    `${tr('Delivery')}: ${o.delivery_fee_paise === 0 ? tr('FREE') : rs(o.delivery_fee_paise)}`,
+    `${tr('Delivery Fee')}: ${o.delivery_fee_paise === 0 ? tr('FREE') : rs(o.delivery_fee_paise)}`,
   );
-  if (o.handling_fee_paise > 0) lines.push(`${tr('Handling')}: ${rs(o.handling_fee_paise)}`);
-  if (o.discount_paise > 0) lines.push(`${tr('Discount')}: -${rs(o.discount_paise)}`);
+  if (o.handling_fee_paise > 0) lines.push(`${tr('Handling Fee')}: ${rs(o.handling_fee_paise)}`);
+  if (o.discount_paise > 0) lines.push(`${tr('Promo Discount')}: -${rs(o.discount_paise)}`);
   if (o.tax_paise > 0) lines.push(`${tr('Tax (GST)')}: ${rs(o.tax_paise)}`);
   else
     lines.push(tr('Note: a line-wise GST breakup arrives in Phase 2 — GST is included in prices.'));

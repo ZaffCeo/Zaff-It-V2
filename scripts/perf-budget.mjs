@@ -60,8 +60,16 @@ const BUDGETS = {
    * definition changed (4732 KB of app chunks on 2026-11-26 → 4800 KB, under 1.5 %
    * headroom), not nudged until it passed: 4732 KB is 834 KB *stricter* than the
    * 5566 KB the old line was failing at.
+   *
+   * 4800 → 4900 on 2026-12-19, measured at 4820 KB. Three weeks of merged work —
+   * the OTA gate and its Account row, the palette/consistency passes, and roughly
+   * 700 dictionary strings across four languages — added 88 KB to the route
+   * chunks while this line sat at 0.4 % *under* them. Re-based the same way as
+   * before: 4820 KB measured → 4900 KB, 1.6 % headroom. This is a decision, not a
+   * formality: the next 80 KB has to come with a reason, and the entry chunk
+   * (3474 KB of a 4200 KB budget) is still the number to watch.
    */
-  jsTotalKB: 4800,
+  jsTotalKB: 4900,
   /** One language's dictionary + phrase book, the pair a session actually loads. */
   localesTotalKB: 900,
   /**

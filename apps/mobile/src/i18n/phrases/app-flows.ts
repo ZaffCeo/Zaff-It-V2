@@ -346,6 +346,11 @@ export const UI_TEXT_APP_FLOWS: Record<string, UiTranslation> = {
     'hi-Latn': 'Billed to',
     mwr: 'बिल किणरे नाम',
   },
+  Subtotal: {
+    hi: 'उप-योग',
+    'hi-Latn': 'Subtotal',
+    mwr: 'उप-जोड़',
+  },
   'GRAND TOTAL': {
     hi: 'कुल राशि',
     'hi-Latn': 'Grand total',

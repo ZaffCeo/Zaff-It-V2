@@ -723,7 +723,7 @@ export const PHRASES: PhraseBundle = {
     "Submit return request": "Return request bhejein",
     "Submit service job": "Service job submit karein",
     "Submitting…": "Submit ho raha hai…",
-    "Subtotal": "Saaman ka total",
+    "Subtotal": "Subtotal",
     "Suggestions": "Sujhav",
     "Support": "Support",
     "Support: Zaff-It app · Orders & Support.": "Support: Zaff-It app · Orders aur Support.",
