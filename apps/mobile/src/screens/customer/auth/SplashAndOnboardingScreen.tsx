@@ -18,6 +18,7 @@ import {
 import { WARM } from '@zaff-it/shared/warm';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation, LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n';
+import { announceLanguageChange } from '@/i18n/announceLanguage';
 import { loadLanguage } from '@/i18n';
 import { PrimaryButton } from '@/components/StateViews';
 import { SocialFollowRow } from '@/components/SocialFollowRow';
@@ -125,7 +126,12 @@ export const SplashAndOnboardingScreen: React.FC = () => {
                     // Load first, then commit: the splash is the screen whose
                     // whole job is language, so it must not blink through
                     // English while the Marwari chunk arrives.
-                    void loadLanguage(code).then(() => setLanguage(code));
+                    void loadLanguage(code).then(() => {
+                      setLanguage(code);
+                      // First screen of the app: the language choice is the first
+                      // interaction, and without this it is silent to a screen reader.
+                      announceLanguageChange(code);
+                    });
                   }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
