@@ -73,10 +73,10 @@ jobs:
           } >> "$GITHUB_ENV"
           echo "resolved=true" >> "$GITHUB_OUTPUT"
 
-      - name: Node 22
+      - name: Node (from .nvmrc)
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
 
       # No `npm ci`: the script imports nothing but node:fs, and installing
       # 881 packages to run it would be the same waste this repo spent a week

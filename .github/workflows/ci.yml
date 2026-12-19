@@ -15,7 +15,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
 
       # Root install: npm workspace hoists zod etc. so that
       # ../../packages/shared/src included via apps/mobile tsconfig resolves.

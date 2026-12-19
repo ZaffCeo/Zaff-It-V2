@@ -65,7 +65,7 @@ literally:
 
 | Item | Value | Note |
 |---|---|---|
-| Node | 22.22.3 | `engines: >=20` |
+| Node | 24 (`.nvmrc`, CI `node-version-file`) | `engines: >=24.0.0 <25.0.0`, enforced by `node-version-drift.test.ts` |
 | npm | 10.9.8 | workspaces: `apps/*`, `packages/*` |
 | Expo SDK | **58.1.0** | |
 | React Native | **0.88.1** | |
