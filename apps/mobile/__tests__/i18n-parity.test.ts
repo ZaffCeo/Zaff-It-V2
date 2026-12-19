@@ -116,6 +116,15 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'apvKindRider',
   'apvKindServicePro',
   'reqDeliveryArea', // the shop signage in Makrana says "Delivery Area"
+  /* Trade names: "plumber", "carpenter", "electrician" are the English trade nouns people
+   * use in Makrana, and the Devanagari columns transliterate them rather than invent
+   * local words. The Roman column is the word the customer already says. */
+  'svcTradeBeauty',
+  'svcTradeCarpenter',
+  'svcTradeElectrician',
+  'svcTradeInternet',
+  'svcTradePlumber',
+  'svcTradeTuition',
   'raVehiclePlaceholder',
   'raDlPlaceholder',
   'spCardTrial', // "Pro trial" — Pro is a product name

@@ -169,14 +169,14 @@ export const ServicesScreen: React.FC = () => {
   const [applyPending, setApplyPending] = useState(false);
 
   const APPLY_SERVICES = [
-    { key: 'electrician', label: 'Electrician' },
-    { key: 'plumber', label: 'Plumber' },
-    { key: 'carpenter', label: 'Carpenter' },
-    { key: 'ac_repair', label: 'AC Repair' },
-    { key: 'internet', label: 'Internet' },
-    { key: 'cleaning', label: 'Cleaning' },
-    { key: 'tutoring', label: 'Tuition' },
-    { key: 'beauty', label: 'Beauty' },
+    { key: 'electrician', label: t.svcTradeElectrician },
+    { key: 'plumber', label: t.svcTradePlumber },
+    { key: 'carpenter', label: t.svcTradeCarpenter },
+    { key: 'ac_repair', label: t.svcTradeAcRepair },
+    { key: 'internet', label: t.svcTradeInternet },
+    { key: 'cleaning', label: t.svcTradeCleaning },
+    { key: 'tutoring', label: t.svcTradeTuition },
+    { key: 'beauty', label: t.svcTradeBeauty },
   ];
 
   const checkMyVerification = useCallback(async () => {
@@ -675,7 +675,7 @@ export const ServicesScreen: React.FC = () => {
                     <Pressable
                       onPress={() => markSatisfied(r.id)}
                       accessibilityRole="button"
-                      accessibilityLabel="Mark job Satisfy"
+                      accessibilityLabel={t.svcMarkSatisfiedA11y}
                       style={styles.satisfyBtn}
                     >
                       <Ionicons name="thumbs-up-outline" size={15} color="#121416" />
@@ -684,7 +684,7 @@ export const ServicesScreen: React.FC = () => {
                     <Pressable
                       onPress={() => reportNoShow(r.id)}
                       accessibilityRole="button"
-                      accessibilityLabel="Report provider no show"
+                      accessibilityLabel={t.svcReportNoShowA11y}
                       style={[styles.noShowBtn, { borderColor: surface.border }]}
                     >
                       <Ionicons
@@ -713,7 +713,7 @@ export const ServicesScreen: React.FC = () => {
         {/* Explainer — doc §15 rules */}
         <View style={[styles.explainerCard, { borderColor: surface.border }]}>
           <Text style={[styles.explainerTitle, { color: surface.textPrimary }]}>
-            How Zaff Service works
+            {t.svcHowItWorks}
           </Text>
           {[
             {

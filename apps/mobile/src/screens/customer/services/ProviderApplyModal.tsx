@@ -13,6 +13,7 @@
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
+import { getTranslation } from '@/i18n';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -55,6 +56,7 @@ export const ProviderApplyModal: React.FC<Props> = ({
   dark,
 }) => {
   const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   useOverlayPresence(visible);
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -72,7 +74,7 @@ export const ProviderApplyModal: React.FC<Props> = ({
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Close apply form"
+              accessibilityLabel={t.proApplyCloseA11y}
             >
               <Ionicons name="close" size={22} color={surface.textMuted} />
             </Pressable>
@@ -81,7 +83,9 @@ export const ProviderApplyModal: React.FC<Props> = ({
             ₹199 per month. Jobs unlock after document and identity verification. Payment is
             captured when the job is marked complete; a no-show earns ₹50 compensation.
           </Text>
-          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your name</Text>
+          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>
+            {t.proApplyYourName}
+          </Text>
           <TextInput
             value={name}
             onChangeText={onName}
@@ -89,7 +93,9 @@ export const ProviderApplyModal: React.FC<Props> = ({
             placeholderTextColor={surface.textMuted}
             style={[styles.input, { color: surface.textPrimary, borderColor: surface.border }]}
           />
-          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>Your services</Text>
+          <Text style={[styles.fieldLabel, { color: surface.textMuted }]}>
+            {t.proApplyYourServices}
+          </Text>
           <View style={styles.catGrid}>
             {services.map((sv) => {
               const on = selected.includes(sv.key);
@@ -139,7 +145,7 @@ export const ProviderApplyModal: React.FC<Props> = ({
             onPress={onSubmit}
             disabled={submitting}
             accessibilityRole="button"
-            accessibilityLabel="Submit provider application"
+            accessibilityLabel={t.proApplySubmitA11y}
             style={[styles.submitBtn, submitting && { opacity: 0.6 }]}
           >
             {submitting ? (
