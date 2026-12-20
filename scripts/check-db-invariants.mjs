@@ -73,6 +73,10 @@ const INTERNAL_ONLY = new Set([
   // admin_money_report(); a client that could read or write it could change
   // what "net revenue" means.
   'ops_payment_fee_config',
+  // 201: the migration ledger. Written by the deploy job as the database owner,
+  // read by nobody in the app — a table the API can write is a table that can be
+  // made to lie about which migrations are live.
+  'ops_applied_migrations',
 ]);
 
 const files = readdirSync(DIR)

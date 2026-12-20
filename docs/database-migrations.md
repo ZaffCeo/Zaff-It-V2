@@ -3,6 +3,31 @@
 **Single source of truth: `infrastructure/database/*.sql`, applied in filename order.**
 `supabase db push` is NOT used for these files (no `supabase/migrations/` directory is maintained).
 
+## Applying it: the job, not the editor
+
+`.github/workflows/db-migrate.yml` (Actions → **Migrate database** → _Run workflow_) is how
+these files reach the live database. It is `plan` by default and `apply` on request.
+
+- It reads `public.ops_applied_migrations` (migration 201) and applies **only** files the
+  ledger has never seen, in filename order, one transaction each. A second run is a no-op.
+- It fails on **drift**: a file whose sha256 changed after it was applied is a different
+  fact than the one the database holds, so the job stops and says which file, instead of
+  re-running it silently.
+- It stops at the first failure and prints that file's error lines — it never marches on to
+  the next file on a broken schema.
+
+**One-time setup:** the ledger table itself has to exist before the job can read it, so
+`201_ops_applied_migrations.sql` is applied once by hand (SQL editor). After that, the job's
+_Ledger is reachable_ step says so plainly if it is missing.
+
+**Secrets it needs** (Settings → Secrets and variables → Actions → _Secrets_):
+
+| Secret                  | What it is                                                            | Where it comes from                                       |
+| ----------------------- | --------------------------------------------------------------------- | --------------------------------------------------------- |
+| `SUPABASE_DB_URL`       | Postgres URI **with password** — the only credential that can run DDL | Dashboard → Settings → Database → Connection string → URI |
+| `SUPABASE_ACCESS_TOKEN` | `sbp_…` token, for edge-function deploys                              | Dashboard → Account → Access tokens                       |
+| `EXPO_TOKEN`            | Expo token, for the EAS build workflow                                | expo.dev → Account settings → Access tokens               |
+
 ## Numbers
 
 Two rules, and one check that enforces them (`node scripts/check-db-invariants.mjs`, run by

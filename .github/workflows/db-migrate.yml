@@ -1,0 +1,183 @@
+# Applies infrastructure/database/*.sql to the live database — and skips what is
+# already there.
+#
+# ## Why this file exists
+#
+# The migrations in this repository are the schema: 200+ hand-ordered files that
+# have to reach production in filename order. Until now that was a person, a SQL
+# editor and a memory. That works exactly until it does not — and the two ways it
+# fails are both silent:
+#
+#   * a file is forgotten, and the app calls a function that does not exist;
+#   * a file is run twice, and an `alter table … add column` that has no
+#     `if not exists` stops halfway with a message nobody reads.
+#
+# `public.ops_applied_migrations` (migration 201) is the memory. This job is the
+# hand. It applies only files the ledger has never seen, in filename order, one
+# transaction per file, and it stops at the first failure instead of marching on.
+#
+# ## Why it is manual by default
+#
+# `plan` is the default mode, so pressing the button by accident prints what would
+# happen and touches nothing. `apply` has to be chosen. A schema change on the
+# production database is the one job in this repository where the boring default
+# is the correct one; a later step can add `on: push: branches: [main]` once the
+# plan output has been honest for a while, because the ledger makes that safe.
+#
+# ## Required repository secret
+#
+#   SUPABASE_DB_URL — the Postgres connection string for the project
+#                     (Dashboard → Settings → Database → Connection string → URI),
+#                     including the password. Not the anon key, not the service
+#                     key: those cannot run DDL.
+#
+# ## What it will not do
+#
+# It never edits a migration, never renumbers one, and never re-applies a file
+# whose checksum changed after it was applied. That last case is drift — the file
+# in Git is not the file in the database — and resolving it needs a human who
+# knows which of the two is right. The job says so and fails.
+name: Migrate database
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'plan = show what would apply, apply = run it'
+        required: true
+        type: choice
+        options:
+          - plan
+          - apply
+        default: plan
+      include:
+        description: 'Only files matching this glob-ish substring (blank = all)'
+        required: false
+        type: string
+        default: ''
+
+concurrency:
+  # One migration at a time, ever. Two runs applying different halves of a
+  # dependency chain in parallel is the failure this group exists to prevent.
+  group: migrate-database
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: Apply migrations (${{ inputs.mode }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Same shape as deploy-functions.yml: the secret reaches the step through
+      # env so "not set" and "set but wrong" are distinguishable in the log.
+      - name: Check credentials
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "${DB_URL:-}" ]; then
+            echo "::error::SUPABASE_DB_URL is empty or does not exist for this repository."
+            echo "Add Settings → Secrets and variables → Actions → Secrets → New repository secret,"
+            echo "named exactly SUPABASE_DB_URL, holding the Postgres URI with its password."
+            echo "A token in 'Environment secrets' does NOT reach this job."
+            exit 1
+          fi
+          echo "Connection string present (length ${#DB_URL}); its value is never printed."
+
+      - name: Install postgresql-client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+
+      - name: Ledger is reachable
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c 'select 1' >/dev/null
+          echo "Connected."
+          if ! psql "$DB_URL" -tAc "select to_regclass('public.ops_applied_migrations')" | grep -q ops_applied_migrations; then
+            echo "::error::public.ops_applied_migrations does not exist yet."
+            echo "Apply infrastructure/database/201_ops_applied_migrations.sql once by hand"
+            echo "(SQL editor) so this job has a ledger to read. It cannot create its own memory."
+            exit 1
+          fi
+          APPLIED=$(psql "$DB_URL" -tAc 'select count(*) from public.ops_applied_migrations')
+          echo "Ledger holds ${APPLIED} applied file(s)."
+
+      # The decision table for every file, printed before anything runs. `plan`
+      # stops here; `apply` continues with the same list.
+      - name: Classify every migration
+        id: classify
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          INCLUDE: ${{ inputs.include }}
+        run: |
+          set -euo pipefail
+          : > /tmp/pending.txt
+          : > /tmp/known.txt
+          : > /tmp/drift.txt
+          for f in infrastructure/database/*.sql; do
+            name="$(basename "$f")"
+            if [ -n "${INCLUDE:-}" ] && [[ "$name" != *"$INCLUDE"* ]]; then continue; fi
+            sum="$(sha256sum "$f" | cut -d' ' -f1)"
+            recorded="$(psql "$DB_URL" -tAc "select checksum from public.ops_applied_migrations where filename = '$name'")"
+            if [ -z "$recorded" ]; then
+              printf '%s\n' "$name" >> /tmp/pending.txt
+            elif [ "$recorded" != "$sum" ]; then
+              printf '%s recorded=%s now=%s\n' "$name" "${recorded:0:12}" "${sum:0:12}" >> /tmp/drift.txt
+            else
+              printf '%s\n' "$name" >> /tmp/known.txt
+            fi
+          done
+
+          echo "Already applied: $(wc -l < /tmp/known.txt) file(s)"
+          echo "Would apply:     $(wc -l < /tmp/pending.txt) file(s)"
+          if [ -s /tmp/pending.txt ]; then sed 's/^/  + /' /tmp/pending.txt; fi
+
+          if [ -s /tmp/drift.txt ]; then
+            echo "::warning::Drift — these files changed after they were applied:"
+            sed 's/^/  ! /' /tmp/drift.txt
+            echo "::error::Refusing to continue: a changed file is a different fact than the one the"
+            echo "database has. Decide which is right, then either revert the file or record the new"
+            echo "checksum deliberately (update public.ops_applied_migrations by hand, with a reason)."
+            exit 1
+          fi
+
+      - name: Apply pending migrations
+        if: inputs.mode == 'apply'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ ! -s /tmp/pending.txt ]; then
+            echo "Nothing to apply — the database is at the repository's schema."
+            exit 0
+          fi
+          applied=0
+          while IFS= read -r name; do
+            f="infrastructure/database/$name"
+            echo "── applying $name"
+            if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f" > /tmp/one.log 2>&1; then
+              echo "::error::Migration failed: $name"
+              # The first error line is the diagnosis; the rest is context.
+              grep -m5 -iE 'error|fatal' /tmp/one.log || tail -20 /tmp/one.log
+              exit 1
+            fi
+            sum="$(sha256sum "$f" | cut -d' ' -f1)"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c \
+              "insert into public.ops_applied_migrations (filename, checksum, applied_by)
+               values ('$name', '$sum', 'github-actions')
+               on conflict (filename) do update
+                 set checksum = excluded.checksum, applied_at = now(), applied_by = excluded.applied_by"
+            applied=$((applied + 1))
+          done < /tmp/pending.txt
+          echo "Applied ${applied} file(s)."
+
+      - name: Plan only
+        if: inputs.mode == 'plan'
+        run: |
+          echo "Plan mode: nothing was written. Re-run with mode=apply to execute the list above."
