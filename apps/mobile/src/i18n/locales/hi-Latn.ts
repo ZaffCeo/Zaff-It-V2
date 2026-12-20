@@ -187,8 +187,19 @@ export const hiLatn: TranslationDictionary = {
   paymentFailedTitle: 'Bhugtaan nahi ho paaya',
   paymentClosedTitle: 'Bhugtaan window band ho gayi',
   paymentSavedBody:
-    'Aapka order surakshit hai. Bhugtaan aap baad mein Orders se dobara kar sakte hain — bhugtaan pakka hote hi order ki sthiti badal jaayegi.',
+    'Kuch charge nahi hua. Aapka order save hai — Orders se payment retry karein, bank confirm karte hi status update ho jayega.',
   paymentTrackingA11y: 'Order tracking par jaayein',
+  payUnconfirmedTitle: 'Bhugtaan confirm nahi ho paaya',
+  payUpiLimitBody:
+    'Aapke bank ka aaj ka UPI limit khatam ho sakta hai. Kuch charge nahi hua — card ya netbanking se abhi ho jayega.',
+  payInsufficientBody:
+    'Bank ne kaha balance kam hai. Kuch charge nahi hua — doosra account ya card chalega.',
+  payCancelledBody: 'Kuch charge nahi hua. Aapka order save hai, jab chahein tab pay kar dein.',
+  payUnconfirmedBody:
+    'Do baar charge nahi hota — dobara poochhne se pehle hum bank se check karte hain. Confirm hote hi order status update ho jayega.',
+  payTryAnother: 'Doosra tarika try karein',
+  payTryAgain: 'Dobara try karein',
+  payCheckStatus: 'Status dekhein',
   opsSyncErrorTitle: 'Control Tower sync mein gadbad',
   opsSyncErrorBody: 'Live Makrana ops board, geofence niyam ya feature flag load nahi ho sake.',
   opsRetrySync: 'Sync phir se karein',
@@ -399,6 +410,10 @@ export const hiLatn: TranslationDictionary = {
   cartSplitPayNote: 'Saaman ek se zyada dukaan se hai — darwaze par cash dena.',
   cartPickAddressHint: 'Delivery address chunne ke liye tap karein',
   cartNeedAddress: 'Pay karne ke liye delivery pata chunein',
+  checkoutDriftFar: 'Aap is address se lagbhag {km} km door hain',
+  checkoutDriftWrongPlace: 'Yeh koi doosri jagah lagti hai',
+  checkoutDriftChange: 'Address badlein',
+  checkoutDriftCorrect: 'Sahi hai, aage badhein',
   cartVerifyingPrices: 'Pay karne se pehle daam jaanch rahe hain...',
   cartAddressChange: 'Badlein',
   cartAddressSelect: 'Chunein',
@@ -711,6 +726,8 @@ export const hiLatn: TranslationDictionary = {
   homePhotoOrList: 'Photo ya WhatsApp list',
   homeParchiIntro: 'Apni list ki photo lein ya gallery se chunein',
   homeParchiOcrNote: 'OCR Hindi, English ya Hinglish mein haath se likhi list padhta hai',
+  homeParchiPhonePrivacy:
+    'Photo padh li jaati hai aur phir hata di jaati hai — hum sirf items rakhte hain, photo nahi. Padhne ka kaam Google aur Cloudflare karte hain.',
   homeNoMatches: 'Koi match nahi mila',
   homeErrImageRead: 'Image padhi nahi ja saki — please try again.',
   homeErrNoItemsOcr: 'List mein koi item nahi mila. Saaf, achhi roshni wali photo try karein.',

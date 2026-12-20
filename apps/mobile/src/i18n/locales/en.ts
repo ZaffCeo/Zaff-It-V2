@@ -184,11 +184,24 @@ export const en: TranslationDictionary = {
   paymentOffBody:
     'Online payment is switched off on this build. Your order is saved — it will appear under Orders once payments are enabled.',
   paymentViewOrder: 'View order',
-  paymentFailedTitle: 'Payment failed',
+  /* The heading is a promise about the money, not a verdict: the bank refused, nothing was
+   * charged, and the order is saved. The key keeps its old name; only the words changed. */
+  paymentFailedTitle: "Payment didn't go through",
   paymentClosedTitle: 'Payment window closed',
   paymentSavedBody:
-    'Your order is saved. You can retry the payment from Orders later — your order status updates once the payment is confirmed.',
+    'Nothing was charged. Your order is saved — retry the payment from Orders, and its status updates once the bank confirms.',
   paymentTrackingA11y: 'Go to order tracking',
+  payUnconfirmedTitle: "We couldn't confirm the payment",
+  payUpiLimitBody:
+    "Your bank may have hit today's UPI limit. Nothing was charged — a card or netbanking will go through right now.",
+  payInsufficientBody:
+    'The bank said the balance is short. Nothing was charged — another account or a card will work.',
+  payCancelledBody: 'Nothing was charged. Your order is saved, so pay whenever you are ready.',
+  payUnconfirmedBody:
+    'Nothing is charged twice — we check with the bank before asking again. The order status updates as soon as it is confirmed.',
+  payTryAnother: 'Try another method',
+  payTryAgain: 'Try again',
+  payCheckStatus: 'Check status',
   opsSyncErrorTitle: 'Control Tower Sync Error',
   opsSyncErrorBody: 'Unable to load live Makrana ops board, geofence rules, or feature flags.',
   opsRetrySync: 'Retry Ops Sync',
@@ -395,6 +408,11 @@ export const en: TranslationDictionary = {
   cartSplitPayNote: 'Items come from more than one shop — pay cash at your door.',
   cartPickAddressHint: 'Tap to choose your delivery address',
   cartNeedAddress: 'Choose a delivery address to pay',
+  /* The wrong-address nudge. Silence is the default; these only appear past 300 m. */
+  checkoutDriftFar: "You're about {km} km from this address",
+  checkoutDriftWrongPlace: 'This looks like a different place',
+  checkoutDriftChange: 'Change address',
+  checkoutDriftCorrect: "It's correct, continue",
   cartVerifyingPrices: 'Checking prices before you pay...',
   cartAddressChange: 'Change',
   cartAddressSelect: 'Select',
@@ -710,6 +728,13 @@ export const en: TranslationDictionary = {
   homePhotoOrList: 'Photo or WhatsApp list',
   homeParchiIntro: 'Take a photo of your list or choose one from the gallery',
   homeParchiOcrNote: 'OCR reads handwritten lists in Hindi, English or Hinglish',
+  /*
+   * The privacy line under the photo buttons. It is a statement about the code, not
+   * about our intentions, and `__tests__/parchi-privacy.test.ts` fails the day it stops
+   * being true: `parchi-ocr` may not write, store or log the image.
+   */
+  homeParchiPhonePrivacy:
+    'The photo is read and then dropped — we keep the items, not the image. Reading is done by Google and Cloudflare.',
   homeNoMatches: 'No matches found',
   homeErrImageRead: 'The image could not be read — please try again.',
   homeErrNoItemsOcr: 'No items found in the list. Try a clearer, well-lit photo.',

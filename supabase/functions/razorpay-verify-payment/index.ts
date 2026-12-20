@@ -135,7 +135,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .select('id, customer_id, status, payment_state, total_paise, order_number')
     .eq('id', body.order_id)
     .maybeSingle();
-  if (orderError) return fail(500, 'INTERNAL_ERROR', `Order lookup failed: ${orderError.message}`, requestId);
+  if (orderError)
+    return fail(500, 'INTERNAL_ERROR', `Order lookup failed: ${orderError.message}`, requestId);
   if (!order) return fail(404, 'NOT_FOUND', 'Order not found', requestId);
   if ((order as { customer_id: string }).customer_id !== callerId) {
     return fail(403, 'FORBIDDEN', 'This order belongs to another customer', requestId);
@@ -149,8 +150,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (paymentError) return fail(500, 'INTERNAL_ERROR', `Payment lookup failed: ${paymentError.message}`, requestId);
-  if (!payment) return fail(409, 'INVALID_STATE', 'This order has no Razorpay payment to verify', requestId);
+  if (paymentError)
+    return fail(500, 'INTERNAL_ERROR', `Payment lookup failed: ${paymentError.message}`, requestId);
+  if (!payment)
+    return fail(409, 'INVALID_STATE', 'This order has no Razorpay payment to verify', requestId);
 
   const local = payment as {
     id: string;
@@ -272,7 +275,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   if (provider.order_id !== local.razorpay_order_id) {
-    return fail(409, 'ORDER_MISMATCH', 'Provider payment belongs to a different Razorpay order', requestId);
+    return fail(
+      409,
+      'ORDER_MISMATCH',
+      'Provider payment belongs to a different Razorpay order',
+      requestId,
+    );
   }
 
   const amounts = amountsMatch(
@@ -294,7 +302,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
         request_id: requestId,
       },
     });
-    return fail(409, 'AMOUNT_MISMATCH', `Amount or currency mismatch (${amounts.detail})`, requestId);
+    return fail(
+      409,
+      'AMOUNT_MISMATCH',
+      `Amount or currency mismatch (${amounts.detail})`,
+      requestId,
+    );
   }
 
   const status = normalizePaymentStatus(provider.status);
@@ -303,7 +316,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     /* Monotonic, exactly like the webhook: a capture that already landed wins. */
     await admin
       .from('payments')
-      .update({ razorpay_payment_id: provider.id ?? body.razorpay_payment_id, status: 'failed', updated_at: new Date().toISOString() })
+      .update({
+        razorpay_payment_id: provider.id ?? body.razorpay_payment_id,
+        status: 'failed',
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', local.id)
       .not('status', 'in', '("captured","failed","refunded","partially_refunded")');
 
@@ -313,9 +330,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
       action: 'payment_verified_failed',
       entity_type: 'payments',
       entity_id: local.id,
-      new_data: { order_id: body.order_id, razorpay_payment_id: provider.id ?? null, request_id: requestId },
+      new_data: {
+        order_id: body.order_id,
+        razorpay_payment_id: provider.id ?? null,
+        request_id: requestId,
+      },
     });
 
+    /*
+     * The bank's own words go back to the app so it can tell "your UPI daily
+     * limit is done" (a limit, not a fault: another method works now) from "the
+     * account is short" from a real refusal. It is the customer's own payment,
+     * it is never rendered raw, and it is bounded — an unbounded provider string
+     * is a log-injection surface, not a message.
+     */
     return json({
       ok: true,
       verified: false,
@@ -326,6 +354,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       order_status: (order as { status: string }).status,
       amount_paise: local.amount_paise,
       currency: local.currency,
+      provider_error_code: provider.error?.code?.slice(0, 64) ?? null,
+      provider_error_description: provider.error?.description?.slice(0, 200) ?? null,
       request_id: requestId,
     });
   }
@@ -374,7 +404,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .in('status', ['created', 'payment_pending'])
     .select('id');
   if (orderUpdateError) {
-    return fail(500, 'INTERNAL_ERROR', `Order update failed: ${orderUpdateError.message}`, requestId);
+    return fail(
+      500,
+      'INTERNAL_ERROR',
+      `Order update failed: ${orderUpdateError.message}`,
+      requestId,
+    );
   }
 
   /*

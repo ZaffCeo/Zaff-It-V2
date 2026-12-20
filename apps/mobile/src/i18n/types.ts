@@ -280,6 +280,23 @@ export interface TranslationDictionary {
   paymentSavedBody: string;
   paymentTrackingA11y: string;
   /**
+   * What the payment screen says when it knows *why* the bank said no.
+   *
+   * One class of refusal was being reported as another: a UPI daily limit — where
+   * the money was never taken and another method works immediately — read exactly
+   * like a hard decline. `core/errors/paymentErrors.ts` classifies, these say it.
+   * The heading for every decline is `paymentFailedTitle` (never the bare word
+   * "failed") and the body always states whether money moved.
+   */
+  payUnconfirmedTitle: string;
+  payUpiLimitBody: string;
+  payInsufficientBody: string;
+  payCancelledBody: string;
+  payUnconfirmedBody: string;
+  payTryAnother: string;
+  payTryAgain: string;
+  payCheckStatus: string;
+  /**
    * The Makrana control tower. Admin copy, but admin is a person in this office, not a
    * machine: the words a supervisor reads while an order is stuck are the words they act
    * on. Product nouns (Control Tower, ops board, geofence, surge) stay recognisable in
@@ -527,6 +544,15 @@ export interface TranslationDictionary {
   /** Empty address-tile hint under "Select delivery address". */
   cartPickAddressHint: string;
   cartNeedAddress: string;
+  /**
+   * The wrong-address nudge on checkout. It appears only when the device's own fix is
+   * more than 300 m from the chosen address and only when the customer has already
+   * granted location — `{km}` is the only interpolation, and it is a rounded number.
+   */
+  checkoutDriftFar: string;
+  checkoutDriftWrongPlace: string;
+  checkoutDriftChange: string;
+  checkoutDriftCorrect: string;
   cartVerifyingPrices: string;
   cartAddressChange: string;
   cartAddressSelect: string;
@@ -1322,6 +1348,12 @@ export interface TranslationDictionary {
   homePhotoOrList: string;
   homeParchiIntro: string;
   homeParchiOcrNote: string;
+  /**
+   * What happens to the parchi photo. One line, shown before anything is uploaded,
+   * naming the two vision services that do the reading. Guarded by a test that reads
+   * the edge function: the copy is only allowed to stay while the code keeps it true.
+   */
+  homeParchiPhonePrivacy: string;
   homeNoMatches: string;
   homeErrImageRead: string;
   homeErrNoItemsOcr: string;

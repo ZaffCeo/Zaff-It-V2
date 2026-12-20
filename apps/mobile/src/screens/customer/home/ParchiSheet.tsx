@@ -225,6 +225,12 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
                   </Text>
                 </Pressable>
               </View>
+              {/* The promise is the code's promise, not ours: `parchi-ocr` writes
+                  nothing and `useParchi` keeps the base64 in memory. The test that
+                  guards this sentence reads the edge function. */}
+              <Text style={[styles.parchiPhotoSub, { color: surface.textMuted }]}>
+                {t.homeParchiPhonePrivacy}
+              </Text>
               {ocrBusy && (
                 <View style={styles.ocrBusyRow}>
                   <Text style={[styles.ocrBusyText, { color: surface.textSecondary }]}>

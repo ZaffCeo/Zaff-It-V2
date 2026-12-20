@@ -145,7 +145,12 @@ export type RazorpayCheckoutResult =
       razorpayOrderId?: string;
       signature?: string;
     }
-  | { outcome: 'failed'; description?: string }
+  /*
+   * `code` and `reason` travel with the description because a description alone is
+   * prose Razorpay is free to reword — the classifier in `core/errors/paymentErrors.ts`
+   * uses all three to tell a UPI daily limit from a short balance.
+   */
+  | { outcome: 'failed'; description?: string; code?: string; reason?: string }
   | { outcome: 'dismissed' };
 
 export async function openRazorpayCheckout(
@@ -159,7 +164,7 @@ export async function openRazorpayCheckout(
     let settled = false;
     // CR fix: a failed attempt can be retried INSIDE the same modal — record
     // the error but keep the promise pending so a later success still wins.
-    let attemptError: string | undefined;
+    let attemptError: { description?: string; code?: string; reason?: string } | undefined;
     const finish = (result: RazorpayCheckoutResult) => {
       if (!settled) {
         settled = true;
@@ -200,7 +205,7 @@ export async function openRazorpayCheckout(
         confirm_close: true,
         ondismiss: () => {
           if (attemptError) {
-            finish({ outcome: 'failed', description: attemptError });
+            finish({ outcome: 'failed', ...attemptError });
           } else {
             finish({ outcome: 'dismissed' });
           }
@@ -209,7 +214,11 @@ export async function openRazorpayCheckout(
     });
 
     rzp.on('payment.failed', (resp: RazorpayHandlerResponse) => {
-      attemptError = resp.error?.description;
+      attemptError = {
+        description: resp.error?.description,
+        code: resp.error?.code,
+        reason: resp.error?.reason,
+      };
     });
 
     rzp.open();
