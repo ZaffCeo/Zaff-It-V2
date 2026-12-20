@@ -26,6 +26,12 @@ files it wrote. Read the summary, not the tick:
 
     Actions → Migrate database → Run workflow → mode: apply
 
+`apps/mobile/__tests__/db-migrate-honesty.test.ts` keeps that sentence there. It lifts the
+`run:` block out of the workflow and executes it with bash against a scratch directory, so
+deleting the "nothing was written" line, dropping the warning, or replacing a live count with a
+number typed into the workflow fails the suite rather than quietly going back to a green tick
+that means only "the job ended".
+
 The ledger table is created by the job itself — `201_ops_applied_migrations.sql` is
 `create table if not exists` with deny-all RLS, so the first `apply` (or `adopt`) run writes
 it. A `plan` never does, and says so instead of failing.
