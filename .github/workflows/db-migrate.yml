@@ -47,7 +47,7 @@ name: Migrate database
 
 on:
   push:
-    branches: [main, arena/4413cb2d-zaff-it-v2]
+    branches: [main]
     paths:
       - 'infrastructure/database/**'
       - '.github/workflows/db-migrate.yml'
@@ -114,7 +114,27 @@ jobs:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c 'select 1' >/dev/null
+          # The first failure anybody hits here is a *connection* failure, and psql's
+          # exit code (2) says nothing about which of four things is wrong. So the
+          # error is caught and translated: a red X on this step should be readable
+          # without an SSH session.
+          if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c 'select 1' > /tmp/connect.log 2>&1; then
+            message="$(head -5 /tmp/connect.log | tr '\n' ' ')"
+            echo "::error::Cannot connect with SUPABASE_DB_URL — ${message}"
+            echo ""
+            echo "The four causes, in the order they actually happen:"
+            echo "  1. DIRECT HOST ON AN IPv4 RUNNER. A URI on db.<ref>.supabase.co is IPv6-only."
+            echo "     GitHub runners have no IPv6, so it times out. Use the Session pooler URI"
+            echo "     instead (Dashboard → Settings → Database → Connection string →"
+            echo "     'Session pooler', port 5432 on aws-…pooler.supabase.com) — DDL works there."
+            echo "  2. THE PASSWORD PLACEHOLDER. '[YOUR-PASSWORD]' left in the string is a literal,"
+            echo "     not a variable."
+            echo "  3. UNENCODED CHARACTERS. If the password contains @ : / ? # or %, it must be"
+            echo "     percent-encoded (p@ss → p%40ss) or the URI parses into the wrong parts."
+            echo "  4. THE TRANSACTION POOLER (port 6543) refuses some DDL and prepared statements."
+            echo "     Use 5432 (session) for migrations."
+            exit 1
+          fi
           echo "Connected."
           if psql "$DB_URL" -tAc "select to_regclass('public.ops_applied_migrations')" | grep -q ops_applied_migrations; then
             APPLIED=$(psql "$DB_URL" -tAc 'select count(*) from public.ops_applied_migrations')
