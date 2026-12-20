@@ -249,6 +249,15 @@ if (existsSync(TESTS)) {
     if (!/RAISE\s+EXCEPTION/i.test(body)) {
       problems.push(`${TESTS}/${f}: contains no assertion (RAISE EXCEPTION) — asserts nothing`);
     }
+    /* The disposable runner treats a suite as passed only when its output carries
+     * one of its end markers. A file that exits 0 without one fails in CI with an
+     * empty error line — true, and useless to read. Catch it here instead. */
+    if (!/ALL CHECKS PASSED|: completed|: all checks completed/.test(body)) {
+      problems.push(
+        `${TESTS}/${f}: no end marker — the disposable runner needs one of ` +
+          `"ALL CHECKS PASSED", ": completed", ": all checks completed" in the output`,
+      );
+    }
     // Any trigger disabled for the run must be re-enabled in the same file.
     const disabled = [...body.matchAll(/DISABLE\s+TRIGGER\s+(\w+)/gi)].map((m) => m[1]);
     for (const t of disabled) {

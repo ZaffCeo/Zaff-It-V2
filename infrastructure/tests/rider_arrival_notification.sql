@@ -281,7 +281,7 @@ end $$;
 
 do $$
 begin
-  raise notice 'rider_arrival_notification: all checks passed';
+  raise notice 'rider_arrival_notification: all checks completed';
 end $$;
 
 rollback;
