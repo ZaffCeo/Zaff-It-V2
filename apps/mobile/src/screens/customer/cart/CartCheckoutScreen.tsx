@@ -50,6 +50,7 @@ import { placeOrderFlow } from './placeOrderFlow';
 import { CheckoutFooter } from './CheckoutFooter';
 import { groupCartByStore } from '@/features/cart';
 import { AddressCard } from './AddressCard';
+import { CheckoutAddressNudge } from './AddressDriftBar';
 import { StorePausedCard } from './StorePausedCard';
 import { DeliveryPromiseBanner, SplitPayNote } from './BasketPromise';
 import { placeBasketFlow } from './placeBasketOrder';
@@ -660,6 +661,12 @@ export const CartCheckoutScreen: React.FC = () => {
                     surface={surface}
                   />
                 ) : null}
+                {/* A nudge, never a gate — see AddressDriftBar.tsx. */}
+                <CheckoutAddressNudge
+                  addressId={selectedAddressId}
+                  t={t}
+                  onChange={handleSelectAddressPress}
+                />
 
                 {/* Cart Items */}
                 <View

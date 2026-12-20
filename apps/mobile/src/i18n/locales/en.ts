@@ -408,6 +408,11 @@ export const en: TranslationDictionary = {
   cartSplitPayNote: 'Items come from more than one shop — pay cash at your door.',
   cartPickAddressHint: 'Tap to choose your delivery address',
   cartNeedAddress: 'Choose a delivery address to pay',
+  /* The wrong-address nudge. Silence is the default; these only appear past 300 m. */
+  checkoutDriftFar: "You're about {km} km from this address",
+  checkoutDriftWrongPlace: 'This looks like a different place',
+  checkoutDriftChange: 'Change address',
+  checkoutDriftCorrect: "It's correct, continue",
   cartVerifyingPrices: 'Checking prices before you pay...',
   cartAddressChange: 'Change',
   cartAddressSelect: 'Select',

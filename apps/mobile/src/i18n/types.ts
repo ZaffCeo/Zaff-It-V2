@@ -544,6 +544,15 @@ export interface TranslationDictionary {
   /** Empty address-tile hint under "Select delivery address". */
   cartPickAddressHint: string;
   cartNeedAddress: string;
+  /**
+   * The wrong-address nudge on checkout. It appears only when the device's own fix is
+   * more than 300 m from the chosen address and only when the customer has already
+   * granted location — `{km}` is the only interpolation, and it is a rounded number.
+   */
+  checkoutDriftFar: string;
+  checkoutDriftWrongPlace: string;
+  checkoutDriftChange: string;
+  checkoutDriftCorrect: string;
   cartVerifyingPrices: string;
   cartAddressChange: string;
   cartAddressSelect: string;

@@ -67,54 +67,76 @@ not add a second store", not "add D1".
 
 ## 3. Slice A — Wrong-address soft nudge
 
+**Status: built.** `features/address/distance.ts`, `features/address/useAddressDrift.ts`,
+`screens/customer/cart/AddressDriftBar.tsx`, four dictionary keys in all four locales, seven
+maths tests and six component tests. Spec as shipped, with the one place the plan was wrong
+called out.
+
 **Why this one first.** Wrong addresses are the most expensive mistake in grocery: a rider
 arrives at the shop when the customer meant home, the order is refused, and we eat the
-delivery plus a refund plus a support ticket. The data to prevent it is already in the row.
+delivery plus a refund plus a support ticket. The data to prevent it is already in the row —
+`addresses.lat`/`lng`, and `expo-location` is already a dependency.
 
 ### UI spec
 
-Placement: directly above the pay button, inside `CheckoutFooter`'s column, **under** the
-address card and **above** the total. Never a modal, never blocking.
+Placement: in the scroll column, immediately **under** the address card. Never a modal, never
+a gate. The pay slider, the footer and the totals are untouched.
 
-States (exactly one is visible at a time, and only when the condition holds):
+States — exactly one is possible at a time, and the first three are silence:
 
-| Condition                                       | UI                                                                                         |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| no location permission, or no saved `lat`/`lng` | nothing at all — silence is the default                                                    |
-| distance ≤ 300 m                                | nothing                                                                                    |
-| distance > 300 m                                | soft bar, `warning` tint (`BRAND_COLORS.goldenYellow` at 12% fill), one line + two actions |
-| distance > 5 km                                 | same bar, sentence changes: it is very likely the wrong place                              |
+| Condition                                       | UI                                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------- |
+| no address selected / no `lat`/`lng` on the row | nothing                                                                            |
+| location permission not already granted         | nothing — checkout **never** shows a permission dialog                             |
+| no fix within 3 s, or any location error        | nothing                                                                            |
+| distance ≤ 300 m                                | nothing                                                                            |
+| 300 m < distance ≤ 5 km                         | soft bar (12 % brand wash): _You're about {km} km from this address_ + two actions |
+| distance > 5 km                                 | same bar, different sentence: _This looks like a different place_                  |
 
-Copy (en / hi-Latn / hi — `mwr` inherits en):
+Actions: **Change address** (opens the same picker the address card above it opens) and
+**It's correct, continue** (a plain text button that closes the bar). Dismissal is component
+state, so it lasts exactly one checkout — nothing about the customer is remembered.
 
-- Title, >300 m: `"You're about 1.2 km from this address"` / `"Aap is address se ~1.2 km door hain"` / `"आप इस पते से लगभग 1.2 किमी दूर हैं"`
-- Title, >5 km: `"This looks like a different place"` / `"Yeh koi doosri jagah lagti hai"` / `"यह कोई दूसरी जगह लगती है"`
-- Action 1: the address labels the customer already saved, as chips — `Ghar`, `Dukaan`, … (only if they have more than one)
-- Action 2: `"It's correct, continue"` — a plain text button, not a checkbox
-- Dismiss: tapping anywhere on the bar hides it for this checkout session only
+Copy (en / hi-Latn / hi / mwr):
+`You're about {km} km from this address` · `Aap is address se lagbhag {km} km door hain` ·
+`आप इस पते से लगभग {km} किमी दूर हैं` · `थे या पत्ते सूं लगभग {km} किमी दूर हो`.
 
-What it must never do: block payment, change the address silently, or appear on every
-checkout. It is a nudge, so a customer who ignores it pays in one tap, exactly as today.
+### The one correction to the plan: no address chips
 
-### Code plan
+The plan offered the customer's other saved addresses as chips. Building it showed why that
+is the wrong shape: selecting an address is not a label change — `useSavedAddresses.select`
+also recomputes the service zone from the new pin (`zoneForAddress`), which is what decides
+the delivery fee. A second picker on the same screen would be a second place that has to get
+that right, and the address card's own "Change" is already two centimetres above the bar.
 
-1. `apps/mobile/src/features/address/distance.ts` — pure `distanceMeters(a, b)` (haversine,
-   integers, no dependency). Unit-tested: same point = 0, one degree of latitude ≈ 111_195 m,
-   antimeridian and pole cases return finite numbers.
-2. `apps/mobile/src/features/address/useOriginDrift.ts` — takes the selected address and
-   returns `{ state: 'unknown' | 'near' | 'far' | 'wrong-place', metres }`. One
-   `Location.getCurrentPositionAsync({ accuracy: Balanced })` on checkout mount, wrapped in
-   a 3-second timeout; any denial, timeout or error resolves to `'unknown'` (no UI).
-3. `AddressDriftBar.tsx` in `screens/customer/cart/` — presentational only, like `AddressCard`
-   and `ForgotRail`; props: `tone`, `metres`, `alternatives`, `onPick`, `onDismiss`.
-   `CartCheckoutScreen` stays under its line budget by mounting it, not by growing.
-4. Strings through `t`, in the 199 catalogue: `checkout.drift.far`, `checkout.drift.wrongPlace`,
-   `checkout.drift.correct`, with `{km}` as the only interpolation. No JSX literals (budget 0).
-5. Tests: a `distance.test.ts` for the maths, plus a component test that renders the bar at
-   301 m and 5_001 m and asserts the exact strings, and one that renders nothing at 250 m.
+So the bar has one way to change the address, and it is the one the card already owns. The
+chips are a follow-up only if the _zone recompute_ is moved somewhere both surfaces can call.
 
-**Rollback:** delete the mount line in `CartCheckoutScreen`; the hook and bar are additive and
-unreferenced. No schema, no RPC, nothing to migrate.
+### What was built
+
+1. `features/address/distance.ts` — pure haversine (`EARTH_RADIUS_M = 6_371_008.8`), with the
+   `asin` clamp that keeps antipodes finite. Non-finite input returns `NaN` (never 0 — "you
+   are about 0 km away" from a broken coordinate is worse than silence), and `driftTone`
+   maps `NaN`/negatives to `near`, so a bad pin renders nothing. `formatKm` rounds to 100 m,
+   because a "Balanced" fix does not deserve two decimals.
+2. `features/address/useAddressDrift.ts` — reads the _existing_ permission with
+   `getForegroundPermissionsAsync` (never prompts at the pay step), fetches the row's own pin
+   and one device fix in parallel, and bounds both with `withTimeout` (3 s for the fix). Every
+   failure path resolves to `metres: null`. Changing the address resets both the distance and
+   the dismissal.
+3. `screens/customer/cart/AddressDriftBar.tsx` — the presentational bar, taking a number, so
+   its three states are testable without a GPS, a database or a device. It also exports
+   `CheckoutAddressNudge`, the one-component container that owns the hook, so the checkout
+   screen grew by five lines instead of fourteen (it is at 945 of its 950-line budget).
+4. Strings: `checkoutDriftFar` (the only `{km}` interpolation), `checkoutDriftWrongPlace`,
+   `checkoutDriftChange`, `checkoutDriftCorrect` — en / hi-Latn / hi / mwr.
+5. Tests: `address-distance.test.ts` (degree of latitude, the cosine at 60° and 80°,
+   antipodes, broken pins, both thresholds and the rounding) and
+   `address-drift-bar.rntl.test.tsx` (renders nothing at 250 m or unknown, the two sentences,
+   both actions, announced politely and never as an `alert`).
+
+**Rollback:** delete the `<CheckoutAddressNudge …/>` line in `CartCheckoutScreen`. The hook,
+the bar and the strings are then unreferenced; no schema, no RPC, nothing to migrate.
 
 ---
 
