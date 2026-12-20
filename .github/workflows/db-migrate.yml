@@ -54,13 +54,19 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'plan = show what would apply, apply = run it'
+        description: 'plan = show, apply = run, adopt = record up to `through` as already applied'
         required: true
         type: choice
         options:
           - plan
           - apply
+          - adopt
         default: plan
+      through:
+        description: 'adopt only: last file that is already applied (blank = nothing is adopted)'
+        required: false
+        type: string
+        default: ''
       include:
         description: 'Only files whose name contains this text (blank = all)'
         required: false
@@ -253,11 +259,24 @@ jobs:
           : > /tmp/pending.txt
           : > /tmp/known.txt
           : > /tmp/drift.txt
+          # A plan run never creates the ledger (201 is DDL), so a first plan on a
+          # hand-migrated database has nothing to read. That is "everything is
+          # pending", not an error — failing here would have reported a broken
+          # workflow when the real answer was "the ledger has not been born yet".
+          LEDGER="$(psql "$DB_URL" -tAc "select to_regclass('public.ops_applied_migrations')")"
+          if [ -z "${LEDGER// /}" ]; then
+            echo "::notice::No ledger yet — every file is reported as pending. Run mode=adopt once"
+            echo "with `through` set to the last file the live database already has, or mode=apply"
+            echo "on an empty database."
+          fi
           for f in infrastructure/database/*.sql; do
             name="$(basename "$f")"
             if [ -n "${INCLUDE:-}" ] && [[ "$name" != *"$INCLUDE"* ]]; then continue; fi
             sum="$(sha256sum "$f" | cut -d' ' -f1)"
-            recorded="$(psql "$DB_URL" -tAc "select checksum from public.ops_applied_migrations where filename = '$name'")"
+            recorded=""
+            if [ -n "${LEDGER// /}" ]; then
+              recorded="$(psql "$DB_URL" -tAc "select checksum from public.ops_applied_migrations where filename = '$name'")"
+            fi
             if [ -z "$recorded" ]; then
               printf '%s\n' "$name" >> /tmp/pending.txt
             elif [ "$recorded" != "$sum" ]; then
@@ -279,6 +298,89 @@ jobs:
             echo "checksum deliberately (update public.ops_applied_migrations by hand, with a reason)."
             exit 1
           fi
+
+      # Read-only. Answers the question `adopt` needs answered — where does the
+      # live schema actually stop? — by looking for one signature object per
+      # migration. A ledger is only as good as the claim it records, and this is
+      # the evidence for that claim, printed before anybody records anything.
+      - name: What the live database already has
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          # label | query returning a count/boolean
+          checks=(
+            '169 catalogue_master            | select count(*) from to_regclass($$public.catalogue_master$$) where to_regclass($$public.catalogue_master$$) is not null'
+            '190 order notification trigger  | select count(*) from pg_proc where proname = $$trg_order_notification$$'
+            '191 notification enrich trigger | select count(*) from pg_proc where proname = $$trg_notification_enrich$$'
+            '192 reuse listings              | select count(*) from to_regclass($$public.reuse_listings$$) where to_regclass($$public.reuse_listings$$) is not null'
+            '193 barcode_source column       | select count(*) from information_schema.columns where table_schema=$$public$$ and table_name=$$catalogue_master$$ and column_name=$$barcode_source$$'
+            '193 gtin14()                    | select count(*) from pg_proc where proname = $$gtin14$$'
+            '196 attach_master_barcode()     | select count(*) from pg_proc where proname = $$attach_master_barcode$$'
+            '197 barcode proposals table     | select count(*) from to_regclass($$public.catalogue_barcode_proposals$$) where to_regclass($$public.catalogue_barcode_proposals$$) is not null'
+            '199 rider_arrival_text()        | select count(*) from pg_proc where proname = $$rider_arrival_text$$'
+            '200 handover_preference column  | select count(*) from information_schema.columns where table_schema=$$public$$ and table_name=$$addresses$$ and column_name=$$handover_preference$$'
+            '201 migration ledger            | select count(*) from to_regclass($$public.ops_applied_migrations$$) where to_regclass($$public.ops_applied_migrations$$) is not null'
+          )
+          echo "Live schema spot-check (read-only):"
+          for entry in "${checks[@]}"; do
+            label="${entry%%|*}"; query="${entry#*|}"
+            count="$(psql "$DB_URL" -tAc "$query" 2>/dev/null | tr -d '[:space:]')"
+            if [ "${count:-0}" -gt 0 ] 2>/dev/null; then
+              printf '  present  %s\n' "$(echo "$label" | sed 's/  */ /g')"
+            else
+              printf '  MISSING  %s\n' "$(echo "$label" | sed 's/  */ /g')"
+            fi
+          done
+          echo ""
+          echo "Where a MISSING line starts is where adopt's \`through\` belongs — adopt the"
+          echo "contiguous present prefix, then apply the rest."
+
+      # The bridge from a hand-migrated database to a ledger.
+      #
+      # Production was migrated by a person with a SQL editor, so the ledger owes
+      # it a memory it never kept. `adopt` writes that memory WITHOUT running
+      # anything: every file up to `through` is recorded with its current checksum,
+      # and everything after it stays pending, to be applied for real.
+      #
+      # It refuses to run twice, and it refuses to run on a ledger that already has
+      # rows — adopting later would mark unapplied files as applied, which is the
+      # one failure this table exists to prevent.
+      - name: Adopt already-applied history
+        if: env.MODE == 'adopt'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          THROUGH: ${{ inputs.through }}
+        run: |
+          set -euo pipefail
+          if [ -z "${THROUGH:-}" ]; then
+            echo "::error::adopt needs `through`: the last file the live database already has."
+            echo "Pick the newest migration you are certain is applied (e.g. 190_order_notifications.sql),"
+            echo "everything at or before it is recorded, everything after it is left pending."
+            exit 1
+          fi
+          if [ ! -f "infrastructure/database/$THROUGH" ]; then
+            echo "::error::through=$THROUGH is not a file in infrastructure/database/."
+            exit 1
+          fi
+          existing="$(psql "$DB_URL" -tAc 'select count(*) from public.ops_applied_migrations')"
+          if [ "${existing:-0}" -gt 0 ]; then
+            echo "::error::The ledger already holds ${existing} row(s); adopt is a one-time bridge."
+            echo "Use plan to see what is pending and apply to run it."
+            exit 1
+          fi
+          adopted=0
+          while IFS= read -r f; do
+            name="$(basename "$f")"
+            sum="$(sha256sum "$f" | cut -d' ' -f1)"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c \
+              "insert into public.ops_applied_migrations (filename, checksum, applied_by)
+               values ('$name', '$sum', 'adopted-pre-ledger')
+               on conflict (filename) do nothing"
+            adopted=$((adopted + 1))
+            [ "$name" = "$THROUGH" ] && break
+          done < <(ls infrastructure/database/*.sql | sort)
+          echo "Recorded ${adopted} file(s) as already applied; nothing was executed."
 
       - name: Apply pending migrations
         if: env.MODE == 'apply'
@@ -310,6 +412,6 @@ jobs:
           echo "Applied ${applied} file(s)."
 
       - name: Plan only
-        if: env.MODE != 'apply'
+        if: env.MODE == 'plan'
         run: |
           echo "Plan mode: nothing was written. Run this workflow with mode=apply to execute the list above."
