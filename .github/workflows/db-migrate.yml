@@ -455,8 +455,57 @@ jobs:
             applied=$((applied + 1))
           done < /tmp/pending.txt
           echo "Applied ${applied} file(s)."
+          {
+            echo "### Migrate database — **apply, ${applied} file(s) written**"
+            echo ""
+            sed 's/^/- `/; s/$/`/' /tmp/pending.txt
+          } >> "$GITHUB_STEP_SUMMARY"
 
+      # A green tick on a plan run is honest only if it says what it did NOT do.
+      #
+      # This step exists because of a real misreading: a merge added two migrations,
+      # the push-triggered run went green, and production still did not have them —
+      # the schema was fine, the ledger said 205, and the only thing wrong was that
+      # nobody had pressed apply. The job name says "plan", but the check on the
+      # merge commits says "success", and success is what people read.
+      #
+      # So the summary states the mode, the count, and the exact command. A plan that
+      # has nothing pending says that too, so silence is never ambiguous either.
       - name: Plan only
         if: env.MODE == 'plan'
         run: |
+          set -euo pipefail
+          pending=0
+          if [ -f /tmp/pending.txt ]; then pending="$(wc -l < /tmp/pending.txt | tr -d ' ')"; fi
+          known=0
+          if [ -f /tmp/known.txt ]; then known="$(wc -l < /tmp/known.txt | tr -d ' ')"; fi
+
           echo "Plan mode: nothing was written. Run this workflow with mode=apply to execute the list above."
+
+          {
+            echo "### Migrate database — **plan only, nothing was written**"
+            echo ""
+            if [ "${pending:-0}" -gt 0 ]; then
+              echo "**${pending} migration file(s) are in this repository and not in the live database.**"
+              echo "Production does not have them until this workflow is dispatched with \`mode: apply\`."
+              echo ""
+              echo "| | |"
+              echo "| --- | --- |"
+              echo "| files in the database (ledger) | ${known} |"
+              echo "| files waiting for an apply | ${pending} |"
+              echo ""
+              echo "<details><summary>Waiting</summary>"
+              echo ""
+              sed 's/^/- `/; s/$/`/' /tmp/pending.txt
+              echo ""
+              echo "</details>"
+              echo ""
+              echo "Apply with: **Actions → Migrate database → Run workflow → mode: apply**."
+            else
+              echo "Nothing to apply — the live database already matches the ${known} file(s) this ledger knows about."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "${pending:-0}" -gt 0 ]; then
+            echo "::warning::${pending} migration file(s) are pending. This run was a plan and wrote nothing; production does not have them until mode=apply is dispatched."
+          fi

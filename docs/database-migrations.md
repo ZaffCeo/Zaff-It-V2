@@ -16,6 +16,16 @@ these files reach the live database. It is `plan` by default and `apply` on requ
 - It stops at the first failure and prints that file's error lines — it never marches on to
   the next file on a broken schema.
 
+**A green plan is not an applied migration.** Merging a file that touches
+`infrastructure/database/**` triggers the push run, and that run is a _plan_: it prints what
+would apply and writes nothing. The check on the merge commit goes green either way, which is
+how two migrations once sat un-applied in `main` while every signal said success. Both steps now
+write a run summary — the plan says in bold that it wrote nothing and how many files are
+waiting, and raises a warning annotation when the answer is not zero — and an apply lists the
+files it wrote. Read the summary, not the tick:
+
+    Actions → Migrate database → Run workflow → mode: apply
+
 The ledger table is created by the job itself — `201_ops_applied_migrations.sql` is
 `create table if not exists` with deny-all RLS, so the first `apply` (or `adopt`) run writes
 it. A `plan` never does, and says so instead of failing.
