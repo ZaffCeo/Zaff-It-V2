@@ -343,6 +343,12 @@ export const en: TranslationDictionary = {
   pkNoneRegistered: 'No passkeys registered yet.',
   pkRemoveA11y: 'Remove passkey',
   abTitle: 'Delivery Addresses',
+  /* 200 — the handover choice, on the address screen and the rider's handover screen. */
+  handoverTitle: 'How should we hand it over?',
+  handoverHandToMe: 'Hand it to me',
+  handoverLeaveAtGate: 'Leave at the gate',
+  handoverCallOnArrival: 'Call on arrival',
+  handoverOtpHint: 'OTP is still needed to close this delivery.',
   abAddNew: 'Add new address',
   nmTitle: 'Update your name',
   nmField: 'Full name',

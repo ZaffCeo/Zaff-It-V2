@@ -1,0 +1,133 @@
+# Builds an installable Android/iOS binary with EAS — on purpose, never by accident.
+#
+# ## Why this file exists
+#
+# The Android channels that `push.ts` creates (`rider_arrived`, `order_updates`,
+# `quiet_updates`) only exist on a device once a build that contains them is
+# installed. Until that build ships, `notify-sweep` addresses channels the phone
+# has never created: the push still arrives, in Android's fallback channel, so
+# nothing breaks — and nothing improves either. A server change that is waiting on
+# an app build is invisible, which is why this is a button and not a memory.
+#
+# ## Why it is dispatch-only
+#
+# An app build is a store artefact and a paid EAS queue slot. It is not something a
+# merge should trigger: `main` moves several times an hour in this repository, and
+# nobody needs forty APKs. Release builds stay a deliberate act — the input asks
+# for the profile, so `customer-preview` (internal) and `production` cannot be
+# confused by whoever is pressing the button.
+#
+# ## Required repository secret
+#
+#   EXPO_TOKEN — an Expo access token (expo.dev → Account settings → Access tokens).
+#                `eas whoami` proves it locally without exposing it.
+#
+# ## What it produces
+#
+# A build URL in the job summary, and the EAS build id as an output for a later
+# step (or a human) to follow. No artefact is committed: the APK/AAB belongs to
+# EAS, not to Git.
+name: EAS build
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Platform'
+        required: true
+        type: choice
+        options:
+          - android
+          - ios
+          - all
+        default: android
+      profile:
+        description: 'eas.json build profile'
+        required: true
+        type: choice
+        options:
+          - customer-preview
+          - preview
+          - production
+        default: customer-preview
+      wait:
+        description: 'Wait for the build to finish (uses a CI runner slot for the whole build)'
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: eas-build-${{ inputs.platform }}-${{ inputs.profile }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: EAS build (${{ inputs.platform }} / ${{ inputs.profile }})
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check credentials
+        env:
+          TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "${TOKEN:-}" ]; then
+            echo "::error::EXPO_TOKEN is empty or does not exist for this repository."
+            echo "Create one at https://expo.dev/settings/access-tokens and add it as a repository"
+            echo "secret named exactly EXPO_TOKEN (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          echo "Expo token present (length ${#TOKEN}); its value is never printed."
+
+      - uses: actions/setup-node@v7
+        with:
+          # From .nvmrc, never a literal: one Node version for CI, EAS and humans.
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install workspace deps
+        run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Verify the token before queueing a build
+        run: |
+          # Same discipline as deploy-functions.yml: prove the credential first, so a
+          # revoked token is one clear error instead of a failed build ten minutes in.
+          eas whoami
+
+      - name: Build
+        id: build
+        working-directory: apps/mobile
+        env:
+          # `--no-wait` returns the build id immediately; the job summary links to it.
+          WAIT_FLAG: ${{ inputs.wait && '--wait' || '--no-wait' }}
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.platform }}" = "all" ]; then
+            PLATFORM_FLAG="--platform all"
+          else
+            PLATFORM_FLAG="--platform ${{ inputs.platform }}"
+          fi
+          # shellcheck disable=SC2086
+          eas build $PLATFORM_FLAG --profile "${{ inputs.profile }}" $WAIT_FLAG --non-interactive
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### EAS build"
+            echo ""
+            echo "- platform: \`${{ inputs.platform }}\`"
+            echo "- profile: \`${{ inputs.profile }}\`"
+            echo "- waited for completion: \`${{ inputs.wait }}\`"
+            echo ""
+            echo "Builds: https://expo.dev/accounts — open the project and the build queue."
+            echo "Install the binary from that page; nothing is committed to Git."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -13,7 +13,8 @@ const WELCOME_CAMPAIGN_CODES = new Set(['WELCOME30', 'WELCOME50', 'WELCOMEFREE']
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, idempotency-key',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type, idempotency-key',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
@@ -23,7 +24,13 @@ const checkoutSchema = z.object({
   payment_method: z.enum(['razorpay', 'cod']),
   coupon_code: z.string().trim().min(1).max(32).toUpperCase().optional().nullable(),
   use_wallet: z.boolean().optional().default(false),
-  delivery_instructions: z.string().trim().max(300).optional().nullable(),
+  /*
+   * No `delivery_instructions` here: the note and the handover choice live on the
+   * ADDRESS (`addresses.handover_preference` / `delivery_instructions`, migration
+   * 200), and `create_checkout_order` freezes both into
+   * `orders.delivery_address_snapshot` from the address row. A field accepted here
+   * and read by nothing is worse than no field — it reads as working.
+   */
   /*
    * The server-priced quote this order is allowed to charge (139).
    *
@@ -68,7 +75,9 @@ function jsonError(
   details?: Record<string, unknown>,
 ): Response {
   return new Response(
-    JSON.stringify({ error: { code, message, ...(details ? { details } : {}), request_id: requestId } }),
+    JSON.stringify({
+      error: { code, message, ...(details ? { details } : {}), request_id: requestId },
+    }),
     { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
   );
 }
@@ -100,7 +109,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const idempotencyKey = req.headers.get('Idempotency-Key')?.trim() ?? '';
   if (!z.string().uuid().safeParse(idempotencyKey).success) {
-    return jsonError(400, 'VALIDATION_ERROR', 'Valid UUID Idempotency-Key header is required', requestId);
+    return jsonError(
+      400,
+      'VALIDATION_ERROR',
+      'Valid UUID Idempotency-Key header is required',
+      requestId,
+    );
   }
 
   const userClient = createClient(supabaseUrl, anonKey, {
@@ -132,7 +146,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
         if (done) break;
         totalBytes += value.byteLength;
         if (totalBytes > 65_536) {
-          try { await reader.cancel('payload too large'); } catch { /* ignore */ }
+          try {
+            await reader.cancel('payload too large');
+          } catch {
+            /* ignore */
+          }
           return jsonError(413, 'VALIDATION_ERROR', 'Request body too large', requestId);
         }
         rawBodyText += decoder.decode(value, { stream: true });
@@ -141,7 +159,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     } catch {
       // CR-W19r3: a rejected read must still answer with the controlled
       // JSON envelope + CORS headers, not an unwrapped handler rejection.
-      try { await reader.cancel('read failed'); } catch { /* ignore */ }
+      try {
+        await reader.cancel('read failed');
+      } catch {
+        /* ignore */
+      }
       return jsonError(400, 'VALIDATION_ERROR', 'Invalid request body', requestId);
     }
   }
@@ -180,7 +202,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // Check idempotency key for existing order
   const { data: existingOrder } = await adminClient
     .from('orders')
-    .select('id, order_number, customer_id, store_id, status, fulfillment_type, total_paise, payment_method, created_at, payload_hash, delivery_address_id, coupon_code, wallet_coins_used')
+    .select(
+      'id, order_number, customer_id, store_id, status, fulfillment_type, total_paise, payment_method, created_at, payload_hash, delivery_address_id, coupon_code, wallet_coins_used',
+    )
     .eq('idempotency_key', idempotencyKey)
     .maybeSingle();
 
@@ -189,10 +213,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // changed input (quantities, address, coupon, wallet) is a hard conflict.
     const storedHash = (existingOrder as { payload_hash?: string | null }).payload_hash ?? null;
     if (storedHash && storedHash !== payloadHash) {
-      return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency-Key already used with different payload', requestId);
+      return jsonError(
+        409,
+        'IDEMPOTENCY_CONFLICT',
+        'Idempotency-Key already used with different payload',
+        requestId,
+      );
     }
-    if (existingOrder.customer_id !== customerId || existingOrder.store_id !== payload.store_id || existingOrder.payment_method !== payload.payment_method) {
-      return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency-Key already used with different payload', requestId);
+    if (
+      existingOrder.customer_id !== customerId ||
+      existingOrder.store_id !== payload.store_id ||
+      existingOrder.payment_method !== payload.payment_method
+    ) {
+      return jsonError(
+        409,
+        'IDEMPOTENCY_CONFLICT',
+        'Idempotency-Key already used with different payload',
+        requestId,
+      );
     }
     if (!storedHash) {
       // CR-W19r2: legacy rows (pre-060) have NO authoritative hash. Establish
@@ -211,7 +249,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .map((r) => `${r.product_id}:${r.quantity}`)
         .sort()
         .join('|');
-      const incomingItems = payload.items.map((i) => `${i.product_id}:${i.quantity}`).sort().join('|');
+      const incomingItems = payload.items
+        .map((i) => `${i.product_id}:${i.quantity}`)
+        .sort()
+        .join('|');
       const legacyRow = existingOrder as {
         delivery_address_id?: string | null;
         coupon_code?: string | null;
@@ -221,16 +262,23 @@ Deno.serve(async (req: Request): Promise<Response> => {
         persistedItems === incomingItems &&
         (legacyRow.delivery_address_id ?? null) === payload.address_id &&
         (legacyRow.coupon_code ?? null) === (payload.coupon_code ?? null) &&
-        ((legacyRow.wallet_coins_used ?? 0) > 0) === payload.use_wallet;
+        (legacyRow.wallet_coins_used ?? 0) > 0 === payload.use_wallet;
       if (!identityMatches) {
-        return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'Idempotency-Key already used with different payload', requestId);
+        return jsonError(
+          409,
+          'IDEMPOTENCY_CONFLICT',
+          'Idempotency-Key already used with different payload',
+          requestId,
+        );
       }
     }
-    let existingPayment = (await adminClient
-      .from('payments')
-      .select('provider, razorpay_order_id, amount_paise, currency')
-      .eq('order_id', existingOrder.id)
-      .maybeSingle()).data;
+    let existingPayment = (
+      await adminClient
+        .from('payments')
+        .select('provider, razorpay_order_id, amount_paise, currency')
+        .eq('order_id', existingOrder.id)
+        .maybeSingle()
+    ).data;
 
     // AUD-MED-4: if the first attempt created the order but died before/while
     // creating the Razorpay order, re-create it here so the retry can pay.
@@ -264,7 +312,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
           const detail = await rzpRetry.text().catch(() => '');
           console.error(
             'razorpay order retry failed',
-            JSON.stringify({ orderId: existingOrder.id, status: rzpRetry.status, detail: detail.slice(0, 300) }),
+            JSON.stringify({
+              orderId: existingOrder.id,
+              status: rzpRetry.status,
+              detail: detail.slice(0, 300),
+            }),
           );
           return jsonError(
             502,
@@ -325,7 +377,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const listingIds = payload.items
     .map((i) => i.store_product_id)
     .filter((v): v is string => typeof v === 'string');
-  const productIds = payload.items.map((i) => i.product_id).filter((v): v is string => typeof v === 'string');
+  const productIds = payload.items
+    .map((i) => i.product_id)
+    .filter((v): v is string => typeof v === 'string');
 
   const resolveFilter = [
     listingIds.length > 0 ? `id.in.(${listingIds.join(',')})` : null,
@@ -362,7 +416,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .single();
 
   if (cartErr || !cartRow) {
-    return jsonError(400, 'VALIDATION_ERROR', cartErr?.message ?? 'Failed to prepare cart', requestId);
+    return jsonError(
+      400,
+      'VALIDATION_ERROR',
+      cartErr?.message ?? 'Failed to prepare cart',
+      requestId,
+    );
   }
 
   // AUDIT B1 fix: cart items are rebuilt INSIDE the create_checkout_order
@@ -412,14 +471,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
-    if (msg.toLowerCase().includes('insufficient stock')) return jsonError(409, 'INSUFFICIENT_STOCK', msg, requestId);
-    if (msg.toLowerCase().includes('service zone')) return jsonError(422, 'OUT_OF_SERVICE_ZONE', msg, requestId);
-    if (msg.includes('Checkout quote expired')) return jsonError(409, 'QUOTE_EXPIRED', msg, requestId);
-    if (msg.includes('Checkout quote already used')) return jsonError(409, 'QUOTE_CONSUMED', msg, requestId);
-    if (msg.includes('Checkout quote does not match')) return jsonError(409, 'QUOTE_MISMATCH', msg, requestId);
-    if (msg.includes('Checkout quote not found')) return jsonError(409, 'QUOTE_INVALID', msg, requestId);
+    if (msg.toLowerCase().includes('insufficient stock'))
+      return jsonError(409, 'INSUFFICIENT_STOCK', msg, requestId);
+    if (msg.toLowerCase().includes('service zone'))
+      return jsonError(422, 'OUT_OF_SERVICE_ZONE', msg, requestId);
+    if (msg.includes('Checkout quote expired'))
+      return jsonError(409, 'QUOTE_EXPIRED', msg, requestId);
+    if (msg.includes('Checkout quote already used'))
+      return jsonError(409, 'QUOTE_CONSUMED', msg, requestId);
+    if (msg.includes('Checkout quote does not match'))
+      return jsonError(409, 'QUOTE_MISMATCH', msg, requestId);
+    if (msg.includes('Checkout quote not found'))
+      return jsonError(409, 'QUOTE_INVALID', msg, requestId);
     if (msg.toLowerCase().includes('not found')) return jsonError(404, 'NOT_FOUND', msg, requestId);
-    if (msg.toLowerCase().includes('idempotency')) return jsonError(409, 'IDEMPOTENCY_CONFLICT', msg, requestId);
+    if (msg.toLowerCase().includes('idempotency'))
+      return jsonError(409, 'IDEMPOTENCY_CONFLICT', msg, requestId);
     return jsonError(400, 'VALIDATION_ERROR', msg, requestId);
   }
 
@@ -459,7 +525,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // row. Support can reconcile from the code on the order.
       console.error(
         'welcome redemption not recorded',
-        JSON.stringify({ orderId, code: appliedCoupon, reason: redemption?.reason ?? redemptionError?.message }),
+        JSON.stringify({
+          orderId,
+          code: appliedCoupon,
+          reason: redemption?.reason ?? redemptionError?.message,
+        }),
       );
     }
   }
@@ -564,7 +634,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // unmatched — fail loudly. Caller should retry with the SAME
       // Idempotency-Key: the idempotent-replay path re-attempts saving the
       // Razorpay reference without reserving stock again.
-      return jsonError(500, 'INTERNAL_ERROR', `Payment reference save failed: ${payRefErr.message}`, requestId);
+      return jsonError(
+        500,
+        'INTERNAL_ERROR',
+        `Payment reference save failed: ${payRefErr.message}`,
+        requestId,
+      );
     }
   }
 

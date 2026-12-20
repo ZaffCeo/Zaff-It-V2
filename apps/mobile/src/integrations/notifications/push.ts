@@ -73,14 +73,57 @@ function configureForegroundHandler(): void {
   });
 }
 
-async function ensureAndroidChannel(): Promise<void> {
+/**
+ * The Android channels the server routes into.
+ *
+ * `supabase/functions/_shared/pushChannels.ts` decides the channel for each push;
+ * these are the other half of that contract, and `push-channels.test.ts` fails if
+ * the two lists drift apart. The split exists because Android takes the sound from
+ * the channel: one channel for everything meant a ₹40 promo buzzed exactly like
+ * "your order was cancelled".
+ *
+ * `orders` is kept solely for an older deployed sweep that still names it — a
+ * device that has it keeps working, and deleting the call would not remove the
+ * channel from a phone anyway.
+ */
+const ANDROID_CHANNELS: ReadonlyArray<{
+  id: string;
+  name: string;
+  importance: 'MAX' | 'HIGH' | 'DEFAULT';
+  sound: 'default' | null;
+  vibration?: readonly number[];
+}> = [
+  {
+    /* The one notification whose whole value is that it is heard: the rider is at
+     * the gate now. Reserved before the arrival event ships so it has a home. */
+    id: 'rider_arrived',
+    name: 'Rider has arrived',
+    importance: 'MAX',
+    sound: 'default',
+    vibration: [0, 250, 150, 250],
+  },
+  { id: 'order_updates', name: 'Order and money updates', importance: 'HIGH', sound: 'default' },
+  { id: 'quiet_updates', name: 'Offers, deals and tips', importance: 'DEFAULT', sound: null },
+  { id: 'orders', name: 'Order updates', importance: 'HIGH', sound: 'default' },
+];
+
+async function ensureAndroidChannels(): Promise<void> {
   const Notifications = getNotifications();
   if (!Notifications || Platform.OS !== 'android') return;
-  await Notifications.setNotificationChannelAsync('orders', {
-    name: 'Order updates',
-    importance: Notifications.AndroidImportance.HIGH,
-    lightColor: BRAND_COLORS.goldenYellow,
-  });
+  const importance = {
+    MAX: Notifications.AndroidImportance.MAX,
+    HIGH: Notifications.AndroidImportance.HIGH,
+    DEFAULT: Notifications.AndroidImportance.DEFAULT,
+  } as const;
+  for (const channel of ANDROID_CHANNELS) {
+    await Notifications.setNotificationChannelAsync(channel.id, {
+      name: channel.name,
+      importance: importance[channel.importance],
+      sound: channel.sound,
+      ...(channel.vibration ? { vibrationPattern: [...channel.vibration] } : {}),
+      lightColor: BRAND_COLORS.goldenYellow,
+    });
+  }
 }
 
 export type PushRegistrationStatus =
@@ -166,7 +209,7 @@ async function doRegister(): Promise<PushRegistrationStatus> {
     }
 
     configureForegroundHandler();
-    await ensureAndroidChannel();
+    await ensureAndroidChannels();
 
     const existing = await Notifications.getPermissionsAsync();
     const granted = existing.granted || (await Notifications.requestPermissionsAsync()).granted;

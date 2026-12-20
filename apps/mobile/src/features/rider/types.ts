@@ -34,4 +34,15 @@ export interface RiderAssignment {
   customerLocality: string;
   customerLat: number;
   customerLng: number;
+  /**
+   * How the customer asked for the parcel to be handed over (migration 200).
+   *
+   * A choice out of three, not prose, because a rider reads this at a gate with
+   * the phone in one hand. `hand_to_me` is the default and the only value whose
+   * failure is "the customer is asked" — so an old order without the field is
+   * read as `hand_to_me` rather than as "no preference".
+   */
+  handoverPreference: 'hand_to_me' | 'leave_at_gate' | 'call_on_arrival';
+  /** The customer's own words, verbatim, or null. Never invented, never trimmed. */
+  deliveryNote: string | null;
 }

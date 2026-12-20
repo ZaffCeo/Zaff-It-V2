@@ -342,6 +342,9 @@ with expected(kind, name, introduced_by) as (
   ('function', 'propose_catalogue_barcode', '197_catalogue_barcode_proposals.sql'),
   ('function', 'apply_catalogue_barcode_proposal', '197_catalogue_barcode_proposals.sql'),
   ('function', 'reject_catalogue_barcode_proposal', '197_catalogue_barcode_proposals.sql'),
+  ('function', 'rider_arrival_text', '199_rider_arrival_notification.sql'),
+  ('function', 'trg_rider_arrival_notification', '199_rider_arrival_notification.sql'),
+  ('function', 'trg_order_handover_snapshot', '200_address_handover_preference.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -510,7 +513,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'app_events', '185_app_events.sql'),
   ('table', 'reuse_saved_listings', '193_reuse_wishlist.sql'),
   ('table', 'reuse_threads', '194_reuse_threads.sql'),
-  ('table', 'catalogue_barcode_proposals', '197_catalogue_barcode_proposals.sql')
+  ('table', 'catalogue_barcode_proposals', '197_catalogue_barcode_proposals.sql'),
+  ('table', 'ops_applied_migrations', '201_ops_applied_migrations.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

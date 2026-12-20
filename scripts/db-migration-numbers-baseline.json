@@ -1,0 +1,4 @@
+{
+  "_comment": "Migration numbers already shared on main, before rule 4 existed. See scripts/check-db-invariants.mjs. This list may only shrink.",
+  "known": ["065", "066", "193", "194", "195", "196", "197"]
+}

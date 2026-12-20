@@ -339,6 +339,12 @@ export const mwr: TranslationDictionary = {
   pkNoneRegistered: 'अजे कोई पासकी रजिस्टर कोनी हुई।',
   pkRemoveA11y: 'पासकी हटावो',
   abTitle: 'डिलीवरी पता',
+  /* 200 — the handover choice, on the address screen and the rider's handover screen. */
+  handoverTitle: 'ऑर्डर कियां दे द्यां?',
+  handoverHandToMe: 'मने ही द्यो',
+  handoverLeaveAtGate: 'गेट पर राखो',
+  handoverCallOnArrival: 'पहुंच नै कॉल करो',
+  handoverOtpHint: 'डिलीवरी पूरी करण खातर OTP फेर भी लागेलो।',
   abAddNew: 'नयो पतो जोड़ो',
   nmTitle: 'थारो नाम अपडेट करो',
   nmField: 'पूरो नाम',

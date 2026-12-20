@@ -338,6 +338,12 @@ export const hi: TranslationDictionary = {
   pkNoneRegistered: 'अभी कोई पासकी रजिस्टर नहीं हुई।',
   pkRemoveA11y: 'पासकी हटाएं',
   abTitle: 'डिलीवरी पते',
+  /* 200 — the handover choice, on the address screen and the rider's handover screen. */
+  handoverTitle: 'ऑर्डर कैसे दे दें?',
+  handoverHandToMe: 'मुझे ही दे दें',
+  handoverLeaveAtGate: 'गेट पर रख दें',
+  handoverCallOnArrival: 'पहुँचकर कॉल करें',
+  handoverOtpHint: 'डिलीवरी पूरी करने के लिए OTP फिर भी लगेगा।',
   abAddNew: 'नया पता जोड़ें',
   nmTitle: 'अपना नाम अपडेट करें',
   nmField: 'पूरा नाम',
