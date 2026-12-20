@@ -11,6 +11,11 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { getRazorpayKeyId, isCheckoutConfigured } from '@/integrations/razorpay/checkout';
 import { verifyRazorpayPayment } from '@/core/api/payments';
+import {
+  describePaymentError,
+  paymentErrorCopy,
+  type PaymentErrorInfo,
+} from '@/core/errors/paymentErrors';
 import { formatINR } from '@zaff-it/shared/money';
 import { getTranslation } from '@/i18n';
 
@@ -53,9 +58,15 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
   // still render this screen (with a clear banner) rather than white-screen.
   const checkoutConfigured = isCheckoutConfigured();
   const razorpayKeyId = checkoutConfigured ? getRazorpayKeyId() : '';
-  const [outcome, setOutcome] = useState<'pending' | 'failed' | 'dismissed'>('pending');
-  const [failureText, setFailureText] = useState<string>('');
+  /*
+   * What went wrong, as a *class* rather than as a sentence. Null while the window
+   * is open. `core/errors/paymentErrors.ts` owns the classification and the wording,
+   * so the two worst moments in the app speak the customer's language and say what
+   * happened to the money — a UPI daily limit used to read exactly like a decline.
+   */
+  const [failure, setFailure] = useState<PaymentErrorInfo | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const failureCopy = failure ? paymentErrorCopy(failure, t) : null;
 
   const html = useMemo(
     () =>
@@ -83,6 +94,8 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
   const onMessage = (event: WebViewMessageEvent) => {
     let data: {
       type?: string;
+      code?: string;
+      reason?: string;
       description?: string;
       paymentId?: string;
       razorpayOrderId?: string;
@@ -109,8 +122,18 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
           razorpaySignature: data.signature ?? '',
         });
         if (verification.reason === 'provider_failed') {
-          setOutcome('failed');
-          setFailureText('Payment failed — the order is saved, retry from Orders.');
+          /*
+           * The server asked Razorpay why, and passes the bank's own words back.
+           * Without them every refusal is indistinguishable, so a limit reads as a
+           * decline and a customer who could have paid by card closes the app.
+           */
+          setFailure(
+            describePaymentError({
+              stage: 'failed',
+              code: verification.providerErrorCode,
+              description: verification.providerErrorDescription,
+            }),
+          );
           return;
         }
         setCelebrating(true);
@@ -118,19 +141,25 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
       return;
     }
     if (data.type === 'failed') {
-      setOutcome('failed');
-      setFailureText(data.description ?? '');
+      setFailure(
+        describePaymentError({
+          stage: 'failed',
+          code: data.code,
+          reason: data.reason,
+          description: data.description,
+        }),
+      );
       return;
     }
     if (data.type === 'dismissed') {
-      setOutcome('dismissed');
+      /* Closed the window. Not a failure, and nothing was charged. */
+      setFailure(describePaymentError({ stage: 'dismissed' }));
       return;
     }
   };
 
   const retry = () => {
-    setOutcome('pending');
-    setFailureText('');
+    setFailure(null);
     setReloadKey((k) => k + 1);
   };
 
@@ -176,7 +205,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
             <Text style={styles.laterText}>{t.paymentViewOrder}</Text>
           </Pressable>
         </View>
-      ) : outcome === 'pending' ? (
+      ) : !failure ? (
         <WebView
           key={reloadKey}
           source={{ baseUrl: 'https://checkout.razorpay.com', html }}
@@ -199,33 +228,41 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
       ) : (
         <View style={styles.stateWrap}>
           <Ionicons
-            name={outcome === 'failed' ? 'close-circle' : 'information-circle'}
+            name={
+              failure.kind === 'cancelled' || failure.kind === 'unconfirmed'
+                ? 'information-circle'
+                : 'close-circle'
+            }
             size={54}
-            color={outcome === 'failed' ? BRAND_COLORS.coralRed : BRAND_COLORS.goldenYellow}
+            color={
+              failure.kind === 'cancelled' || failure.kind === 'unconfirmed'
+                ? BRAND_COLORS.goldenYellow
+                : BRAND_COLORS.coralRed
+            }
           />
-          <Text style={styles.stateTitle}>
-            {outcome === 'failed' ? t.paymentFailedTitle : t.paymentClosedTitle}
-          </Text>
-          <Text style={styles.stateSub}>
-            {failureText ? `${failureText}. ` : ''}
-            {t.paymentSavedBody}
-          </Text>
+          <Text style={styles.stateTitle}>{failureCopy?.title}</Text>
+          {/* The body already says whether money moved, so nothing is appended to it. */}
+          <Text style={styles.stateSub}>{failureCopy?.body}</Text>
           <Pressable
-            onPress={retry}
+            onPress={failure.primary === 'retry' ? retry : () => finishToTracking()}
             style={styles.retryBtn}
             accessibilityRole="button"
-            accessibilityLabel={t.retryBtn}
+            accessibilityLabel={failureCopy?.primaryLabel}
           >
-            <Text style={styles.retryText}>{t.retryBtn}</Text>
+            <Text style={styles.retryText}>{failureCopy?.primaryLabel}</Text>
           </Pressable>
-          <Pressable
-            onPress={() => finishToTracking()}
-            style={styles.laterBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t.paymentTrackingA11y}
-          >
-            <Text style={styles.laterText}>{t.paymentViewOrder}</Text>
-          </Pressable>
+          {/* One primary action. "Check status" IS going to the order, so a second
+              "View order" button under it would be the same tap twice. */}
+          {failure.primary === 'retry' ? (
+            <Pressable
+              onPress={() => finishToTracking()}
+              style={styles.laterBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t.paymentTrackingA11y}
+            >
+              <Text style={styles.laterText}>{t.paymentViewOrder}</Text>
+            </Pressable>
+          ) : null}
         </View>
       )}
       {celebrating ? (
@@ -296,7 +333,16 @@ function buildCheckoutHtml(opts: {
   try {
     var rzp = new Razorpay(payload);
     rzp.on('payment.failed', function (resp) {
-      post({ type: 'failed', description: (resp.error && resp.error.description) || '' });
+      /* code + reason + description: the classifier needs all three to tell a UPI
+       * daily limit from a short balance, and the description alone is prose that
+       * Razorpay is free to reword. */
+      var err = resp.error || {};
+      post({
+        type: 'failed',
+        code: err.code || '',
+        reason: err.reason || '',
+        description: err.description || ''
+      });
     });
     rzp.open();
     document.getElementById('status').style.display = 'none';

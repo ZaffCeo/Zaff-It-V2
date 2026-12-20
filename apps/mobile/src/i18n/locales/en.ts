@@ -184,11 +184,24 @@ export const en: TranslationDictionary = {
   paymentOffBody:
     'Online payment is switched off on this build. Your order is saved — it will appear under Orders once payments are enabled.',
   paymentViewOrder: 'View order',
-  paymentFailedTitle: 'Payment failed',
+  /* The heading is a promise about the money, not a verdict: the bank refused, nothing was
+   * charged, and the order is saved. The key keeps its old name; only the words changed. */
+  paymentFailedTitle: "Payment didn't go through",
   paymentClosedTitle: 'Payment window closed',
   paymentSavedBody:
-    'Your order is saved. You can retry the payment from Orders later — your order status updates once the payment is confirmed.',
+    'Nothing was charged. Your order is saved — retry the payment from Orders, and its status updates once the bank confirms.',
   paymentTrackingA11y: 'Go to order tracking',
+  payUnconfirmedTitle: "We couldn't confirm the payment",
+  payUpiLimitBody:
+    "Your bank may have hit today's UPI limit. Nothing was charged — a card or netbanking will go through right now.",
+  payInsufficientBody:
+    'The bank said the balance is short. Nothing was charged — another account or a card will work.',
+  payCancelledBody: 'Nothing was charged. Your order is saved, so pay whenever you are ready.',
+  payUnconfirmedBody:
+    'Nothing is charged twice — we check with the bank before asking again. The order status updates as soon as it is confirmed.',
+  payTryAnother: 'Try another method',
+  payTryAgain: 'Try again',
+  payCheckStatus: 'Check status',
   opsSyncErrorTitle: 'Control Tower Sync Error',
   opsSyncErrorBody: 'Unable to load live Makrana ops board, geofence rules, or feature flags.',
   opsRetrySync: 'Retry Ops Sync',

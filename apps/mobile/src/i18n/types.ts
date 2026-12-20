@@ -280,6 +280,23 @@ export interface TranslationDictionary {
   paymentSavedBody: string;
   paymentTrackingA11y: string;
   /**
+   * What the payment screen says when it knows *why* the bank said no.
+   *
+   * One class of refusal was being reported as another: a UPI daily limit — where
+   * the money was never taken and another method works immediately — read exactly
+   * like a hard decline. `core/errors/paymentErrors.ts` classifies, these say it.
+   * The heading for every decline is `paymentFailedTitle` (never the bare word
+   * "failed") and the body always states whether money moved.
+   */
+  payUnconfirmedTitle: string;
+  payUpiLimitBody: string;
+  payInsufficientBody: string;
+  payCancelledBody: string;
+  payUnconfirmedBody: string;
+  payTryAnother: string;
+  payTryAgain: string;
+  payCheckStatus: string;
+  /**
    * The Makrana control tower. Admin copy, but admin is a person in this office, not a
    * machine: the words a supervisor reads while an order is stuck are the words they act
    * on. Product nouns (Control Tower, ops board, geofence, surge) stay recognisable in

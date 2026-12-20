@@ -120,52 +120,77 @@ unreferenced. No schema, no RPC, nothing to migrate.
 
 ## 4. Slice B — Calm payment errors (and UPI limits by name)
 
-**Why.** Today every bank refusal becomes one sentence, and that sentence blames the
-customer: _"Payment failed"_. Two of the most common Indian failure modes are not failures
-at all — a UPI per-day limit and a new-user ₹5,000/24h cap. Telling someone their payment
-failed when their bank simply said "not today" is how a cart is abandoned at the last step.
+**Status: built.** `core/errors/paymentErrors.ts`, both checkout surfaces, both
+dictionaries' worth of copy and eleven classifier tests. What follows is the spec as it
+shipped, with the two places the plan was wrong called out.
+
+**Why.** Every bank refusal became one sentence, and that sentence blamed the customer:
+_"Payment failed — the order is saved, retry from Orders."_ Two of the most common Indian
+failure modes are not failures at all — a UPI per-day limit and a new account's ₹5,000/24h
+cap. Telling someone their payment failed when their bank simply said "not today" is how a
+cart is abandoned at the last step.
 
 ### UI spec
 
-Same surface as now (`RazorpayCheckoutScreen`, `paymentFailedTitle` where the icon and
-heading already are). What changes is the _sub-line_ and the actions under it.
+Same surface as now (`RazorpayCheckoutScreen`, where the icon and heading already are).
+What changes is the _sub-line_ and the one action under it.
 
-| Detected                          | Heading                           | Sub-line                                                                        | Primary action                                         |
-| --------------------------------- | --------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------ |
-| UPI daily / per-transaction limit | `Payment didn't go through`       | `Your bank may have hit its daily UPI limit. Cash on delivery works right now.` | `Pay cash on delivery` (switch method, keep the order) |
-| insufficient funds                | `Payment didn't go through`       | `The bank declined for insufficient balance. Nothing was charged.`              | `Try another method`                                   |
-| customer dismissed the sheet      | `Payment cancelled`               | `Nothing was charged. Your cart is saved.`                                      | `Pay again`                                            |
-| network / timeout                 | `We couldn't confirm the payment` | `Nothing is charged twice — we check with the bank before asking again.`        | `Check status`                                         |
-| anything else                     | `Payment didn't go through`       | `Nothing was charged. The order is saved.`                                      | `Try again`                                            |
+| Detected                          | Heading (`paymentFailedTitle` unless noted) | Sub-line                                                                                                                      | Primary action       |
+| --------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------- |
+| UPI daily / per-transaction limit | `Payment didn't go through`                 | `Your bank may have hit today's UPI limit. Nothing was charged — a card or netbanking will go through right now.`             | `Try another method` |
+| insufficient funds                | `Payment didn't go through`                 | `The bank said the balance is short. Nothing was charged — another account or a card will work.`                              | `Try another method` |
+| customer dismissed the sheet      | `Payment window closed` (existing key)      | `Nothing was charged. Your order is saved, so pay whenever you are ready.`                                                    | `Pay again`          |
+| network / timeout                 | `We couldn't confirm the payment`           | `Nothing is charged twice — we check with the bank before asking again. The order status updates as soon as it is confirmed.` | `Check status`       |
+| anything else                     | `Payment didn't go through`                 | `Nothing was charged. Your order is saved — retry the payment from Orders, and its status updates once the bank confirms.`    | `Try again`          |
 
-Rules: never the word "failed" alone in a heading; never a joke on this screen (Zaffy stays
-on the empty cart and the confirmation, as the item asked); always say whether money moved.
+Rules, all enforced by tests: never the bare word "failed" as a heading; never a joke on
+this screen (Zaffy stays on the empty cart and the confirmation); always say whether money
+moved. When the primary action is `Check status`, the "View order" button is hidden — it
+would be the same tap twice.
 
-### Code plan
+### Two corrections to the plan
 
-1. `apps/mobile/src/core/api/paymentErrors.ts` — pure:
-   `classifyPaymentError({ code, description, stage }) → { kind, headingKey, bodyKey, primary }`
-   where `kind ∈ 'upi_limit' | 'insufficient' | 'cancelled' | 'unconfirmed' | 'unknown'`.
-   Matching is on lowercase substrings of Razorpay's `error.description` plus the known codes
-   (`BAD_REQUEST_ERROR`, `GATEWAY_ERROR`), with an ordered table so the first match wins and
-   a test per row. No network, no React.
-2. `RazorpayCheckoutScreen.tsx` — replace `setFailureText('Payment failed — …')` (line 113)
-   and the `payment.failed` handler (line 298) with `classifyPaymentError(...)`; the screen
-   already switches on `outcome`, so this is a data change, not a restructure.
-3. `core/api/payments.ts` — the verifier already reduces a provider answer to a `reason`
-   (`'captured' | 'provider_failed' | 'authorized_not_captured'`, line 23) but drops the
-   description on the floor. Keep the raw `description` on the result so the classifier can
-   tell a limit from a decline, instead of inferring it from `provider_failed` alone.
-4. Strings: `checkout.pay.*` keys, five headings and five bodies, en/hi-Latn/hi in the 199
-   catalogue; the UPI line must name cash on delivery, because that is the escape hatch that
-   actually exists in `PaymentSelector`.
-5. Tests: `paymentErrors.test.ts` — one case per row of the table above, plus a fuzz case
-   asserting an unknown description still yields a calm, money-honest message.
+**"Pay cash on delivery" cannot be offered here, and the plan was wrong to promise it.**
+The order already exists when this screen appears, with a Razorpay payment row attached, and
+nothing in the schema can switch an existing order to COD — there is no
+`switch_payment_method` RPC anywhere in `infrastructure/database` or `supabase/functions`.
+Promising it would be a button that cannot work. The honest fix is one step out: "Try another
+method" reopens checkout, where Razorpay's own sheet lets the customer pick a card, and that
+works today. Making COD switchable is a real follow-up — it needs a migration and a money
+path — not a copy change.
 
-**Rollback:** the classifier is additive; reverting the screen to the old `setFailureText`
-restores today's behaviour exactly.
+**`provider_failed` alone could not tell a limit from a decline.** The verifier reduced
+Razorpay's answer to a `reason` and dropped `error.description` on the floor, so the client
+had to guess. `razorpay-verify-payment` now returns the bank's own `provider_error_code` and
+`provider_error_description` (bounded to 64/200 chars — an unbounded provider string is a
+log-injection surface, not a message), and `payments.ts` carries them through.
 
----
+### What was built
+
+1. `apps/mobile/src/core/errors/paymentErrors.ts` — pure.
+   `describePaymentError({ stage, code, reason, description }) → { kind, primary }` where
+   `kind ∈ 'upi_limit' | 'insufficient' | 'cancelled' | 'unconfirmed' | 'unknown'` and
+   `primary ∈ 'retry' | 'status'`; `paymentErrorCopy(info, t) → { title, body, primaryLabel }`
+   with an exhaustive switch, so a new kind cannot compile without deciding what it says.
+   Ordered matching, first match wins. No network, no React, no clock.
+   It lives under `core/errors/` rather than `core/api/` because it is the same concern as
+   `userFacingErrors.ts` — and because `core/api/` is at its eight-file ceiling.
+2. `RazorpayCheckoutScreen.tsx` — `setFailureText` is gone; the screen holds a
+   `PaymentErrorInfo | null` and renders the copy. The `payment.failed` bridge in the WebView
+   now posts `code` and `reason` alongside `description`.
+3. `integrations/razorpay/checkout.ts` + `placeOrderFlow.ts` — the **web popup** path
+   (`Platform.OS === 'web'`) had the same hardcoded English strings. It now uses the same
+   classifier, so a browser and an Android device explain the same refusal the same way.
+4. Strings — eight new dictionary keys (`payUnconfirmedTitle`, five bodies, three action
+   labels) in all four locales; `paymentFailedTitle`'s English value becomes "Payment didn't
+   go through" (the three other languages already said that); `paymentSavedBody` becomes the
+   "we do not know why" body and leads with the money fact.
+5. `apps/mobile/__tests__/payment-errors.test.ts` — eleven real Razorpay descriptions, a case
+   per rule, the money-honesty assertion in all four languages, and a no-state check.
+
+**Rollback:** the classifier is additive. Restoring the two `setFailureText` calls in the
+screen and the four `setErrorMsg` strings in `placeOrderFlow.ts` returns today's behaviour
+exactly; the dictionary keys can stay.
 
 ## 5. Slice C — The Parchi photo line (and telling the truth about the processor)
 
