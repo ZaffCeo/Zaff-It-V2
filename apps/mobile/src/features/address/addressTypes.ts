@@ -27,5 +27,11 @@ export interface SavedAddress {
   lat: number;
   lng: number;
   is_default: boolean;
+  /** How the customer wants the parcel handed over (migration 200). */
+  handover_preference?: HandoverPreference | null;
+  /** The customer's own note for the rider, or null. */
   delivery_instructions?: string | null;
 }
+
+/** The three values `addresses_handover_preference_ck` allows. */
+export type HandoverPreference = 'hand_to_me' | 'leave_at_gate' | 'call_on_arrival';

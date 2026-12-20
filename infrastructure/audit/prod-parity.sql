@@ -344,6 +344,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'reject_catalogue_barcode_proposal', '197_catalogue_barcode_proposals.sql'),
   ('function', 'rider_arrival_text', '199_rider_arrival_notification.sql'),
   ('function', 'trg_rider_arrival_notification', '199_rider_arrival_notification.sql'),
+  ('function', 'trg_order_handover_snapshot', '200_address_handover_preference.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),

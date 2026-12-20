@@ -164,6 +164,31 @@ export const UI_TEXT_EXTRA: Record<string, UiTranslation> = {
     'hi-Latn': 'Save karein aur ye address use karein',
     mwr: 'सूंव करो अर यह पता चुनें',
   },
+  'OTP is still needed to close this delivery.': {
+    hi: 'डिलीवरी पूरी करने के लिए OTP फिर भी लगेगा।',
+    'hi-Latn': 'Delivery poori karne ke liye OTP phir bhi lagega.',
+    mwr: 'डिलीवरी पूरी करण खातर OTP फेर भी लागेलो।',
+  },
+  'How should we hand it over?': {
+    hi: 'ऑर्डर कैसे दे दें?',
+    'hi-Latn': 'Order kaise de dein?',
+    mwr: 'ऑर्डर कियां दे द्यां?',
+  },
+  'Hand it to me': {
+    hi: 'मुझे ही दे दें',
+    'hi-Latn': 'Mujhe hi de dein',
+    mwr: 'मने ही द्यो',
+  },
+  'Leave at the gate': {
+    hi: 'गेट पर रख दें',
+    'hi-Latn': 'Gate par rakh dein',
+    mwr: 'गेट पर राखो',
+  },
+  'Call on arrival': {
+    hi: 'पहुँचकर कॉल करें',
+    'hi-Latn': 'Pahunch kar call karein',
+    mwr: 'पहुंच नै कॉल करो',
+  },
   'Call on arrival at main gate': {
     hi: 'पहुँचने पर मेन गेट पर कॉल करें',
     'hi-Latn': 'Pahunche par main gate par call karein',

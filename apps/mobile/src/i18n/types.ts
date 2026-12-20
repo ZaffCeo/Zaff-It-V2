@@ -453,6 +453,13 @@ export interface TranslationDictionary {
   pkNoneRegistered: string;
   pkRemoveA11y: string;
   abTitle: string;
+  /* 200 — the customer's handover choice. Three values, because a rider can act
+   * on three values; the note beside them is free text and stays data. */
+  handoverTitle: string;
+  handoverHandToMe: string;
+  handoverLeaveAtGate: string;
+  handoverCallOnArrival: string;
+  handoverOtpHint: string;
   abAddNew: string;
   nmTitle: string;
   nmField: string;

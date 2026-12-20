@@ -19,6 +19,13 @@ export interface HandoverOrderContext {
   orderId: string;
   orderCode: string;
   customerLocality: string;
+  /**
+   * What the customer asked for at the gate (migration 200). Shown here, on the
+   * handover screen, because this is the only moment it can change what the rider
+   * does. OTP still closes the delivery for all three.
+   */
+  handoverPreference?: 'hand_to_me' | 'leave_at_gate' | 'call_on_arrival';
+  deliveryNote?: string | null;
   paymentMode: 'UPI' | 'COD';
   codAmountPaise: number;
   baseFeePaise: number;
@@ -266,6 +273,25 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
           <Text style={styles.eyebrow}>CUSTOMER HANDOVER</Text>
           <Text style={styles.orderCode}>Order #{order.orderCode}</Text>
           <Text style={styles.localityText}>{order.customerLocality}</Text>
+
+          {/* The chosen chip in the rider's face, not buried in a note field: a
+           * preference nobody reads is the same as no preference. The customer's
+           * own words sit under it, verbatim, and never replace it. */}
+          {order.handoverPreference ? (
+            <View style={styles.handoverCard}>
+              <Text style={styles.handoverLabel}>
+                {order.handoverPreference === 'leave_at_gate'
+                  ? t.handoverLeaveAtGate
+                  : order.handoverPreference === 'call_on_arrival'
+                    ? t.handoverCallOnArrival
+                    : t.handoverHandToMe}
+              </Text>
+              {order.deliveryNote ? (
+                <Text style={styles.handoverNote}>{order.deliveryNote}</Text>
+              ) : null}
+              <Text style={styles.handoverHint}>{t.handoverOtpHint}</Text>
+            </View>
+          ) : null}
         </View>
 
         {/* COD Cash Collection Gate or UPI Badge */}

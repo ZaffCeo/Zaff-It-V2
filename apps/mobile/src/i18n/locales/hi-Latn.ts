@@ -347,6 +347,12 @@ export const hiLatn: TranslationDictionary = {
   pkNoneRegistered: 'Abhi koi passkey register nahi hui.',
   pkRemoveA11y: 'Passkey hataayein',
   abTitle: 'Delivery address',
+  /* 200 — the handover choice, on the address screen and the rider's handover screen. */
+  handoverTitle: 'Order kaise de dein?',
+  handoverHandToMe: 'Mujhe hi de dein',
+  handoverLeaveAtGate: 'Gate par rakh dein',
+  handoverCallOnArrival: 'Pahunch kar call karein',
+  handoverOtpHint: 'Delivery poori karne ke liye OTP phir bhi lagega.',
   abAddNew: 'Naya address jodein',
   nmTitle: 'Apna naam update karein',
   nmField: 'Poora naam',

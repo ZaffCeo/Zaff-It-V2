@@ -54,6 +54,12 @@ type DeliveryTaskRow = {
       lat?: number | null;
       lng?: number | null;
     } | null;
+    /* Frozen at placement by 200's trigger. This is what the customer agreed to,
+     * not what their address says today. */
+    delivery_address_snapshot: {
+      handover_preference?: string | null;
+      delivery_instructions?: string | null;
+    } | null;
     stores: {
       name: string | null;
       address_line1: string | null;
@@ -62,6 +68,21 @@ type DeliveryTaskRow = {
     } | null;
   } | null;
 };
+
+/**
+ * The snapshot's value → the one the UI can trust.
+ *
+ * Anything unexpected (an old order written before 200, a hand-edited row) reads
+ * as `hand_to_me`: that is the value whose failure mode is "the customer is
+ * asked", and guessing the other way would have a rider leave a parcel at a gate
+ * nobody asked them to leave it at.
+ */
+function toHandoverPreference(
+  raw: string | null | undefined,
+): 'hand_to_me' | 'leave_at_gate' | 'call_on_arrival' {
+  if (raw === 'leave_at_gate' || raw === 'call_on_arrival') return raw;
+  return 'hand_to_me';
+}
 
 /**
  * Database status → the phase the rider's UI understands.
@@ -142,6 +163,8 @@ function mapRow(row: DeliveryTaskRow): RiderAssignment | null {
       [address?.line1, address?.city].filter(Boolean).join(', ') || 'Customer address on file',
     customerLat: address?.lat ?? 0,
     customerLng: address?.lng ?? 0,
+    handoverPreference: toHandoverPreference(order?.delivery_address_snapshot?.handover_preference),
+    deliveryNote: order?.delivery_address_snapshot?.delivery_instructions ?? null,
   };
 }
 
@@ -187,6 +210,7 @@ export function useRiderTask(): RiderFeed {
             payment_method,
             total_paise,
             delivery_address:delivery_address_id ( line1, city, lat, lng ),
+            delivery_address_snapshot,
             stores:store_id ( name, address_line1, lat, lng )
           )
         `,
