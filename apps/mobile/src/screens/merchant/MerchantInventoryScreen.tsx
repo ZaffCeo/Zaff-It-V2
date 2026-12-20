@@ -4,6 +4,7 @@ import { FlatList, RefreshControl, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { lookupBarcodeMasterFirst } from '@/features/catalogue/services/catalogueBarcode';
+import { proposeScannedBarcode } from '@/features/catalogue/services/catalogueProposalsApi';
 import {
   EMPTY_PHOTOS,
   photosAfterScan,
@@ -141,6 +142,11 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
             .join('\n'),
         );
         setBarcodeInput('');
+        /* A packet the catalogue does not know is a catalogue question, not the
+         * merchant's: queue it (197) so ops can attach it to a real master row. Silent
+         * and unawaited on purpose — the merchant is standing in an aisle and the
+         * shelf edit they asked for must not wait on a review queue. */
+        if (found.source !== 'master') void proposeScannedBarcode(found);
       }
     } catch (err) {
       setBarcodeStatus(err instanceof Error ? err.message : 'Barcode lookup failed.');

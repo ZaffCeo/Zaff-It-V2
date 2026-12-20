@@ -35,6 +35,19 @@
 --   B11 an invalid GTIN is refused with a reason                       -> 22023
 --   B12 a selling price above MRP is refused                           -> 22023
 --   B13 the writer is service-role only; the reader is public          -> grants
+--   B14 attaching a packet to a curated row keeps it curated           -> platform
+--   B15 attaching the same packet twice writes once                    -> false, 1 row
+--   B16 a wrong check digit is refused on the attach path              -> 22023
+--   B17 a packet another row claims is refused, by name                -> 23505
+--   B18 an openfoodfacts attach needs its source URL                   -> 22023 / true
+--   B19 a row is not re-pointed at a different packet                  -> 23505
+--   B20 attach is service-role only                                    -> grants
+--   B21 a barcode always has a source; removing one is refused         -> import / 23514
+--
+-- B8/B10 insert rows with a barcode directly, so they set `barcode_source` too:
+-- since 196 the constraint is `(barcode is null) = (barcode_source is null)`, and a
+-- test that inserted a number without a source would be testing against a schema the
+-- repo does not have.
 --
 -- HOW IT RUNS
 -- -----------
@@ -146,9 +159,10 @@ begin
 
   -- B8 · a curated row is not the import''s to rename ----------------------
   insert into public.catalogue_master
-    (sku, name, category_slug, brand, unit_label, mrp_paise, selling_price_paise, barcode)
+    (sku, name, category_slug, brand, unit_label, mrp_paise, selling_price_paise,
+     barcode, barcode_source)
   values ('TEST-CURATED-1', 'Makrana Atta (operator)', 'atta-rice-dal', 'Local mill',
-          '5 kg', 31000, 28900, public.gtin14('8907654321012'));
+          '5 kg', 31000, 28900, public.gtin14('8907654321012'), 'packet');
 
   perform public.catalogue_record_barcode(
     '8907654321012', 'MAKRANA ATTA WHOLE WHEAT 5KG', 'Some Brand', '5 kg', 'atta-rice-dal',
@@ -178,9 +192,10 @@ begin
   -- B10 · two SKUs cannot claim one packet ---------------------------------
   begin
     insert into public.catalogue_master
-      (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise, barcode)
+      (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise,
+       barcode, barcode_source)
     values ('TEST-DUP-1', 'Second copy', 'snacks-drinks', '1 unit', 500, 400,
-            public.gtin14(v_gtin13));
+            public.gtin14(v_gtin13), 'packet');
     raise exception 'B10 FAILED: a second SKU claimed the same packet';
   exception when unique_violation then
     null;  -- 23505, as intended
@@ -219,6 +234,162 @@ begin
     raise exception 'B13 FAILED: the ingest cannot write — imports would fail silently';
   end if;
   raise notice 'B13 ok: read to anon, write to service_role';
+
+  /* B14–B21 · attaching a packet to a row we already stock -------------------
+   *
+   * `196_master_barcode_attach.sql` fills the barcode column for curated rows, which
+   * is how the two hundred and nineteen rows without one stop answering a scan with
+   * "not in the catalogue". A barcode is a fact and carries no licence of its own,
+   * so it must not flip the row's `source_system` — that column decides whether the
+   * app prints an Open Food Facts credit under our own name and price.
+   */
+  declare
+    v_attach_sku   constant text := 'TEST-ATTACH-1';
+    v_attach_sku2  constant text := 'TEST-ATTACH-2';
+    /* Invented, check-digit-valid, and nothing else in the catalogue claims them:
+     * the real packets (Sting, Campa) are attached by 196's seed and by 171, and a
+     * suite that reuses one is testing the unique index, not the attach path. */
+    v_packet       constant text := '8909999000010';
+    v_packet_two   constant text := '8909999000027';
+    v_packet_three constant text := '8909999000034';
+    v_packet_four  constant text := '8909999000041';
+    v_attached     boolean;
+    v_gtin         text;
+    v_source_sys   text;
+    v_n            int;
+    v_ks           text;
+    v_def          text;
+  begin
+    insert into public.catalogue_master
+      (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise,
+       source_system, barcode)
+    /* `source_system` is null: curated, typed by an operator, nobody to credit —
+     * which is the state 193's provenance constraint allows without a licence. */
+    values (v_attach_sku, 'Test Attach One', 'snacks-drinks', '250 ml', 2500, 2000, null, null),
+           (v_attach_sku2, 'Test Attach Two', 'snacks-drinks', '250 ml', 2500, 2000, null, null);
+
+    -- B14 · a curated row gets a number, keeps its provenance
+    select a.attached, a.gtin14 into v_attached, v_gtin
+      from public.attach_master_barcode(v_attach_sku, v_packet, 'openfoodfacts',
+        'https://world.openfoodfacts.org/product/' || v_packet) a;
+    if v_attached is not true or v_gtin <> public.gtin14(v_packet) then
+      raise exception 'B14 FAILED: attach did not write the packet (% / %)', v_attached, v_gtin;
+    end if;
+    select m.source_system, m.barcode_source into v_source_sys, v_ks
+      from public.catalogue_master m where m.sku = v_attach_sku;
+    if v_source_sys is not null then
+      raise exception 'B14 FAILED: attaching a barcode changed source_system to % — the row now '
+        'claims to be imported, and its photo gets credited to a stranger', v_source_sys;
+    end if;
+    if v_ks <> 'openfoodfacts' then
+      raise exception 'B14 FAILED: barcode_source is %, expected openfoodfacts', v_ks;
+    end if;
+    raise notice 'B14 ok: a curated row takes the packet and stays curated';
+
+    -- B15 · re-running is a no-op, not a second write
+    select a.attached into v_attached
+      from public.attach_master_barcode(v_attach_sku, v_packet, 'packet') a;
+    if v_attached is not false then
+      raise exception 'B15 FAILED: a second attach of the same packet reported a write';
+    end if;
+    select count(*) into v_n from public.catalogue_master where barcode = public.gtin14(v_packet);
+    if v_n <> 1 then
+      raise exception 'B15 FAILED: % rows claim the packet after two attaches', v_n;
+    end if;
+    raise notice 'B15 ok: attaching twice writes once';
+
+    -- B16 · a wrong check digit is not a barcode
+    begin
+      perform public.attach_master_barcode(v_attach_sku2, '8902080000228', 'packet');
+      raise exception 'B16 FAILED: an invalid GTIN was attached';
+    exception when invalid_parameter_value then
+      null;  -- 22023
+    end;
+    raise notice 'B16 ok: a bad check digit is refused';
+
+    -- B17 · one packet, one row — even through the attach path
+    begin
+      perform public.attach_master_barcode(v_attach_sku2, v_packet, 'packet');
+      raise exception 'B17 FAILED: two rows claimed one packet';
+    exception when unique_violation then
+      null;  -- 23505
+    end;
+    raise notice 'B17 ok: a packet another row already claims is refused by name';
+
+    -- B18 · a looked-up number must say where it was looked up
+    begin
+      perform public.attach_master_barcode(v_attach_sku2, v_packet_two, 'openfoodfacts');
+      raise exception 'B18 FAILED: an openfoodfacts attach went through with no source_url';
+    exception when invalid_parameter_value then
+      null;  -- 22023
+    end;
+    select a.attached into v_attached
+      from public.attach_master_barcode(v_attach_sku2, v_packet_two, 'openfoodfacts',
+        'https://world.openfoodfacts.org/product/' || v_packet_two) a;
+    if v_attached is not true then
+      raise exception 'B18 FAILED: a sourced attach did not write';
+    end if;
+    raise notice 'B18 ok: an unsourced look-up is refused, a sourced one is not';
+
+    -- B19 · a row is not quietly re-pointed at a different packet
+    begin
+      perform public.attach_master_barcode(v_attach_sku2, v_packet_three, 'packet');
+      raise exception 'B19 FAILED: a row was re-pointed at a different packet';
+    exception when unique_violation then
+      null;  -- 23505
+    end;
+    raise notice 'B19 ok: re-pointing is a correction, not a side effect';
+
+    -- B20 · the write path is service-role only
+    if has_function_privilege('anon', 'public.attach_master_barcode(text,text,text,text)', 'execute')
+       or has_function_privilege('authenticated', 'public.attach_master_barcode(text,text,text,text)', 'execute') then
+      raise exception 'B20 FAILED: a phone can attach barcodes to the master catalogue';
+    end if;
+    if not has_function_privilege('service_role', 'public.attach_master_barcode(text,text,text,text)', 'execute') then
+      raise exception 'B20 FAILED: the ingest cannot attach a barcode';
+    end if;
+    raise notice 'B20 ok: attach is service_role only';
+
+    -- B21 · a barcode always has a source, and the constraint can still refuse one
+    /*
+     * Asserted three ways, because the first two are the ones that break:
+     *
+     *   * the ingest (193's `catalogue_record_barcode`) writes barcodes and has no
+     *     opinion about `barcode_source` — B5/B6 already prove it still works, which
+     *     it only does because 196 derives the source for rows that arrive with one;
+     *   * a row inserted with a barcode and no source gets the row's own provenance,
+     *     not a guess;
+     *   * and the constraint still refuses a source that is *removed* from a row that
+     *     keeps its number — the layer under the trigger.
+     */
+    select pg_get_constraintdef(c.oid) into v_def
+      from pg_constraint c
+     where c.conrelid = 'public.catalogue_master'::regclass
+       and c.conname = 'catalogue_master_barcode_source_ck';
+    if v_def is null then
+      raise exception 'B21 FAILED: catalogue_master has no barcode_source constraint';
+    end if;
+    if v_def not ilike '%barcode is null%' or v_def not ilike '%barcode_source is null%' then
+      raise exception 'B21 FAILED: the constraint no longer ties the two columns together: %', v_def;
+    end if;
+
+    insert into public.catalogue_master
+      (sku, name, category_slug, unit_label, mrp_paise, selling_price_paise, barcode)
+    values ('TEST-NOSOURCE', 'Number, no source', 'snacks-drinks', '1 unit', 500, 400,
+            public.gtin14(v_packet_four));
+    select m.barcode_source into v_ks from public.catalogue_master m where m.sku = 'TEST-NOSOURCE';
+    if v_ks is distinct from 'import' then
+      raise exception 'B21 FAILED: a derived source came out as %, expected import', v_ks;
+    end if;
+
+    begin
+      update public.catalogue_master set barcode_source = null where sku = 'TEST-NOSOURCE';
+      raise exception 'B21 FAILED: a barcode was left with no source';
+    exception when check_violation then
+      null;  -- 23514
+    end;
+    raise notice 'B21 ok: a number always has a source, and removing one is refused';
+  end;
 
   raise notice 'catalogue_barcode: all checks passed';
 end $$;

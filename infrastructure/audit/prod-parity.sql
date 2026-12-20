@@ -335,8 +335,13 @@ with expected(kind, name, introduced_by) as (
   ('function', 'reuse_notification_body', '195_reuse_notifications.sql'),
   ('function', 'reuse_notify_message', '195_reuse_notifications.sql'),
   ('function', 'reuse_notify_offer', '195_reuse_notifications.sql'),
+  ('function', 'catalogue_master_barcode_source', '196_master_barcode_attach.sql'),
+  ('function', 'attach_master_barcode', '196_master_barcode_attach.sql'),
   ('function', 'reuse_notify_deal', '196_reuse_deal_settled.sql'),
   ('function', 'reuse_accept_offer', '196_reuse_deal_settled.sql'),
+  ('function', 'propose_catalogue_barcode', '197_catalogue_barcode_proposals.sql'),
+  ('function', 'apply_catalogue_barcode_proposal', '197_catalogue_barcode_proposals.sql'),
+  ('function', 'reject_catalogue_barcode_proposal', '197_catalogue_barcode_proposals.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -504,7 +509,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'reuse_chat_messages', '179_reuse_deals.sql'),
   ('table', 'app_events', '185_app_events.sql'),
   ('table', 'reuse_saved_listings', '193_reuse_wishlist.sql'),
-  ('table', 'reuse_threads', '194_reuse_threads.sql')
+  ('table', 'reuse_threads', '194_reuse_threads.sql'),
+  ('table', 'catalogue_barcode_proposals', '197_catalogue_barcode_proposals.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e
