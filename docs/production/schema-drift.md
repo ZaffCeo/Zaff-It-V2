@@ -53,11 +53,12 @@ matter how complete the client wiring is.
 
 ## 3 tables exist on prod but not in the repo
 
-| Table                     | Risk                                                                                                                 |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `notification_dispatches` | Rebuild from repo loses it; `063d/063f/063g` migrations _depend_ on it (they fail in PGlite for exactly this reason) |
-| `wallet_first500_grants`  | Wallet campaign ledger exists only on prod                                                                           |
-| `_security_audit_applied` | Ops bookkeeping, low risk, still undocumented                                                                        |
+| Table                     | Risk                                                                                                                                                                                                                                                                                                      |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `notification_dispatches` | Rebuild from repo loses it; `063d/063f/063g` migrations _depend_ on it (they fail in PGlite for exactly this reason)                                                                                                                                                                                      |
+| `wallet_first500_grants`  | Wallet campaign ledger exists only on prod                                                                                                                                                                                                                                                                |
+| `_security_audit_applied` | Ops bookkeeping, low risk, still undocumented                                                                                                                                                                                                                                                             |
+| `_img_probe2`             | Leftover image-pipeline probe (`sku`, `request_id`, 12 rows). **Closed 2026-12-20 by `204`**: it lived with RLS off and grants to `anon`/`authenticated`, so the public key could read and write it. Now deny-all; kept rather than dropped, because dropping is irreversible and closes nothing further. |
 
 These were created by hand on the live project. **This is the dangerous
 direction of drift**: a restore-from-repo would silently drop campaign and
