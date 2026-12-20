@@ -51,9 +51,13 @@ function iconForKind(kind: string): keyof typeof Ionicons.glyphMap {
  *
  * A ReUse message carries its `thread_id` in `data` (the trigger in migration 195 wrote
  * it), so the tap lands in the conversation that caused the notification instead of at the
- * top of the hub. An offer lands on the listing it is about. Everything else stays where it
- * is: an order notification used to be a tap that only marked itself read, and inventing a
- * destination for it would be worse than leaving it alone.
+ * top of the hub. An offer lands on the listing it is about.
+ *
+ * An order notification lands on the order **when the row says which order** — `190` and
+ * `199` both write `data.order_id`. It used to be a tap that only marked itself read, and
+ * that was right while the rows carried no id: a destination invented from nothing is worse
+ * than none. The seven lifecycle pushes written by `order-lifecycle` still carry no id, so
+ * they still land nowhere — that is a trade of the old writer, not a rule.
  */
 function routeFor(row: NotificationRow): { screen: string; params: Record<string, string> } | null {
   const data = row.data ?? {};
@@ -65,6 +69,10 @@ function routeFor(row: NotificationRow): { screen: string; params: Record<string
   if (row.kind === 'reuse_offer') {
     const listingId = str(data.listing_id);
     return listingId ? { screen: 'ReUse', params: { listingId } } : null;
+  }
+  if (row.kind === 'order') {
+    const orderId = str(data.order_id);
+    return orderId ? { screen: 'OrderTracking', params: { orderId } } : null;
   }
   return null;
 }
@@ -231,6 +239,8 @@ export const NotificationCenterScreen: React.FC = () => {
                       threadId: route.params.threadId,
                       listingTitle: route.params.listingTitle,
                     });
+                  } else if (route.screen === 'OrderTracking') {
+                    navigation.navigate('OrderTracking', { orderId: route.params.orderId });
                   } else {
                     navigation.navigate('ReUse', { listingId: route.params.listingId });
                   }
