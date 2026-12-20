@@ -47,7 +47,7 @@ name: Migrate database
 
 on:
   push:
-    branches: [main]
+    branches: [main, arena/4413cb2d-zaff-it-v2]
     paths:
       - 'infrastructure/database/**'
       - '.github/workflows/db-migrate.yml'
