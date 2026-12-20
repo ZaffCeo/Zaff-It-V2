@@ -16,13 +16,19 @@
 # hand. It applies only files the ledger has never seen, in filename order, one
 # transaction per file, and it stops at the first failure instead of marching on.
 #
-# ## Why it is manual by default
+# ## Two triggers, two intentions
 #
-# `plan` is the default mode, so pressing the button by accident prints what would
-# happen and touches nothing. `apply` has to be chosen. A schema change on the
-# production database is the one job in this repository where the boring default
-# is the correct one; a later step can add `on: push: branches: [main]` once the
-# plan output has been honest for a while, because the ledger makes that safe.
+#   * **push to main** (migrations or this file changed) — a *plan*. It connects,
+#     proves the credential, and prints what would apply and what has drifted. It
+#     writes nothing, which is why it is safe to run on every merge.
+#   * **workflow_dispatch** — `plan` by default, `apply` only when chosen. A schema
+#     change on the production database is the one job here where the boring
+#     default is the correct one.
+#
+# Note that GitHub will not dispatch a workflow that is not on the default branch,
+# so the button exists after the merge that adds this file. The push trigger makes
+# that first run useful rather than ceremonial: it is the run that tells you
+# whether `SUPABASE_DB_URL` is the right URL.
 #
 # ## Required repository secret
 #
@@ -40,6 +46,11 @@
 name: Migrate database
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'infrastructure/database/**'
+      - '.github/workflows/db-migrate.yml'
   workflow_dispatch:
     inputs:
       mode:
@@ -51,7 +62,7 @@ on:
           - apply
         default: plan
       include:
-        description: 'Only files matching this glob-ish substring (blank = all)'
+        description: 'Only files whose name contains this text (blank = all)'
         required: false
         type: string
         default: ''
@@ -67,8 +78,11 @@ permissions:
 
 jobs:
   migrate:
-    name: Apply migrations (${{ inputs.mode }})
+    name: Migrations (${{ inputs.mode || 'plan' }})
     runs-on: ubuntu-latest
+    env:
+      # A push is always a plan: nothing merges its way into production schema.
+      MODE: ${{ inputs.mode || 'plan' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -92,26 +106,33 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-client
 
-      - name: Ledger is reachable
+      # The ledger cannot remember that it exists, so on the very first apply run
+      # it is created from 201 — a `create table if not exists` with deny-all RLS,
+      # which is safe to run and safe to repeat.
+      - name: Ensure the ledger exists
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
           psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c 'select 1' >/dev/null
           echo "Connected."
-          if ! psql "$DB_URL" -tAc "select to_regclass('public.ops_applied_migrations')" | grep -q ops_applied_migrations; then
-            echo "::error::public.ops_applied_migrations does not exist yet."
-            echo "Apply infrastructure/database/201_ops_applied_migrations.sql once by hand"
-            echo "(SQL editor) so this job has a ledger to read. It cannot create its own memory."
-            exit 1
+          if psql "$DB_URL" -tAc "select to_regclass('public.ops_applied_migrations')" | grep -q ops_applied_migrations; then
+            APPLIED=$(psql "$DB_URL" -tAc 'select count(*) from public.ops_applied_migrations')
+            echo "Ledger present, holding ${APPLIED} applied file(s)."
+            exit 0
           fi
-          APPLIED=$(psql "$DB_URL" -tAc 'select count(*) from public.ops_applied_migrations')
-          echo "Ledger holds ${APPLIED} applied file(s)."
+          if [ "$MODE" != "apply" ]; then
+            echo "::warning::public.ops_applied_migrations does not exist yet."
+            echo "The first apply run creates it from 201, then applies everything the repository"
+            echo "has that it has never seen. Nothing was written by this plan run."
+            exit 0
+          fi
+          echo "Ledger missing — creating it from 201_ops_applied_migrations.sql (idempotent DDL)."
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f infrastructure/database/201_ops_applied_migrations.sql
 
-      # The decision table for every file, printed before anything runs. `plan`
-      # stops here; `apply` continues with the same list.
+      # The decision table for every file, printed before anything runs. A plan
+      # stops here; an apply continues with the same list.
       - name: Classify every migration
-        id: classify
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           INCLUDE: ${{ inputs.include }}
@@ -148,7 +169,7 @@ jobs:
           fi
 
       - name: Apply pending migrations
-        if: inputs.mode == 'apply'
+        if: env.MODE == 'apply'
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
@@ -163,7 +184,6 @@ jobs:
             echo "── applying $name"
             if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f" > /tmp/one.log 2>&1; then
               echo "::error::Migration failed: $name"
-              # The first error line is the diagnosis; the rest is context.
               grep -m5 -iE 'error|fatal' /tmp/one.log || tail -20 /tmp/one.log
               exit 1
             fi
@@ -178,6 +198,6 @@ jobs:
           echo "Applied ${applied} file(s)."
 
       - name: Plan only
-        if: inputs.mode == 'plan'
+        if: env.MODE != 'apply'
         run: |
-          echo "Plan mode: nothing was written. Re-run with mode=apply to execute the list above."
+          echo "Plan mode: nothing was written. Run this workflow with mode=apply to execute the list above."
