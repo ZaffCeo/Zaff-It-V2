@@ -706,6 +706,8 @@ export const hi: TranslationDictionary = {
   homePhotoOrList: 'फ़ोटो या WhatsApp सूची',
   homeParchiIntro: 'अपनी सूची की फ़ोटो लें या गैलरी से चुनें',
   homeParchiOcrNote: 'OCR हिंदी, अंग्रेज़ी या Hinglish में हाथ से लिखी सूची पढ़ता है',
+  homeParchiPhonePrivacy:
+    'फ़ोटो पढ़ी जाती है और फिर हटा दी जाती है — हम सामान याद रखते हैं, फ़ोटो नहीं। पढ़ने का काम Google और Cloudflare करते हैं।',
   homeNoMatches: 'कोई मेल नहीं मिला',
   homeErrImageRead: 'तस्वीर पढ़ी नहीं जा सकी — कृपया फिर कोशिश करें।',
   homeErrNoItemsOcr: 'सूची में कोई सामान नहीं मिला। साफ़, अच्छी रोशनी वाली फ़ोटो आज़माएँ।',

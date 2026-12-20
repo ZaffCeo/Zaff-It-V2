@@ -726,6 +726,8 @@ export const hiLatn: TranslationDictionary = {
   homePhotoOrList: 'Photo ya WhatsApp list',
   homeParchiIntro: 'Apni list ki photo lein ya gallery se chunein',
   homeParchiOcrNote: 'OCR Hindi, English ya Hinglish mein haath se likhi list padhta hai',
+  homeParchiPhonePrivacy:
+    'Photo padh li jaati hai aur phir hata di jaati hai — hum sirf items rakhte hain, photo nahi. Padhne ka kaam Google aur Cloudflare karte hain.',
   homeNoMatches: 'Koi match nahi mila',
   homeErrImageRead: 'Image padhi nahi ja saki — please try again.',
   homeErrNoItemsOcr: 'List mein koi item nahi mila. Saaf, achhi roshni wali photo try karein.',

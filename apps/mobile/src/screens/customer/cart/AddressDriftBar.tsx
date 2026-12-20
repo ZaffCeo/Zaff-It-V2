@@ -68,12 +68,18 @@ export const AddressDriftBar: React.FC<AddressDriftBarProps> = ({
         <Pressable
           onPress={onChange}
           accessibilityRole="button"
+          accessibilityLabel={t.checkoutDriftChange}
           style={styles.changeBtn}
           hitSlop={8}
         >
           <Text style={styles.changeText}>{t.checkoutDriftChange}</Text>
         </Pressable>
-        <Pressable onPress={onCorrect} accessibilityRole="button" hitSlop={8}>
+        <Pressable
+          onPress={onCorrect}
+          accessibilityRole="button"
+          accessibilityLabel={t.checkoutDriftCorrect}
+          hitSlop={8}
+        >
           <Text style={styles.correctText}>{t.checkoutDriftCorrect}</Text>
         </Pressable>
       </View>

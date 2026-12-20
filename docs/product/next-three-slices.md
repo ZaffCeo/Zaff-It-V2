@@ -216,32 +216,55 @@ exactly; the dictionary keys can stay.
 
 ## 5. Slice C — The Parchi photo line (and telling the truth about the processor)
 
-**Why so cheap.** The photo is never stored — so the promise is already kept, and the only
-thing missing is saying so. That is rare enough to do immediately.
+**Status: built**, with one deliberate change of placement. `parchi-ocr` writes nothing,
+stores nothing and logs nothing; `useParchi` keeps the base64 in memory and sends it once. The
+promise was already kept — only the sentence was missing.
 
-### UI spec
+### UI spec, as shipped
 
-One line, under the Parchi preview, in 11 pt muted — not a badge, not an icon, not a banner:
-`"The photo is used to read your list and is not saved."` /
-`"Photo sirf list padhne ke liye — save nahi hoti."` /
-`"फ़ोटो सिर्फ़ लिस्ट पढ़ने के लिए है — सेव नहीं होती।"`
+One muted line inside the photo box, **under the Camera / Gallery buttons and above the
+"Reading your list…" row** — so it is read _before_ anything is uploaded, which is what a
+privacy notice is for. Not a badge, not an icon, not a modal.
 
-It appears only after a photo has been chosen and disappears when the sheet closes, because a
-privacy note on a screen with no photo is noise.
+> The photo is read and then dropped — we keep the items, not the image. Reading is done by
+> Google and Cloudflare.
 
-### Code plan
+**Why not "only while a photo is in flight" as planned:** a notice that appears after the
+upload has already happened is a receipt, not consent. Placements that show it before the
+customer taps Camera are the only ones that can be honest _and_ useful.
 
-1. Copy in the 199 catalogue under `parchi.photoPrivacy`; render from `useParchi`'s
-   `phase === 'reading' | 'matched'` state, not a local boolean.
-2. `PARCHI_PRIVACY.md` (or the section in `docs/`) states the two facts a DPDP notice needs:
-   the image is processed by **Gemini** (Google) as a sub-processor, and it is not written to
-   storage, logs or the database. This is a legally load-bearing sentence, so it lives in the
-   privacy policy text too — not only in the app.
-3. A test that guards the claim: `parchi-ocr` source is grepped for `.storage`, `.from(`,
-   `insert`, `console.log` — zero hits, or the test fails and the line must change. The copy
-   is only allowed to stay if the code keeps making it true.
+### The specification change that matters: name both processors
 
-**Rollback:** delete one line of copy.
+The plan said "processed by Gemini as a sub-processor". The function actually has **two**
+paths — Gemini first, Cloudflare Workers AI as the fallback when Gemini's quota is gone — so a
+notice naming only Google would be incomplete on exactly the day the fallback fires. Both are
+named, in all four languages.
+
+The copy claims only what we control: that _we_ keep the items and not the image. It does not
+promise what Google or Cloudflare retain, because that is their contract, not our code — and a
+privacy line that promises something the code cannot check is the kind of thing this repo
+writes tests against.
+
+### What was built
+
+1. `homeParchiPhonePrivacy` — one key, four locales, rendered from `t` (no hardcoded string;
+   `scripts/i18n-audit.mjs` stays at 6).
+2. `screens/customer/home/ParchiSheet.tsx` — one `<Text>` in the photo box.
+3. `apps/mobile/__tests__/parchi-privacy.test.ts` — the guard the plan asked for, and the
+   reason the sentence is allowed to exist: `parchi-ocr` is read with comments stripped and
+   asserted to contain **no** `.storage`, `.from(`, `.insert(`, `.upload(`, `.upsert(` and **no
+   `console.*` at all; the base64 must never be handed to a database client; `useParchi` must
+   do no `.storage.from(` and touch no `AsyncStorage`/`SecureStore`/`FileSystem`; the line must
+   be rendered, non-empty in all four languages, and (in English) name both processors.
+   Add a "recent scans" feature to that function and the test fails with the sentence that has
+   to change with it.
+
+**Still owed, and not code:** the same two facts belong in the DPDP privacy notice text
+(`legalCopy.ts` / the published policy), where they are legally load-bearing rather than
+reassuring. The doc §6 carries it.
+
+**Rollback:** delete the one `<Text>` and the key; the guard test fails loudly, which is the
+point.
 
 ---
 
@@ -255,5 +278,19 @@ privacy note on a screen with no photo is noise.
 3. **Ghar ka Cart**, month 2, in Postgres: `cart_token` + a read-only share view, never a
    second store.
 
+4. **The DPDP notice**: the two facts in §5 (Google + Cloudflare as sub-processors; the image
+   is not stored) belong in the published privacy text too, not only in the app.
+
 Not on any list: a checkout tip prompt (2.1 is already correct), a post-order 45-second
 upsell (the rail already catches it), or anything on D1.
+
+## 7. Where all three now stand
+
+| slice                   | state    | shipped as                                                                                                                          |
+| ----------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| B — calm payment errors | **done** | `core/errors/paymentErrors.ts`, both checkout surfaces, 8 keys × 4 locales, 11 classifier tests                                     |
+| A — wrong-address nudge | **done** | `features/address/distance.ts` + `useAddressDrift.ts`, `AddressDriftBar.tsx`, 4 keys × 4 locales, 7 maths tests + 6 component tests |
+| C — parchi privacy line | **done** | one key × 4 locales, `ParchiSheet.tsx`, 5 guard tests that read the edge function                                                   |
+
+All three are additive: no migration, no RPC, no schema. Reverting any one is deleting its
+mount line, and the rollback note sits in each section above.

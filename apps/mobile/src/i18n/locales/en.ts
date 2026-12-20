@@ -728,6 +728,13 @@ export const en: TranslationDictionary = {
   homePhotoOrList: 'Photo or WhatsApp list',
   homeParchiIntro: 'Take a photo of your list or choose one from the gallery',
   homeParchiOcrNote: 'OCR reads handwritten lists in Hindi, English or Hinglish',
+  /*
+   * The privacy line under the photo buttons. It is a statement about the code, not
+   * about our intentions, and `__tests__/parchi-privacy.test.ts` fails the day it stops
+   * being true: `parchi-ocr` may not write, store or log the image.
+   */
+  homeParchiPhonePrivacy:
+    'The photo is read and then dropped — we keep the items, not the image. Reading is done by Google and Cloudflare.',
   homeNoMatches: 'No matches found',
   homeErrImageRead: 'The image could not be read — please try again.',
   homeErrNoItemsOcr: 'No items found in the list. Try a clearer, well-lit photo.',

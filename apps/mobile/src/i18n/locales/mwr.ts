@@ -705,6 +705,8 @@ export const mwr: TranslationDictionary = {
   homePhotoOrList: 'फ़ोटो या WhatsApp सूची',
   homeParchiIntro: 'थारी सूची री फ़ोटो ल्यो या गैलरी सूं चुणो',
   homeParchiOcrNote: 'OCR हिंदी, अंग्रेज़ी या Hinglish में हाथ सूं लिखी सूची पढ़ै',
+  homeParchiPhonePrivacy:
+    'फ़ोटो पढ़ी जावे है अर फेर हटा दी जावे है — म्हे सामान याद राखां, फ़ोटो कोनी। पढ़ण रो काम Google अर Cloudflare करे है।',
   homeNoMatches: 'कोई मेल कोनी मिल्यो',
   homeErrImageRead: 'तस्वीर पढ़ी कोनी जावै — कृप्या फेर कोशिश करो।',
   homeErrNoItemsOcr: 'सूची में कोई सामान कोनी मिल्यो। साफ़, चोखी रोशनी वाली फ़ोटो आज़मावो।',

@@ -1348,6 +1348,12 @@ export interface TranslationDictionary {
   homePhotoOrList: string;
   homeParchiIntro: string;
   homeParchiOcrNote: string;
+  /**
+   * What happens to the parchi photo. One line, shown before anything is uploaded,
+   * naming the two vision services that do the reading. Guarded by a test that reads
+   * the edge function: the copy is only allowed to stay while the code keeps it true.
+   */
+  homeParchiPhonePrivacy: string;
   homeNoMatches: string;
   homeErrImageRead: string;
   homeErrNoItemsOcr: string;
