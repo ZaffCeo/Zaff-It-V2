@@ -101,6 +101,98 @@ jobs:
           fi
           echo "Connection string present (length ${#DB_URL}); its value is never printed."
 
+      # The value is a secret, so nothing here prints it. But three pasting mistakes
+      # are indistinguishable from "wrong password" in psql's output, and one of them
+      # (a lost host) produces a *local socket* error that reads like a missing
+      # server. So the shape is inspected and described: scheme, host, port, user,
+      # password length. No password, no query string.
+      - name: Inspect the URL shape (no secrets printed)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          url="$DB_URL"
+
+          if [ "$url" != "$(printf '%s' "$url" | tr -d '[:space:]')" ]; then
+            echo "::error::SUPABASE_DB_URL contains whitespace or a line break."
+            echo "A trailing newline from a copy-paste is enough to lose the host, after which"
+            echo "psql tries a LOCAL socket. Re-enter the secret with no leading/trailing space."
+            exit 1
+          fi
+
+          # A '#' starts a URI fragment and a '?' starts a query string: both END the
+          # authority, so an unencoded one inside the password silently deletes the
+          # host. That produces psql's "local socket" error, which looks like a
+          # missing server rather than a punctuation problem.
+          if [[ "$url" == *"#"* ]]; then
+            echo "::error::SUPABASE_DB_URL contains '#', which starts a URI fragment — the host"
+            echo "and everything after it are discarded, and psql then tries a local socket."
+            echo "If the password contains '#', encode it as %23 (or rotate to a password without"
+            echo "URI punctuation and paste that)."
+            exit 1
+          fi
+          if [[ "$url" == *"?"* ]]; then
+            echo "::warning::SUPABASE_DB_URL contains '?', which starts a query string. Only"
+            echo "connection options belong there; a '?' inside the password must be %3F."
+          fi
+
+          if ! [[ "$url" =~ ^postgres(ql)?:// ]]; then
+            echo "::error::SUPABASE_DB_URL does not start with postgresql:// or postgres://."
+            echo "Seen shape: ${url:0:12}…  (a password on its own is not a connection string)"
+            exit 1
+          fi
+
+          authority="${url#*://}"; authority="${authority%%/*}"
+          at_count="$(printf '%s' "$authority" | tr -cd '@' | wc -c)"
+          if [ "$at_count" -gt 1 ]; then
+            echo "::error::The password contains an unencoded '@' ($at_count in the authority)."
+            echo "Percent-encode the password: @ → %40, : → %3A, / → %2F, ? → %3F, # → %23, % → %25."
+            exit 1
+          fi
+
+          userinfo=""; hostport="$authority"
+          if [[ "$authority" == *@* ]]; then
+            userinfo="${authority%@*}"; hostport="${authority##*@}"
+          fi
+          user="${userinfo%%:*}"
+          pass_len=0
+          if [[ "$userinfo" == *:* ]]; then pass_len=$(( ${#userinfo} - ${#user} - 1 )); fi
+          host="${hostport%%:*}"
+          port="${hostport##*:}"; [ "$port" = "$host" ] && port=""
+
+          if [ -z "$host" ]; then
+            echo "::error::No host in the connection string — psql will try a local socket and say"
+            echo "\"No such file or directory\", which reads like a missing server."
+            echo "Usual causes: an unencoded '#' in the password (it truncates the URI), a paste"
+            echo "that lost the part after '@', or the value being a password rather than a URI."
+            echo "Expected shape: postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"
+            exit 1
+          fi
+
+          masked=""
+          case "$host" in
+            db.*.supabase.co)
+              masked="${host:0:3}…${host#db.}"
+              echo "::error::Host is the DIRECT database host (db.<ref>.supabase.co) — IPv6 only."
+              echo "GitHub runners have no IPv6, so this cannot connect. Use the Session pooler"
+              echo "URI instead (port 5432, aws-0-<region>.pooler.supabase.com)."
+              exit 1
+              ;;
+            *.pooler.supabase.com) masked="…${host#*.}" ;;
+            *) masked="${host:0:2}…" ;;
+          esac
+
+          echo "scheme      : ${url%%://*}://"
+          echo "user        : ${user:-<none>}"
+          echo "password    : ${pass_len} character(s)"
+          echo "host        : ${masked}"
+          echo "port        : ${port:-<none — psql defaults to 5432>}"
+          echo "database    : ${url##*/}"
+          if [ "$port" = "6543" ]; then
+            echo "::warning::Port 6543 is the TRANSACTION pooler; some DDL and prepared statements"
+            echo "are refused there. Session pooler (5432) is the one migrations belong on."
+          fi
+
       - name: Install postgresql-client
         run: |
           sudo apt-get update -qq
