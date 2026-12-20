@@ -53,6 +53,11 @@ ki zaroorat nahi — teenon paise aur ek extra failure mode hain.
 
 ## 2. Zaff Properties
 
+**ReUse ke andar ya uske rail me nahi.** Property apna feature, apne tables, apna route,
+apna home block hai — ReUse ke saath sirf platform ki cheezein share karta hai
+(`media_assets`, `addresses`, `notifications`, `approvals`), koi card ya listing nahi.
+Detail: `docs/design/size-system-review.md` §6.
+
 ReUse se alag kaise: ReUse **saamaan** hai (ek baar ka sauda, cheez haath badalti hai).
 Property **jagah** hai (mahina-bhar ka rishta, ya saal-bhar ka contract) — isliye filters,
 map, aur "kab se khaali hai" yahan maayne rakhte hain, aur condition-grading nahi.
