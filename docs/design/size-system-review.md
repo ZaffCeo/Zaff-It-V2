@@ -186,33 +186,57 @@ spec ka "150ms se kam par skeleton nahi" — dono sach hain, donon rakhein:
 
 ---
 
-## 5. Tokens jo is review se banenge
+## 5. Tokens jo is review se banenge — aur jo ban chuke
 
-`packages/shared/src/premium.ts` me ek `SIZE` block (numbers repo ke grid par):
+**Ship ho gaya** (`packages/shared/src/premium.ts` + `apps/mobile/__tests__/size-tokens.test.ts`):
 
 ```ts
 export const SIZE = {
   header: 56,
   searchBar: 48, // minHeight, height nahi
-  chipMinHeight: 44, // TOUCH_TARGETS se
+  chipMinHeight: 44, // TOUCH_TARGETS se mirror
   cartBar: 56,
-  tabBar: 64,
-  sheetGrabber: { width: 36, height: 4, radius: 9999 },
-  heroBannerRatio: 2.35,
-  thinBannerMinHeight: 38,
-  icon: { micro: 16, action: 20, tab: 24, empty: 40 },
+  tabBar: 64, // TOUCH_TARGETS se mirror
+  grabber: { width: 36, height: 4, radius: 9999 },
+  cardGap: 12,
   touchFloor: 48,
+  icon: { micro: 16, action: 20, tab: 24, empty: 40 },
 } as const;
+
+/** (48 − size) / 2, kam se kam 4 — hitSlop ka ganit ab code me hai, sar me nahi. */
+export function hitSlopFor(size: number): {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+};
+export function reachesTouchFloor(size: number, slop: number): boolean;
 ```
 
-Aur chaar tests (repo ka tarika: rule = test, warna rule doc hai):
+`size-tokens.test.ts` (6 tests) ye pakadta hai: har size 4 ke grid par, `SIZE.tabBar` aur
+`SIZE.chipMinHeight` `TOUCH_TARGETS` se alag nahi ho sakte, har icon ladder ka size helper se
+floor tak pahunchta hai, aur wo case jo spec galat likhta tha (16dp + 12 = 40) ab test me
+likha hai.
 
-| Test                           | Kya pakdega                                                                                     |
-| ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `touch-targets.test.ts`        | har icon button `hitSlopFor(size)` use kare, ya uska visual box ≥44                             |
-| `size-scale.test.ts`           | `SIZE` ke saare numbers 4 ke multiple, aur radii `RADIUS_SCALE` me                              |
-| `no-fixed-text-height.test.ts` | Text ke parent par `height:` nahi (sirf `minHeight`)                                            |
-| `honest-pricing.test.ts`       | billing me har fee row checkout se pehle maujood ho; "only N left" jaise urgency strings na hon |
+Do asli target jo is PR me theek hue — dono measured, dono sirf slop ka badlav (pixel ek
+bhi nahi hila):
+
+| Control                               | Pehle                                    | Ab                               |
+| ------------------------------------- | ---------------------------------------- | -------------------------------- |
+| Carousel dots (`WelcomeOffersSlider`) | 6dp dot, 22dp row + hitSlop 8 = **38dp** | `hitSlopFor(22)` = 13 → **48dp** |
+| Rail ka "See all" (`FeedSlots`)       | ~18dp row + hitSlop 10 = **38dp**        | `hitSlopFor(18)` = 15 → **48dp** |
+
+Baaki teen tests (aage, is PR me nahi):
+
+| Test                                 | Kya pakdega                                            | Kyun abhi nahi                                                                                                                                         |
+| ------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `no-fixed-text-height.test.ts`       | Text ke parent par `height:` nahi (sirf `minHeight`)   | aaj ke code me kai jagah `height:` hai; pehle unko theek karna hoga, warna test red hoga aur logon ko allowlist likhni padegi                          |
+| `honest-pricing.test.ts`             | har fee row checkout se pehle; koi urgency string nahi | billing rows ka structure pehle tokens par aana chahiye                                                                                                |
+| `touch-targets.test.ts` (pura sweep) | har icon button helper use kare                        | regex se 486 Pressable me se sirf 5 measure ho paaye — baaki style arrays/computed hain. Jhoothi measure report karne se behtar hai device par dekhein |
+
+Ek honest note: is repo me **stepper ka − / + 24×26dp** hai (hitSlop 8 → 40×42). Usko helper
+se 48 karna layout ka faisla hai (26dp ki jagah 32dp button ya pill ki width badalna), isliye
+wo aapke aankhon se guzarna chahiye — is PR me nahi chhua.
 
 ---
 
