@@ -3,6 +3,22 @@
 **Single source of truth: `infrastructure/database/*.sql`, applied in filename order.**
 `supabase db push` is NOT used for these files (no `supabase/migrations/` directory is maintained).
 
+## Numbers
+
+Two rules, and one check that enforces them (`node scripts/check-db-invariants.mjs`, run by
+`npm run check:db` and CI):
+
+- **One unsuffixed file per number.** A collision is an ordering nobody chose: `196_a` runs
+  before `196_b` only because of the letter after the underscore.
+- **A letter suffix is a follow-up, not a collision.** `063b_` … `063j_` are deliberate
+  continuations of `063`, in order, and the push-sweep history depends on that order.
+
+Numbers already shared on `main` (two workstreams each took "the next number" from their own
+base: `065`, `066`, `193`–`197`) are baselined in `scripts/db-migration-numbers-baseline.json`
+and reported as notes. Renaming an applied migration makes a live database see a file it has
+never run, so the baseline is resolved by hand, with a backup — not by this check. It may only
+shrink.
+
 ## Fresh-database setup
 
 ```bash

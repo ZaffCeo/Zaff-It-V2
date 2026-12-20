@@ -9,6 +9,8 @@
  *   2. every table with NO policy is on INTERNAL_ONLY below — deny-all is the
  *      safe default for service-role/RPC-only tables, but it must be deliberate
  *   3. every SECURITY DEFINER function pins search_path (no hijack surface)
+ *   4. no two migrations share a number (they apply in filename order, so a
+ *      collision is an ordering nobody chose)
  *
  * Static analysis only (no DB connection), so it runs on every PR.
  */
@@ -79,6 +81,55 @@ const files = readdirSync(DIR)
 const tables = new Map();
 const problems = [];
 const notes = [];
+
+/**
+ * 4. One number per migration.
+ *
+ * Migrations apply in filename order, so a shared number is an ordering nobody
+ * chose: `196_master_barcode_attach` runs before `196_reuse_deal_settled` only
+ * because "m" sorts before "r". Two parallel workstreams each picked "the next
+ * number" from their own base and five numbers on `main` are shared as a result.
+ *
+ * They are baselined rather than renamed. Those files are applied; renaming one
+ * makes a live database see a file it has never run, and re-running DDL against
+ * production is a deployment decision with a backup, not a tidy-up in a check.
+ * The baseline only shrinks: fixing a collision means editing the JSON by hand.
+ *
+ * A letter suffix is not a collision — `063b_` … `063j_` are deliberate follow-ups
+ * to `063`, applied in order, and the sweep's history depends on that order.
+ */
+const NUMBER_BASELINE = 'scripts/db-migration-numbers-baseline.json';
+const baselineNumbers = new Set(
+  existsSync(NUMBER_BASELINE)
+    ? (JSON.parse(readFileSync(NUMBER_BASELINE, 'utf8')).known ?? [])
+    : [],
+);
+
+const unsuffixedByNumber = new Map();
+for (const file of files) {
+  const match = /^(\d{3})([a-z]?)_/.exec(file);
+  if (!match || (match[2] === '' && !/^\d{3}_/.test(file))) {
+    problems.push(`${file}: name must be NNN_name.sql or NNN<letter>_name.sql`);
+    continue;
+  }
+  if (match[2] !== '') continue;
+  const bucket = unsuffixedByNumber.get(match[1]) ?? [];
+  bucket.push(file);
+  unsuffixedByNumber.set(match[1], bucket);
+}
+for (const [number, bucket] of [...unsuffixedByNumber].sort()) {
+  if (bucket.length < 2) continue;
+  const detail = `${number}: ${bucket.join(' + ')}`;
+  if (baselineNumbers.has(number)) {
+    notes.push(`migration number ${number} is shared (baselined) — ${bucket.join(' + ')}`);
+  } else {
+    problems.push(
+      `migration number ${number} is used twice (${bucket.join(' + ')}) — take the next free number, ` +
+        `or add ${number} to ${NUMBER_BASELINE} only if both files are already applied`,
+    );
+  }
+}
+
 let functionCount = 0;
 let definerCount = 0;
 
