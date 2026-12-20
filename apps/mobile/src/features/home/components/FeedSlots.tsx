@@ -35,10 +35,14 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { hitSlopFor } from '@zaff-it/shared/premium';
 import {
   AskZaffyBanner,
   type AskZaffyChip,
 } from '@/features/home/components/ask-zaffy/AskZaffyBanner';
+
+/** "See all" is a 18dp text row; its slop comes from the floor, not from taste. */
+const SEE_ALL_SLOP = hitSlopFor(18);
 
 /* ────────────────────────────────────────────────────────────────────────────
    Editorial: category strip
@@ -89,7 +93,8 @@ export const CategoryBreak: React.FC<CategoryBreakProps> = ({
           onPress={onSeeAll}
           accessibilityRole="button"
           accessibilityLabel={translateTemplate('See all {x0}', language, { x0: title })}
-          hitSlop={10}
+          /* An 18dp text row: slop to the 48dp floor instead of a guessed 10. */
+          hitSlop={SEE_ALL_SLOP}
           style={styles.seeAll}
         >
           <Text style={styles.seeAllText}>See all</Text>

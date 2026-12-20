@@ -317,6 +317,74 @@ export const IMAGE = {
 } as const;
 
 /**
+ * ── THE SIZES THAT ARE NOT TYPE, RADIUS OR SPACING ─────────────────────────
+ *
+ * Every value here was already in the app as a literal somewhere, and two of them
+ * were in two places at once: the dock said 64 and `TOUCH_TARGETS.tabBarHeight` said
+ * 64, and nothing stopped one of them moving. A structural size is not a taste
+ * decision — the header is 56 because a thumb reaches it and a title fits, not
+ * because 56 looked nice — so it lives here once, on the GRID, and `size-tokens.test.ts`
+ * holds it there.
+ *
+ * Everything except `touchFloor` is a multiple of GRID. `touchFloor` is 48 because
+ * the platform guidance is 48, which is also a multiple of 4 — the test asserts both.
+ */
+export const SIZE = {
+  /** Top header, excluding the status-bar inset that safe-area adds above it. */
+  header: 56,
+  /** Search field. A *min* height: the box grows with the customer's font scale. */
+  searchBar: 48,
+  /** A filter chip's floor. Mirrors `TOUCH_TARGETS.chipMinHeight`. */
+  chipMinHeight: 44,
+  /** The floating cart bar. */
+  cartBar: 56,
+  /** Bottom dock. Mirrors `TOUCH_TARGETS.tabBarHeight`. */
+  tabBar: 64,
+  /** Bottom-sheet drag handle. */
+  grabber: { width: 36, height: 4, radius: 9999 },
+  /** Horizontal rhythm between two cards in a grid. Rails keep their own gap. */
+  cardGap: 12,
+  /** The smallest box a finger should ever have to find. */
+  touchFloor: 48,
+  /**
+   * Icon ladder. `micro` is inline status, `action` is search/back/heart, `tab` is
+   * the dock, `empty` is an empty-state illustration.
+   */
+  icon: { micro: 16, action: 20, tab: 24, empty: 40 },
+} as const;
+
+/**
+ * ── HOW MUCH SLOP A SMALL CONTROL NEEDS, WITHOUT DOING ARITHMETIC BY HAND ───
+ *
+ * The rule is "48dp of touch", and the mistake is doing that sum in your head: a
+ * 16dp icon needs 16dp of slop, a 20dp icon needs 14, a 24dp icon needs 12 — and
+ * writing `hitSlop={12}` on all three, which is the version that shipped in a design
+ * spec and leaves the 16dp one at 40dp, four short.
+ *
+ * Give it whatever the finger is aiming at — the icon, or the row's own height — and
+ * it returns the padding that makes the target `SIZE.touchFloor`. The 4dp floor keeps
+ * it from returning zero for something already large enough; extra slop on a big
+ * control is harmless, a hit area smaller than its neighbours is not.
+ */
+export function hitSlopFor(size: number): {
+  top: number;
+  bottom: number;
+  left: number;
+  right: number;
+} {
+  const pad = Math.max(4, Math.ceil((SIZE.touchFloor - size) / 2));
+  return { top: pad, bottom: pad, left: pad, right: pad };
+}
+
+/**
+ * The same rule as a question, for reviews and tests: given a control of `size`
+ * with a uniform `slop`, is the finger's target at least the floor?
+ */
+export function reachesTouchFloor(size: number, slop: number): boolean {
+  return size + 2 * slop >= SIZE.touchFloor;
+}
+
+/**
  * Vertical rhythm. Sections are separated by more than the gap inside them —
  * that single ratio is most of what "generous" means.
  */
@@ -345,6 +413,8 @@ export const PREMIUM_RULES = [
   'shadows are two layers (brand-tinted ambient + tight neutral key)',
   'prices use NUMERIC (tabular figures)',
   'every price row, quantity stepper and CTA clears 44dp',
+  'a control smaller than 48dp uses hitSlopFor(size), never a guessed hitSlop',
+  'structural sizes come from SIZE; two files cannot disagree about the dock',
   'loading shows a SKELETON shaped like the content, never a bare spinner',
 ] as const;
 

@@ -26,6 +26,22 @@
 begin;
 
 -- ---------------------------------------------------------------------------
+-- The window, opened for the length of this transaction.
+--
+-- 024's guard reads the wall clock in IST and refuses an order outside the zone's
+-- 06:00-21:00 window — correctly, in production. Here it made the suite's result
+-- depend on the hour CI happened to run: a push after 21:00 IST failed with
+-- "Store is outside service hours", which says nothing about the thing this file
+-- tests. A test that fails for the wrong reason is worse than no test.
+--
+-- So the window is widened inside the transaction only. ROLLBACK at the end of
+-- the file puts the real hours back; nothing is left behind.
+-- ---------------------------------------------------------------------------
+update public.service_zones
+   set service_open_time = '00:00:00',
+       service_close_time = '23:59:59.999999';
+
+-- ---------------------------------------------------------------------------
 -- Fixture: own customer, own address, own shop.
 -- ---------------------------------------------------------------------------
 do $$
