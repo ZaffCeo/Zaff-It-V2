@@ -77,6 +77,11 @@ const INTERNAL_ONLY = new Set([
   // read by nobody in the app — a table the API can write is a table that can be
   // made to lie about which migrations are live.
   'ops_applied_migrations',
+  // 204: a leftover image-pipeline probe that no migration ever created. It lived
+  // in production with RLS off and grants to `anon` and `authenticated` — a table
+  // anybody with the public key could read and write. It is deny-all now, kept
+  // rather than dropped (dropping is irreversible and closes nothing further).
+  '_img_probe2',
 ]);
 
 const files = readdirSync(DIR)
