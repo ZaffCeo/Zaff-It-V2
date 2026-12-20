@@ -98,3 +98,46 @@ refused.
 
 Step 1 is the one that costs time, which is why the next slice is the merchant's
 own confirmed scan: the person holding the packet is the cheapest verifier we have.
+
+## The merchant's confirmed scan (197)
+
+The person holding the packet is the cheapest verifier we have, so the phone can now
+say what it saw — and nothing more than that. `197_catalogue_barcode_proposals.sql`
+adds a queue, and the queue is deliberately the _only_ door for a scan:
+
+```
+merchant scans → catalogue_lookup_barcode (master, any GTIN form)
+                  ↓ miss
+                  productLookup (OFF → Open Products Facts → UPCitemdb)
+                  ↓ hit
+                  propose_catalogue_barcode(...)        -- authenticated
+                  ↓
+                  catalogue_barcode_proposals (state 'proposed')
+                  ↓  ops reads it
+                  apply_catalogue_barcode_proposal(id)  -- service_role only
+                  ↓
+                  attach_master_barcode(sku, barcode, 'packet', null)
+```
+
+Four things are true by construction, and the suite (`catalogue_barcode_proposals.sql`,
+Q1–Q10) is what keeps them true:
+
+- **The phone cannot write the catalogue.** `authenticated` has `insert/update/delete`
+  revoked on the queue and no grant at all on `catalogue_master`; proposing is a
+  `security definer` RPC. A merchant who is not the owner of the shop they name gets
+  `42501`.
+- **The packet is canonical before it is stored.** `propose_*` runs the barcode through
+  `gtin14()` and refuses a bad check digit (`22023`), so the queue's column is always
+  fourteen digits and a later attach cannot fail on shape.
+- **One packet, one live question.** A unique index allows one `proposed` row per
+  barcode; a second shop scanning the same packet joins the existing row
+  (`already_proposed`) instead of duplicating the review.
+- **Acceptance is not a second writer.** `apply_*` calls `attach_master_barcode()`, so
+  the provenance, the check digit and "this packet is already on another SKU" refusals
+  all still apply. Applying twice is `22023`, and rejecting without a reason is
+  `22023` — a closed question always says why it was closed.
+
+What the phone sends is in `catalogueProposals.ts` (pure, tested without a client):
+the canonical GTIN, the name/brand/quantity it saw, and **where they came from**. A
+proposal read off Open Food Facts and one typed by the merchant are different claims,
+and the reviewer has to be able to tell them apart.
