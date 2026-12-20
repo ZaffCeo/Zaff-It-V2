@@ -23,42 +23,61 @@
 
 begin;
 
--- Throwaway identities. The paths here only need uuids in the JWT claims.
-select set_config('test.customer', '00000000-0000-4000-8000-00000000a1c1', true),
-       set_config('test.rider',    '00000000-0000-4000-8000-00000000a1d2', true);
-
 -- ---------------------------------------------------------------------------
--- Fixture: one customer with a known language, one live order, one task that is
--- on its way (not yet arrived).
+-- Fixture: built here, not borrowed.
+--
+-- The disposable database has zones (the seed) but no merchants, stores or
+-- customers — suites that assumed otherwise are the ones that pass by skipping.
+-- So this file creates its own: a user (whose profile the auth trigger makes),
+-- a shop, an order, and a task that is on its way.
 -- ---------------------------------------------------------------------------
 do $$
 declare
   v_store uuid;
   v_zone uuid;
-  v_cust uuid;
+  v_cust uuid := '00000000-0000-4000-8000-00000000a1c1';
+  v_merch uuid := '00000000-0000-4000-8000-00000000a1e3';
+  v_merchant_row uuid;
   v_order uuid;
   v_task uuid;
 begin
-  select id into v_store from public.stores order by id limit 1;
-  select id into v_zone  from public.service_zones order by id limit 1;
-  select id into v_cust  from public.profiles order by id limit 1;
-
-  if v_store is null or v_zone is null or v_cust is null then
-    raise exception 'A0 FAILED: need one store, one zone and one profile to build the fixture';
+  select id into v_zone from public.service_zones order by id limit 1;
+  if v_zone is null then
+    raise exception 'A0 FAILED: no service zone in this database — the seed did not run';
   end if;
 
-  -- The language is set on the real row inside this transaction and rolled back
-  -- with it, so the suite never edits a live customer's preference.
+  insert into auth.users (id, email, phone, created_at, updated_at)
+  values (v_cust, 'ztest-arrival-c@invalid.test', '9111000001', now(), now())
+  on conflict (id) do nothing;
+
+  insert into auth.users (id, email, phone, created_at, updated_at)
+  values (v_merch, 'ztest-arrival-m@invalid.test', '9111000002', now(), now())
+  on conflict (id) do nothing;
+
+  insert into public.merchants (owner_user_id, business_name, phone, kyc_status)
+  values (v_merch, 'Ztest Arrival Merchant', '9111000003', 'verified')
+  returning id into v_merchant_row;
+
+  insert into public.stores (
+    merchant_id, service_zone_id, name, slug, address_line1, pincode,
+    lat, lng, phone)
+  values (v_merchant_row, v_zone, 'Ztest Arrival Store',
+    'ztest-arrival-store-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 6),
+    'ztest lane', '341505', 27.1, 74.7, '9111000004')
+  returning id into v_store;
+
+  -- The language is set on the row inside this transaction and rolled back with
+  -- it, so the suite never edits a live customer's preference.
   update public.profiles set preferred_language = 'hi' where id = v_cust;
 
   insert into public.orders (
     order_number, customer_id, store_id, service_zone_id,
     delivery_address_snapshot, fulfillment_type, status, payment_method,
-    subtotal_paise, total_paise, idempotency_key, placed_at)
+    subtotal_paise, delivery_fee_paise, total_paise, idempotency_key, placed_at)
   values (
     '__arrival_' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8),
     v_cust, v_store, v_zone, jsonb_build_object('line1', 'fixture'),
-    'merchant', 'out_for_delivery', 'cod', 24900, 24900,
+    'merchant', 'out_for_delivery', 'cod', 24900, 0, 24900,
     '__arrival_k_' || gen_random_uuid()::text, now())
   returning id into v_order;
 
@@ -69,6 +88,8 @@ begin
   perform set_config('test.order', v_order::text, true);
   perform set_config('test.task',  v_task::text,  true);
   perform set_config('test.cust',  v_cust::text,  true);
+  perform set_config('test.store', v_store::text, true);
+  perform set_config('test.zone',  v_zone::text,  true);
   raise notice 'A0 ok: fixture order % with a task on the way', v_order;
 end $$;
 
@@ -175,8 +196,8 @@ declare
   v_order uuid;
   v_n integer;
 begin
-  select id into v_store from public.stores order by id limit 1;
-  select id into v_zone  from public.service_zones order by id limit 1;
+  select current_setting('test.store', true)::uuid into v_store;
+  select current_setting('test.zone', true)::uuid into v_zone;
   select current_setting('test.cust', true)::uuid into v_cust;
 
   insert into public.orders (
