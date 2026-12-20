@@ -16,9 +16,43 @@ these files reach the live database. It is `plan` by default and `apply` on requ
 - It stops at the first failure and prints that file's error lines — it never marches on to
   the next file on a broken schema.
 
-**One-time setup:** the ledger table itself has to exist before the job can read it, so
-`201_ops_applied_migrations.sql` is applied once by hand (SQL editor). After that, the job's
-_Ledger is reachable_ step says so plainly if it is missing.
+The ledger table is created by the job itself — `201_ops_applied_migrations.sql` is
+`create table if not exists` with deny-all RLS, so the first `apply` (or `adopt`) run writes
+it. A `plan` never does, and says so instead of failing.
+
+## Adopting a database that was migrated by hand
+
+The ledger only knows what it was told. A database migrated from the SQL editor — in an order
+nobody wrote down — has the schema but not the memory, so replaying the history at it would
+either fail on a file that is already there or, worse, be avoided by guessing.
+
+`mode=adopt` writes the missing memory from evidence and executes nothing:
+
+```bash
+node scripts/migration-signatures.mjs          # what each file introduces, as JSON
+node scripts/migration-signatures.mjs --sql     # the same, as one read-only psql script
+```
+
+Every migration is read for the objects it **introduces** — the tables, functions, indexes,
+policies and columns that no earlier file had. An object that exists proves its introducing
+file ran; an object that is gone proves it never did. An object that a later migration
+deliberately drops is not evidence either way and is ignored.
+
+That gives three verdicts per file:
+
+| Verdict | Meaning                                                | What `adopt` does       |
+| ------- | ------------------------------------------------------ | ----------------------- |
+| present | every object it introduces is in the schema            | records it              |
+| pending | at least one is missing, so the file has work left     | leaves it for `apply`   |
+| faith   | only redefinitions, grants or seeds — nothing to check | records it, and says so |
+
+Files that half ran stay **pending on purpose**. Recording a gap as done is the one thing a
+ledger must never do; `apply` finishes them, and if it cannot, it fails on the file with the
+error in the log.
+
+So the sequence for an inherited database is: `plan` (read the evidence) → `adopt` (record what
+is provably there) → `apply` (run the rest). `adopt` is a one-time bridge: it refuses to run on
+a ledger that already has rows.
 
 **Secrets it needs** (Settings → Secrets and variables → Actions → _Secrets_):
 
