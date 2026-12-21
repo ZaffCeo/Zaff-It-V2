@@ -1235,6 +1235,8 @@ export interface TranslationDictionary {
   apErrExists: string;
   apErrOwner: string;
   apErrGeneric: string;
+  /** The picked dish left the master catalogue before the save landed. */
+  apErrDish: string;
   miNoProducts: string;
   miResetFilters: string;
   miAvailable: string;
@@ -1870,6 +1872,30 @@ export interface TranslationDictionary {
   reuseReserved: string;
   reuseOfferSent: string;
   reuseOfferFailed: string;
+  dietFilterAll: string;
+  dietFilterVeg: string;
+  dietFilterNonVeg: string;
+  dietMarkVeg: string;
+  dietMarkNonVeg: string;
+
+  /* ── Food (Ask 6) — the master dish catalogue, home block, food screen. */
+  foodBannerA11y: string;
+  foodBannerSub: string;
+  foodExplore: string;
+  foodRailTitle: string;
+  comboRailTitle: string;
+  foodMenuSection: string;
+  foodScreenTitle: string;
+  foodFromPrice: string;
+  foodNotAvailable: string;
+  foodEmptyMenu: string;
+  foodComboAdd: string;
+  foodComboChip: string;
+  foodPhotoCredits: string;
+  homeFoodTitle: string;
+  apFoodPick: string;
+  apFoodSearch: string;
+  apFoodNone: string;
 }
 
 /**

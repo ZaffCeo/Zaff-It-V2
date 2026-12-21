@@ -96,7 +96,18 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'razorpayTitle', // product name
   'authLegalEntity', // legal entity name — printed in Latin script in every language
   'sdStockOut', // "Stock khatam" *is* the Hinglish; the Hindi column carries Devanagari
+  /* Veg / Non-veg: the two words a Hinglish speaker actually says, and the two
+   * words printed inside the marks on the packet. "Veg" is not a translation of
+   * "Veg", it is the label; the Devanagari columns carry वेज / नॉन-वेज. */
+  'dietFilterVeg',
+  'dietFilterNonVeg',
   'privacyPolicyTitle', // legal document title, quoted verbatim
+  /* Food (Ask 6): the brand, the loanword, and the rail's own name — a Hinglish
+   * speaker says "Zaff Food", "combo" and "smart combos" exactly like this;
+   * the Devanagari columns carry ज़ैफ़ फ़ूड / कॉम्बो / स्मार्ट कॉम्बो. */
+  'homeFoodTitle',
+  'foodComboChip',
+  'comboRailTitle',
   /* Rider application: the brand, the platform's own verb ('Sign out'), and two
    * format examples (a number plate and four digits) say the same thing in
    * Hinglish — translating them would be inventing a word, not translating one. */

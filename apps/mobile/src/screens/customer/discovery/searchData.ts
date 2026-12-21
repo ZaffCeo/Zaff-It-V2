@@ -7,6 +7,8 @@
  * reasons the screen does not — a new RPC column, a new suggested prompt.
  */
 
+import { dietParam, parseDiet, type SearchDiet } from '@/features/catalogue/diet';
+
 export type SearchRow = {
   product_id: string;
   store_id: string;
@@ -19,7 +21,24 @@ export type SearchRow = {
   mrp_paise: number;
   selling_price_paise: number;
   available_to_sell: number;
+  /**
+   * Veg / non-veg / egg, from `products.dietary`. `null` means nobody has
+   * recorded it — and that is a third state, not a missing value: an unrecorded
+   * item gets no mark and appears in neither filter. The product page used to
+   * read `is_veg` instead, which a bad import had set to false on poha.
+   */
+  dietary: SearchDiet | null;
 };
+
+export type { SearchDiet } from '@/features/catalogue/diet';
+
+/**
+ * The filter the customer picks. `'all'` is the default and sends `null`, so the
+ * RPC's own default applies rather than the word "all".
+ */
+export type { SearchDietFilter } from '@/features/catalogue/diet';
+
+export { dietParam };
 
 /**
  * A2 — the server row's shape, mapped once.
@@ -41,6 +60,7 @@ export function mapSearchRow(row: Record<string, unknown>): SearchRow {
     mrp_paise: Math.trunc(Number(row.mrp_paise ?? 0)),
     selling_price_paise: Math.trunc(Number(row.selling_price_paise ?? 0)),
     available_to_sell: Math.trunc(Number(row.available_to_sell ?? 0)),
+    dietary: parseDiet(row.dietary),
   };
 }
 

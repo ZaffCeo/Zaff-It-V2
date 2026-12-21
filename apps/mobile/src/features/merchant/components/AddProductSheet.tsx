@@ -36,6 +36,7 @@ import type { AddProductErrorCode } from '@/features/merchant/hooks/useAddProduc
 import { useAddProduct } from '@/features/merchant/hooks/useAddProduct';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
+import { FoodDishPicker } from './FoodDishPicker';
 import { styles } from './addProductSheetStyles';
 
 type Dict = ReturnType<typeof getTranslation>;
@@ -62,6 +63,8 @@ const errorKey = (code: AddProductErrorCode): keyof Dict => {
       return 'apErrOwner';
     case 'no_store':
       return 'apNoStore';
+    case 'dish':
+      return 'apErrDish';
     default:
       return 'apErrGeneric';
   }
@@ -80,6 +83,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
   const [unit, setUnit] = useState('');
   const [onHand, setOnHand] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [foodDishId, setFoodDishId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorCode, setErrorCode] = useState<AddProductErrorCode | null>(null);
@@ -93,6 +97,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
     setUnit('');
     setOnHand('');
     setCategoryId(null);
+    setFoodDishId(null);
     setSaved(false);
     setErrorCode(null);
   }, []);
@@ -113,6 +118,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
       unitLabel: unit,
       onHand,
       categoryId,
+      foodDishId,
     });
     setSaving(false);
 
@@ -128,7 +134,8 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
     setUnit('');
     setOnHand('');
     setCategoryId(null);
-  }, [api, categoryId, mrp, name, onHand, onSaved, price, storeId, unit]);
+    setFoodDishId(null);
+  }, [api, categoryId, foodDishId, mrp, name, onHand, onSaved, price, storeId, unit]);
 
   /* Two shops on one account is rare but real (a second counter, a godown); the
      first is preselected and the note names it, so the shop can see where the
@@ -150,6 +157,21 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
               <ActivityIndicator color={BRAND_COLORS.goldenYellow} />
             ) : (
               <>
+                {/* The master catalogue first: a food item starts from the
+                    dish the platform already knows, not from a blank name. */}
+                <FoodDishPicker
+                  dishes={api.foodDishes}
+                  selectedDishId={foodDishId}
+                  onSelect={(id) => {
+                    setFoodDishId(id);
+                    if (id !== null) {
+                      const dish = api.foodDishes.find((d) => d.id === id);
+                      if (dish) setUnit(dish.unit_label);
+                    }
+                  }}
+                  disabled={saving}
+                />
+
                 <Text style={styles.label}>{t.apName}</Text>
                 <TextInput
                   style={styles.input}

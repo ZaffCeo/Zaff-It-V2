@@ -22,6 +22,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { supabase } from '@/core/api/supabase';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
+import type { FoodDietary } from '@/features/food/types';
 import { rupeesToPaise, wholeUnits } from '@/features/merchant/rupeeInput';
 
 /** Why the shelf write failed, as a code the screen can translate. */
@@ -33,6 +34,8 @@ export type AddProductErrorCode =
   | 'not_owner'
   | 'no_store'
   | 'offline'
+  /** The selected dish is not (or no longer) in the master catalogue. */
+  | 'dish'
   | 'unknown';
 
 export interface MerchantStoreOption {
@@ -46,6 +49,19 @@ export interface CategoryOption {
   name: string;
 }
 
+/**
+ * One row of the master dish catalogue the shop picks its food items from
+ * (Ask 6: the seller selects — the platform owns the dish and its photo).
+ */
+export interface FoodDishOption {
+  id: string;
+  name: string;
+  dietary: FoodDietary;
+  /** The dish's standard serve, prefilled into the unit field on selection. */
+  unit_label: string;
+  image_url: string;
+}
+
 export interface AddProductDraft {
   storeId: string;
   name: string;
@@ -57,6 +73,9 @@ export interface AddProductDraft {
   /** Units already on the shop floor. */
   onHand: string;
   categoryId: string | null;
+  /** Non-null routes the save through `merchant_add_food_dish` instead of the
+      free-form create — the dish row, not an invented product. */
+  foodDishId: string | null;
 }
 
 export interface AddProductResult {
@@ -80,6 +99,7 @@ const ERROR_CODES: Record<string, AddProductErrorCode> = {
   name_already_on_shelf: 'duplicate',
   already_on_shelf: 'duplicate',
   sku_in_use: 'duplicate',
+  dish_not_found: 'dish',
   not_your_store: 'not_owner',
   not_authenticated: 'no_store',
 };
@@ -95,6 +115,11 @@ const codeFromMessage = (message: string | undefined): AddProductErrorCode => {
 export interface AddProductApi {
   stores: MerchantStoreOption[];
   categories: CategoryOption[];
+  /** The master dish catalogue; empty when the read failed (the picker then
+      says so rather than the form breaking). */
+  foodDishes: FoodDishOption[];
+  foodDishId: string | null;
+  setFoodDishId: (id: string | null) => void;
   loading: boolean;
   /** Set when the reads failed; the form stays disabled rather than guessing. */
   loadError: string | null;
@@ -104,6 +129,8 @@ export interface AddProductApi {
 export function useAddProduct(): AddProductApi {
   const [stores, setStores] = useState<MerchantStoreOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [foodDishes, setFoodDishes] = useState<FoodDishOption[]>([]);
+  const [foodDishId, setFoodDishId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -119,9 +146,10 @@ export function useAddProduct(): AddProductApi {
     let cancelled = false;
 
     void (async () => {
-      const [storeRes, catRes] = await Promise.all([
+      const [storeRes, catRes, foodRes] = await Promise.all([
         supabase.rpc('merchant_my_stores'),
         supabase.from('categories').select('id, name').eq('is_active', true).order('sort_order'),
+        supabase.rpc('get_food_menu'),
       ]);
 
       if (cancelled) return;
@@ -140,6 +168,15 @@ export function useAddProduct(): AddProductApi {
         setCategories(
           ((catRes.data ?? []) as CategoryOption[]).map((c) => ({ id: c.id, name: c.name })),
         );
+      }
+      /* The dish catalogue is a convenience like categories: a failed read
+         leaves the picker empty with its own honest message, and the shop can
+         still add a free-form item. */
+      if (foodRes.error) {
+        setFoodDishes([]);
+      } else {
+        const rows = (foodRes.data ?? {}) as { dishes?: FoodDishOption[] };
+        setFoodDishes(Array.isArray(rows.dishes) ? rows.dishes : []);
       }
 
       setStores(
@@ -171,6 +208,27 @@ export function useAddProduct(): AddProductApi {
     if (onHand === null) return { ok: false, errorCode: 'price' };
     if (!draft.storeId) return { ok: false, errorCode: 'no_store' };
 
+    /* A dish from the master catalogue takes the catalogue's own path: the
+       function guards stock and duplicates exactly like the free-form create,
+       but the product keeps its link to the dish (and the platform's photo). */
+    if (draft.foodDishId !== null) {
+      const foodRes = await supabase.rpc('merchant_add_food_dish', {
+        p_store_id: draft.storeId,
+        p_food_dish_id: draft.foodDishId,
+        p_name: name,
+        p_mrp_paise: mrpPaise,
+        p_selling_price_paise: pricePaise,
+        p_unit_label: draft.unitLabel.trim() === '' ? '1 piece' : draft.unitLabel.trim(),
+        p_qty_on_hand: onHand,
+      });
+      if (foodRes.error) {
+        const code = codeFromMessage(foodRes.error.message);
+        return { ok: false, errorCode: code === 'unknown' ? 'unknown' : code };
+      }
+      const foodOut = (foodRes.data ?? {}) as { reused_product?: boolean };
+      return { ok: true, sharedProduct: foodOut.reused_product === true };
+    }
+
     const { data, error } = await supabase.rpc('merchant_create_product', {
       p_store_id: draft.storeId,
       p_name: name,
@@ -190,5 +248,5 @@ export function useAddProduct(): AddProductApi {
     return { ok: true, sharedProduct: res.reused_product === true };
   }, []);
 
-  return { stores, categories, loading, loadError, create };
+  return { stores, categories, foodDishes, foodDishId, setFoodDishId, loading, loadError, create };
 }

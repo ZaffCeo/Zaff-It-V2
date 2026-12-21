@@ -202,6 +202,23 @@ export const SURFACE_CREAM = {
  */
 export const STATUS_COLORS = deriveStatusColors();
 
+/**
+ * The veg / non-veg marks, in the two colours that mean them.
+ *
+ * These are NOT brand colours and must not follow the theme. The green square and
+ * the brown triangle are a convention the Legal Metrology (Packaged Commodities)
+ * Rules put on Indian food packaging; a customer reads them the way they read a
+ * stop sign. A theme-tinted "green" that a dal-toned palette turns olive is a
+ * different mark, so these two live outside `SEMANTIC` and outside `BRAND_COLORS`.
+ *
+ * Egg draws brown, which is why the third state in the database (`dietary = 'egg'`)
+ * still uses `nonVeg` here.
+ */
+export const DIET_MARK_COLORS = {
+  veg: '#1B7A3D',
+  nonVeg: '#8C3A1E',
+} as const;
+
 export const ORDER_STATUS_TOKENS = {
   pending: {
     color: STATUS_COLORS.warningBright,
