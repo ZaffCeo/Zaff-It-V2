@@ -112,4 +112,45 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cancelBtnText: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: SURFACE_DARK.textSecondary },
+
+  /* Master dish catalogue picker (Ask 6) — same dark family as the sheet. */
+  dishList: {
+    maxHeight: 264,
+    borderWidth: 1,
+    borderColor: SURFACE_DARK.border,
+    borderRadius: RADII.md,
+    backgroundColor: SURFACE_DARK.surface1,
+  },
+  dishRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: SURFACE_DARK.border,
+  },
+  dishRowActive: {
+    backgroundColor: SURFACE_DARK.surface2,
+    borderLeftWidth: 3,
+    borderLeftColor: BRAND_COLORS.goldenYellow,
+  },
+  dishThumb: {
+    width: 40,
+    height: 40,
+    borderRadius: RADII.sm,
+    backgroundColor: SURFACE_DARK.surface2,
+  },
+  dishTextCol: { flex: 1, gap: 2 },
+  dishName: {
+    fontSize: TYPOGRAPHY.labelMd.fontSize,
+    fontWeight: '700',
+    color: SURFACE_DARK.textPrimary,
+  },
+  dishUnit: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: SURFACE_DARK.textSecondary },
+  dishEmpty: {
+    padding: 12,
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    color: SURFACE_DARK.textSecondary,
+  },
 });

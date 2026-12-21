@@ -67,6 +67,8 @@ export type CustomerStackParamList = {
   ZaffId: undefined;
   Laundry: undefined;
   Medicine: undefined;
+  /** The food screen — the platform's dish catalogue, combos and credits. */
+  Food: undefined;
   /**
    * Zaff ReUse — neighbours' items to buy, rent or list.
    *

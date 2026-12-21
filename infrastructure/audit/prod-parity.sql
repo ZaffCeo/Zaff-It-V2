@@ -345,6 +345,8 @@ with expected(kind, name, introduced_by) as (
   ('function', 'rider_arrival_text', '199_rider_arrival_notification.sql'),
   ('function', 'trg_rider_arrival_notification', '199_rider_arrival_notification.sql'),
   ('function', 'trg_order_handover_snapshot', '200_address_handover_preference.sql'),
+  ('function', 'get_food_menu', '206_food_dish_catalogue.sql'),
+  ('function', 'merchant_add_food_dish', '206_food_dish_catalogue.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -514,7 +516,10 @@ with expected(kind, name, introduced_by) as (
   ('table', 'reuse_saved_listings', '193_reuse_wishlist.sql'),
   ('table', 'reuse_threads', '194_reuse_threads.sql'),
   ('table', 'catalogue_barcode_proposals', '197_catalogue_barcode_proposals.sql'),
-  ('table', 'ops_applied_migrations', '201_ops_applied_migrations.sql')
+  ('table', 'ops_applied_migrations', '201_ops_applied_migrations.sql'),
+  ('table', 'food_dishes', '206_food_dish_catalogue.sql'),
+  ('table', 'food_combos', '206_food_dish_catalogue.sql'),
+  ('table', 'food_combo_items', '206_food_dish_catalogue.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

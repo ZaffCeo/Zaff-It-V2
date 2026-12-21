@@ -7,6 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { formatINR } from '@zaff-it/shared/money';
 
+import { FoodEntry } from './FoodEntry';
 import { ReuseBlock } from './ReuseEntry';
 import { ComingSoonCard } from '@/components/Chrome';
 import ReorderRail from '@/components/ReorderRail';
@@ -586,6 +587,13 @@ type Props = {
         frame; the rails render nothing when nobody nearby has listed anything.
       */}
       <ReuseBlock />
+
+      {/* ── Food ────────────────────────────────────────
+        The banner is always a door to the food screen; the two rails render only
+        when there is real stock (and, for combos, one store that can fulfil the
+        whole bundle) — the same nothing-when-empty rule as ReUse above.
+      */}
+      <FoodEntry />
 
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>

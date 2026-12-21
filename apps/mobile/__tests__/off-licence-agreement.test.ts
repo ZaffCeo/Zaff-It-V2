@@ -87,7 +87,12 @@ test('no file claims CC BY-SA 4.0 for Open Food Facts except the migration that 
          * which must quote the old string to match the rows it rewrites. */
         if (
           rel === 'infrastructure/database/013_catalog_platform_p1.sql' ||
-          rel === 'infrastructure/database/203_off_attribution_licence.sql'
+          rel === 'infrastructure/database/203_off_attribution_licence.sql' ||
+          /* 206 seeds the food dish catalogue's photos — Wikimedia Commons files,
+             each with its own licence in the same row. It never claims anything
+             about Open Food Facts; the scan is file-wide and would false-positive
+             on any correct 4.0 that happens to share a migration with an OFF row. */
+          rel === 'infrastructure/database/206_food_dish_catalogue.sql'
         ) {
           continue;
         }

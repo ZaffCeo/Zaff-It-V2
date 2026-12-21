@@ -230,3 +230,49 @@ Pic tab jud nahi sakti jab tak dish (`products`/`food_items`) na ho — aur wo 2
 **Aur ek baat saaf:** 206 (food tables), `ops_vertical_config` ki `food` row, aur
 inse judi live migrations — **sab aapke explicit go-ahead par**. Ye doc plan hai,
 approval nahi.
+
+---
+
+## 11. Ask 6 — kya ship hua (master catalogue + home + combos)
+
+**Dish ki legal pics (§9 ka rasta):** 14 dish ki photos Wikimedia Commons se API se
+li gayi — har row me `image_url`, `image_license`, `image_attribution`,
+`image_source` (13× CC BY-SA 4.0, mango-lassi CC BY 2.0, masala-chai public domain)
+aur `retrieved_at`. `ai_generated = false` sab me. **Mutton biryani ki photo mutton
+ki hai — chicken kabhi label mat karo.**
+
+**Master catalogue (seller ka kaam aasan):** `206_food_dish_catalogue.sql` —
+
+| Cheez                      | Kya karti hai                                                                                                |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `food_dishes`              | 14 dish — naam, veg/non-veg/egg, meal, unit, pic + provenance                                                |
+| `food_combos` + items      | 5 curated combos (chai-nashta, south-breakfast, thali-sweet, rajasthani-platter, biryani-combo)              |
+| `merchant_add_food_dish()` | 132 wale guards ke saath (not_your_store, mrp/price, duplicate) + `dish_not_found`                           |
+| `get_food_menu()`          | anon ko sirf wahi listings jo **asli stock** me hain (store active, product active, `available_to_sell > 0`) |
+
+Seller ko **Add Product sheet me sirf dish pick karni hai** (search + veg/non-veg
+filter wala `FoodDishPicker`) — naam, unit aur pic catalogue se apne aate hain, price
+shop khud daalta hai. Ya phir free-form product jaise pehle — dono raste khule.
+
+**Home (ReUse jaisa niyam):**
+
+- **Banner hamesha** — tap par Food screen. Ye sirf door hai, koi stock ka wada nahi.
+- **Food rail** — sirf dish jo koi dukaan **asli stock** me rakhta hai. Khali to rail
+  hi nahi render (`return null`), neeche empty strip nahi.
+- **Smart combos rail** — `comboRail.ts` (pure, node tests ke saath): combo tabhi
+  dikhta hai jab **ek hi dukaan ke paas har dish ho**, total usi dukaan ke asli
+  prices ka sum, aur ghadi ke hisaab se pehle wala meal window (subah breakfast,
+  dopahar lunch, raat dinner, baaki time snacks). Unfulfillable combo home par
+  bilkul nahi.
+
+**Food screen** (`screens/customer/food/FoodScreen.tsx`, lazy route `Food`): diet
+filter, combos + "Add combo", poora menu (stock nahi to **"Not available yet"** —
+chhupana jhooth hoga), aur neeche **photo credits** — dish, author, licence, source
+(§9 ka block). Tapping a dish wahi ProductDetail kholta hai jisme price asli hai.
+
+**i18n:** 18 naye keys × 4 locale (en, hi, hi-Latn, mwr) + `TranslationDictionary`
+interface. Tests: `food-combos.test.ts` (14 assertions — fulfilment, ghadi, tie-break)
+aur `infrastructure/tests/food_catalogue.sql` (seed/R/W/M, local PGlite par green).
+
+**Live par apply:** abhi **sirf file me** hai — 206, `food` row, ye sab aapke
+explicit go-ahead par chalega (§10 wahi baat).

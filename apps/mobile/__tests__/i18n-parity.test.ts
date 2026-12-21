@@ -102,6 +102,12 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'dietFilterVeg',
   'dietFilterNonVeg',
   'privacyPolicyTitle', // legal document title, quoted verbatim
+  /* Food (Ask 6): the brand, the loanword, and the rail's own name — a Hinglish
+   * speaker says "Zaff Food", "combo" and "smart combos" exactly like this;
+   * the Devanagari columns carry ज़ैफ़ फ़ूड / कॉम्बो / स्मार्ट कॉम्बो. */
+  'homeFoodTitle',
+  'foodComboChip',
+  'comboRailTitle',
   /* Rider application: the brand, the platform's own verb ('Sign out'), and two
    * format examples (a number plate and four digits) say the same thing in
    * Hinglish — translating them would be inventing a word, not translating one. */
