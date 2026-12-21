@@ -43,6 +43,11 @@ export type ReuseListing = {
   delivery_mode?: 'doorstep_check' | 'self_pickup' | 'loader_addon' | null;
   latitude?: number | null;
   longitude?: number | null;
+  /** Last "still available" tap — the 48-hour freshness clock starts here. */
+  confirmed_at?: string | null;
+  /** Platform sample stock (192). Nobody re-confirms it, so the 48-hour rule
+      exempts it — see `ReuseRail` and migration 208. */
+  is_demo?: boolean | null;
   created_at: string;
 };
 

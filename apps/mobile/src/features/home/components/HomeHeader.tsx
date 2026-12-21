@@ -589,9 +589,11 @@ type Props = {
       <ReuseBlock />
 
       {/* ── Food ────────────────────────────────────────
-        The banner is always a door to the food screen; the two rails render only
-        when there is real stock (and, for combos, one store that can fulfil the
-        whole bundle) — the same nothing-when-empty rule as ReUse above.
+        The founder's banner is always a door to the food screen. The dishes rail
+        browses the master catalogue (priced cards open the product page,
+        unpriced ones the menu); the combos rail renders only when one store can
+        fulfil the whole bundle — nothing invented, next door to ReUse's
+        nothing-when-empty rule above.
       */}
       <FoodEntry />
 
@@ -653,6 +655,20 @@ type Props = {
           note={t.reuseHomeNote}
           status="live"
           onPress={() => navigation.navigate('ReUse')}
+        />
+        {/*
+          Food in the index too. The banner below is a door, but a door you
+          scroll past is not a destination — the same argument as ReUse above:
+          a live service missing from this strip is one nobody finds twice.
+        */}
+        <ComingSoonCard
+          mode="light"
+          icon="fast-food-outline"
+          title={t.homeFoodTitle}
+          subtitle={t.foodBannerSub}
+          note={t.homeFoodNote}
+          status="live"
+          onPress={() => navigation.navigate('Food')}
         />
       </ScrollView>
 

@@ -11,7 +11,9 @@
  * ## What the rail will not do
  *
  * It shows what is *actually near and actually confirmed*: only `active` listings, only
- * ones confirmed in the last 48 hours (the seller's "still there" tap), nearest first.
+ * ones confirmed in the last 48 hours (the seller's "still there" tap) — except the
+ * platform's own demo shelf (`is_demo`), which nobody re-confirms and which would
+ * otherwise take the whole rail down with it — nearest first.
  * No boosting, no paid placement — the sort lives in `reuseModel.sortByDistance`, and
  * the only thing that moves a card up is being closer to the customer.
  *
@@ -39,7 +41,7 @@ import { styles } from './reuseEntryStyles';
 import { REUSE_GOLD, REUSE_GREEN_BOTTOM, REUSE_GREEN_TOP } from './reuseBandTheme';
 
 const COLUMNS =
-  'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, latitude, longitude, created_at';
+  'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, latitude, longitude, confirmed_at, is_demo, created_at';
 
 /* The founder's own banner, cut from their sheet by `tools/reuse-banner/cut.py`
  * (the 2026-12-18 sheet, ground keyed to transparency, trimmed to its ink). */
@@ -263,16 +265,25 @@ export const ReuseRail: React.FC = () => {
       .from('reuse_listings')
       .select(COLUMNS)
       .eq('status', 'active')
-      /* The 48-hour rule, applied at read time as well as by the cron: a listing the
-       * seller has not re-confirmed must not appear even if the sweep has not run. */
-      .gte('confirmed_at', new Date(Date.now() - 48 * 3600 * 1000).toISOString())
       .order('confirmed_at', { ascending: false })
       .limit(24);
     const rows = (data ?? []) as unknown as ReuseListing[];
+    /* The 48-hour rule, applied at read time as well as by the cron — but now in
+     * JS, so the platform's own demo stock (192, `is_demo`) can be exempt from it.
+     * Demo rows are the sample shelf, not a seller who stopped answering: the seed
+     * went in on 17 Dec and by 19 Dec every card sat outside the window, so the
+     * whole rail silently vanished under the banner. Organic listings keep the
+     * rule exactly as it was; the server-side pause (reuse_pause_stale_listings,
+     * exempted for demos in 208) still runs its own copy.
+     */
+    const cutoff = Date.now() - 48 * 3600 * 1000;
+    const fresh = rows.filter(
+      (row) => row.is_demo === true || new Date(row.confirmed_at ?? 0).getTime() >= cutoff,
+    );
     /* Keep a wider pool than one rail shows: the list is split into "for sale" and
      * "for rent" below, so a single cap of 8 used to starve whichever half sat
      * further away. Each rail caps itself instead. */
-    setItems(sortByDistance(rows, origin).slice(0, 20));
+    setItems(sortByDistance(fresh, origin).slice(0, 20));
   }, [origin]);
 
   useEffect(() => {

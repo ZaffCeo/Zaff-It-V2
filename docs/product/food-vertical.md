@@ -276,3 +276,17 @@ aur `infrastructure/tests/food_catalogue.sql` (seed/R/W/M, local PGlite par gree
 
 **Live par apply:** abhi **sirf file me** hai — 206, `food` row, ye sab aapke
 explicit go-ahead par chalega (§10 wahi baat).
+
+**207 (shipped in repo):** `ops_vertical_config` me `food` ki row — fee **0 par seed**
+kyunki koi delivery price tay nahi hai; asli figure `set_vertical_config` se ops
+dalega. `orders.vertical_key` default 'grocery' hi hai — food checkout aane par wo
+apne orders me 'food' khud set karega.
+
+**Home polish (founder's round):** food banner ab founder ki art hai
+(`assets/food/food-banner.webp` — poora band ek tap, Explore picture ke andar);
+niche wali rail ab **poora master catalogue** dikhati hai — stock wali dish par
+asli price + store aur seedha product page, bina stock wali par koi price nahi
+(silent) aur tap par menu. ReUse ki rail 48-hour rule se 19 Dec ko gayab hui thi
+(demo seed17 Dec ko hua, kisi ne re-confirm nahi kiya) — **208** demo shelf ko
+rule se exempt karta hai, aur live par15 demo listings ka `confirmed_at`
+21 Dec ko refresh kar diya gaya.

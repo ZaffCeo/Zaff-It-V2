@@ -1,14 +1,17 @@
 /**
- * The home Food block: the banner, the dishes rail, the smart combos rail.
+ * The home Food block: the founder's banner, the dishes rail, the smart combos rail.
  *
  * Shape follows ReuseEntry, because the honesty rules are the same:
  *
- *   - The **banner is a door**, always present. It opens the food screen —
- *     the menu itself — and promises nothing about stock.
- *   - The **dishes rail** shows only dishes a shop actually holds in stock.
- *     Nobody on the platform selling food yet means no rail, not an empty one:
- *     a strip of "coming soon" cards under a shopping feed is a promise the
- *     marketplace cannot keep (the ReUse rule, applied here).
+ *   - The **banner is a door**, always present — the founder's own art (the
+ *     wordmark, the mascot and the Explore pill are all in the picture), so the
+ *     whole band is one tap into the food screen.
+ *   - The **dishes rail browses the master catalogue**: every dish the platform
+ *     knows, with its photo and diet mark and nothing invented. A dish a shop
+ *     holds in stock also shows its real lowest price and store, and opens the
+ *     product page; a dish nobody stocks carries no price (a price we cannot
+ *     honour is worse than silence) and opens the menu instead. Empty
+ *     catalogue — no rail: the ReUse rule.
  *   - The **combos rail** is the smart half: `buildComboViews` resolves each
  *     curated bundle against real listings — one store must stock every dish,
  *     the price is that store's real sum, and the meal window the clock is in
@@ -21,7 +24,6 @@
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -31,7 +33,7 @@ import { DietMark } from '@/features/catalogue/components/DietMark';
 import { getTranslation } from '@/i18n';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
-import { BRAND_COLORS, BRAND_GRADIENTS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
 import { formatINR } from '@zaff-it/shared/money';
 import { hitSlopFor } from '@zaff-it/shared/premium';
@@ -43,6 +45,10 @@ import type { FoodDish, FoodListing } from '@/features/food/types';
 import { styles as homeStyles } from '../homeStyles';
 import { styles } from './foodEntryStyles';
 
+/* The founder's banner, shipped as webp — the same asset pipeline the ReUse
+ * sheet uses. Natural ratio 2:1; the art is never cropped. */
+const FOOD_BANNER = require('../../../../assets/food/food-banner.webp');
+
 /* Same overlay the home header puts on sectionTitle — homeStyles leaves colour open. */
 const homeSectionTitle = { color: SURFACE_CREAM.textPrimary };
 
@@ -51,12 +57,6 @@ export const FoodEntry: React.FC = () => {
   const t = getTranslation(language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const { data } = useFoodMenu();
-
-  /* Only dishes a shop can actually hand over — the rail's honesty line. */
-  const stocked = useMemo(
-    () => data.dishes.filter((dish) => dish.listings.length > 0),
-    [data.dishes],
-  );
 
   const comboViews = useMemo(
     () =>
@@ -86,34 +86,24 @@ export const FoodEntry: React.FC = () => {
 
   return (
     <View style={styles.block}>
-      {/* The door. Always here — the menu behind it is the honest part. */}
+      {/* The door — the founder's own art, one tap into the food screen. */}
       <Pressable
         onPress={() => navigation.navigate('Food')}
         accessibilityRole="button"
         accessibilityLabel={t.foodBannerA11y}
         style={styles.bannerPress}
       >
-        <LinearGradient
-          colors={[...BRAND_GRADIENTS.goldWarm]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.banner}
-        >
-          <View style={styles.bannerTile}>
-            <Ionicons name="fast-food-outline" size={26} color={BRAND_COLORS.goldInkDeep} />
-          </View>
-          <View style={styles.bannerText}>
-            <Text style={styles.bannerTitle}>{t.homeFoodTitle}</Text>
-            <Text style={styles.bannerSub}>{t.foodBannerSub}</Text>
-          </View>
-          <View style={styles.door}>
-            <Text style={styles.doorText}>{t.foodExplore}</Text>
-            <Ionicons name="arrow-forward" size={15} color={BRAND_COLORS.goldInkDeep} />
-          </View>
-        </LinearGradient>
+        <Image
+          source={FOOD_BANNER}
+          style={styles.bannerImage}
+          contentFit="cover"
+          transition={null}
+          cachePolicy="memory-disk"
+          accessibilityLabel={t.foodBannerA11y}
+        />
       </Pressable>
 
-      {stocked.length > 0 && (
+      {data.dishes.length > 0 && (
         <>
           <View style={homeStyles.sectionHeaderRow}>
             <Text style={[homeStyles.sectionTitle, homeSectionTitle]}>{t.foodRailTitle}</Text>
@@ -123,13 +113,16 @@ export const FoodEntry: React.FC = () => {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.railRow}
           >
-            {stocked.map((dish) => {
-              const best = dish.listings[0];
+            {data.dishes.map((dish) => {
+              /* In stock -> the real cheapest listing, and the product page behind it.
+                 Not stocked -> no price at all (nothing invented), and the tap opens
+                 the menu, where "Not available yet" says the rest honestly. */
+              const best = dish.listings[0] ?? null;
               return (
                 <Pressable
                   key={dish.id}
                   style={styles.card}
-                  onPress={() => openDish(dish, best)}
+                  onPress={() => (best ? openDish(dish, best) : navigation.navigate('Food'))}
                   accessibilityRole="button"
                   accessibilityLabel={`${t.foodRailTitle} ${dish.name}`}
                 >
@@ -147,13 +140,17 @@ export const FoodEntry: React.FC = () => {
                     </Text>
                     <View style={styles.cardMeta}>
                       <DietMark dietary={dish.dietary} size={14} />
-                      <Text style={styles.cardPrice} numberOfLines={1}>
-                        {t.foodFromPrice.replace('{price}', formatINR(best.selling_price_paise))}
-                      </Text>
+                      {best !== null && (
+                        <Text style={styles.cardPrice} numberOfLines={1}>
+                          {t.foodFromPrice.replace('{price}', formatINR(best.selling_price_paise))}
+                        </Text>
+                      )}
                     </View>
-                    <Text style={styles.cardStore} numberOfLines={1}>
-                      {best.store_name}
-                    </Text>
+                    {best !== null && (
+                      <Text style={styles.cardStore} numberOfLines={1}>
+                        {best.store_name}
+                      </Text>
+                    )}
                   </View>
                 </Pressable>
               );
