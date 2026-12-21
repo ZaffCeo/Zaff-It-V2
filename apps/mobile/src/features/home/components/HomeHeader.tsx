@@ -654,6 +654,20 @@ type Props = {
           status="live"
           onPress={() => navigation.navigate('ReUse')}
         />
+        {/*
+          Food in the index too. The banner below is a door, but a door you
+          scroll past is not a destination — the same argument as ReUse above:
+          a live service missing from this strip is one nobody finds twice.
+        */}
+        <ComingSoonCard
+          mode="light"
+          icon="fast-food-outline"
+          title={t.homeFoodTitle}
+          subtitle={t.foodBannerSub}
+          note={t.homeFoodNote}
+          status="live"
+          onPress={() => navigation.navigate('Food')}
+        />
       </ScrollView>
 
       {/*

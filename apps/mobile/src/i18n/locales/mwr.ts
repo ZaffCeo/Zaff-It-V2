@@ -1674,6 +1674,7 @@ export const mwr: TranslationDictionary = {
   foodComboChip: 'कॉम्बो',
   foodPhotoCredits: 'फोटो श्रेय: विकिमीडिया कॉमन्स',
   homeFoodTitle: 'ज़ैफ़ फ़ूड',
+  homeFoodNote: 'वेज अनि नॉन-वेज · स्मार्ट कॉम्बो',
   apFoodPick: 'मास्टर कैटलॉग सां डिश चुणो',
   apFoodSearch: 'डिश खोजो',
   apFoodNone: 'कोई डिश कोनी मिली। फेर से खोजो, या साधारण प्रोडक्ट जोड़ो।',

@@ -1893,6 +1893,7 @@ export interface TranslationDictionary {
   foodComboChip: string;
   foodPhotoCredits: string;
   homeFoodTitle: string;
+  homeFoodNote: string;
   apFoodPick: string;
   apFoodSearch: string;
   apFoodNone: string;

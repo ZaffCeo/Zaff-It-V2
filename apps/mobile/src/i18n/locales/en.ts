@@ -1731,6 +1731,7 @@ export const en: TranslationDictionary = {
   foodComboChip: 'Combo',
   foodPhotoCredits: 'Photo credits: Wikimedia Commons',
   homeFoodTitle: 'Zaff Food',
+  homeFoodNote: 'Veg & non-veg · smart combos',
   apFoodPick: 'Pick a dish from the master catalog',
   apFoodSearch: 'Search dishes',
   apFoodNone: 'No dish matches. Search again, or add a regular product.',

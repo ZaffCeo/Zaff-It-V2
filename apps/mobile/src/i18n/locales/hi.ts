@@ -1673,6 +1673,7 @@ export const hi: TranslationDictionary = {
   foodComboChip: 'कॉम्बो',
   foodPhotoCredits: 'फोटो श्रेय: विकिमीडिया कॉमन्स',
   homeFoodTitle: 'ज़ैफ़ फ़ूड',
+  homeFoodNote: 'वेज और नॉन-वेज · स्मार्ट कॉम्बो',
   apFoodPick: 'मास्टर कैटलॉग से डिश चुनें',
   apFoodSearch: 'डिश खोजें',
   apFoodNone: 'कोई डिश नहीं मिली। दोबारा खोजें, या सामान्य प्रोडक्ट जोड़ें।',

@@ -1724,6 +1724,7 @@ export const hiLatn: TranslationDictionary = {
   foodComboChip: 'Combo',
   foodPhotoCredits: 'Photo credit: Wikimedia Commons',
   homeFoodTitle: 'Zaff Food',
+  homeFoodNote: 'Veg ya non-veg · smart combos',
   apFoodPick: 'Master catalog se dish choose karo',
   apFoodSearch: 'Dish search karo',
   apFoodNone: 'Koi dish nahi mili. Dobara search karo, ya regular product add karo.',
