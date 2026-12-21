@@ -25,7 +25,6 @@
  */
 import React from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { DIET_MARK_COLORS } from '@zaff-it/shared/tokens';
@@ -92,15 +91,3 @@ export const DietMark: React.FC<DietMarkProps> = ({ dietary, size = 14, style })
     </View>
   );
 };
-
-/** Used where the mark needs a word beside it — the filter chips. */
-export const DietMarkLabel: React.FC<{ dietary: SearchDiet; label: string; size?: number }> = ({
-  dietary,
-  label,
-  size = 12,
-}) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-    <DietMark dietary={dietary} size={size} />
-    <Text>{label}</Text>
-  </View>
-);

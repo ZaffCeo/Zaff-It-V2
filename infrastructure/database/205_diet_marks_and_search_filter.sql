@@ -117,7 +117,14 @@ update public.products p
 --    The signature changes (one new defaulted argument), so the old function is
 --    dropped rather than left as a second callable overload — same reasoning as
 --    088, and the revoke/grant stay AFTER both statements.
+--
+--    Both old signatures, not just one: the six-argument one exists wherever
+--    088 ran (CI's disposable database), the four-argument one wherever it did
+--    not (the live database still carries it). One callable overload at the
+--    end, either way — two would let the client pick either, and PostgREST
+--    resolves named arguments across both.
 drop function if exists public.search_products(text, uuid, uuid, integer, integer, text);
+drop function if exists public.search_products(text, uuid, uuid, integer);
 
 create or replace function public.search_products(
     p_query       text default null,
@@ -219,7 +226,7 @@ begin
         cross join q
         where sp.is_available = true
           and (p_store_id is null or sp.store_id = p_store_id)
-          and (p_category_id is null or sp.category_id = p_category_id)
+          and (p_category_id is null or p.category_id = p_category_id)
           and (
                 v_diet is null
                 or (v_diet = 'veg' and p.dietary = 'veg')
