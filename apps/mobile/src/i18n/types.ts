@@ -1881,7 +1881,6 @@ export interface TranslationDictionary {
   /* ── Food (Ask 6) — the master dish catalogue, home block, food screen. */
   foodBannerA11y: string;
   foodBannerSub: string;
-  foodExplore: string;
   foodRailTitle: string;
   comboRailTitle: string;
   foodMenuSection: string;

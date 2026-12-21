@@ -1662,7 +1662,6 @@ export const mwr: TranslationDictionary = {
   dietMarkNonVeg: 'नॉन-वेज',
   foodBannerA11y: 'खाणे को मेन्यू खोलो',
   foodBannerSub: 'डिश फोटो, चालू दर, तैयार कॉम्बो',
-  foodExplore: 'देखो',
   foodRailTitle: 'अगाड़रो खाणो',
   comboRailTitle: 'स्मार्ट कॉम्बो',
   foodMenuSection: 'पूरो मेन्यू',

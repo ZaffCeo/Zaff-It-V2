@@ -1661,7 +1661,6 @@ export const hi: TranslationDictionary = {
   dietMarkNonVeg: 'नॉन-वेज',
   foodBannerA11y: 'खाने का मेन्यू खोलें',
   foodBannerSub: 'डिश की तस्वीरें, असली दाम, तैयार कॉम्बो',
-  foodExplore: 'देखें',
   foodRailTitle: 'आस-पास का खाना',
   comboRailTitle: 'स्मार्ट कॉम्बो',
   foodMenuSection: 'पूरा मेन्यू',

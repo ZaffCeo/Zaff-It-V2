@@ -1712,7 +1712,6 @@ export const hiLatn: TranslationDictionary = {
   dietMarkNonVeg: 'Non-veg',
   foodBannerA11y: 'Khana menu kholo',
   foodBannerSub: 'Dish pics, live price, ready combos',
-  foodExplore: 'Dekho',
   foodRailTitle: 'Paas ka khana',
   comboRailTitle: 'Smart combos',
   foodMenuSection: 'Poora menu',

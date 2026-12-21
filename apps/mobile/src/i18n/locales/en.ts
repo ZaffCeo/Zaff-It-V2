@@ -1719,7 +1719,6 @@ export const en: TranslationDictionary = {
   dietMarkNonVeg: 'Non-vegetarian',
   foodBannerA11y: 'Open the food menu',
   foodBannerSub: 'Dish pics, live prices, ready combos',
-  foodExplore: 'Explore',
   foodRailTitle: 'Food near you',
   comboRailTitle: 'Smart combos',
   foodMenuSection: 'Full menu',

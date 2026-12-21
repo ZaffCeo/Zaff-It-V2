@@ -1,17 +1,16 @@
 /**
  * Layout for the home Food block — banner, dishes rail, combos rail.
  *
- * Colours come from tokens only (structure rule 10): the warm gradient is the
- * brand's own, the card is the warm palette's paper with the sand hairline, and
- * the door is a cream pill on gold so it reads as the one tappable object in
- * the band. Sizes are fixed — no measured dimensions anywhere.
+ * The banner is the founder's art, so this file only owns its frame: screen
+ * padding, the card radius, and the 2:1 box that shows the webp at its natural
+ * ratio without cropping. Everything else is the warm palette's paper with the
+ * sand hairline (structure rule 10: tokens only, no literals). Sizes are
+ * fixed — no measured dimensions anywhere.
  */
 import { StyleSheet } from 'react-native';
 
-import { BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
-
-const GOLD_INK = BRAND_COLORS.goldInkDeep;
 
 export const styles = StyleSheet.create({
   block: {
@@ -23,48 +22,10 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.lg,
     overflow: 'hidden',
   },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.md,
-  },
-  bannerTile: {
-    width: 48,
-    height: 48,
-    borderRadius: RADII.md,
-    backgroundColor: WARM.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bannerText: {
-    flex: 1,
-    gap: 2,
-  },
-  bannerTitle: {
-    fontSize: TYPOGRAPHY.titleMd.fontSize,
-    fontWeight: '900',
-    color: GOLD_INK,
-  },
-  bannerSub: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    color: GOLD_INK,
-    opacity: 0.85,
-  },
-  door: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: WARM.surface,
-    borderRadius: RADII.full,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-  },
-  doorText: {
-    fontSize: TYPOGRAPHY.labelMd.fontSize,
-    fontWeight: '800',
-    color: GOLD_INK,
+  bannerImage: {
+    width: '100%',
+    aspectRatio: 2,
+    backgroundColor: WARM.sandTint,
   },
   railRow: {
     gap: SPACING.sm,
