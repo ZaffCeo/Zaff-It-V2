@@ -282,8 +282,10 @@ kyunki koi delivery price tay nahi hai; asli figure `set_vertical_config` se ops
 dalega. `orders.vertical_key` default 'grocery' hi hai — food checkout aane par wo
 apne orders me 'food' khud set karega.
 
-**Home polish (founder's round):** food banner ab founder ki art hai
-(`assets/food/food-banner.webp` — poora band ek tap, Explore picture ke andar);
+**Home polish (founder's round):** food banner ab **asli founder file** hai
+(`1797865198422.png` 4096×1024 → convert: `assets/food/food-banner.webp`,
+2400×600 / 90,178 B, natural 4:1 me render — poora band ek tap, Explore
+picture ke andar);
 niche wali rail ab **poora master catalogue** dikhati hai — stock wali dish par
 asli price + store aur seedha product page, bina stock wali par koi price nahi
 (silent) aur tap par menu. ReUse ki rail 48-hour rule se 19 Dec ko gayab hui thi

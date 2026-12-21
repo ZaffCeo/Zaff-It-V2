@@ -24,7 +24,8 @@ export const styles = StyleSheet.create({
   },
   bannerImage: {
     width: '100%',
-    aspectRatio: 2,
+    /** The founder's banner is a 4:1 canvas (4096×1024 source) — match it so it never letterboxes. */
+    aspectRatio: 4,
     backgroundColor: WARM.sandTint,
   },
   railRow: {
