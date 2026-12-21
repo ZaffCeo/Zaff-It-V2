@@ -1705,4 +1705,9 @@ export const hiLatn: TranslationDictionary = {
   reuseReserved: 'Rok liya. Padosi ke paas jawab dene ke 24 ghante hain.',
   reuseOfferSent: 'Peshkash bhej di. Padosi ke paas jawab dene ke 24 ghante hain.',
   reuseOfferFailed: 'Peshkash nahi gayi. Ek baar phir koshish karein.',
+  dietFilterAll: 'Sab',
+  dietFilterVeg: 'Veg',
+  dietFilterNonVeg: 'Non-veg',
+  dietMarkVeg: 'Shakahari',
+  dietMarkNonVeg: 'Non-veg',
 };

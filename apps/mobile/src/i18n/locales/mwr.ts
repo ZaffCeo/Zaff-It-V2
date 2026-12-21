@@ -1655,4 +1655,9 @@ export const mwr: TranslationDictionary = {
   reuseReserved: 'रोक लियो। पड़ोसी के पास जवाब देवण के 24 घंटा हैं।',
   reuseOfferSent: 'पेशकश भेज दी। पड़ोसी के पास जवाब देवण के 24 घंटा हैं।',
   reuseOfferFailed: 'पेशकश कोनी गई। एक बार फेर कोशिश करो।',
+  dietFilterAll: 'सगळा',
+  dietFilterVeg: 'वेज',
+  dietFilterNonVeg: 'नॉन-वेज',
+  dietMarkVeg: 'शाकाहारी',
+  dietMarkNonVeg: 'नॉन-वेज',
 };

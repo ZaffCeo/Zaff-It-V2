@@ -1870,6 +1870,11 @@ export interface TranslationDictionary {
   reuseReserved: string;
   reuseOfferSent: string;
   reuseOfferFailed: string;
+  dietFilterAll: string;
+  dietFilterVeg: string;
+  dietFilterNonVeg: string;
+  dietMarkVeg: string;
+  dietMarkNonVeg: string;
 }
 
 /**

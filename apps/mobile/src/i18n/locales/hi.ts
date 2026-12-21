@@ -1654,4 +1654,9 @@ export const hi: TranslationDictionary = {
   reuseReserved: 'रोक लिया। पड़ोसी के पास जवाब देने के 24 घंटे हैं।',
   reuseOfferSent: 'पेशकश भेज दी। पड़ोसी के पास जवाब देने के 24 घंटे हैं।',
   reuseOfferFailed: 'पेशकश नहीं गई। एक बार फिर कोशिश करें।',
+  dietFilterAll: 'सभी',
+  dietFilterVeg: 'वेज',
+  dietFilterNonVeg: 'नॉन-वेज',
+  dietMarkVeg: 'शाकाहारी',
+  dietMarkNonVeg: 'नॉन-वेज',
 };

@@ -5,7 +5,8 @@ import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { styles } from './searchStyles';
-import type { SearchSortMode } from './searchData';
+import type { SearchDietFilter, SearchSortMode } from './searchData';
+import { DietMark } from '@/features/catalogue/components/DietMark';
 
 type SurfaceTokens = typeof SURFACE_CREAM;
 
@@ -30,7 +31,19 @@ export const SearchFilterBar: React.FC<{
   /** null = all stores. */
   storeScope: string | null;
   onStoreScopeChange: (storeId: string | null) => void;
-}> = ({ surface, sortMode, onSortChange, storeChips, storeScope, onStoreScopeChange }) => {
+  /** Veg / non-veg, applied by the server over the whole match set. */
+  dietFilter: SearchDietFilter;
+  onDietFilterChange: (filter: SearchDietFilter) => void;
+}> = ({
+  surface,
+  sortMode,
+  onSortChange,
+  storeChips,
+  storeScope,
+  onStoreScopeChange,
+  dietFilter,
+  onDietFilterChange,
+}) => {
   const t = getTranslation(useAppStore((st) => st.language));
   const chipStyle = (active: boolean) => [
     styles.filterChip,
@@ -46,6 +59,53 @@ export const SearchFilterBar: React.FC<{
 
   return (
     <>
+      {/*
+       * Veg / non-veg sits above the sort chips because it is not a preference
+       * about order, it is a decision about the food. The mark is drawn beside the
+       * label so the two squares a customer knows from the pack are the same two
+       * squares in the filter.
+       *
+       * "All" is not a filter and neither is it a mark: it sends null to the RPC,
+       * which is what an absent filter means there.
+       */}
+      <View style={styles.filterRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterScroll}
+        >
+          <Pressable
+            onPress={() => onDietFilterChange('all')}
+            accessibilityRole="button"
+            accessibilityLabel={t.dietFilterAll}
+            accessibilityState={{ selected: dietFilter === 'all' }}
+            style={chipStyle(dietFilter === 'all')}
+          >
+            <Text style={chipTextStyle(dietFilter === 'all')}>{t.dietFilterAll}</Text>
+          </Pressable>
+          {(
+            [
+              { id: 'veg' as const, label: t.dietFilterVeg, mark: 'veg' as const },
+              { id: 'non_veg' as const, label: t.dietFilterNonVeg, mark: 'non_veg' as const },
+            ] as const
+          ).map((chip) => {
+            const active = dietFilter === chip.id;
+            return (
+              <Pressable
+                key={chip.id}
+                onPress={() => onDietFilterChange(active ? 'all' : chip.id)}
+                accessibilityRole="button"
+                accessibilityLabel={chip.label}
+                accessibilityState={{ selected: active }}
+                style={[chipStyle(active), { flexDirection: 'row', alignItems: 'center', gap: 6 }]}
+              >
+                <DietMark dietary={chip.mark} size={12} />
+                <Text style={chipTextStyle(active)}>{chip.label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
       <View style={styles.filterRow}>
         <ScrollView
           horizontal

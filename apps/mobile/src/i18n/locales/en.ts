@@ -1712,4 +1712,9 @@ export const en: TranslationDictionary = {
   reuseReserved: 'Reserved. The neighbour has 24 hours to answer.',
   reuseOfferSent: 'Offer sent. The neighbour has 24 hours to answer.',
   reuseOfferFailed: 'That offer did not go through. Try once more.',
+  dietFilterAll: 'All',
+  dietFilterVeg: 'Veg',
+  dietFilterNonVeg: 'Non-veg',
+  dietMarkVeg: 'Vegetarian',
+  dietMarkNonVeg: 'Non-vegetarian',
 };

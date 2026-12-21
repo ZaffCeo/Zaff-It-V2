@@ -4,6 +4,7 @@ import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, SEMANTIC } from '@zaff-it/shared/tokens';
 import { ProductThumb } from '@/features/catalogue/components/ProductThumb';
+import { DietMark } from '@/features/catalogue/components/DietMark';
 import { formatPaise } from '@zaff-it/shared/money';
 import { styles } from './searchStyles';
 import type { SearchRow } from './searchData';
@@ -82,9 +83,17 @@ export const SearchResultCard: React.FC<SearchResultCardProps> = React.memo(
           testID={`search-thumb-${row.product_id}`}
         />
         <View style={styles.resultBody}>
-          <Text numberOfLines={2} style={[styles.resultName, { color: surface.textPrimary }]}>
-            {row.name}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {/* Only when the catalogue has recorded it — an unknown item gets no
+                mark at all, rather than a guessed green square. */}
+            <DietMark dietary={row.dietary} size={12} />
+            <Text
+              numberOfLines={2}
+              style={[styles.resultName, { color: surface.textPrimary, flexShrink: 1 }]}
+            >
+              {row.name}
+            </Text>
+          </View>
           <Pressable
             onPress={onOpenStore}
             accessibilityRole="button"
