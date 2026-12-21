@@ -38,7 +38,9 @@ declare
   v_veg_rows integer;
   v_nonveg_rows integer;
   v_veg_total integer;
-  v_veg_page integer;
+  v_veg_walked integer;
+  v_page_rows integer;
+  v_offset integer;
 begin
   -- 1. The correction held: no poha or chiwda is non-veg.
   select count(*) into v_poha_bad
@@ -93,15 +95,33 @@ begin
   end if;
 
   -- 4. The filter narrows the match set, not the page: total_count must equal the
-  --    number of filtered rows the same call would return unpaginated.
+  --    number of filtered rows the same call would return unpaginated. One page
+  --    cannot show that number — the RPC caps a page at 100 rows and the veg set
+  --    is larger than 100 (134 when this was written) — so the pages are walked
+  --    until one comes back short, the way the client's "load more" walks them.
+  --    A count taken over unfiltered rows, or a filter applied after LIMIT,
+  --    makes the walk and the count disagree.
   select max(total_count) into v_veg_total
     from public.search_products(p_query => null, p_limit => 1, p_diet => 'veg');
-  select count(*) into v_veg_page
-    from public.search_products(p_query => null, p_limit => 100, p_diet => 'veg');
 
-  if coalesce(v_veg_total, 0) > v_veg_page then
-    raise exception 'D5 FAILED: total_count % is larger than the veg result set the filter can return',
-      v_veg_total;
+  v_veg_walked := 0;
+  v_offset := 0;
+  loop
+    select count(*) into v_page_rows
+      from public.search_products(
+        p_query => null, p_limit => 100, p_offset => v_offset, p_diet => 'veg');
+    v_veg_walked := v_veg_walked + v_page_rows;
+    exit when v_page_rows < 100;
+    v_offset := v_offset + 100;
+    -- An OFFSET that keeps returning a full page must fail, not hang the suite.
+    if v_offset > 100000 then
+      raise exception 'D5 FAILED: pagination did not terminate after 100000 rows';
+    end if;
+  end loop;
+
+  if coalesce(v_veg_total, 0) <> v_veg_walked then
+    raise exception 'D5 FAILED: total_count % but % row(s) walked across pages',
+      v_veg_total, v_veg_walked;
   end if;
 
   raise notice 'diet_filter: poha is veg, eggs are egg, % row(s) unrecorded and excluded from both filters', v_unknown_veg;
