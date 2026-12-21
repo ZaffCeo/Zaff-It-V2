@@ -276,3 +276,8 @@ aur `infrastructure/tests/food_catalogue.sql` (seed/R/W/M, local PGlite par gree
 
 **Live par apply:** abhi **sirf file me** hai — 206, `food` row, ye sab aapke
 explicit go-ahead par chalega (§10 wahi baat).
+
+**207 (shipped in repo):** `ops_vertical_config` me `food` ki row — fee **0 par seed**
+kyunki koi delivery price tay nahi hai; asli figure `set_vertical_config` se ops
+dalega. `orders.vertical_key` default 'grocery' hi hai — food checkout aane par wo
+apne orders me 'food' khud set karega.
