@@ -4,6 +4,9 @@
 results ke baad **Veg / Non-veg** filter. Doosra aaj ship ho gaya (neeche §4); pehla ye
 doc hai — scope, aur wo teen cheezein jo pehle theek karni hongi.
 
+**Ask 5 (usi din):** seller me restaurants honge; Food option kahan rakhein (internet
+research ke saath); dish ki legal pics database me. Teeno ke jawab §7–§9 me.
+
 ---
 
 ## 1. "Food" ka matlab yahan kya hai
@@ -127,8 +130,103 @@ Reuse: `stores`, `products`, `store_products`, `inventory`, `orders`, `delivery_
 
 ---
 
-## 7. Agla kadam
+## 7. Seller me restaurants (Ask 5)
+
+Aapne kaha: seller me restaurants bhi honge. Research kiya (bade food apps ka merchant
+flow) aur repo dekha — **nayi table nahi chahiye**. Restaurant ek naya seller _type_ nahi,
+ek naya _flow_ hai uske upar:
+
+**Jo pehle se hai:**
+
+| Cheez                                                    | Kahan                                                                                                      |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `fssai_license`, `gstin`, `kyc_status`, `commission_bps` | `merchants` table (001:89-103) — teeno columns restaurant ke liye bilkul wahi hain jo grocery wale ke liye |
+| Merchant + store registration                            | `register_as_merchant` RPC (037) + `MerchantRegistrationScreen`                                            |
+| Admin review                                             | `AdminMerchantsScreen`                                                                                     |
+
+**Research se (bade apps ka onboarding):** FSSAI + GST + bank + PAN submit → 3–7 din
+verification → draft listing → menu upload (15–25 strong items) → go-live. Owner app
+mein: order accept/reject, per-item stock ("aaj khatam"), category-wise timings.
+
+**Jo banana hai:**
+
+1. **Registration me FSSAI number.** Column hai, field nahi. Bina licence wala
+   merchant Food me list nahi hoga (§6.3) — to field registration par hi, jab seller
+   "Food bechega" bole.
+2. **Menu upload ka step.** Grocery ka catalogue import restaurant ke liye nahi —
+   wahan 15–25 items: naam, price, veg/non-veg mark, photo, prep time, "aaj khatam".
+   Yahi §5 ka `food_menus`/`food_items` hai.
+3. **Order accept/reject + busy** — merchant scope me pehle se planned (§3).
+
+**Ek khaali rasta:** bank/IFSC/PAN abhi kahin column nahi hai (044_wave_a me grep se
+confirm) — restaurant payouts ke liye wo baad me; pehle release me cash/COD.
+
+---
+
+## 8. Food option kahan rakhein (Ask 5)
+
+Research me bade apps ke do raaste mile: (a) sirf khane ka alag app, (b) ek hi app jisme
+khana ek vertical ho. Zaff (b) par hai — aapne kaha "Delivery me Food ka option".
+Standing scope bhi yahi: **Food apna vertical hai — apna home entry, apni screen, apni
+`ops_vertical_config` row** (jaise Properties ReUse ka hissa nahi tha). Ab placement,
+surface by surface:
+
+| Surface                                                                                                 | Verdict                          | Kyun                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **Home ka "More services" strip** (`HomeHeader` ke cards — Medicine, Laundry, Services, ReUse ke saath) | **Haan — pehla door**            | Wahi strip app ka index hai "kya kya milta hai". Medicine wala LIVE-chip pattern uthao.                                          |
+| **Home par Food ka apna entry/rail** (ReUse ke banner + rail jaisa)                                     | **Haan — tab, jab menu asli ho** | ReUse wala niyam: door chhota, rail asli. Khali rail render hi nahi hoti (`ReuseEntry` ka apna doc). Pehle sirf card, phir rail. |
+| **Apni Food screen** (Medicine/Laundry ki tarah, lazy in `CustomerApp.tsx`)                             | **Haan**                         | Flow research se: location pehle → area → restaurants ki list → menu → cart. Prep time + accept/reject wahi hoti hai.            |
+| Grocery ke shelves (CategoryDeepDive, ShopByCategory)                                                   | **Nahi**                         | Wo grocery ke shelves hain. Khana alag lifecycle ka (prep time, "aaj khatam", order accept) — usme daalna dono kharab karega.    |
+| Explore                                                                                                 | **Nahi (abhi)**                  | Explore sample data hai (badge ke saath). Food ko sample nahi, LIVE chahiye.                                                     |
+| Search                                                                                                  | **Haan — ho chuka**              | Veg/non-veg filter (§4) food items par bhi utna hi kaam karega.                                                                  |
+
+**DB side:** `ops_vertical_config` me `food` ki ek row (033) —
+`resolve_vertical_delivery_fee` usi row se fee padhega; `orders.vertical_key` ka
+default `'grocery'` hai, food order me `'food'`.
+
+**Naam:** customer-facing naam "Food" / "Khana". Kisi bade food app ka naam app me
+kabhi nahi (customer UI ka niyam hai).
+
+---
+
+## 9. Dish ki legal pics — database ka rasta (Ask 5)
+
+Aapne kaha legal pics database me daal lo. **Rasta ban chuka hai** — `product_images`
+(012) me `license` aur `attribution` columns pehle se hain, aur live me Open Food Facts
+ki images wahi pattern use karti hain (`license = 'CC BY-SA 4.0 (Open Food Facts)'`).
+
+Har image ke saath:
+
+| Column                    | Kya bharna hai                                                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `url`                     | image ka link                                                                                                                                                                        |
+| `kind`                    | `seller` (merchant khud ki), `real` (kisi se li), `generated` (AI)                                                                                                                   |
+| `license`                 | `CC BY-SA 4.0 (Open Food Facts)`, `CC0`, `merchant-owned`…                                                                                                                           |
+| `attribution`             | credit line — kaun, kahan se                                                                                                                                                         |
+| `ai_generated` + `prompt` | AI ho to dono zaroori. ASCI niyam (~29-12-2026 se): AI image par "created using AI" label, aur **AI se banaya khana jo size/taazgi badhakar dikhaye wo label ke saath bhi mana hai** |
+| `status`                  | `approved` — sirf approved public dikhti hai (RLS)                                                                                                                                   |
+
+**Photo kahan se (research):**
+
+1. **Merchant ki apni photo** (`kind='seller'`) — best; rights merchant ke paas.
+2. **Openverse** — bina API key, commercial-use filter; har result ke saath license +
+   attribution.
+3. **Wikimedia Commons** — bina key, per-file license, achhe User-Agent ke saath.
+4. Pexels/Unsplash — free par API/attribution ki shartein; last resort.
+5. Google Images ka usage-rights filter — **proof nahi**, kabhi source mat maano.
+
+Provider/source URL, photographer, license, retrieval date — sab `product_images` me.
+Pic tab jud nahi sakti jab tak dish (`products`/`food_items`) na ho — aur wo 206 hai.
+
+---
+
+## 10. Agla kadam
 
 1. **Menu + merchant ka accept/reject** (206) — sabse chhota loop jo asli order deta hai.
 2. **Prep time aur "aaj khatam"** — customer ko jhoothi ETA se bachata hai.
-3. **Home ka Food entry** — pehle iske bina koi customer usko dhoondh hi nahi payega.
+3. **Home ka Food entry** — pehle sirf "More services" card, phir rail jab menu asli ho.
+4. **Registration me FSSAI field** (§7) — bina ise Food listing khali hai.
+
+**Aur ek baat saaf:** 206 (food tables), `ops_vertical_config` ki `food` row, aur
+inse judi live migrations — **sab aapke explicit go-ahead par**. Ye doc plan hai,
+approval nahi.
