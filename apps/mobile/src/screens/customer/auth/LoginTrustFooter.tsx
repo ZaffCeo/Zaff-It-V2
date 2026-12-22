@@ -20,6 +20,8 @@ import { Text } from '@/components/LocalizedText';
 import Svg, { Path } from 'react-native-svg';
 import { GOLD_DEEP, GREEN, INK_SOFT } from './authPalette';
 import { styles } from './loginStyles';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 
 const ShieldCheckIcon: React.FC<{ size?: number; color?: string }> = ({
   size = 16,
@@ -61,38 +63,41 @@ const PinIcon: React.FC<{ size?: number; color?: string }> = ({ size = 14, color
   </Svg>
 );
 
-export const LoginTrustFooter: React.FC = () => (
-  <>
-    {/* ── Trust strip ─────────────────────────────────────────────── */}
-    <View style={styles.trustStrip}>
-      <View style={styles.trustShield}>
-        <ShieldCheckIcon />
+export const LoginTrustFooter: React.FC = () => {
+  const t = getTranslation(useAppStore((s) => s.language));
+  return (
+    <>
+      {/* ── Trust strip ─────────────────────────────────────────────── */}
+      <View style={styles.trustStrip}>
+        <View style={styles.trustShield}>
+          <ShieldCheckIcon />
+        </View>
+        <View style={styles.trustCopy}>
+          <Text style={styles.trustTitle}>{t.authTrustFooter}</Text>
+          <Text style={styles.trustSub}>— Powered by ZaffID</Text>
+        </View>
       </View>
-      <View style={styles.trustCopy}>
-        <Text style={styles.trustTitle}>Your data is safe with ZaffmIND Technology</Text>
-        <Text style={styles.trustSub}>— Powered by ZaffID</Text>
-      </View>
-    </View>
 
-    {/* ── Footer ──────────────────────────────────────────────────── */}
-    <View style={styles.footer}>
-      <View style={styles.footerItem}>
-        <PinIcon />
-        <Text style={styles.footerText}>Makrana • Rajasthan • India</Text>
+      {/* ── Footer ──────────────────────────────────────────────────── */}
+      <View style={styles.footer}>
+        <View style={styles.footerItem}>
+          <PinIcon />
+          <Text style={styles.footerText}>Makrana • Rajasthan • India</Text>
+        </View>
+        <View style={styles.footerDivider} />
+        <View style={styles.footerItem}>
+          <Text style={styles.footerStrong}>Innovate &amp; Dominate</Text>
+          <Svg width={64} height={7} style={styles.footerSwoosh}>
+            <Path
+              d="M2,5 C18,1 44,1 62,4"
+              stroke={GOLD_DEEP}
+              strokeWidth={2.6}
+              strokeLinecap="round"
+              fill="none"
+            />
+          </Svg>
+        </View>
       </View>
-      <View style={styles.footerDivider} />
-      <View style={styles.footerItem}>
-        <Text style={styles.footerStrong}>Innovate &amp; Dominate</Text>
-        <Svg width={64} height={7} style={styles.footerSwoosh}>
-          <Path
-            d="M2,5 C18,1 44,1 62,4"
-            stroke={GOLD_DEEP}
-            strokeWidth={2.6}
-            strokeLinecap="round"
-            fill="none"
-          />
-        </Svg>
-      </View>
-    </View>
-  </>
-);
+    </>
+  );
+};

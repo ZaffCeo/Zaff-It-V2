@@ -39,6 +39,7 @@ import { LinkRow, SectionCard, StatTile, type ChromeMode } from '@/components/Ch
 import { formatPaise } from '@zaff-it/shared/money';
 import { useLanguagePreference } from '@/features/customer/hooks/useLanguagePreference';
 import { LanguageSheet } from './LanguageSheet';
+import { UpdateReadyRow } from '@/features/customer/components/UpdateReadyRow';
 
 type ProfileData = {
   fullName: string | null;
@@ -66,6 +67,7 @@ export const AccountComplianceScreen: React.FC = () => {
   const [legalModal, setLegalModal] = useState<LegalDoc | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
+
   const [deleting, setDeleting] = useState(false);
   const [deleteDone, setDeleteDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -525,7 +527,7 @@ export const AccountComplianceScreen: React.FC = () => {
                     { color: surface.textSecondary, paddingHorizontal: 4 },
                   ]}
                 >
-                  No passkeys registered yet.
+                  {t.pkNoneRegistered}
                 </Text>
               ) : (
                 <View style={{ alignSelf: 'stretch', paddingHorizontal: 4, gap: 6, marginTop: 4 }}>
@@ -583,7 +585,7 @@ export const AccountComplianceScreen: React.FC = () => {
                         onPress={() => void handleDeletePasskey(pk.id)}
                         disabled={passkeyDeletingId === pk.id}
                         accessibilityRole="button"
-                        accessibilityLabel="Remove passkey"
+                        accessibilityLabel={t.pkRemoveA11y}
                         hitSlop={8}
                         style={({ pressed }) => [
                           { opacity: pressed || passkeyDeletingId === pk.id ? 0.5 : 1 },
@@ -611,6 +613,14 @@ export const AccountComplianceScreen: React.FC = () => {
           navigation; the founder's read was right and the page is ~20% shorter
           for it.
         */}
+        {/*
+          OTA. The bundle downloads quietly — on launch and whenever the app returns to
+          the foreground, at most every six hours — and this row is where the customer is
+          told it exists. Nothing reloads on its own: a restart during a checkout would
+          throw away a full cart, and no update is worth that.
+        */}
+        <UpdateReadyRow mode={mode} t={t} style={styles.groupCard} />
+
         {/* ── Preferences ──────────────────────────────────────────── */}
         <SectionCard mode={mode} style={styles.groupCard}>
           <Text style={[styles.groupTitle, { color: surface.textMuted }]}>
@@ -635,6 +645,7 @@ export const AccountComplianceScreen: React.FC = () => {
         </SectionCard>
         <LanguageSheet
           visible={languageSheetOpen}
+          closeLabel={t.closeLabel}
           language={language}
           title={t.languageTitle}
           onClose={() => setLanguageSheetOpen(false)}

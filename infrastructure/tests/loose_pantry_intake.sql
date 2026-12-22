@@ -175,21 +175,38 @@ BEGIN
   END IF;
   RAISE NOTICE 'L4 ok: mrp equals the selling price everywhere — no fabricated discount';
 
-  -- L5 · every row is buyable and stocked, exactly once
+  /* L5 · every row is buyable, exactly once — from a shop a customer can buy from.
+   *
+   * The count is over *reachable* listings, because a retired one is not a second
+   * shop. `135_demo_sellers_out.sql` copies every demo shop's shelf into the house
+   * shop and then retires the original rows (`is_available = false` on an inactive
+   * store) so that history keeps its foreign keys; those rows are, in its own
+   * words, "unreachable from every customer path". Counting them made this check
+   * report 92 duplicates that no customer can see. The invariant it is really
+   * asserting is "one punchable listing", so that is what it counts. */
   SELECT count(*) INTO v_bad
     FROM public.products p
    WHERE p.sku LIKE v_loose
-     AND (SELECT count(*) FROM public.store_products sp WHERE sp.product_id = p.id) <> 1;
+     AND (SELECT count(*) FROM public.store_products sp
+            JOIN public.stores s ON s.id = sp.store_id
+           WHERE sp.product_id = p.id
+             AND sp.is_available
+             AND s.is_active) <> 1;
   IF v_bad > 0 THEN
-    RAISE EXCEPTION 'L5 FAILED: % loose product(s) are listed in zero or several stores', v_bad;
+    RAISE EXCEPTION 'L5 FAILED: % loose product(s) are listed in zero or several shops', v_bad;
   END IF;
 
+  /* Same rule for the stock: one reachable listing, one inventory row. A retired
+   * copy's stock row is part of the retirement, not a second shelf — see above. */
   SELECT count(*) INTO v_bad
     FROM public.products p
    WHERE p.sku LIKE v_loose
      AND (SELECT count(*) FROM public.inventory inv
             JOIN public.store_products sp ON sp.id = inv.store_product_id
-           WHERE sp.product_id = p.id) <> 1;
+            JOIN public.stores s ON s.id = sp.store_id
+           WHERE sp.product_id = p.id
+             AND sp.is_available
+             AND s.is_active) <> 1;
   IF v_bad > 0 THEN
     RAISE EXCEPTION 'L5 FAILED: % loose product(s) have no inventory row or several', v_bad;
   END IF;
@@ -197,8 +214,11 @@ BEGIN
   SELECT count(*) INTO v_bad
     FROM public.inventory inv
     JOIN public.store_products sp ON sp.id = inv.store_product_id
+    JOIN public.stores s ON s.id = sp.store_id
     JOIN public.products p ON p.id = sp.product_id
    WHERE p.sku LIKE v_loose
+     AND sp.is_available
+     AND s.is_active
      AND (inv.on_hand_qty <= 0
        OR inv.available_to_sell <> inv.on_hand_qty - inv.reserved_qty);
   IF v_bad > 0 THEN

@@ -84,8 +84,8 @@ entry lives in `docs/architecture/DEAD_CODE_DECISIONS.md`.
 | `NoInternetState` | `components/EdgeStates.tsx` | **Keep** — offline detection not wired yet; sibling of the live Empty/Error states |
 | `APP_LOCK_STORAGE_KEY` | `core/security/appLock.ts` | **Keep** — whole module is a deliberate down-payment, unwired by design |
 | `WELCOME_TRANSITION_MS` | `components/welcomeOffersConfig.ts` | **Keep** — carousel animates, number inlined at call site; should be re-plumbed, not deleted |
-| `SUPABASE_ANON_KEY` | `core/api/supabase.ts` | **DEAD — should be deleted.** The client already holds it; exporting a key invites someone to log it |
-| `activeOtpChannelLabel` | `core/auth/otpAuth.ts` | **DEAD** — returned a caption the login screen no longer renders |
+| ~~`SUPABASE_ANON_KEY`~~ | `core/api/supabase.ts` | **DELETED** (pass 36) — the client already held it; `security-check` bans the export now |
+| ~~`activeOtpChannelLabel`~~ | `core/auth/otpAuth.ts` | **DELETED** (pass 35) — the whole file went; AUTH-1 now scans every source file for demo-OTP markers |
 | `revealBar` | `core/navigation/useScrollVisibility.ts` | **DEAD** — force-showed the dock for modals; the newer modals own their own backdrop |
 | `isBannerRow` | `features/home/homeRows.ts` | **DEAD** — type guard; consumers switch on `row.kind` directly |
 
@@ -192,8 +192,9 @@ These are things a "cleanup" would normally do that this work refused to do:
 5. **No "unused" module deleted on a `src/`-only grep.** Pass 13 proved why:
    `core/platform/dotlottieWasm.ts` looked dead but `apps/mobile/App.tsx` calls it
    on boot. `tsc` caught the break; the file was restored.
-6. **No secret printed, no key committed.** `SUPABASE_ANON_KEY` is flagged dead
-   precisely because exporting a key is how keys end up in logs.
+6. **No secret printed, no key committed.** `SUPABASE_ANON_KEY` was flagged dead
+   precisely because exporting a key is how keys end up in logs — and it was
+   deleted in pass 36, with a `security-check` rule so the export cannot return.
 
 ---
 

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
@@ -18,6 +19,22 @@ import {
 } from '@/components/StateViews';
 import { styles } from './addressBookStyles';
 import type { GeoResult, SavedAddress } from './addressBookTypes';
+import type { HandoverPreference } from '@/features/address/addressTypes';
+
+/**
+ * The three handover choices, in the order a customer thinks about them.
+ *
+ * Labels are the English sources: `LocalizedText` looks them up in the phrase
+ * catalogue, so the chip is Hindi/Marwari on a Hindi/Marwari session without this
+ * array knowing anything about languages.
+ */
+type HandoverCopyKey = 'handoverHandToMe' | 'handoverLeaveAtGate' | 'handoverCallOnArrival';
+
+const HANDOVER_CHOICES: ReadonlyArray<{ value: HandoverPreference; copyKey: HandoverCopyKey }> = [
+  { value: 'hand_to_me', copyKey: 'handoverHandToMe' },
+  { value: 'leave_at_gate', copyKey: 'handoverLeaveAtGate' },
+  { value: 'call_on_arrival', copyKey: 'handoverCallOnArrival' },
+];
 import { AddAddressModal } from './AddAddressModal';
 
 function formatAddressLabel(
@@ -28,6 +45,7 @@ function formatAddressLabel(
 
 export const AddressBookScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const navigation = useNavigation();
   const userId = useAppStore((s) => s.userId);
   const phone = useAppStore((s) => s.phone);
@@ -39,6 +57,13 @@ export const AddressBookScreen: React.FC = () => {
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
+  /**
+   * Where the parcel should go. Three values and no prose, because a rider reads
+   * this at the gate — and because a value can be honoured, while a paragraph has
+   * to be interpreted at 40 seconds per stop. `hand_to_me` is the default: it is
+   * the only choice whose failure mode is "the customer is asked".
+   */
+  const [handoverPreference, setHandoverPreference] = useState<HandoverPreference>('hand_to_me');
 
   // Add Address Modal + OSM Nominatim Search
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -195,6 +220,7 @@ export const AddressBookScreen: React.FC = () => {
       lng: newLng,
       is_default: addresses.length === 0,
       delivery_instructions: newInstructions.trim().length > 0 ? newInstructions.trim() : null,
+      handover_preference: handoverPreference,
     };
 
     try {
@@ -214,9 +240,14 @@ export const AddressBookScreen: React.FC = () => {
             lat: localCandidate.lat,
             lng: localCandidate.lng,
             is_default: localCandidate.is_default,
+            /* Before 200 these two lived only in React state: the note was patched
+             * back onto the row after the insert and vanished with the screen. The
+             * columns exist now, so the note is stored like any other fact. */
+            handover_preference: localCandidate.handover_preference,
+            delivery_instructions: localCandidate.delivery_instructions,
           })
           .select(
-            'id, label, recipient_name, phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default',
+            'id, label, recipient_name, phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default, handover_preference, delivery_instructions',
           )
           .single();
 
@@ -226,10 +257,7 @@ export const AddressBookScreen: React.FC = () => {
           return;
         }
         if (data) {
-          const inserted = {
-            ...(data as SavedAddress),
-            delivery_instructions: localCandidate.delivery_instructions,
-          };
+          const inserted = data as SavedAddress;
           setAddresses((prev) => [inserted, ...prev]);
           setSelectedAddress(inserted.id, formatAddressLabel(inserted));
         }
@@ -245,6 +273,7 @@ export const AddressBookScreen: React.FC = () => {
       setNewLine1('');
       setNewLandmark('');
       setNewInstructions('');
+      setHandoverPreference('hand_to_me');
       setSearchQuery('');
     } catch {
       setGeoError('Could not save address. Please try again.');
@@ -271,9 +300,7 @@ export const AddressBookScreen: React.FC = () => {
             </Pressable>
           ) : null}
           <View style={styles.headerTextWrap}>
-            <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-              Delivery Addresses
-            </Text>
+            <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.abTitle}</Text>
             <Text style={[styles.headerSub, { color: surface.textMuted }]}>
               Makrana Pilot Zone • 20–30 min delivery
             </Text>
@@ -281,7 +308,7 @@ export const AddressBookScreen: React.FC = () => {
           <Pressable
             onPress={() => setAddModalOpen(true)}
             accessibilityRole="button"
-            accessibilityLabel="Add new address"
+            accessibilityLabel={t.abAddNew}
             style={styles.addTopBtn}
           >
             <Ionicons name="add" size={18} color={BRAND_COLORS.charcoalBlack} />
@@ -305,6 +332,42 @@ export const AddressBookScreen: React.FC = () => {
           style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
         >
           <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
+            {t.handoverTitle}
+          </Text>
+          {/* Three chips, not a text box: the choice is the part a rider can act
+           * on. The note below stays for the things a choice cannot say — "gate ke
+           * paas cycle hai" — and never overrides the chip. */}
+          <View style={styles.handoverRow}>
+            {HANDOVER_CHOICES.map((choice) => {
+              const selected = handoverPreference === choice.value;
+              return (
+                <Pressable
+                  key={choice.value}
+                  onPress={() => setHandoverPreference(choice.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={t[choice.copyKey]}
+                  style={[
+                    styles.handoverChip,
+                    {
+                      borderColor: selected ? BRAND_COLORS.goldenYellow : surface.border,
+                      backgroundColor: selected ? BRAND_COLORS.goldenYellow : surface.surface2,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.handoverChipText,
+                      { color: selected ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
+                    ]}
+                  >
+                    {t[choice.copyKey]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
             Delivery Instructions (Optional)
           </Text>
           <TextInput
@@ -312,7 +375,7 @@ export const AddressBookScreen: React.FC = () => {
             onChangeText={setDeliveryInstructions}
             placeholder="e.g. Call on arrival, leave at gate, near Jama Masjid"
             placeholderTextColor={surface.textMuted}
-            maxLength={200}
+            maxLength={300}
             style={[
               styles.input,
               {

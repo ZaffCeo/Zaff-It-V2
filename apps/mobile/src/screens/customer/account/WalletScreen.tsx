@@ -68,6 +68,14 @@ export const WalletScreen: React.FC = () => {
   const setParchiRequestTick = useAppStore((s) => s.setParchiRequestTick);
   const userId = useAppStore((s) => s.userId);
   const t = getTranslation(useAppStore((s) => s.language));
+  /* The chips are chrome — "Free Items" has to read as Hindi — while the perk
+   * cards below them are a catalogue, and those keep their own names. */
+  const BAZAAR_FILTER_LABELS: Record<'all' | 'free' | 'flat' | 'vip', string> = {
+    all: t.wlFilterAll,
+    free: t.wlFilterFree,
+    flat: t.wlFilterFlat,
+    vip: t.wlFilterVip,
+  };
   /** Guest (no session): show the real zero state — never seeded coins/ledger. */
   const isGuest = userId === null;
 
@@ -404,8 +412,8 @@ export const WalletScreen: React.FC = () => {
       icon: 'star-outline',
       iconColor: '#2563EB',
       iconBg: 'rgba(37,99,235,0.14)',
-      title: 'Rate Order — photo review bonus',
-      subtitle: 'A rating with photo proof earns +15 Z-Coins',
+      title: t.wlMissionRateTitle,
+      subtitle: t.wlMissionRateSub,
       cta: 'Rate Now',
     },
     {
@@ -414,7 +422,7 @@ export const WalletScreen: React.FC = () => {
       iconColor: '#16A34A',
       iconBg: 'rgba(22,163,74,0.14)',
       title: t.wlReferFriend,
-      subtitle: 'Share on WhatsApp — +100 Z-Coins when your friend places the first order',
+      subtitle: t.wlMissionReferSub,
       cta: 'Invite',
       darkCta: true,
       ctaIcon: 'logo-whatsapp',
@@ -436,7 +444,7 @@ export const WalletScreen: React.FC = () => {
       iconColor: '#16A34A',
       iconBg: 'rgba(22,163,74,0.14)',
       title: t.wlUploadList,
-      subtitle: 'Build an order from a list — 20 Z-Coin bonus',
+      subtitle: t.wlMissionParchiSub,
       cta: 'Upload',
     },
   ];
@@ -754,7 +762,7 @@ export const WalletScreen: React.FC = () => {
                       { color: active ? BRAND_COLORS.goldenYellow : surface.textSecondary },
                     ]}
                   >
-                    {f.label}
+                    {BAZAAR_FILTER_LABELS[f.id]}
                   </Text>
                 </Pressable>
               );

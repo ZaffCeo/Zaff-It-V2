@@ -24,6 +24,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, pickProductArt, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
 
 import { useAppStore, type CartItem } from '@/store/useAppStore';
+import { getTranslation } from '@/i18n';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { LoadingSkeleton } from '@/components/StateViews';
@@ -69,6 +70,7 @@ const formatPrice = (paise: number) => formatPaise(paise);
 
 export const StoreDetailScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const route = useRoute<{
     key: string;
@@ -322,7 +324,7 @@ export const StoreDetailScreen: React.FC = () => {
           )}
           {oos && (
             <View style={styles.oosOverlay}>
-              <Text style={styles.oosText}>Stock khatam</Text>
+              <Text style={styles.oosText}>{t.sdStockOut}</Text>
             </View>
           )}
         </Pressable>
@@ -480,7 +482,7 @@ export const StoreDetailScreen: React.FC = () => {
           <TextInput
             value={localQuery}
             onChangeText={setLocalQuery}
-            placeholder="Search this store…"
+            placeholder={t.sdSearchStore}
             placeholderTextColor={D.faint}
             style={[styles.miniSearchInput, { color: D.textPrimary }]}
           />

@@ -132,3 +132,36 @@ test('the bill date is IST-pinned regardless of the machine timezone', () => {
   // 20:30 UTC is the next day in IST — the pin must not drift.
   assert.match(fmtBillDate('2026-11-26T20:30:00.000Z'), /^27 Nov 2026/);
 });
+
+test('every label on the bill goes through the injected translator', () => {
+  /*
+   * The bill is shared and printed, so its labels follow the customer's language — but
+   * five of them (`Invoice No`, `Order Date`, `Delivered`, `Handling Fee`,
+   * `Promo Discount`) were literals in the template for months, and `Subtotal` had no
+   * catalogue entry at all. A bill that says "बिल नंबर" in one row and "Handling Fee" in
+   * the next reads as a machine half-finished, on the one document a customer keeps.
+   *
+   * The fake translator records every string it is handed, so a label that silently
+   * reverts to a literal fails here rather than in a customer's PDF.
+   */
+  const asked: string[] = [];
+  const mark = (text: string) => {
+    asked.push(text);
+    return `«${text}»`;
+  };
+  const html = buildInvoiceHtml(order({ discount_paise: 1_000 }), customer, mark);
+  const text = buildInvoiceText(order({ discount_paise: 1_000 }), customer, mark);
+
+  for (const label of [
+    'Invoice No',
+    'Order Date',
+    'Delivered',
+    'Handling Fee',
+    'Promo Discount',
+    'Subtotal',
+  ]) {
+    assert.ok(asked.includes(label), `${label} never reached the translator`);
+    assert.ok(html.includes(`«${label}»`), `${label} is still a literal in the HTML bill`);
+    assert.ok(text.includes(`«${label}»`), `${label} is still a literal in the text bill`);
+  }
+});

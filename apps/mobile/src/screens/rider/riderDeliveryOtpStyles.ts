@@ -127,6 +127,21 @@ export const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   localityText: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
+  /* The customer's handover choice, on the handover screen. Gold on the dark
+   * surface: this is instructed, not decorative. */
+  handoverCard: {
+    marginTop: SPACING.sm,
+    padding: SPACING.md,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: BRAND_COLORS.goldenYellow,
+    gap: SPACING.xxs,
+  },
+  /* `brandOnDark`, not the raw brand: the gold is a fill on this surface, and as
+   * text it fails AA on every palette except makrana (tokens.ts measures it). */
+  handoverLabel: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.brandOnDark },
+  handoverNote: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textPrimary },
+  handoverHint: { ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textMuted },
   codCard: {
     backgroundColor: STATUS_COLORS.warningBgDark,
     borderRadius: RADII.lg,

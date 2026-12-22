@@ -54,16 +54,92 @@ export PATH="$PGROOT/usr/lib/postgresql/$PG_VERSION/bin:$PATH"
 psql_master() { psql -h /tmp -p "$PGPORT" -U postgres --no-psqlrc -v ON_ERROR_STOP=1 "$@"; }
 psql_db()     { psql_master -d "$TEST_DB" "$@"; }
 
+# ── Stage runner ────────────────────────────────────────────────────────────
+#
+# Why this exists: the job's own log is only reachable as an uploaded artifact,
+# so a red run used to say "Process completed with exit code 1" and nothing
+# else — no stage, no reason. The 20-second failures on 2026-12-19 were read
+# blind for a week because the apt output was going to /dev/null.
+#
+# Every stage now runs through `run_stage`: its output is captured, and on
+# failure the stage is named in a GitHub annotation (readable through the API,
+# unlike the logs) with the last lines of the real error underneath. `all` also
+# stops at the first failed stage, because carrying on after a failed fetch only
+# buries the cause under later commands' noise.
+# `::error` messages are single-line: newlines, % and carriage returns have to be
+# escaped or the annotation is cut at the first one. GitHub unescapes %0A back into
+# a line break, which is how the failing suite's own error lines reach the checks
+# tab — the one channel that survives when the job log cannot be downloaded.
+escape_annotation() { sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk '{printf "%s%%0A", $0}' | sed 's/%0A$//'; }
+
+announce() { printf '::error title=sql-tamper %s::%s\n' "$1" "$2"; }
+
+run_stage() {
+  local name="$1"; shift
+  local log="/tmp/sql-tamper-$name.log"
+  if ! "$@" > "$log" 2>&1; then
+    local lines tail_text
+    lines="$(wc -l < "$log" | tr -d ' ')"
+    tail_text="$(tail -n 6 "$log" | escape_annotation)"
+    announce "$name" "stage '$name' failed after ${lines} lines of output; last 6 follow%0A${tail_text}"
+    tail -n 25 "$log" | sed 's/^/    /'
+    echo "sql-tamper-$name: FAIL (full output: $log)"
+    return 1
+  fi
+  echo "sql-tamper-$name: ok"
+  tail -n 2 "$log" | sed 's/^/    /'
+  return 0
+}
+
 fetch_postgres() {
   local pkgs=(postgresql-"$PG_VERSION" postgresql-client-"$PG_VERSION" libpq5 postgresql-"$PG_VERSION"-cron)
+
+  # A machine that already has PostgreSQL 16 (a dev laptop, a container image)
+  # does not need apt at all. Before this, every run downloaded four packages
+  # even when `postgres --version` already answered correctly.
+  # The GitHub ubuntu-24.04 image ships PostgreSQL 16 under
+  # /usr/lib/postgresql/16/bin (not on PATH), so the download below is only
+  # needed for the pieces the image does not carry.
+  local dir
+  for dir in /usr/lib/postgresql/"$PG_VERSION"/bin "$PGROOT/usr/lib/postgresql/$PG_VERSION/bin"; do
+    if [ -x "$dir/postgres" ] && "$dir/postgres" --version 2>/dev/null | grep -q " $PG_VERSION\."; then
+      export PATH="$dir:$PATH"
+      echo "using the PostgreSQL $PG_VERSION already installed at $dir"
+      return 0
+    fi
+  done
+  if command -v postgres >/dev/null 2>&1 &&
+     postgres --version 2>/dev/null | grep -q " $PG_VERSION\."; then
+    echo "using the PostgreSQL $PG_VERSION already on PATH: $(command -v postgres)"
+    return 0
+  fi
+
   mkdir -p "$PGROOT" "$APTLISTS/lists/partial" "$APTLISTS/cache/archives/partial"
   # Package lists land in a writable directory: the system one needs root.
   apt-get -o "Dir::State::lists=$APTLISTS/lists" \
           -o "Dir::Cache::archives=$APTLISTS/cache" \
           -o "Dir::State::status=$APTLISTS/status" update >/dev/null
-  ( cd "$PGROOT" && apt-get -o "Dir::State::lists=$APTLISTS/lists" \
-                             -o "Dir::Cache::archives=$APTLISTS/cache" \
-                             -o "Dir::State::status=$APTLISTS/status" download "${pkgs[@]}" >/dev/null )
+
+  # `download` is the step that fails when the runner's apt sources do not carry
+  # PostgreSQL 16, and until now its output went to /dev/null while the function
+  # carried on to `dpkg-deb -x *.deb` and `postgres --version` — two errors about
+  # the consequence instead of one about the cause. Stop here and name the
+  # packages, because that message is the whole diagnosis.
+  if ! ( cd "$PGROOT" && apt-get -o "Dir::State::lists=$APTLISTS/lists" \
+                                    -o "Dir::Cache::archives=$APTLISTS/cache" \
+                                    -o "Dir::State::status=$APTLISTS/status" download "${pkgs[@]}" ); then
+    echo "FATAL: apt could not download: ${pkgs[*]}" >&2
+    echo "  This host's apt sources do not carry PostgreSQL $PG_VERSION." >&2
+    echo "  Nothing was installed, so nothing below this line would have run." >&2
+    return 1
+  fi
+  local deb
+  for deb in "${pkgs[@]}"; do
+    if ! ls "$PGROOT/$deb"_*.deb >/dev/null 2>&1; then
+      echo "FATAL: ${deb} produced no .deb in $PGROOT" >&2
+      return 1
+    fi
+  done
   ( cd "$PGROOT" && for f in *.deb; do dpkg-deb -x "$f" "$PGROOT"; rm -f "$f"; done )
   postgres --version
 }
@@ -76,10 +152,21 @@ start_cluster() {
   # A killed runner leaves a stale pid file and socket behind.
   rm -f "$PGDATA/postmaster.pid" "/tmp/.s.PGSQL.$PGPORT" "/tmp/.s.PGSQL.$PGPORT.lock"
   initdb -D "$PGDATA" -U postgres --no-sync -A trust >/dev/null
-  {
-    echo "shared_preload_libraries = 'pg_cron'"
-    echo "cron.database_name = '$TEST_DB'"
-  } >> "$PGDATA/postgresql.conf"
+  # pg_cron is only a preload library if the extension is actually installed. When
+  # it is not, asking postgres to preload it makes the *cluster* fail with
+  # "could not access file pg_cron", which reads as a harness bug; starting
+  # without it lets the migrations that call `cron.schedule` fail by name instead.
+  local cronlib
+  cronlib="$(dirname "$(command -v postgres)")/../lib/pg_cron.so"
+  if [ -f "$cronlib" ]; then
+    {
+      echo "shared_preload_libraries = 'pg_cron'"
+      echo "cron.database_name = '$TEST_DB'"
+    } >> "$PGDATA/postgresql.conf"
+  else
+    echo "WARN: pg_cron not found at $cronlib — starting without it; any migration" >&2
+    echo "      that calls cron.schedule() will now fail by name." >&2
+  fi
   pg_ctl -D "$PGDATA" -l "$PGLOG" -o "-p $PGPORT -k /tmp -c listen_addresses=''" start >/dev/null
   sleep 2
   pg_isready -h /tmp -p "$PGPORT"
@@ -103,23 +190,37 @@ build_db() {
   fi
   psql_db -q -f "$ROOT/infrastructure/tests/disposable/bootstrap.sql"
   psql_db -q -c 'alter database '"$TEST_DB"' set search_path = "$user", public, extensions'
-  local failed=0
+  local failed=0 details=""
   mkdir -p /tmp/zaff-migration-logs
   while IFS= read -r f; do
     local name log
     name="$(basename "$f")"
     log="/tmp/zaff-migration-logs/$name.log"
     if ! psql_db -q -f "$f" > "$log" 2>&1; then
-      echo "MIGRATION FAILED $name :: $(grep -m1 ERROR "$log" | cut -c1-160)"
+      local first_error
+      first_error="$(grep -m1 ERROR "$log" | cut -c1-300)"
+      echo "MIGRATION FAILED $name :: $first_error"
+      # A migration that aborts leaves the schema *behind* the repo, and every
+      # suite after it fails for a reason that is not its own. Collect instead of
+      # announcing one by one: GitHub stops *showing* annotations long before it
+      # stops accepting them, and three broken migrations that surface as one
+      # annotation per run is how a five-failure job looks like a one-failure job
+      # — 170, 171 and 172 all failed on the same `on commit drop` bug and only
+      # 172 ever reached the checks tab.
+      details="$details%0A$name :: $(printf '%s' "$first_error" | escape_annotation)"
       failed=$((failed + 1))
     fi
   done < <(ls "$ROOT"/infrastructure/database/*.sql | sort)
+  if [ "$failed" -gt 0 ]; then
+    announce "migrations" "migrations that did not apply ($failed):${details}"
+  fi
   echo "migrations: $failed file(s) did not apply (see AUDIT_REPORT.md Appendix A)"
 }
 
 run_tests() {
-  local failed=0
+  local failed=0 details="" passed=0 total=0
   for f in "$ROOT"/infrastructure/tests/*.sql; do
+    total=$((total + 1))
     local name out
     name="$(basename "$f")"
     out="$(psql_db -f "$f" 2>&1)"
@@ -128,21 +229,72 @@ run_tests() {
     # both, but still require the marker: a file that aborts early must not pass.
     if [ $? -eq 0 ] && grep -qE "ALL CHECKS PASSED|: completed|: all checks completed" <<< "$out"; then
       echo "PASS  $name"
+      passed=$((passed + 1))
     else
       echo "FAIL  $name"
+      local first_error
+      first_error="$(grep -E "ERROR|ATTACK|REGRESSION|FAILED" <<< "$out" | head -3)"
       grep -E "ERROR|ATTACK|REGRESSION|FAILED" <<< "$out" | head -3
+      # Collected, not announced one by one: the checks tab shows a limited number
+      # of annotations, and a job with six red suites must not read as a job with
+      # three. One annotation per stage, every failure line inside it.
+      details="$details%0A$name :: $(printf '%s' "$first_error" | escape_annotation)"
       failed=$((failed + 1))
     fi
   done
-  echo "suites failed: $failed"
+  if [ "$failed" -gt 0 ]; then
+    announce "suites" "suites that failed ($failed):${details}"
+  fi
+  # The count on one line, because `run_stage` keeps a stage's output in a file and
+  # only echoes its last two lines: the job log used to carry no `PASS  ` line at
+  # all, so a step that grepped it for eleven of them failed on a green run.
+  echo "suites: $passed passed, $failed failed, $total file(s)"
   [ "$failed" -eq 0 ]
 }
 
+# ── diag ───────────────────────────────────────────────────────────────────
+#
+# The suites name themselves now, but a name is not a cause. This prints the few
+# facts that decide *why* a suite could fail — and announces them, because the
+# job log is an artifact and an annotation is not:
+#
+#   * does `public.orders` actually have the wallet columns a suite reads?
+#   * do the immutability triggers still exist (a tamper suite may have left one
+#     disabled, and the next suite then blames the schema)?
+#   * is `pg_cron` installed or did the migrations run without it?
+#
+# CI calls this with `if: failure()`, so a red run answers its own question.
+diag() {
+  local q facts
+  q() { psql_master -d "$TEST_DB" -Atc "$1" 2>/dev/null; }
+
+  facts="$(
+    printf 'orders.wallet columns: %s\n' "$(q "select coalesce(string_agg(column_name, ',' order by column_name), '(none)') from information_schema.columns where table_schema='public' and table_name='orders' and column_name like 'wallet%'")"
+    printf 'orders columns total: %s\n' "$(q "select count(*) from information_schema.columns where table_schema='public' and table_name='orders'")"
+    printf 'orders triggers: %s\n' "$(q "select coalesce(string_agg(tgname || ':' || tgenabled, ',' order by tgname), '(none)') from pg_trigger where tgrelid='public.orders'::regclass and not tgisinternal")"
+    printf 'pg_cron installed: %s\n' "$(q "select coalesce((select extversion from pg_extension where extname='pg_cron'), '(absent)')")"
+    printf 'reuse_listings rows: %s\n' "$(q "select case when to_regclass('public.reuse_listings') is null then '(no table)' else (select count(*)::text from public.reuse_listings) end")"
+    # The two suites that fail on data rather than schema answer to these, and the
+    # catalogue work answers to the third.
+    printf 'loose SKUs by listing count: %s\n' "$(q "select coalesce(string_agg(cnt || ' listing(s) x ' || n, ', ' order by cnt), '(none)') from (select (select count(*) from public.store_products sp where sp.product_id = p.id) as cnt, count(*) as n from public.products p where p.sku like 'ZAF-LSE-%' group by 1) t")"
+    printf 'produce rows without hi_name (e.g.): %s\n' "$(q "select count(*) || coalesce(' :: ' || string_agg(sku, ','), '') from (select p.sku from public.products p join public.categories c on c.id = p.category_id where c.slug = 'fruits-veggies' and (p.hi_name is null or btrim(p.hi_name) = '') limit 5) t")"
+    printf 'master rows with a barcode: %s\n' "$(q "select count(*) || ' of ' || (select count(*) from public.catalogue_master) from public.catalogue_master where barcode is not null")"
+  )"
+  printf '%s\n' "$facts"
+  announce "diag $(date -u +%H:%M:%SZ)" "$(printf '%s' "$facts" | escape_annotation)"
+}
+
 case "${1:-all}" in
-  up)    fetch_postgres; start_cluster ;;
-  build) start_cluster; build_db ;;
-  test)  run_tests ;;
-  all)   fetch_postgres; start_cluster; build_db; run_tests ;;
+  up)    run_stage fetch_postgres fetch_postgres || exit 1
+         run_stage start_cluster  start_cluster  || exit 1 ;;
+  build) run_stage start_cluster start_cluster || exit 1
+         run_stage build_db      build_db      || exit 1 ;;
+  test)  run_stage run_tests run_tests || exit 1 ;;
+  all)   run_stage fetch_postgres fetch_postgres || exit 1
+         run_stage start_cluster  start_cluster  || exit 1
+         run_stage build_db      build_db      || exit 1
+         run_stage run_tests     run_tests     || exit 1 ;;
   psql)  psql_db ;;
-  *)     echo "usage: $0 {up|build|test|all|psql}"; exit 2 ;;
+  diag)  run_stage diag diag ;;
+  *)     echo "usage: $0 {up|build|test|all|psql|diag}"; exit 2 ;;
 esac

@@ -2,7 +2,7 @@
   "name": "zaff-it-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "ZAFF-IT \u2014 Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
+  "description": "ZAFF-IT — Hyperlocal Quick-Commerce Ecosystem (Makrana Merchant-First Pilot -> Dark Store at 500 orders/day)",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -27,6 +27,7 @@
     "api:drift": "node scripts/check-doc-drift.mjs",
     "test": "node --test apps/mobile/__tests__/*.test.ts packages/shared/__tests__/*.test.ts && npm run test:component -w @zaff-it/mobile",
     "check:db": "node scripts/check-db-invariants.mjs",
+    "now": "node scripts/ist-now.mjs",
     "check:zise": "node scripts/gen-zise-deno.mjs --check",
     "db:push": "npx supabase db push",
     "db:reset": "npx supabase db reset",
@@ -45,8 +46,8 @@
     "arch:check": "depcruise apps/mobile/src packages/shared/src --config .dependency-cruiser.cjs",
     "arch:report": "depcruise apps/mobile/src packages/shared/src --config .dependency-cruiser.cjs --output-type err-long",
     "arch:graph": "depcruise apps/mobile/src --config .dependency-cruiser.cjs --output-type dot | dot -T svg > docs/architecture/dependency-graph.svg",
-    "format:check": "prettier --check \"apps/mobile/src/**/*.{ts,tsx}\" \"packages/shared/src/**/*.ts\"",
-    "format:write": "prettier --write \"apps/mobile/src/**/*.{ts,tsx}\" \"packages/shared/src/**/*.ts\"",
+    "format:check": "prettier --check \"apps/mobile/src/**/*.{ts,tsx}\" \"packages/shared/src/**/*.ts\" \"scripts/**/*.mjs\"",
+    "format:write": "prettier --write \"apps/mobile/src/**/*.{ts,tsx}\" \"packages/shared/src/**/*.ts\" \"scripts/**/*.mjs\"",
     "smoke:web": "node scripts/smoke-web.mjs",
     "variant:isolation": "node scripts/check-variant-isolation.mjs",
     "variant:isolation:fast": "node scripts/check-variant-isolation.mjs --skip-build",
@@ -59,6 +60,8 @@
     "i18n:bundles": "node scripts/gen-phrase-bundles.mjs",
     "i18n:bundles:check": "node scripts/gen-phrase-bundles.mjs --check",
     "i18n:update": "node scripts/check-i18n.mjs --update",
+    "i18n:unused": "node scripts/i18n-unused.mjs",
+    "i18n:unused:check": "node scripts/i18n-unused.mjs --check",
     "quality:check": "npm run typecheck && npm run i18n:check && npm run i18n:bundles:check && npm run structure:check && npm run permissions:check && npm run arch:check && npm run theme:check && npm run ui:floor && npm run parity:sql:check && npm run rls:indexes && npm run rls:initplan && npm run lint:gate && npm run format:check && npm run test:node && npm run test:component -w @zaff-it/mobile && npm run build && npm run verify:export && npm run perf:budget",
     "smoke:web:hi": "node scripts/smoke-web.mjs --locale hi",
     "theme:check": "node scripts/check-hex-literals.mjs",
@@ -76,7 +79,7 @@
     "doctor:gate": "node scripts/code-doctor.mjs --fail-on=warn"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=24.0.0 <25.0.0"
   },
   "author": "ZaffmIND Technology / ZAFF Group",
   "license": "PROPRIETARY",

@@ -30,6 +30,10 @@ import {
   type WelcomeOfferId,
 } from './welcomeOffersConfig';
 import { formatPaise } from '@zaff-it/shared/money';
+import { hitSlopFor } from '@zaff-it/shared/premium';
+
+/** The dots' row is 22dp tall (6dp dot + 8dp padding either side). */
+const DOT_SLOP = hitSlopFor(22);
 
 /**
  * Welcome offer slider.
@@ -442,7 +446,13 @@ export function WelcomeOffersSlider({
               accessibilityLabel={`${i + 1} / ${WELCOME_OFFERS.length}`}
 
               accessibilityState={{ selected: i === index }}
-              hitSlop={TOUCH_TARGETS.hitSlopDefault}
+              /*
+               * The dot is 6dp because it is an indicator, not a button — so the touch
+               * area is the whole 22dp row plus whatever takes it to the 48dp floor.
+               * Guessed by hand that is 8dp a side and a 38dp target; asked of the
+               * helper it is 13.
+               */
+              hitSlop={DOT_SLOP}
               style={styles.dotTarget}
             >
               <View style={[styles.dot, i === index ? styles.dotActive : null]} />
@@ -467,7 +477,7 @@ export function WelcomeOffersSlider({
           }}
           accessibilityRole="button"
           accessibilityLabel={t.woRulesA11y}
-          hitSlop={10}
+          hitSlop={DOT_SLOP}
           style={styles.termsLink}
         >
           <Text style={styles.termsLinkText}>{t.woRules}</Text>

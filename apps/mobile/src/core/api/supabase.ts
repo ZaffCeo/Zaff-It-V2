@@ -86,8 +86,6 @@ export const supabase: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON
   },
 });
 
-export const SUPABASE_ANON_KEY = SUPABASE_ANON_KEY_VALUE;
-
 // Fail loudly instead of silently degrading to demo mode: a production build
 // with missing/placeholder config is a release blocker, not a soft state.
 if (process.env.EXPO_PUBLIC_ENV === 'production' && !isSupabaseConfigured()) {

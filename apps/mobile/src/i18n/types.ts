@@ -42,8 +42,6 @@ export const LANGUAGE_LABELS: Record<AppLanguage, { label: string; native: strin
 export interface TranslationDictionary {
   // Common
   appName: string;
-  zaffyPicksTitle: string;
-  zaffyPicksSubtitle: string;
   /** The founder's tagline for this language — brand copy, not a translation. */
   brandTagline: string;
   /** Product photo affordances. */
@@ -55,7 +53,6 @@ export interface TranslationDictionary {
   appLockTitle: string;
   appLockBody: string;
   appLockUnlockBtn: string;
-  continueBtn: string;
   retryBtn: string;
   /** A4 — the offline banner. Must say what WORKS offline, not just what does not. */
   offlineTitle: string;
@@ -78,15 +75,10 @@ export interface TranslationDictionary {
   a11yRetryMerchants: string;
   a11yReadyClosedOrders: string;
   a11yBackToOrders: string;
-  a11yRetryOrders: string;
   a11yGoBackRegistration: string;
   a11ySubmitRegistration: string;
-  a11yExpandInsights: string;
-  a11yCollapseInsights: string;
   a11yClearRecents: string;
   a11ySearchAgain: string;
-  a11yDismissBasketDialog: string;
-  a11yBasketDialog: string;
   /*
    * The crash screen (components/ErrorBoundary.tsx). Its own keys rather than
    * reusing errorGeneric: a render failure means the app is in an unknown state,
@@ -96,11 +88,8 @@ export interface TranslationDictionary {
   crashTitle: string;
   crashBody: string;
   crashRetry: string;
-  offlineHint: string;
 
   // Onboarding / Splash
-  onboardingTagline: string;
-  onboardingSubtext: string;
   onboardingCta: string;
   dynamicEtaBadge: string;
   trustDelivery: string;
@@ -108,31 +97,20 @@ export interface TranslationDictionary {
   trustSecure: string;
 
   // Auth / Login OTP
-  loginTitle: string;
-  loginSubtitle: string;
-  loginHeroTitleA: string;
-  loginHeroTitleGold: string;
-  loginHeroTitleB: string;
   loginHeroOtpA: string;
-  loginHeroOtpB: string;
   loginSignInMakrana: string;
   loginEnterEmail: string;
   loginHeroSubPhone: string;
-  loginHeroSubOtp: string;
   phoneLabel: string;
   phonePlaceholder: string;
   sendOtpBtn: string;
   otpLabel: string;
-  otpPlaceholder: string;
-  otpChannelLabel: string;
   verifyOtpBtn: string;
   resendOtpBtn: string;
   changePhoneBtn: string;
   invalidPhoneError: string;
   invalidOtpError: string;
   loginHintPrivacy: string;
-  demoGatewayNote: string;
-  privacyConsentPrefix: string;
 
   authTagline: string;
   authChangeLanguage: string;
@@ -166,7 +144,6 @@ export interface TranslationDictionary {
    * that fell off the end of the capsule, and a clipped "…" reads as a layout
    * fault while a complete sentence reads as a prompt.
    */
-  searchPlaceholderAnywhere: string;
   searchA11yField: string;
   searchA11yClear: string;
   searchA11yVoice: string;
@@ -226,10 +203,7 @@ export interface TranslationDictionary {
   addrLandmark: string;
   addrInstructions: string;
   deliveringTo: string;
-  makranaServiceable: string;
   outsideServiceArea: string;
-  voteForCityBtn: string;
-  searchPlaceholder: string;
   askZaffyTitle: string;
   askZaffySubtitle: string;
   /**
@@ -238,11 +212,302 @@ export interface TranslationDictionary {
    * stays grammatical in all four languages instead of concatenating.
    */
   zaffyOpeningScreen: string;
+  /* ── Zaffy chat ──────────────────────────────────────────────────────────
+   * Chrome, prompts and the names of the actions its confirmation card can carry.
+   * These were English-only inside `ZaffyChatScreen`, which is the one screen a
+   * Marwari-speaking customer reaches *because* they cannot find what they want —
+   * an English-only help screen is the worst place in the app to leave untranslated.
+   */
+  zaffyChatGreeting: string;
+  zaffyChatHistory: string;
+  zaffyChatHistoryEmpty: string;
+  zaffyChatSettings: string;
+  zaffyChatRetryA11y: string;
+  zaffyChatConfirmA11y: string;
+  zaffyChatRejectA11y: string;
+  zaffyChatSendA11y: string;
+  zaffyChatDeleteA11y: string;
+  zaffyChatPlaceholder: string;
+  zaffyActionConfirm: string;
+  zaffyActionPlaceOnline: string;
+  zaffyActionPlaceCod: string;
+  zaffyActionProductPrice: string;
+  zaffyActionStock: string;
+  zaffyActionShopOpen: string;
+  zaffyActionStockBulk: string;
+  inviteTitle: string;
+  inviteCoinsEarned: string;
+  inviteYourCode: string;
+  inviteSendToFriends: string;
+  inviteShareWhatsApp: string;
+  inviteRecentRewards: string;
+  inviteShareA11y: string;
+  inviteSmsA11y: string;
+  inviteCopyA11y: string;
+  invoiceTaxTitle: string;
+  invoiceOlderOrder: string;
+  invoicePromoDiscount: string;
+  invoiceCloseA11y: string;
+  invoiceRetryShareA11y: string;
+  invoiceDismissShareA11y: string;
+  parchiCloseA11y: string;
+  parchiScanA11y: string;
+  parchiGalleryA11y: string;
+  parchiSpeakA11y: string;
+  parchiMatch: string;
+  parchiAddMatched: string;
+  searchRecent: string;
+  searchPrompt: string;
+  searchVoiceA11y: string;
+  searchNeedIt: string;
+  /** Dismiss verb for sheets and modals that only need a label. */
+  closeLabel: string;
+  /**
+   * The OTA offer row in Account. It appears only when a bundle has finished
+   * downloading: "restart to update" is a promise the app can keep at that moment and
+   * cannot keep while the download is still running.
+   */
+  updateReadyTitle: string;
+  updateReadySubtitle: string;
+  /** Razorpay checkout chrome. Payment failure is the worst moment to switch languages. */
+  paymentSecureTitle: string;
+  paymentTestModeA11y: string;
+  paymentOffTitle: string;
+  paymentOffBody: string;
+  paymentViewOrder: string;
+  paymentFailedTitle: string;
+  paymentClosedTitle: string;
+  paymentSavedBody: string;
+  paymentTrackingA11y: string;
+  /**
+   * What the payment screen says when it knows *why* the bank said no.
+   *
+   * One class of refusal was being reported as another: a UPI daily limit — where
+   * the money was never taken and another method works immediately — read exactly
+   * like a hard decline. `core/errors/paymentErrors.ts` classifies, these say it.
+   * The heading for every decline is `paymentFailedTitle` (never the bare word
+   * "failed") and the body always states whether money moved.
+   */
+  payUnconfirmedTitle: string;
+  payUpiLimitBody: string;
+  payInsufficientBody: string;
+  payCancelledBody: string;
+  payUnconfirmedBody: string;
+  payTryAnother: string;
+  payTryAgain: string;
+  payCheckStatus: string;
+  /**
+   * The Makrana control tower. Admin copy, but admin is a person in this office, not a
+   * machine: the words a supervisor reads while an order is stuck are the words they act
+   * on. Product nouns (Control Tower, ops board, geofence, surge) stay recognisable in
+   * transliteration because the team says them in English.
+   */
+  opsSyncErrorTitle: string;
+  opsSyncErrorBody: string;
+  opsRetrySync: string;
+  opsNotInitTitle: string;
+  opsNotInitBody: string;
+  opsReloadTower: string;
+  opsCustomerMode: string;
+  opsExitConsoleA11y: string;
+  opsBoardTitle: string;
+  opsToggleDarkStoreA11y: string;
+  opsToggleP1A11y: string;
+  opsNoExceptions: string;
+  opsReassignRider: string;
+  opsMarkResolved: string;
+  opsGeofenceTitle: string;
+  opsZoneName: string;
+  opsCenterLat: string;
+  opsCenterLng: string;
+  opsSurgeMultiplier: string;
+  opsSaveZoneRules: string;
+  opsEnableFlag: string;
+  /**
+   * Rider SOS. A rider taps this with one hand, in the street, possibly hurt — the four
+   * type labels are already the words riders use ("Chot / Accident", "Gaadi kharab"), so
+   * the English column keeps them and the others transliterate rather than translate.
+   */
+  sosTitle: string;
+  sosCloseA11y: string;
+  sosCall112A11y: string;
+  sosWhatIsEmergency: string;
+  sosCallFirst: string;
+  sosCloseResultA11y: string;
+  sosSendNowA11y: string;
+  sosCancelA11y: string;
+  sosTypeA11yPrefix: string;
+  sosTypeAccident: string;
+  sosTypeBreakdown: string;
+  sosTypeHealth: string;
+  sosTypeThreat: string;
+  sosTypeFallback: string;
+  /** Approvals queue: one admin reviews sellers, riders and service pros all day. */
+  apvTitle: string;
+  apvVerifyQueue: string;
+  apvVerifyQueueA11y: string;
+  apvReturnsQueueA11y: string;
+  apvRefreshA11y: string;
+  apvNoOpenReturns: string;
+  apvReturnsEmptyBody: string;
+  apvNewApplicationsBody: string;
+  apvReasonPlaceholder: string;
+  apvKindSeller: string;
+  apvKindRider: string;
+  apvKindServicePro: string;
+  /** Request-It (reverse bidding). */
+  reqReceivedTitle: string;
+  reqContinueShopping: string;
+  reqDeliveryArea: string;
+  reqSend: string;
+  reqSubmitA11y: string;
+  reqSignInBody: string;
+  /** Services marketplace: the provider's job list and the customer's post-a-job form. */
+  svcProviderJobs: string;
+  svcNoOpenJobs: string;
+  svcSendQuote: string;
+  svcCloseQuoteA11y: string;
+  svcSubmitQuoteA11y: string;
+  jobPostTitle: string;
+  jobWhatIsIt: string;
+  jobPostCta: string;
+  jobCloseA11y: string;
+  jobSubmitA11y: string;
+  /** Returns, service categories and the provider application. */
+  retReqTitle: string;
+  retCloseA11y: string;
+  retSubmitA11y: string;
+  retDetailsPlaceholder: string;
+  svcMarkSatisfiedA11y: string;
+  svcReportNoShowA11y: string;
+  svcTradeElectrician: string;
+  svcTradePlumber: string;
+  svcTradeCarpenter: string;
+  svcTradeAcRepair: string;
+  svcTradeInternet: string;
+  svcTradeCleaning: string;
+  svcTradeTuition: string;
+  svcTradeBeauty: string;
+  proApplyYourName: string;
+  proApplyYourServices: string;
+  proApplyCloseA11y: string;
+  proApplySubmitA11y: string;
+  retReasonSection: string;
+  retReasonDamaged: string;
+  retReasonWrongItem: string;
+  retReasonMissing: string;
+  retReasonQuality: string;
+  retReasonNotAsDescribed: string;
+  retReasonLate: string;
+  retReasonOther: string;
+  /** Promo code entry, the wallet's booster missions, and the Pro plan cards. */
+  promoCardTitle: string;
+  /**
+   * 209: the live launch coupon (LAUNCH15) while `cart-preview` reports its
+   * window open — free delivery, tap to fill the code in the input.
+   */
+  promoLaunchOffer: string;
+  promoRemoveA11y: string;
+  promoApplyA11y: string;
+  promoPlaceholder: string;
+  wlMissionRateTitle: string;
+  wlMissionRateSub: string;
+  wlMissionReferSub: string;
+  wlMissionParchiSub: string;
+  proReferralsJoined: string;
+  proBuyA11y: string;
+  /** Product names — "Zaff Pro" stays as written; only the role word follows the locale. */
+  proPlanSeller: string;
+  proPlanRider: string;
+  proPlanCustomer: string;
+  /** Admin: the rejection dialog, the coin funding console, the campaign composer. */
+  rjCloseA11y: string;
+  rjCancelA11y: string;
+  rjConfirmA11y: string;
+  rjConfirmBtn: string;
+  cvTitle: string;
+  cvSubtitle: string;
+  cvRecordFunding: string;
+  cvReloadA11y: string;
+  ccNewCampaign: string;
+  ccCreateDraft: string;
+  ccCreateDraftA11y: string;
+  ccHintShop: string;
+  ccHintZaff: string;
+  ccHintReferral: string;
+  ccHintGoodwill: string;
+  /**
+   * Email-OTP failures. The login screen used to print Supabase's raw message
+   * ("Email address not authorized"), which reads as the customer's fault; these are the
+   * sentences that replace it, one per reason the mapper can return.
+   */
+  authOtpErrNotAuthorized: string;
+  authOtpErrRateLimited: string;
+  authOtpErrSendFailed: string;
+  authOtpErrBadAddress: string;
+  authOtpErrOffline: string;
+  authOtpErrUnknown: string;
+  /** The order card's secondary buttons, the login hero's images, the orders header. */
+  ocOrderAgain: string;
+  ocReturnState: string;
+  ocReturnUnavailableA11y: string;
+  lhPalaceA11y: string;
+  lhMascotA11y: string;
+  lhLogoA11y: string;
+  ordTitle: string;
+  ordSubtitle: string;
+  ordCreateTicketA11y: string;
+  qtyDecreaseA11y: string;
+  qtyIncreaseA11y: string;
+  pgLoading: string;
+  pgLoadingA11y: string;
+  pgRetryA11y: string;
+  celeOrderPlaced: string;
+  reorderBuyAgain: string;
+  reorderRhythm: string;
+  stateLoading: string;
+  reqItHint: string;
+  homeClearFilter: string;
+  amNoMerchants: string;
+  amNoStores: string;
+  crTitle: string;
+  crLoadFailed: string;
+  pkNoneRegistered: string;
+  pkRemoveA11y: string;
+  abTitle: string;
+  /* 200 — the customer's handover choice. Three values, because a rider can act
+   * on three values; the note beside them is free text and stays data. */
+  handoverTitle: string;
+  handoverHandToMe: string;
+  handoverLeaveAtGate: string;
+  handoverCallOnArrival: string;
+  handoverOtpHint: string;
+  abAddNew: string;
+  nmTitle: string;
+  nmField: string;
+  notifTitle: string;
+  notifMarkAll: string;
+  pbRetryA11y: string;
+  pbLoading: string;
+  streakTitle: string;
+  authLegalEntity: string;
+  authTrustFooter: string;
+  ccMrpSavings: string;
+  ccCloseBasketA11y: string;
+  sdStockOut: string;
+  sdSearchStore: string;
+  mrKycNote: string;
+  mrRegisterCta: string;
+  cartPreviewCloseA11y: string;
+  pdFallbackDesc: string;
+  osOnTheWay: string;
+  webCoinVault: string;
+  wlFilterAll: string;
+  wlFilterFree: string;
+  wlFilterFlat: string;
+  wlFilterVip: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
-  categoriesTitle: string;
-  nearbyStoresTitle: string;
-  featuredProductsTitle: string;
   addBtn: string;
   outOfStock: string;
   viewCartBtn: string;
@@ -284,6 +549,15 @@ export interface TranslationDictionary {
   /** Empty address-tile hint under "Select delivery address". */
   cartPickAddressHint: string;
   cartNeedAddress: string;
+  /**
+   * The wrong-address nudge on checkout. It appears only when the device's own fix is
+   * more than 300 m from the chosen address and only when the customer has already
+   * granted location — `{km}` is the only interpolation, and it is a rounded number.
+   */
+  checkoutDriftFar: string;
+  checkoutDriftWrongPlace: string;
+  checkoutDriftChange: string;
+  checkoutDriftCorrect: string;
   cartVerifyingPrices: string;
   cartAddressChange: string;
   cartAddressSelect: string;
@@ -293,7 +567,6 @@ export interface TranslationDictionary {
   /** Heading over results that came from outside the catalogue (never buyable). */
   searchWebHeading: string;
   searchWebRequest: string;
-  storeIssueTitle: string;
   storeIssueClosedNote: string;
   storeIssueZoneNote: string;
   storeIssueBrowse: string;
@@ -322,11 +595,7 @@ export interface TranslationDictionary {
   razorpaySubtitle: string;
   codTitle: string;
   codSubtitle: string;
-  placeOrderBtn: string;
-  swipeToPayPrompt: string;
-  swipeToPaySuffix: string;
   swipeToPayConfirmed: string;
-  swipeToPayA11y: string;
   /**
    * The checkout quote refused to charge (migration 139). "Price updated" and the
    * two sentences beside it are the only thing standing between a customer and a
@@ -341,7 +610,6 @@ export interface TranslationDictionary {
   checkoutPriceChangedUnreadable: string;
   /** Shown when Razorpay's confirmation is still with the bank/webhook. */
   checkoutPaymentConfirming: string;
-  validatingTotals: string;
   serverValidatedBadge: string;
 
   // Order Tracking
@@ -376,17 +644,13 @@ export interface TranslationDictionary {
   stCatPaymentRefund: string;
   stCatDeliveryDelay: string;
   stCatOther: string;
-  riderAssignedLabel: string;
 
   // Account & Compliance
   accountTitle: string;
   languageTitle: string;
-  workspaceRoleTitle: string;
-  legalSectionTitle: string;
   privacyPolicyTitle: string;
   termsOfServiceTitle: string;
   deleteAccountTitle: string;
-  deleteAccountWarning: string;
   deleteAccountConfirmBtn: string;
   deleteAccountSuccess: string;
   logoutBtn: string;
@@ -400,16 +664,11 @@ export interface TranslationDictionary {
   guestWalletSubtitle: string;
   guestWalletCta: string;
   guestWalletTileLabel: string;
-  zaffidCardTitle: string;
-  zaffidCardExplainer: string;
   zaffidIssuedExplainer: string;
   zaffidStatusActive: string;
   zaffidStatusDeactivated: string;
   zaffidStatusComingSoon: string;
   zaffidIssuedTitle: string;
-  zaffidNothingTitle: string;
-  zaffidAcrossTitle: string;
-  zaffidHowTitle: string;
   zaffidHeaderTitle: string;
   zaffidHeaderBy: string;
   zaffidHeroTitle: string;
@@ -452,16 +711,12 @@ export interface TranslationDictionary {
   guestOrdersEmptySubtitle: string;
   guestOrdersEmptyCta: string;
   guestCoinsTitle: string;
-  guestCoinsSubtitle: string;
 
   // ── Home feed: section titles, badges, service cards ──
   homeUsualsTitle: string;
   homeUsualsBadge: string;
   homeZaffFreshTitle: string;
   homeZaffFreshSubtitle: string;
-  homeDirectSupplyBadge: string;
-  homeMandiTitle: string;
-  homeDirectHarvestBadge: string;
   /** Buy Again — the recency rail above the hero banner. */
   homeBuyAgainTitle: string;
   /** Morning Essentials — only ever rendered between 06:00 and 11:00 IST. */
@@ -493,12 +748,8 @@ export interface TranslationDictionary {
   homeStoreCatalogueShown: string;
   homeMoreServices: string;
   homeTrendingNow: string;
-  homeGodownCatalogueToast: string;
   homeMedicineTitle: string;
   /** Assurance strip under the promo carousel. */
-  homeAssureOriginal: string;
-  homeAssureKwick: string;
-  homeAssureMandi: string;
   /** Rotating search-field placeholders, in rotation order. */
   searchPlaceholder1: string;
   searchPlaceholder2: string;
@@ -509,7 +760,6 @@ export interface TranslationDictionary {
   searchPlaceholder7: string;
   searchPlaceholder8: string;
   homeMedicineNote: string;
-  homeMedicineToast: string;
   homeLaundryTitle: string;
   homeServiceTitle: string;
   homeServiceSubtitle: string;
@@ -557,8 +807,6 @@ export interface TranslationDictionary {
   svcPostNewJob: string;
   svcBecomeProvider: string;
   svcOpenInbox: string;
-  svcMarkSatisfy: string;
-  svcReportNoShow: string;
   svcCatRepair: string;
   svcCatRepairHint: string;
   svcCatCleaning: string;
@@ -597,12 +845,10 @@ export interface TranslationDictionary {
   rvSubtitle: string;
   rvNotePlaceholder: string;
   rvSubmit: string;
-  rvSaving: string;
   rvSaved: string;
   rvNeedStars: string;
   rvSignIn: string;
   rvOffline: string;
-  rvCharsLeft: string;
   rvAlready: string;
   pdQualityChecked: string;
   pdVeg: string;
@@ -676,25 +922,10 @@ export interface TranslationDictionary {
   vipRunnerLabel: string;
 
   // Persona workspace — Pass 27.
-  perCustomerTitle: string;
-  perCustomerDesc: string;
-  perMerchantTitle: string;
-  perMerchantSwitch: string;
-  perMerchantPending: string;
-  perRiderTitle: string;
-  perRiderDesc: string;
-  perRiderSwitch: string;
-  perAdminTitle: string;
-  perAdminDesc: string;
-  perAdminSwitch: string;
-  perActive: string;
   /* Short tab labels for the workspace switch (round 43). */
   perCustomer: string;
   perMerchant: string;
   perRider: string;
-  perVerified: string;
-  perOpen: string;
-  perClosed: string;
 
   // Merchant khata — Pass 28.
   khLedgerNotLinked: string;
@@ -787,7 +1018,6 @@ export interface TranslationDictionary {
   vaultShortfallBody: string;
   vaultShortfallWaive: string;
   vaultShortfallRecovered: string;
-  vaultShortfallSettled: string;
   vaultShortfallLoadFailed: string;
   vaultShortfallWaited: string;
   vaultShortfallA11y: string;
@@ -812,7 +1042,6 @@ export interface TranslationDictionary {
   reEmptyTitle: string;
   reEmptyBody: string;
   reRefreshA11y: string;
-  reBackA11y: string;
   rePayoutNote: string;
   // Referral code entry — the referee half of the invite loop.
   invHaveCodeTitle: string;
@@ -841,7 +1070,6 @@ export interface TranslationDictionary {
   // A rider states the cash they actually took, and can report a failed attempt
   // instead of abandoning the order. Both were English-only before.
   rdCashLabel: string;
-  rdCashA11y: string;
   rdCashAmountA11y: string;
   rdCashInvalid: string;
   rdCashTooHigh: string;
@@ -1012,7 +1240,8 @@ export interface TranslationDictionary {
   apErrExists: string;
   apErrOwner: string;
   apErrGeneric: string;
-  apLinkedByPhone: string;
+  /** The picked dish left the master catalogue before the save landed. */
+  apErrDish: string;
   miNoProducts: string;
   miResetFilters: string;
   miAvailable: string;
@@ -1073,7 +1302,6 @@ export interface TranslationDictionary {
   spError: string;
   spSeePlans: string;
   spCardFree: string;
-  spCardTrial: string;
   spCardActive: string;
   spTrialPlanNote: string;
   msShoppingMode: string;
@@ -1115,14 +1343,24 @@ export interface TranslationDictionary {
   rtCustomAmount: string;
 
   homeShopByCategory: string;
+  /**
+   * The floating "back to top" control on the home feed. Doubles as its accessible
+   * name, so it has to work as a label read aloud, not just as a caption.
+   */
+  homeBackToTop: string;
   homeTierKwickTitle: string;
   homeTierSameDayTitle: string;
-  homeProductsTitle: string;
   homeExploreAll: string;
   homeSeeAll: string;
   homePhotoOrList: string;
   homeParchiIntro: string;
   homeParchiOcrNote: string;
+  /**
+   * What happens to the parchi photo. One line, shown before anything is uploaded,
+   * naming the two vision services that do the reading. Guarded by a test that reads
+   * the edge function: the copy is only allowed to stay while the code keeps it true.
+   */
+  homeParchiPhonePrivacy: string;
   homeNoMatches: string;
   homeErrImageRead: string;
   homeErrNoItemsOcr: string;
@@ -1130,18 +1368,13 @@ export interface TranslationDictionary {
   homeErrCatalogueUnreachable: string;
   homeErrNotInCatalogue: string;
   homeErrMatchFirst: string;
-  homeStoresListedAbove: string;
 
   // ── Home feed: concierge, parchi tabs ──
   homeParchiInputHint: string;
   homeParchiTabText: string;
   homeParchiTabPhoto: string;
-  homeSingleStoreNote: string;
 
   // ── Home: basket switch, Zaffy copy ──
-  homeZaffyDemoReply: string;
-  homeZaffySessionExpired: string;
-  homeThisStore: string;
   homeVerifiedPartnersOne: string;
   homeVerifiedPartnersMany: string;
 
@@ -1205,7 +1438,6 @@ export interface TranslationDictionary {
   shopComingSoonNote: string;
   /** The word on the gold pill that marks a category tile with no stock yet. */
   shopSoonChip: string;
-  shopNotLiveBadge: string;
   shopTierJumpA11y: string;
 
   /* Legal & Safety documents (see legalCopy.ts). Explicit so a
@@ -1233,97 +1465,6 @@ export interface TranslationDictionary {
   exploreNoResults: string;
   exploreNoResultsSub: string;
   exploreBrowseAll: string;
-  exploreHeaderSub: string;
-  exploreSearchHint: string;
-  exploreFeaturedSection: string;
-  exploreFeaturedTitle: string;
-  exploreDoorMoveTitle: string;
-  exploreDoorMoveBodyLong: string;
-  exploreDoorServicesTitle: string;
-  exploreDoorServicesBody: string;
-  exploreDoorServicesBodyLong: string;
-  exploreDoorFreshTitle: string;
-  exploreDoorFreshBody: string;
-  exploreEverydayShops: string;
-  exploreDoorShopsTitle: string;
-  exploreDoorShopsBody: string;
-  exploreServicesTitle: string;
-  exploreServicesSub: string;
-  exploreServicesEmpty: string;
-  exploreServicesHaircut: string;
-  exploreServicesPlumber: string;
-  exploreServicesElectrician: string;
-  exploreServicesTutor: string;
-  exploreServicesPorter: string;
-  exploreServicesRepair: string;
-  exploreMoveTitle: string;
-  exploreMoveSub: string;
-  exploreMoveTagline: string;
-  exploreMoveEnquire: string;
-  exploreMoveTempo: string;
-  exploreMoveTrolley: string;
-  exploreMovePickup: string;
-  exploreMoveMarble: string;
-  exploreMoveInterstate: string;
-  explorePrintTitle: string;
-  explorePrintSub: string;
-  explorePrintBody: string;
-  explorePrintBadge: string;
-  exploreEcoTitle: string;
-  exploreEcoSub: string;
-  exploreEcoBody: string;
-  exploreEcoBadge: string;
-  exploreDoorMoveBody: string;
-  exploreEverydayTitle: string;
-  exploreEverydaySub: string;
-  exploreEverydayMove: string;
-  exploreEverydayMore: string;
-  exploreAroundSection: string;
-  exploreAroundSub: string;
-  exploreAroundBody: string;
-  exploreAroundEmpty: string;
-  exploreOpenNow: string;
-  exploreClosedNow: string;
-  exploreViewShop: string;
-  exploreCategoryTitle: string;
-  exploreCategorySub: string;
-  exploreCatRepairs: string;
-  exploreCatMobility: string;
-  exploreCatHealth: string;
-  exploreCatShops: string;
-  exploreCatLearning: string;
-  exploreCatPersonalCare: string;
-  exploreCatHomeCare: string;
-  exploreExclusivesTitle: string;
-  exploreExclusivesSub: string;
-  exploreExclusiveFestival: string;
-  exploreExclusiveFestivalBody: string;
-  exploreExclusiveCombos: string;
-  exploreExclusiveCombosBody: string;
-  exploreExclusiveLocal: string;
-  exploreExclusiveLocalBody: string;
-  exploreExploreCollection: string;
-  exploreExploreCombos: string;
-  exploreExploreLocal: string;
-  exploreRewardsTitle: string;
-  exploreRewardsSub: string;
-  exploreRewardsCoinBody: string;
-  exploreRewardsInviteTitle: string;
-  exploreRewardsInviteBody: string;
-  exploreRewardsPicksTitle: string;
-  exploreRewardsPicksBody: string;
-  exploreRewardsFeedbackTitle: string;
-  exploreRewardsFeedbackBody: string;
-  exploreGrowTitle: string;
-  exploreGrowSub: string;
-  exploreGrowSellerTitle: string;
-  exploreGrowSellerBody: string;
-  exploreGrowRiderTitle: string;
-  exploreGrowRiderBody: string;
-  exploreGrowPartnerTitle: string;
-  exploreGrowPartnerBody: string;
-  exploreEcosystemTitle: string;
-  exploreEcosystemSub: string;
   feedEndCta: string;
   /* A2 — search paging. `{n}` is substituted by the caller, not by the engine. */
   searchAllStores: string;
@@ -1338,7 +1479,6 @@ export interface TranslationDictionary {
   explore2Title: string;
   explore2Sub: string;
   explore2SearchHint: string;
-  explore2Parchi: string;
   explore2Ecosystem: string;
   explore2Utilities: string;
   explore2Services: string;
@@ -1396,12 +1536,10 @@ export interface TranslationDictionary {
   explore2MoveRfqBasis: string;
   explore2MoveSwapNote: string;
   a11yOpenWalletChip: string;
-  explore2Wallet: string;
   explore2VerifiedPartner: string;
   explore2Insured: string;
   explore2Listings: string;
   explore2ZoneA11y: string;
-  explore2ParchiScan: string;
   /** "se" / "से" — the word after a starting price. */
   explore2FromSuffix: string;
 
@@ -1524,36 +1662,27 @@ export interface TranslationDictionary {
   explore2BizElecHours: string;
 
   // Shared badges
-  explore2Verified: string;
-  explore2InsuredBadge: string;
   explore2Licensed: string;
   explore2RxUpload: string;
   explore2ColdChain: string;
   legalLastUpdated: string;
   legalContactFootnote: string;
-  accGroupActivity: string;
   accGroupAccount: string;
-  accGroupServices: string;
-  accGroupPrefs: string;
   accGroupLegal: string;
   /* Round 43 — Account screen restructure. */
   accEditName: string;
   accPhoneHidden: string;
   accGroupOrders: string;
-  accGroupPartner: string;
   accOrdersSub: string;
   accAddressSub: string;
   accHelpTitle: string;
   accHelpSub: string;
-  accNotificationsSub: string;
-  accLanguageSub: string;
   accPasskeysGuest: string;
   accPasskeysSub: string;
   accZaffIdSub: string;
   accPartnerTitle: string;
   accPartnerCta: string;
   accPrivacyPill: string;
-  accDataSafety: string;
   accSwitchWorkspace: string;
   accProActive: string;
   accProJoin: string;
@@ -1565,7 +1694,6 @@ export interface TranslationDictionary {
   accPasskeyAdding: string;
   accVipSub: string;
   accOpenVip: string;
-  accGroupWorkspace: string;
   legalPrivacySubtitle: string;
   legalTermsSubtitle: string;
   legalDataSubtitle: string;
@@ -1624,8 +1752,6 @@ export interface TranslationDictionary {
   walletExpiryNotice: string;
   walletExpiryHint: string; // Zaff ReUse — buy, rent, sell between neighbours.
   reuseTitle: string;
-  reuseSubtitle: string;
-  reuseTabAll: string;
   reuseTabBuy: string;
   reuseTabRent: string;
   reuseTabWishlist: string;
@@ -1697,8 +1823,6 @@ export interface TranslationDictionary {
   reuseBannerLabel: string;
   reuseBannerSub: string;
   reuseExplore: string;
-  reuseRailTitle: string;
-  reuseViewAll: string;
   reuseChipForSale: string;
   reuseChipForRent: string;
   reuseViewAllLabel: string;
@@ -1707,7 +1831,6 @@ export interface TranslationDictionary {
   reuseBadgeVerified: string;
   reuseBadgeDoorstep: string;
   reuseBadgeRent: string;
-  reuseSellTape: string;
   reuseSearchPlaceholder: string;
   reuseFilterVerified: string;
   reuseFilterDoorstep: string;
@@ -1754,6 +1877,30 @@ export interface TranslationDictionary {
   reuseReserved: string;
   reuseOfferSent: string;
   reuseOfferFailed: string;
+  dietFilterAll: string;
+  dietFilterVeg: string;
+  dietFilterNonVeg: string;
+  dietMarkVeg: string;
+  dietMarkNonVeg: string;
+
+  /* ── Food (Ask 6) — the master dish catalogue, home block, food screen. */
+  foodBannerA11y: string;
+  foodBannerSub: string;
+  foodRailTitle: string;
+  comboRailTitle: string;
+  foodMenuSection: string;
+  foodScreenTitle: string;
+  foodFromPrice: string;
+  foodNotAvailable: string;
+  foodEmptyMenu: string;
+  foodComboAdd: string;
+  foodComboChip: string;
+  foodPhotoCredits: string;
+  homeFoodTitle: string;
+  homeFoodNote: string;
+  apFoodPick: string;
+  apFoodSearch: string;
+  apFoodNone: string;
 }
 
 /**

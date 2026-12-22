@@ -219,8 +219,10 @@ test('the hook reads both tables and calls both RPCs', () => {
 test('the ops board mounts the queue and feeds it from the hook', () => {
   const screen = code(read('apps/mobile/src/screens/admin/AdminOpsBoardScreen.tsx'));
   assert.match(screen, /<VerticalOrderQueue/);
-  /* The heading is the one counted string, so it comes from the catalog. */
-  assert.match(screen, /title=\{getTranslation\(language\)\.adminVerticalOrders\}/);
+  /* The heading comes from the dictionary the screen already reads once for its chrome
+   * (`const t = getTranslation(language)`), not from a second lookup at the call site. */
+  assert.match(screen, /const t = getTranslation\(language\);/);
+  assert.match(screen, /title=\{t\.adminVerticalOrders\}/);
   assert.match(screen, /orders=\{verticalOrders\}/);
   assert.match(screen, /onAdvance=\{onAdvanceVertical\}/);
   assert.match(screen, /const verticals = useVerticalOrders\(\)/);

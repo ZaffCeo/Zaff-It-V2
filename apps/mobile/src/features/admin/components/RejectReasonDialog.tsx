@@ -28,6 +28,8 @@ import React from 'react';
 import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './rejectReasonDialogStyles';
 
@@ -57,6 +59,7 @@ export const RejectReasonDialog: React.FC<RejectReasonDialogProps> = ({
   busy,
   onConfirm,
 }) => {
+  const t = getTranslation(useAppStore((s) => s.language));
   const surface = SURFACE_CREAM;
 
   return (
@@ -74,7 +77,7 @@ export const RejectReasonDialog: React.FC<RejectReasonDialogProps> = ({
             <Pressable
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Close reject form"
+              accessibilityLabel={t.rjCloseA11y}
             >
               <Ionicons name="close" size={22} color={surface.textMuted} />
             </Pressable>
@@ -109,7 +112,7 @@ export const RejectReasonDialog: React.FC<RejectReasonDialogProps> = ({
               style={[styles.rejectBtn, { borderColor: surface.border }]}
               onPress={onClose}
               accessibilityRole="button"
-              accessibilityLabel="Cancel rejection"
+              accessibilityLabel={t.rjCancelA11y}
             >
               <Text style={[styles.rejectText, { color: surface.textSecondary }]}>Cancel</Text>
             </Pressable>
@@ -118,12 +121,12 @@ export const RejectReasonDialog: React.FC<RejectReasonDialogProps> = ({
               disabled={busy}
               onPress={onConfirm}
               accessibilityRole="button"
-              accessibilityLabel="Confirm rejection"
+              accessibilityLabel={t.rjConfirmA11y}
             >
               {busy ? (
                 <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
               ) : (
-                <Text style={styles.rejectConfirmText}>Reject confirm</Text>
+                <Text style={styles.rejectConfirmText}>{t.rjConfirmBtn}</Text>
               )}
             </Pressable>
           </View>

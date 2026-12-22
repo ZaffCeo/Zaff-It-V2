@@ -23,6 +23,8 @@ import { BRAND_COLORS, BRAND_FAMILY, BRAND_GRADIENTS } from '@zaff-it/shared/tok
 import { formatPaise, type CartItem } from '@/store/useAppStore';
 import { styles } from '@/features/home/homeStyles';
 import { useOverlayPresence } from '@/core/overlays/overlayPresence';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 
 /**
  * The row shape this sheet renders, which is exactly the store's `CartItem`.
@@ -77,6 +79,7 @@ export const CartPreviewSheet: React.FC<Props> = ({
   labels,
   surface,
 }) => {
+  const t = getTranslation(useAppStore((s) => s.language));
   useOverlayPresence(visible);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -84,7 +87,7 @@ export const CartPreviewSheet: React.FC<Props> = ({
         style={styles.modalOverlay}
         onPress={onClose}
         accessibilityRole="button"
-        accessibilityLabel="Close cart preview"
+        accessibilityLabel={t.cartPreviewCloseA11y}
       >
         <Pressable
           style={[styles.modalSheet, { backgroundColor: surface.canvasLowest }]}

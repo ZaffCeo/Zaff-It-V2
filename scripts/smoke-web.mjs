@@ -39,6 +39,7 @@
  * with a printed skip — CI must not fail because an optional binary is absent.
  */
 
+import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const require_ = createRequire(import.meta.url);
@@ -162,23 +163,91 @@ const EXPECT = {
   //                 153 (337 / 2.2), the progress pill adds 14 (4 + 10 margin) and
   //                 the header section gap adds 12 — **179 px**, and the same at any
   //                 width, because the card is `screenWidth - 48` with a fixed 2.2:1
-  //                 aspect. Both windows moved by that constant and were widened a
-  //                 little (185 -> 240, 200 -> 230) so the fallback path below
-  //                 cannot clip either edge.
+  //                 aspect.
   //
-  // KNOWN STALE ANCHOR (found in round 157, not fixed here): the anchor text
-  // "Dhoondhna chhodo" / "Stop searching" no longer exists anywhere in the app —
-  // `git log -S "Dhoondhna chhodo" -- apps/mobile/src` is empty, and the card is now
-  // `askZaffyTitle: 'Ask Zaffy'`. So `feedMetrics` has been taking its `else` branch
-  // and comparing `scrollHeight - clientHeight` (remaining scroll) against
-  // `feedOffset*`, which is a different quantity that happens to sit in the same
-  // range. That is why this gate went red on a pure height change and why it must be
-  // re-pointed at a live anchor before anyone trusts its `offset` number again.
-  feedOffsetMin: 1760,
-  feedOffsetMax: 2000,
-  scrollHeightMin: 2650,
-  scrollHeightMax: 2880,
-  minRowsAboveFold: 6,
+  // ROUND 158 — the anchor was dead, and this is the fix, so read this before
+  // changing a number here.
+  //
+  // The metric used to anchor on "Dhoondhna chhodo" / "Stop searching", copy that
+  // has not existed in the app for a long time (`git log -S` is empty). So for
+  // however many rounds, `feedMetrics` fell through to its `else` branch and
+  // compared `scrollHeight - clientHeight` — the *remaining scroll* — against a
+  // window that claimed to describe the header block. Two different quantities, one
+  // label, and a gate that went red whenever the feed grew.
+  //
+  // The anchor is now the **"Shop By Category" heading**, and it is a better anchor
+  // than the old one for two reasons that matter more than the copy:
+  //   1. it is *above* every data-dependent rail, so the number does not move when
+  //      the catalogue is empty (this sandbox) or full (CI);
+  //   2. it is a static section heading, present in all four locales — matched in
+  //      each, so a language switch cannot silently un-anchor the metric again.
+  //
+  // And the fallback is gone on purpose: if the anchor is missing, the gate *fails*
+  // instead of measuring something else and calling it by the same name. A number
+  // you cannot name is worse than no number.
+  //
+  // With the anchor live, `offset` is the height of everything above that heading —
+  // header, filter chips and the hero carousel. Measured at 385×850 in the browser:
+  // **436 px**. The window is ±35 around it: enough for the 3 px of cross-browser font
+  // and image-metric noise this gate has always had, and far too narrow to swallow the
+  // change it exists to catch (the carousel moved this number by 179 when it landed,
+  // and a header row that disappears moves it by 40–60).
+  //
+  // `scrollHeight` is unchanged and still trustworthy: it never depended on the
+  // anchor.
+  feedOffsetMin: 401,
+  feedOffsetMax: 471,
+  /*
+   * ROUND 159 — and this is the number that proves the harness was lying.
+   *
+   * 2650–2880 was set from CI runs that reported 2577 and 2757. Both of those were the
+   * *onboarding* screen: the tap that was supposed to leave it clicked a pair of
+   * coordinates measured in an earlier frame, so on most runs it missed, the app stayed
+   * where it was, and the "home feed" that got measured was the screen with the language
+   * row. The 179 px the carousel moved that number by was real; the number underneath it
+   * was not the feed.
+   *
+   * With the tap fixed (element handle + retry) CI reports what is actually there:
+   * **6347 px** of home feed, offset 436 to the anchor, 4/4 tabs. The window is 6100–6600
+   * — wide enough for the rails' image rows to load or not on a cold runner (the audit
+   * has always known this screen's height depends on how many product rows arrive), and
+   * narrow enough that a section disappearing (tens to hundreds of px) still fails.
+   *
+   * The header is guarded by the *anchor offset*, not by this number: 436 is the same
+   * locally and in CI, which is the whole reason it was re-pointed at a static heading.
+   */
+  /*
+   * ROUND 161 — the floor was 6100 and a run reported 6087, on a change that
+   * touched only a lazily-loaded merchant screen. The build was compared byte for
+   * byte before touching this number: the index chunk differs from the build that
+   * measured 6347 in 88 bytes, all of them lazy-chunk filenames, and `__common`
+   * differs in 46, all of them module ids; fonts, images and the shell are
+   * identical. So this gate's own subject did not move, and 13 px is the harness
+   * measuring the same app differently on a different runner — exactly the noise
+   * the 6347 comment already declared the window wide enough to absorb.
+   *
+   * The floor therefore sits at 6000, below every number seen (6087, 6347, 6100),
+   * while a section that actually disappears is hundreds. The feed *offset* is the
+   * tight guard on this screen; this one only has to notice a section vanishing.
+   *
+   * ROUND 162 — the ceiling was 6600 and the feed measured **6639**, twice, in
+   * consecutive runs of the same commit (50879927094, jobs 157048585655 and
+   * 157052703294): deterministic, not runner noise. The last green run, on
+   * 445fac8, measured **6504**. Between the two, migrations 205–208 were applied
+   * to prod and `get_food_menu()` started answering — the food catalogue rail and
+   * the combos rail, which at 445fac8 rendered as nothing (empty menu → null
+   * rails, Ask 6's honesty rule), now draw for the first time. The banner in the
+   * same diff went 2:1 → 4:1 (−96 px at this harness's 385 px viewport), so the
+   * rails' share is ≈ +231 px: the gate caught a section arriving, which is what
+   * the ceiling exists to notice.
+   *
+   * New ceiling **6800**: +161 over the number actually seen, and one more rail
+   * (~250 px) still trips it. The floor stays 6000 — every number on record
+   * (6087, 6100, 6347, 6504, 6639) sits above it, and tightening on a single new
+   * datum is the move ROUND 161 argued against.
+   */
+  scrollHeightMin: 6000,
+  scrollHeightMax: 6800,
   minTabsSwitched: 4,
 };
 
@@ -205,6 +274,29 @@ const measured = (label, value) => {
 };
 
 /*
+ * A step summary, because the numbers are the point and nobody can read the log.
+ *
+ * On a hosted runner the job log is a signed URL on a host that is not reachable
+ * from everywhere a maintainer works — `gh run view --log` returned nothing when
+ * this was written, and `gh api .../jobs/<id>/logs` redirects to a blob host that a
+ * restricted egress policy blocks. `$GITHUB_STEP_SUMMARY` is a file *on the runner*,
+ * so it renders on the Actions run page with no network at all, and the annotations
+ * carry the same lines on the PR. Between the two, a red run now says what it
+ * measured.
+ *
+ * Silent everywhere else: on a laptop the variable is unset and this is a no-op.
+ */
+const writeSummary = (lines) => {
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (!file) return;
+  try {
+    writeFileSync(file, lines.join('\n') + '\n', { flag: 'a' });
+  } catch {
+    /* a summary that cannot be written must never fail the gate */
+  }
+};
+
+/*
  * Wait for a condition, not for the clock.
  *
  * The gate used to sleep 13 s after load and 11 s after the onboarding tap. On a
@@ -213,10 +305,26 @@ const measured = (label, value) => {
  * people to re-run CI instead of reading it. Polling for the thing the next
  * assertion needs is both faster when the app is quick and stable when it is not.
  */
-const waitFor = async (page, condition, budgetMs = 30_000) => {
+const waitFor = async (page, condition, budgetMs = 30_000, arg = undefined) => {
   const started = Date.now();
   while (Date.now() - started < budgetMs) {
-    if (await page.evaluate(condition)) return true;
+    /*
+     * A closed target is an answer, not an exception.
+     *
+     * If the page goes away mid-poll (a renderer crash, a navigation that replaces
+     * the frame), `evaluate` rejects with `TargetCloseError` — which used to travel
+     * all the way out of `main()` and turn the whole gate into "exit code 1". The
+     * condition is simply not true any more, so it says so and the caller reports the
+     * assertion that needed it.
+     */
+    try {
+      if (await page.evaluate(condition, arg)) return true;
+    } catch (error) {
+      if (page.isClosed()) return false;
+      const message = error instanceof Error ? error.message : String(error);
+      if (/Target closed|Session closed|detached/i.test(message)) return false;
+      throw error;
+    }
     await sleep(250);
   }
   return false;
@@ -275,8 +383,33 @@ async function activeTabs(page) {
  * does. It is deliberately not `scrollHeight - clientHeight`, which is the
  * remaining scroll and does not track header layout.
  */
+/**
+ * The strings a live feed heading can wear, one per locale.
+ *
+ * Both `ख़` and `ख` spellings: the locale files and the phrase bundles disagree on
+ * the nukta, and a heading that is one codepoint away from the key would un-anchor
+ * the metric silently — which is exactly the bug this list exists to stop.
+ */
+const ANCHOR_TEXTS = [
+  'Shop By Category',
+  'Category se kharidein',
+  'श्रेणी से ख़रीदें',
+  'श्रेणी से खरीदें',
+  'श्रेणी सूं ख़रीदो',
+  'श्रेणी सूं खरीदियो',
+];
+
 async function feedMetrics(page) {
-  return page.evaluate(() => {
+  /*
+   * The anchor list is passed IN, not closed over.
+   *
+   * `page.evaluate` serialises the function and runs it in the page: module-scope
+   * identifiers from this file do not exist there. Referencing `ANCHOR_TEXTS` inside
+   * the body threw `ReferenceError: ANCHOR_TEXTS is not defined` on every run — which
+   * is why this gate could fail without a single measurement or annotation, and why
+   * "the app is fine, the harness is broken" looked exactly like "the app is broken".
+   */
+  return page.evaluate((anchorTexts) => {
     const cands = [];
     for (const e of document.querySelectorAll('*')) {
       const r = e.getBoundingClientRect();
@@ -290,26 +423,32 @@ async function feedMetrics(page) {
     if (!best) return null;
 
     /*
-     * The anchor is the first feed section's heading — "Dhoondhna chhodo"
-     * ("stop searching") in the demo build, which runs in Hindi. The English
-     * dictionary says the same thing differently, so match either: the metric
-     * must not silently fall back just because the language changed.
+     * The anchor is a section heading, matched in every locale (ANCHOR_TEXTS).
+     *
+     * There is deliberately no fallback number. The old version compared
+     * `scrollHeight - clientHeight` when the anchor was missing — the remaining
+     * scroll, not the header block — under the same label, which is how a gate ends
+     * up asserting a number nobody can name.
      */
     const scrollerTop = best.getBoundingClientRect().top;
-    const anchorKeys = ['Dhoondhna chhodo', 'Stop searching'];
-    const anchor = [...document.querySelectorAll('div,span')]
+    const anchor = [...document.querySelectorAll('div,span,h2,h3')]
       .filter((e) => {
         const t = (e.textContent || '').trim();
-        return anchorKeys.some((k) => t === k || t.startsWith(k));
+        return anchorTexts.some((k) => t === k || t.startsWith(k));
       })
       .sort((a, b) => (a.textContent || '').length - (b.textContent || '').length)[0];
 
-    const offset = anchor
-      ? Math.round(anchor.getBoundingClientRect().top - scrollerTop + best.scrollTop)
-      : best.scrollHeight - best.clientHeight;
-
-    return { scrollHeight: best.scrollHeight, offset, anchored: Boolean(anchor) };
-  });
+    return {
+      scrollHeight: best.scrollHeight,
+      clientHeight: best.clientHeight,
+      // null, not a substitute: see above.
+      offset: anchor
+        ? Math.round(anchor.getBoundingClientRect().top - scrollerTop + best.scrollTop)
+        : null,
+      anchored: Boolean(anchor),
+      anchorText: anchor ? (anchor.textContent || '').trim() : null,
+    };
+  }, ANCHOR_TEXTS);
 }
 
 async function main() {
@@ -326,7 +465,32 @@ async function main() {
     browser = await puppeteer.launch({
       executablePath: executablePath ?? undefined,
       headless: true,
-      args: ['--no-sandbox', '--disable-dev-shm-usage', '--single-process'],
+      /*
+       * `--single-process` is gone, and its removal is the fix for a gate that has
+       * been failing for the wrong reasons for weeks.
+       *
+       * It was there to keep memory down on a constrained runner. What it actually
+       * does is run the renderer inside the browser process, which Chrome has not
+       * supported for years: navigation and `Runtime.callFunctionOn` race the
+       * renderer's teardown, and the smoke dies with
+       *
+       *     TargetCloseError: Protocol error (Runtime.callFunctionOn): Target closed
+       *
+       * or, more often, with a page that half-rendered — which then reads as "Home tab
+       * not present", "no scrolling feed", "0/4 tabs switched". Every one of those
+       * messages is a lie about the app; they were the harness falling over.
+       *
+       * The memory it was guarding against is a GitHub runner's to give (7 GB), and
+       * `--disable-dev-shm-usage` — which stays — is the flag that actually matters in
+       * a container, because `/dev/shm` is 64 MB there and Chrome's default use of it
+       * is what OOMs the renderer.
+       */
+      args: [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-dev-shm-usage',
+        '--disable-gpu',
+      ],
       protocolTimeout: 300_000,
     });
   } catch (err) {
@@ -339,11 +503,51 @@ async function main() {
   await page.setViewport({ width: 385, height: 850, deviceScaleFactor: 2 });
 
   const consoleErrors = [];
+  /*
+   * Which requests actually failed, with their URLs.
+   *
+   * Chrome's console only says "Failed to load resource: the server responded with a
+   * status of 404 ()" — no URL, no file, nothing to act on. That is how a stale
+   * `dotlottie-player.wasm` sat in the export for months: every run printed a 404-shaped
+   * line that named nothing, and the only visible symptom was an animation that did not
+   * play. Recording the responses puts the URL in the report.
+   *
+   * Backend hosts are expected to fail here (no Supabase, no gateway) and are filtered;
+   * anything served from our own origin is not, because our own origin is the thing
+   * under test.
+   */
+  const failedRequests = [];
+  page.on('response', (response) => {
+    const status = response.status();
+    if (status < 400) return;
+    const url = response.url();
+    if (/supabase|razorpay|jsdelivr|unpkg|fonts\.googleapis/i.test(url)) return;
+    failedRequests.push(`${status} ${url.replace(BASE.replace(/\/$/, ''), '')}`);
+  });
+
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
     const text = m.text();
-    // Expected noise in a static demo export with no backend.
-    if (/supabase|Failed to fetch|net::|ERR_|razorpay/i.test(text)) return;
+    /*
+     * Expected noise in a static export with no backend:
+     *   supabase / razopay — requests to hosts this job cannot reach;
+     *   net:: / ERR_      — the same, in the browser's own words;
+     *   Failed to load resource — a bare 404/401 line with no URL. The response
+     *                     listener above reports the same failures *with* their paths,
+     *                     filtered to our own origin, so this copy is only noise;
+     *   WebAssembly / WASM URL — Chrome's image decoders (AVIF, JPEG-XL) fall back to a
+     *                     WASM module when a picture cannot be decoded, and the loudest
+     *                     thing in the log becomes a decoder complaining about a picture
+     *                     that was never fetched. Nothing the app can fix, and it buried
+     *                     the one class of message this gate exists to catch: a JS
+     *                     exception or a React error from the render tree itself.
+     */
+    if (
+      /supabase|Failed to fetch|net::|ERR_|razorpay|WebAssembly|WASM URL|Buffered fallback|Failed to load resource/i.test(
+        text,
+      )
+    )
+      return;
     consoleErrors.push(text.slice(0, 120));
   });
 
@@ -377,29 +581,100 @@ async function main() {
     );
 
     // The demo export opens on onboarding; walk past it the way a user does.
-    await page.evaluate(() => {
-      const el = [...document.querySelectorAll('[role="button"],button,div')]
-        .filter((e) => (e.textContent || '').trim() === 'Get started')
-        .sort((a, b) => a.getBoundingClientRect().width - b.getBoundingClientRect().width)[0];
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      window.__cta = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    });
-    const cta = await page.evaluate(() => window.__cta);
-    if (cta) await page.mouse.click(cta.x, cta.y);
+    /*
+     * Click the button, not a pair of numbers computed from it.
+     *
+     * This used to measure the CTA's centre in one `evaluate`, then click those
+     * coordinates in another. Between the two the layout moves — the language row
+     * settles, fonts swap, the hero above finishes measuring — and the click lands on
+     * whatever is now at those coordinates. The screen stays on onboarding, and every
+     * assertion downstream ("home tab not present", "no scrolling feed", "0/4 tabs
+     * switched") reports a broken app that was never broken.
+     *
+     * Element handles do what a thumb does: scroll it into view, wait for it to stop
+     * moving, click where it is. Proven by hand against the served export on
+     * 2026-12-18 — `handle.click()` reaches Home with four tabs and the feed anchor,
+     * where the coordinate click did not.
+     */
+    /*
+     * Tap until the app moves, not once and hope.
+     *
+     * Locally the element handle click is still a coin toss at this exact moment:
+     * the onboarding screen re-renders twice while the locale chunk and the hero
+     * measure, so the node that was queried can be replaced between the query and the
+     * click — and clicking a detached node is a silent no-op. Three attempts, each
+     * followed by "did the tab bar appear?", is the difference between a harness that
+     * reports the app and a harness that reports itself.
+     */
+    const reachedShell = () =>
+      waitFor(page, () => document.querySelectorAll('[role="tab"]').length >= 3, 6_000);
+
+    let tapped = false;
+    for (let attempt = 0; attempt < 3 && !tapped; attempt++) {
+      if (attempt > 0) {
+        tapped = await reachedShell();
+        if (tapped) break;
+      }
+      const handle = await page.$('[aria-label="Get started"]');
+      if (handle) {
+        await handle.click().catch(() => undefined);
+      } else {
+        // Older builds labelled it by text only. Same tap, found the other way.
+        await page.evaluate(() => {
+          const el = [...document.querySelectorAll('[role="button"],button,div')].find(
+            (e) => (e.textContent || '').trim() === 'Get started',
+          );
+          if (el instanceof HTMLElement) el.click();
+        });
+      }
+      await sleep(600);
+    }
+    if (!(await reachedShell())) {
+      failures.push('onboarding never led to the tab bar — three taps, no shell');
+    }
+
     /* And now for the feed's own anchor: the number this gate exists to measure
        must not be read before the section that defines it is on screen. */
-    await waitFor(page, () =>
-      [...document.querySelectorAll('div,span')].some((e) => {
-        const t = (e.textContent || '').trim();
-        return t.startsWith('Dhoondhna chhodo') || t.startsWith('Stop searching');
-      }),
+    const anchorSeen = await waitFor(
+      page,
+      (keys) =>
+        [...document.querySelectorAll('div,span,h2,h3')].some((e) => {
+          const t = (e.textContent || '').trim();
+          return keys.some((k) => t === k || t.startsWith(k));
+        }),
+      30_000,
+      ANCHOR_TEXTS,
     );
+    if (!anchorSeen)
+      console.log('[smoke-web] the feed anchor never appeared — measuring anyway, to report it');
     /* The metrics below include the height of every rail above the feed, so they
        move while card art is still decoding — measured once at 1646 and once at
-       1657 from the same build. Wait for the images, then a beat for layout. */
+       1657 from the same build. Wait for the images, then for the height to stop
+       moving.
+
+       "Images complete" is not "the feed has arrived": the rails mount on demand,
+       so between the last `<img>` finishing and a lazily-mounted row appearing the
+       document is still growing. That is the whole of round 161's 13 px — a red
+       gate on a change that touched a lazy screen, where the only difference
+       between the two builds was which chunk the shared module landed in. A fixed
+       600 ms sleep cannot tell "settled" from "not yet", so this waits for the
+       same number twice, 250 ms apart, up to 6 s, and reports the
+       last height it saw if it never settles. */
     await waitFor(page, () => [...document.images].every((img) => img.complete), 15_000);
-    await sleep(600);
+    await waitFor(
+      page,
+      () => {
+        const scroller =
+          document.scrollingElement ||
+          [...document.querySelectorAll('div')].find((d) => d.scrollHeight > d.clientHeight + 8);
+        const height = scroller ? scroller.scrollHeight : document.body.scrollHeight;
+        const previous = window.__zaffLastHeight;
+        window.__zaffLastHeight = height;
+        return previous === height;
+      },
+      6_000,
+    );
+    await sleep(150);
 
     // --- 1. the feed renders ------------------------------------------------
     const home = await activeTabs(page);
@@ -410,10 +685,30 @@ async function main() {
     const metrics = await feedMetrics(page);
     if (!metrics) {
       failures.push('no scrolling feed found on the home tab');
+    } else if (!metrics.anchored) {
+      /*
+       * A hard failure, not a fallback. This is the whole lesson of round 158: the
+       * gate spent months comparing one quantity while naming another, and the only
+       * symptom was a red build on an unrelated change.
+       */
+      failures.push(
+        `feed anchor not found (looked for: ${ANCHOR_TEXTS[0]} and its 3 translations) — ` +
+          `cannot measure header geometry; scroll height was ${metrics.scrollHeight}`,
+      );
     } else {
+      measured('feed anchor', `"${metrics.anchorText}"`);
+      measured(
+        'feed offset',
+        `${metrics.offset} (window ${EXPECT.feedOffsetMin}–${EXPECT.feedOffsetMax})`,
+      );
+      measured(
+        'scroll height',
+        `${metrics.scrollHeight} (window ${EXPECT.scrollHeightMin}–${EXPECT.scrollHeightMax})`,
+      );
       if (metrics.offset < EXPECT.feedOffsetMin || metrics.offset > EXPECT.feedOffsetMax) {
         failures.push(
-          `feed offset ${metrics.offset} outside ${EXPECT.feedOffsetMin}–${EXPECT.feedOffsetMax}`,
+          `feed offset ${metrics.offset} outside ${EXPECT.feedOffsetMin}–${EXPECT.feedOffsetMax} ` +
+            `(anchor "${metrics.anchorText}", scroller client height ${metrics.clientHeight})`,
         );
       }
       if (
@@ -453,12 +748,33 @@ async function main() {
     if (consoleErrors.length) {
       failures.push(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`);
     }
+    if (failedRequests.length) {
+      /* Same-origin requests that 404'd are ours to fix — a missing chunk, a stale
+       * asset, a wasm the player expects and the export does not carry. */
+      failures.push(`failed same-origin requests: ${failedRequests.slice(0, 4).join(' | ')}`);
+    }
 
     // --- report -------------------------------------------------------------
     console.log('[smoke-web] feed', metrics ? JSON.stringify(metrics) : 'none');
     console.log('[smoke-web] tabs switched', switched);
     measured('feed', metrics ? JSON.stringify(metrics) : 'none');
     measured('tabs', `${switched}/${EXPECT.minTabsSwitched}`);
+    writeSummary([
+      '### Web smoke — feed geometry + tab switching',
+      '',
+      '| measure | value | window |',
+      '| --- | --- | --- |',
+      `| anchor | ${metrics?.anchored ? `_"${metrics.anchorText}"_` : '**not found**'} | must exist |`,
+      `| feed offset | ${metrics?.offset ?? '—'} | ${EXPECT.feedOffsetMin}–${EXPECT.feedOffsetMax} |`,
+      `| scroll height | ${metrics?.scrollHeight ?? '—'} | ${EXPECT.scrollHeightMin}–${EXPECT.scrollHeightMax} |`,
+      `| tabs switched | ${switched} | ${EXPECT.minTabsSwitched} |`,
+      `| console errors | ${consoleErrors.length} | 0 |`,
+      '',
+      failures.length
+        ? '**FAILED**\n' + failures.map((f) => `- ✗ ${f}`).join('\n')
+        : '**PASS** — every measure inside its window.',
+      '',
+    ]);
     if (failures.length) {
       console.error('\n[smoke-web] FAILED');
       for (const f of failures) console.error('  ✗ ' + f);
@@ -472,4 +788,28 @@ async function main() {
   }
 }
 
-process.exitCode = await main();
+/*
+ * A smoke that dies must say so where the check run can carry it.
+ *
+ * `main()` can throw before it reaches the report — a page that will not load, a
+ * puppeteer call that rejects, a selector evaluated against a torn-down frame. When it
+ * did, the job went red with a single "Process completed with exit code 1" annotation
+ * and nothing else: no measurements, no reason, no way to tell a broken render from a
+ * broken harness. A gate nobody can read gets re-run, not fixed.
+ */
+process.exitCode = await main().catch((error) => {
+  const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+  console.error('[smoke-web] threw before it could report:', error);
+  console.log(`::error title=smoke-web::the smoke threw before it could report — ${message}`);
+  writeSummary([
+    '### Web smoke — feed geometry + tab switching',
+    '',
+    '**THREW before reporting.**',
+    '',
+    '```',
+    message,
+    '```',
+    '',
+  ]);
+  return 1;
+});

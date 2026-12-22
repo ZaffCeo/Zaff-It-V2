@@ -13,7 +13,7 @@ load-bearing. Verified 2026-11-26 against `main` @ `2025fdd`.
 | Prettier                            | `prettier.config.cjs`                     | 3.10               | yes — CI formatting ratchet             |
 | Husky + lint-staged                 | `.husky/`, `package.json`                 | 9.1 / 16.1         | yes — pre-commit                        |
 | jest + jest-expo + RNTL             | `apps/mobile/__tests__/*.rntl.test.tsx`   | 30.5 / 58.0 / 14.1 | yes — 77 component tests                |
-| node:test suites                    | `apps/mobile/__tests__/*.test.ts`         | node 22            | yes — 951 assertions                    |
+| node:test suites                    | `apps/mobile/__tests__/*.test.ts`         | node 24            | yes — 951 assertions                    |
 | dependency-cruiser                  | `.dependency-cruiser.cjs`                 | 18.9               | yes — `arch:check`                      |
 | Supabase JS                         | `apps/mobile/src/core/api/supabase.ts`    | 2.120              | yes                                     |
 | Supabase CLI                        | `db:push`, `functions:deploy`             | via npx            | yes                                     |

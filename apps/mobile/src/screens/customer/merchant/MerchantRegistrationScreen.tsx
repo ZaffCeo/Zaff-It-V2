@@ -206,9 +206,7 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
                 Your merchant account is ready. The merchant workspace is opening — complete your
                 store details in the Store tab and set the store to OPEN.
               </Text>
-              <Text style={[styles.doneNote, { color: surface.textMuted }]}>
-                An admin verifies KYC later. You can manage your store meanwhile.
-              </Text>
+              <Text style={[styles.doneNote, { color: surface.textMuted }]}>{t.mrKycNote}</Text>
             </View>
           ) : (
             <>
@@ -313,7 +311,7 @@ export const MerchantRegistrationScreen: React.FC<MerchantRegistrationScreenProp
                       size={18}
                       color={BRAND_COLORS.charcoalBlack}
                     />
-                    <Text style={styles.ctaText}>Register and become a merchant</Text>
+                    <Text style={styles.ctaText}>{t.mrRegisterCta}</Text>
                   </>
                 )}
               </Pressable>

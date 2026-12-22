@@ -10,6 +10,11 @@
 -- natural key, and the slot arithmetic is recomputed from the live table.
 
 -- ── categories ────────────────────────────────────────────────────────────────
+-- Everything below runs in one transaction, because the staging tables are
+-- declared `on commit drop`: outside a transaction block each bare CREATE commits
+-- on its own and drops the table immediately, so the very next `insert into` the
+-- staging table failed with `relation ... does not exist`.
+begin;
 insert into public.categories (name, slug, sort_order, is_active)
 values
   ('Cold Drinks', 'cold-drinks', 130, true),
@@ -145,3 +150,5 @@ begin
 
   raise notice 'beverages: % placed, % left unplaced', placed, skipped;
 end $$;
+
+commit;

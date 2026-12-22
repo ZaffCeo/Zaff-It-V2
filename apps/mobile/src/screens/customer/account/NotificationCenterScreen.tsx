@@ -13,6 +13,7 @@ import {
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
@@ -50,9 +51,13 @@ function iconForKind(kind: string): keyof typeof Ionicons.glyphMap {
  *
  * A ReUse message carries its `thread_id` in `data` (the trigger in migration 195 wrote
  * it), so the tap lands in the conversation that caused the notification instead of at the
- * top of the hub. An offer lands on the listing it is about. Everything else stays where it
- * is: an order notification used to be a tap that only marked itself read, and inventing a
- * destination for it would be worse than leaving it alone.
+ * top of the hub. An offer lands on the listing it is about.
+ *
+ * An order notification lands on the order **when the row says which order** — `190` and
+ * `199` both write `data.order_id`. It used to be a tap that only marked itself read, and
+ * that was right while the rows carried no id: a destination invented from nothing is worse
+ * than none. The seven lifecycle pushes written by `order-lifecycle` still carry no id, so
+ * they still land nowhere — that is a trade of the old writer, not a rule.
  */
 function routeFor(row: NotificationRow): { screen: string; params: Record<string, string> } | null {
   const data = row.data ?? {};
@@ -64,6 +69,10 @@ function routeFor(row: NotificationRow): { screen: string; params: Record<string
   if (row.kind === 'reuse_offer') {
     const listingId = str(data.listing_id);
     return listingId ? { screen: 'ReUse', params: { listingId } } : null;
+  }
+  if (row.kind === 'order') {
+    const orderId = str(data.order_id);
+    return orderId ? { screen: 'OrderTracking', params: { orderId } } : null;
   }
   return null;
 }
@@ -83,6 +92,7 @@ export const NotificationCenterScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const setUnreadCount = useAppStore((s) => s.setUnreadNotificationCount);
+  const t = getTranslation(useAppStore((s) => s.language));
 
   const syncUnread = useCallback(
     (list: NotificationRow[]) => {
@@ -178,12 +188,12 @@ export const NotificationCenterScreen: React.FC = () => {
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
-        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>Notifications</Text>
+        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.notifTitle}</Text>
         {unread > 0 && (
           <Pressable
             onPress={markAllRead}
             accessibilityRole="button"
-            accessibilityLabel="Mark all read"
+            accessibilityLabel={t.notifMarkAll}
             style={styles.markAllBtn}
           >
             <Text style={[styles.markAllText, { color: BRAND_COLORS.goldenYellow }]}>
@@ -229,6 +239,8 @@ export const NotificationCenterScreen: React.FC = () => {
                       threadId: route.params.threadId,
                       listingTitle: route.params.listingTitle,
                     });
+                  } else if (route.screen === 'OrderTracking') {
+                    navigation.navigate('OrderTracking', { orderId: route.params.orderId });
                   } else {
                     navigation.navigate('ReUse', { listingId: route.params.listingId });
                   }

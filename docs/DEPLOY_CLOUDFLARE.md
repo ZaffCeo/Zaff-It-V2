@@ -279,10 +279,28 @@ public URL is production.
 >   (`/.build-fingerprint?v=<anything>`) before concluding anything is stale —
 >   this file's own stale-status claim was made from an uncached-looking URL.
 >
-> The GitHub `Deploy web` workflow is still red on every push (repository-scope
-> `CLOUDFLARE_*` secrets resolve empty), and that is now only noise: it is a
-> second, unused path. Either add the two secrets to silence it, or delete the
-> workflow so a red X stops implying the site is stale.
+> **Update — the red X is gone, and it was not silenced.** The GitHub `Deploy web`
+> workflow used to fail on every push because repository-scope `CLOUDFLARE_*`
+> resolve empty. Deleting it would have removed the only push-time signal that
+> production took a commit, and marking it green would have repeated the
+> 2026-12-04 incident (a "successful" run that deployed nothing). So it now takes
+> the fallback path and has to _earn_ its green:
+>
+> 1. it reads the `Workers Builds: zaff-it-v2` check run for **this commit** and
+>    requires `conclusion=success` (about six minutes of patience, because a
+>    queued build is not a failed one);
+> 2. it runs `scripts/verify-live.mjs` — the live Worker must return byte-identical
+>    assets to the committed `apps/mobile/dist`.
+>
+> Both true → green, with the check-run link in the summary. Either false → red,
+> naming which of the two facts is missing: "the Cloudflare build failed" and "the
+> site is serving the wrong bytes" are different problems and used to look
+> identical. A `workflow_dispatch` of that workflow still fails loudly, because a
+> person pressing _deploy_ deserves the missing-secret answer, not a lecture about
+> the other path.
+>
+> Adding the two secrets still works and moves the deploy into GitHub Actions; the
+> same verification then runs after `wrangler deploy`.
 
 **Status on 2026-12-08 (kept for the record):** Cloudflare Workers Builds had not
 updated the site since 2026-12-06 (35 failed builds, 2 zero-second no-ops), and the

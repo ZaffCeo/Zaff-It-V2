@@ -17,6 +17,7 @@ import * as Sharing from 'expo-sharing';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
+import { getTranslation } from '@/i18n';
 import { PrimaryButton } from '@/components/StateViews';
 import { useAppStore } from '@/store/useAppStore';
 import { translateText } from '@/i18n/phrases';
@@ -60,6 +61,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
   footer,
 }) => {
   const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const surface = SURFACE_CREAM;
   const [billErr, setBillErr] = useState<string | null>(null);
 
@@ -129,12 +131,12 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
         <View style={[styles.header, { borderBottomColor: surface.border }]}>
           <View style={styles.headerRow}>
             <Text style={[styles.headerTitle, { color: surface.textPrimary, flex: 1 }]}>
-              Tax Invoice
+              {t.invoiceTaxTitle}
             </Text>
             <Pressable
               onPress={close}
               accessibilityRole="button"
-              accessibilityLabel="Close invoice modal"
+              accessibilityLabel={t.invoiceCloseA11y}
               style={[styles.iconBtn, { borderColor: surface.border }]}
             >
               <Ionicons name="close" size={22} color={surface.textPrimary} />
@@ -242,7 +244,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
               ))}
               {order.items.length === 0 && (
                 <Text style={[styles.billUnit, { color: surface.textMuted, paddingVertical: 8 }]}>
-                  Item details were not saved for this older order.
+                  {t.invoiceOlderOrder}
                 </Text>
               )}
 
@@ -259,7 +261,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
               </View>
               <View style={styles.invoiceRow}>
                 <Text style={[styles.invoiceLabel, { color: surface.textSecondary }]}>
-                  Delivery Fee
+                  {t.deliveryFeeLabel}
                 </Text>
                 <Text style={[styles.invoiceVal, { color: surface.textPrimary }]}>
                   {order.delivery_fee_paise === 0 ? 'FREE' : formatPaise(order.delivery_fee_paise)}
@@ -268,7 +270,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
               {order.handling_fee_paise > 0 ? (
                 <View style={styles.invoiceRow}>
                   <Text style={[styles.invoiceLabel, { color: surface.textSecondary }]}>
-                    Handling Fee
+                    {t.handlingFeeLabel}
                   </Text>
                   <Text style={[styles.invoiceVal, { color: surface.textPrimary }]}>
                     {formatPaise(order.handling_fee_paise)}
@@ -278,7 +280,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
               {order.discount_paise > 0 ? (
                 <View style={styles.invoiceRow}>
                   <Text style={[styles.invoiceLabel, { color: BRAND_COLORS.electricGreen }]}>
-                    Promo Discount
+                    {t.invoicePromoDiscount}
                   </Text>
                   <Text style={[styles.invoiceVal, { color: BRAND_COLORS.electricGreen }]}>
                     -{formatPaise(order.discount_paise)}
@@ -358,7 +360,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                   <Pressable
                     onPress={() => void shareInvoicePdf()}
                     accessibilityRole="button"
-                    accessibilityLabel="Retry invoice share"
+                    accessibilityLabel={t.invoiceRetryShareA11y}
                     style={{
                       flex: 1,
                       alignItems: 'center',
@@ -376,7 +378,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                   <Pressable
                     onPress={() => setBillErr(null)}
                     accessibilityRole="button"
-                    accessibilityLabel="Dismiss invoice share error"
+                    accessibilityLabel={t.invoiceDismissShareA11y}
                     style={{
                       flex: 1,
                       alignItems: 'center',

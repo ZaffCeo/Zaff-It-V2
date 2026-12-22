@@ -170,7 +170,7 @@ export const ProScreen: React.FC = () => {
           {
             id: 'seller' as const,
             icon: 'storefront' as const,
-            title: 'Zaff Pro Seller',
+            title: t.proPlanSeller,
             price: '₹199 / month',
             sub: 'For your store partner account',
             perks: [
@@ -187,7 +187,7 @@ export const ProScreen: React.FC = () => {
             {
               id: 'rider' as const,
               icon: 'bicycle' as const,
-              title: 'Zaff Pro Rider',
+              title: t.proPlanRider,
               price: '₹149 / month',
               sub: 'For your delivery partner account',
               perks: [
@@ -202,7 +202,7 @@ export const ProScreen: React.FC = () => {
             {
               id: 'customer' as const,
               icon: 'person' as const,
-              title: 'Zaff Pro Customer',
+              title: t.proPlanCustomer,
               price:
                 status && !status.intro_price_used && !status.customer_pro_active
                   ? '₹49 first month'
@@ -324,7 +324,7 @@ export const ProScreen: React.FC = () => {
                 {refSummary?.total_referrals != null ? String(refSummary.total_referrals) : '0'}
               </Text>
               <Text style={[styles.moneyLabel, { color: BRAND_COLORS.electricGreen }]}>
-                Referrals joined
+                {t.proReferralsJoined}
               </Text>
             </View>
           </View>
@@ -394,7 +394,7 @@ export const ProScreen: React.FC = () => {
                   },
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Buy Zaff Pro membership"
+                accessibilityLabel={t.proBuyA11y}
               >
                 <Text style={styles.buyBtnText}>
                   {status?.customer_pro_active

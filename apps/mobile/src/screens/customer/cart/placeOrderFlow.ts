@@ -3,10 +3,12 @@ import { Platform } from 'react-native';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
 import { shouldCelebratePayment, verifyRazorpayPayment } from '@/core/api/payments';
+import { describePaymentError, paymentErrorCopy } from '@/core/errors/paymentErrors';
 import { supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { humanizeError } from '@/core/errors/userFacingErrors';
 import { openRazorpayCheckout, type RazorpayPrefill } from '@/integrations/razorpay/checkout';
 import { generateUuidV4 } from '@/shared/utils/idempotencyKey';
+import type { TranslationDictionary } from '@/i18n/types';
 import type { PaymentMethod } from './PaymentSelector';
 import {
   buildQuoteRpcArgs,
@@ -76,14 +78,12 @@ export interface PlaceOrderDeps {
   clearCart: () => void;
   onRequireLogin: () => void;
   onNativeRazorpay: (handoff: NativeRazorpayHandoff) => void;
-  t: {
-    errorGeneric: string;
-    outsideServiceArea: string;
-    checkoutQuoteStale: string;
-    checkoutRailDown: string;
-    checkoutPriceChangedUnreadable: string;
-    checkoutPaymentConfirming: string;
-  };
+  /**
+   * The live dictionary. Payment copy is not listed key by key any more: the
+   * classifier in `core/errors/paymentErrors.ts` decides which sentence a refusal
+   * gets, and it needs all of them. Callers already pass `getTranslation(...)`.
+   */
+  t: TranslationDictionary;
 }
 
 export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
@@ -249,15 +249,26 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
         });
         if (result.outcome === 'failed') {
           paymentUnconfirmed = true;
+          /*
+           * Same classifier as the native WebView screen, so the browser popup does
+           * not report a UPI daily limit as a decline either. The body already says
+           * whether money moved; nothing is appended to it.
+           */
           setErrorMsg(
-            result.description
-              ? `Payment failed: ${result.description}. Order saved — retry from Orders.`
-              : t.errorGeneric,
+            paymentErrorCopy(
+              describePaymentError({
+                stage: 'failed',
+                code: result.code,
+                reason: result.reason,
+                description: result.description,
+              }),
+              t,
+            ).body,
           );
         } else if (result.outcome === 'dismissed') {
           /* Closed without paying: the order is saved unpaid, so no celebration. */
           paymentUnconfirmed = true;
-          setErrorMsg('Payment window closed. Order saved — retry payment from Orders.');
+          setErrorMsg(paymentErrorCopy(describePaymentError({ stage: 'dismissed' }), t).body);
         } else {
           /*
            * The popup said "paid". Ask the server, which recomputes the HMAC
@@ -276,7 +287,14 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
             paymentUnconfirmed = true;
             setErrorMsg(
               verification.reason === 'provider_failed'
-                ? 'Payment did not go through. Order saved — retry from Orders.'
+                ? paymentErrorCopy(
+                    describePaymentError({
+                      stage: 'failed',
+                      code: verification.providerErrorCode,
+                      description: verification.providerErrorDescription,
+                    }),
+                    t,
+                  ).body
                 : t.checkoutPaymentConfirming,
             );
           }
@@ -285,7 +303,8 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
         }
       } catch {
         paymentUnconfirmed = true;
-        setErrorMsg('Could not open the payment window. Order saved — retry from Orders.');
+        /* The window never opened, so nothing was charged — the calm default. */
+        setErrorMsg(paymentErrorCopy(describePaymentError({ stage: 'unconfirmed' }), t).body);
       }
     }
 

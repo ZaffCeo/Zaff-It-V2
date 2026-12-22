@@ -496,126 +496,44 @@ for (const f of files) {
 //     is how a Hindi screen ships with English buttons.
 const I18N_BUDGET = {
   /*
-   * Admin tab titles are English on purpose, including this one.
+   * SIX STRINGS LEFT, and each one is a decision rather than a backlog item.
    *
-   * "COD Vault" was already here unflagged before the audit could see data-shaped
-   * copy; adding a sibling tab raised the count by one rather than by design. The
-   * admin surface is internal — its operators read English — and translating
-   * "Coin Vault" into four languages would be translation debt for an audience of
-   * one. The budget records that decision as a number so it cannot creep.
+   * 218 -> 101 -> 96 -> 91 -> 78 -> 63 -> 59 -> 46 -> 6 across the i18n passes.
+   * Everything a customer reads as instruction is in the dictionary now; what is
+   * still here is copy that must not be translated, or cannot be reached by a
+   * dictionary at all.
    */
-  'variants/web/index.tsx': 1,
+
+  // The reward catalogue: perk names, not sentences. "B&W Xerox ×10" and "Free
+  // Britannia Good Day" name a specific shop's service and a specific product, and
+  // "VIP Fast Pass" / "FREE Delivery" are the printed labels the perk cards ship
+  // with. The chips above them (All Perks / Free Items / …) *do* go through the
+  // dictionary — chrome is translated, merchandise is not. They are also no longer
+  // imported by any screen: the wallet renders the server's ledger, so what is left
+  // in this module is the perk list and the FAQ.
+  'screens/customer/account/walletRewards.ts': 4,
+
+  // The dormant Request-It tile's title. `category-meta-i18n.test.ts` pins it as a
+  // deliberate exception: a product name with no `titleKey`, on a tile that is not
+  // live yet. Translating "Request-It" would rename the product.
+  'features/catalogue/categoryMeta.ts': 1,
+
   /*
-   * Admin screens are English-only by the same decision as the tab titles above.
-   * AdminOpsBoardScreen (20) and AdminApprovalsScreen (11) already carry their
-   * counts; this is the third admin surface and it does what they do.
+   * Zero, stated on purpose. Round 43 replaced `PersonaWorkspace` with this file
+   * (the role switch and the merchant pitch are one question), and
+   * `i18n-audit-coverage.test.ts` asserts the number stays 0 by reading it out of
+   * this table — an entry that quietly disappeared would satisfy "no new strings"
+   * while the copy came back.
    */
-  // 4: the "Record funding" a11y label joins the heading and two body strings.
-  'screens/admin/AdminCoinVaultScreen.tsx': 4,
-  // Same decision: admin surface, English by design. See the note above.
-  // 7: the "Create campaign draft" a11y label joins six visible strings.
-  'features/zaffcoin/components/CampaignComposer.tsx': 7,
-  /*
-   * PASS 15 — why so many numbers moved up at once.
-   *
-   * The audit used to only see copy written inline in JSX (`<Text>Post a job</Text>`).
-   * Copy declared as data (`{ title: 'Admin Control Tower' }`) was invisible, so
-   * moving strings out of JSX silently *lowered* the count while the debt stayed
-   * put — PersonaWorkspace measured 0 with nine hardcoded strings in it.
-   *
-   * The audit now also counts copy-bearing object fields. That is a wider ruler,
-   * not new debt: every raised number was checked by hand against the file and
-   * the strings are real UI text (status labels, category hints, SOS options).
-   * The total went 396 -> 510 for the same reason. From here the ratchet means
-   * what it always meant. */
-  'components/Celebration.tsx': 1,
-  'components/EdgeStates.tsx': 4,
-  'components/ReorderRail.tsx': 2,
-  'components/RiderSosModal.tsx': 13,
-  'components/StateViews.tsx': 1,
-  'features/admin/components/RejectReasonDialog.tsx': 4,
-  'features/catalogue/components/CategoryGrid.tsx': 1,
-  'features/home/components/HomeHeader.tsx': 1, // assurance strip's three claims now come from the dictionary (2 -> 1)
-  'screens/admin/AdminApprovalsScreen.tsx': 11,
-  'screens/admin/AdminMerchantsScreen.tsx': 2,
-  'screens/admin/AdminOpsBoardScreen.tsx': 20,
-  'screens/admin/CatalogReviewScreen.tsx': 2,
-  'screens/customer/account/AccountComplianceScreen.tsx': 2, // round 43: services strip + passkey copy removed/translated
-  'screens/customer/account/MerchantRecruitBanner.tsx': 2,
-  // round 43: PersonaWorkspace merged into PartnerSection (see i18n-audit-coverage test)
   'screens/customer/account/PartnerSection.tsx': 0,
-  // pass 16: mission copy is a data list inside the screen now, and the wider
-  // audit sees it — these four were always hardcoded, just never counted.
-  'screens/customer/account/WalletScreen.tsx': 4,
-  'screens/customer/account/AddressBookScreen.tsx': 2, // pass 25: 11 -> 2 for the list
-  'screens/customer/account/AddAddressModal.tsx': 0, // round 156: 9 -> 0; the form speaks all four languages
-  'screens/customer/account/InviteScreen.tsx': 9,
-  'screens/customer/account/NameEditorModal.tsx': 2,
-  'screens/customer/account/NotificationCenterScreen.tsx': 2,
-  'screens/customer/account/ProScreen.tsx': 5,
-  'screens/customer/account/StreakTracker.tsx': 1,
-  'screens/customer/account/VipConciergeScreen.tsx': 0, // pass 24: 16 -> 0
-  'screens/customer/account/ZaffIdScreen.tsx': 0, // pass 32: all copy in i18n
-  'screens/customer/auth/LoginOtpScreen.tsx': 1, // round 155: 8 -> 1; the last one is the brand lockup "ZaffmIND Technology"
-  'screens/customer/auth/LoginHero.tsx': 3,
-  'screens/customer/auth/LoginTrustFooter.tsx': 1,
-  'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,
-  'screens/customer/cart/CartCheckoutScreen.tsx': 2, // 3 -> 2: the coins checkbox copy left with the toggle
-  'screens/customer/cart/PromoCodeCard.tsx': 4,
-  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 7,
-  'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 2,
-  'screens/customer/discovery/ProductDetailScreen.tsx': 1, // pass 21: 18 -> 1 (the 1 is the demo FALLBACK_PRODUCT description)
-  // 5 → 2: the replace-basket modal became BasketReplaceDialog, and its two scrim/card
-  // names are dictionary keys rather than literals.
-  'screens/customer/discovery/StoreDetailScreen.tsx': 2,
-  // 9 → 6: the modal's Cancel/Replace labels are now the shared dialog's props, and the
-  // scrim/card names are dictionary keys (a11yClearRecents, a11ySearchAgain, a11yDismiss…).
-  'screens/customer/discovery/UniversalSearchScreen.tsx': 6,
-  'screens/customer/home/CustomerHomeScreen.tsx': 0,
-  'screens/customer/home/ParchiSheet.tsx': 6,
-  'screens/customer/merchant/MerchantRegistrationScreen.tsx': 2,
-  'screens/customer/orders/InvoiceModal.tsx': 8,
-  'screens/customer/orders/OrderTrackingScreen.tsx': 9,
-  'screens/customer/orders/OrdersAndSupportScreen.tsx': 3, // card copy moved to OrderCard.tsx, which carries the rest
-  'screens/customer/orders/RequestItScreen.tsx': 6, // R60: the backend-named offline string became OFFLINE_MESSAGE, which is translated once for the whole app
-  'screens/customer/orders/ReturnRequestModal.tsx': 4,
-  'screens/customer/orders/SupportTicketModal.tsx': 9,
-  'screens/customer/orders/invoiceBill.ts': 5,
-  'screens/customer/services/LaundryScreen.tsx': 0, // pass 22: 12 -> 0
-  'screens/customer/services/MedicineScreen.tsx': 0, // pass 19: 21 strings -> medicine* keys
-  'screens/customer/services/ServiceJobsScreen.tsx': 5,
-  // pass 14: the two modal forms moved to PostJobModal/ProviderApplyModal, and
-  // their untranslated strings moved with them (19 -> 10 + 5 + 4).
-  'screens/customer/services/ServicesScreen.tsx': 4, // pass 20: 20 -> 4
-  'screens/customer/home/CartPreviewSheet.tsx': 1,
-  'screens/customer/services/PostJobModal.tsx': 5,
-  'screens/customer/services/ProviderApplyModal.tsx': 4,
-  'screens/customer/support/ZaffyChatScreen.tsx': 10,
-  'shared/ui/CoreKit.tsx': 2,
-  'core/auth/emailOtpErrors.ts': 4,
-  'features/catalogue/categoryMeta.ts': 1, // pass 27: 16 -> 1 (titleKey fallbacks are not debt; the 1 is the dormant Request-It tile)
-  'features/customer/hooks/useOrderReturn.ts': 5,
-  'features/home/homeData.ts': 4,
-  'screens/customer/account/ZaffIdCard.tsx': 0, // pass 32: status pills + copy now translated
-  'screens/customer/account/walletRewards.ts': 11,
-  // Extracted from WalletScreen, which is itself at 11 (walletRewards) — the
-  // passbook copy has always been English-literal; extracting it did not add debt,
-  // it moved it somewhere it can be counted. Translating the wallet is one pass.
-  // Budget 2: the empty-state copy plus the retry label (an a11y label, which the
-  // audit only counts, not renders).
-  'screens/customer/account/PassbookList.tsx': 2,
-  // Two sentences at the end of a list. The paging footer is the next thing to
-  // translate with the orders screen it belongs to (currently 7 there).
-  'screens/customer/orders/PagingFooter.tsx': 2,
-  'screens/customer/orders/orderStatus.ts': 1, // status pill labels (DELIVERED/CANCELLED) — read as badges, Hinglish keeps them
-  'screens/customer/orders/OrderCard.tsx': 3, // item/payment/return labels; the order card's dictionary pass is with the screen's
-  /*
-   * 0 -> 3: wallet brand names on the payment page. These are payment instruments, not
-   * copy — a translated wallet name would name a different instrument. Everything the
-   * customer *reads as instruction* on that page goes through `line(t, ...)`.
-   */
-  'screens/customer/cart/PaymentMethodsPage.tsx': 3,
+
+  // `post({ type: 'failed', description: 'Checkout failed to start: ' + e.message })`
+  // — the one string inside the Razorpay checkout *webview's* inline HTML. It never
+  // reaches a customer (the RN side owns the failure copy), and the webview has no
+  // dictionary to reach for.
+  'screens/customer/cart/RazorpayCheckoutScreen.tsx': 1,
 };
+
 try {
   const audit = JSON.parse(
     execFileSync('node', ['scripts/i18n-audit.mjs', '--json'], {

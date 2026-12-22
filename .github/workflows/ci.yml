@@ -15,7 +15,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
 
       # Root install: npm workspace hoists zod etc. so that
       # ../../packages/shared/src included via apps/mobile tsconfig resolves.
@@ -197,6 +197,65 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The migrations need two extensions Ubuntu's postgresql-16 does not carry:
+      # `cron.schedule` (pg_cron) and `postgis`. The first run of the readable
+      # harness said so itself —
+      #
+      #   pg_cron installed: (absent)                    → 167_geo_indexing.sql:
+      #   orders.wallet columns: (none)                     extension "postgis" is not available
+      #
+      # — and a migration that aborts leaves the schema *behind* the repo, so the
+      # suites after it fail for reasons that are not their own. The PGDG repo is
+      # not configured on this image, which is why `apt-get download
+      # postgresql-16-cron` in the harness could never have worked either.
+      #
+      # Every failure path annotates its reason: a step that dies silently is how
+      # this gate stayed red for weeks.
+      - name: PostgreSQL 16 extensions (pg_cron, postgis)
+        run: |
+          set -u
+          ext=/usr/share/postgresql/16/extension
+          fail() { echo "::error title=sql-tamper extensions::$1"; exit 1; }
+          export PATH=/usr/lib/postgresql/16/bin:$PATH
+          pg_config --version || fail "pg_config is missing — no PostgreSQL 16 to build against"
+
+          if [ ! -f "$ext/pg_cron.control" ] || [ ! -f "$ext/postgis.control" ]; then
+            echo "configuring PGDG (the image's own sources do not carry these)"
+            sudo install -d /usr/share/postgresql-common/pgdg || true
+            sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+              https://www.postgresql.org/media/keys/ACCC4CF8.asc || true
+            echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo "$VERSION_CODENAME")-pgdg main" \
+              | sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null || true
+            sudo apt-get update -qq || fail "apt-get update failed"
+          fi
+
+          if [ ! -f "$ext/pg_cron.control" ]; then
+            echo "installing postgresql-16-cron"
+            sudo apt-get install -y -qq postgresql-16-cron \
+              || echo "postgresql-16-cron not available — will build pg_cron from source"
+          fi
+          if [ ! -f "$ext/pg_cron.control" ]; then
+            sudo apt-get install -y -qq postgresql-server-dev-16 build-essential \
+              || fail "neither the pg_cron package nor its build deps are installable"
+            git clone --depth 1 https://github.com/citusdata/pg_cron.git /tmp/pg_cron \
+              || fail "could not clone citusdata/pg_cron"
+            make -C /tmp/pg_cron -j"$(nproc)" > /tmp/pg_cron.log 2>&1 \
+              || { tail -20 /tmp/pg_cron.log; fail "make failed in citusdata/pg_cron"; }
+            sudo make -C /tmp/pg_cron install >> /tmp/pg_cron.log 2>&1 \
+              || { tail -20 /tmp/pg_cron.log; fail "make install failed in citusdata/pg_cron"; }
+          fi
+
+          if [ ! -f "$ext/postgis.control" ]; then
+            echo "installing postgis"
+            sudo apt-get install -y -qq postgresql-16-postgis-3 \
+              || sudo apt-get install -y -qq postgresql-16-postgis-3 postgresql-16-postgis-3-scripts \
+              || fail "postgresql-16-postgis-3 is not installable from any configured source"
+          fi
+
+          test -f "$ext/pg_cron.control" || fail "pg_cron is still missing after both routes"
+          test -f "$ext/postgis.control" || fail "postgis is still missing"
+          echo "extensions ready: $(ls "$ext" | grep -c pg_cron) pg_cron file(s), postgis $(ls "$ext" | grep -c '^postgis.control')"
+
       # `pipefail` matters: without it the pipeline exits with tee's status and a
       # red suite would read as green — the same shape of bug as the old
       # `|| echo` on the web smoke step.
@@ -211,14 +270,30 @@ jobs:
       - name: Every suite file in infrastructure/tests ran and passed
         run: |
           set -o pipefail
-          passes=$(grep -c '^PASS  ' /tmp/sql-tamper.log || true)
+          # `run_stage` writes each stage's output to its own file and echoes only
+          # the last two lines of it, so the step log never carried the per-suite
+          # `PASS  ` lines this step used to grep for — it reported "0 of 11" on a
+          # run where every suite had passed. Read the stage's own file.
+          log=/tmp/sql-tamper-run_tests.log
+          [ -f "$log" ] || log=/tmp/sql-tamper.log
+          passes=$(grep -c '^PASS  ' "$log" || true)
           files=$(ls infrastructure/tests/*.sql | wc -l)
           echo "suites passed: $passes of $files files"
-          grep -E '^migrations: ' /tmp/sql-tamper.log || true
+          grep -E '^suites: ' "$log" || true
+          grep -E '^migrations: ' /tmp/sql-tamper-build_db.log || true
           if [ "$passes" -ne "$files" ]; then
             echo "::error::only $passes of $files SQL suites passed"
             exit 1
           fi
+
+      # When a suite fails, the *why* is a schema fact: is the column the suite
+      # reads actually there, did a tamper suite leave a trigger disabled, is
+      # pg_cron present or did the migrations run without it? The job log is an
+      # artifact; this step announces the facts on the same channel as the
+      # failure, so a red run answers its own question.
+      - name: Schema facts behind the failure
+        if: failure()
+        run: bash infrastructure/tests/disposable/run.sh diag || true
 
       # build_db() reports a migration that fails and then carries on, on purpose:
       # one broken file should not hide the five suites. The cost is that this job
@@ -228,10 +303,14 @@ jobs:
       - name: Every migration in infrastructure/database applied
         run: |
           set -o pipefail
-          failed=$(grep -c '^MIGRATION FAILED ' /tmp/sql-tamper.log || true)
+          # Same trap as the suite step: the per-migration lines live in the build
+          # stage's own file, not in the step log.
+          log=/tmp/sql-tamper-build_db.log
+          [ -f "$log" ] || log=/tmp/sql-tamper.log
+          failed=$(grep -c '^MIGRATION FAILED ' "$log" || true)
           total=$(ls infrastructure/database/*.sql | wc -l)
           echo "migrations: $total files, $failed did not apply"
-          grep '^MIGRATION FAILED ' /tmp/sql-tamper.log || true
+          grep '^MIGRATION FAILED ' "$log" || true
           if [ "$failed" -ne 0 ]; then
             echo "::error::$failed of $total migration(s) did not apply — the suites ran against a different schema than the repo"
             exit 1
@@ -267,6 +346,7 @@ jobs:
           name: sql-tamper-logs
           path: |
             /tmp/sql-tamper.log
+            /tmp/sql-tamper-*.log
             /tmp/zaff-migration-logs/
           if-no-files-found: ignore
 

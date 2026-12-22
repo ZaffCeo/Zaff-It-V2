@@ -38,7 +38,9 @@ import {
   INTENT_HINTS,
   SEARCH_PAGE_SIZE,
   SUGGESTED_PROMPTS,
+  dietParam,
   mapSearchRow as mapRow,
+  type SearchDietFilter,
   type SearchRow,
   type SearchSortMode,
   type SponsoredRow,
@@ -75,6 +77,13 @@ export const UniversalSearchScreen: React.FC = () => {
   const [storeScope, setStoreScope] = useState<string | null>(route.params?.initialStoreId ?? null);
   // W27 client-side result sort: relevance = server order (best match first)
   const [sortMode, setSortMode] = useState<SearchSortMode>('relevance');
+  /*
+   * The diet filter is the one filter that cannot be applied to the rows we hold:
+   * a page is 40 rows, and filtering those would answer "veg of the first forty"
+   * while the header still said the true total. It goes to the server, like the
+   * sort does, so the count and the list agree.
+   */
+  const [dietFilter, setDietFilter] = useState<SearchDietFilter>('all');
   const [voiceListening, setVoiceListening] = useState(false);
   const [rows, setRows] = useState<SearchRow[]>([]);
   /*
@@ -195,6 +204,7 @@ export const UniversalSearchScreen: React.FC = () => {
              * imply the client knows better.
              */
             p_sort: sortMode === 'relevance' ? null : sortMode,
+            p_diet: dietParam(dietFilter),
           }),
         ).catch(() => ({ data: null, error: new Error('timeout') }));
         if (stale()) return;
@@ -252,7 +262,7 @@ export const UniversalSearchScreen: React.FC = () => {
       }
       // `sortMode` re-runs the query because the sort is the server's now (A2).
     },
-    [storeScope, sortMode, viewerSalt],
+    [storeScope, sortMode, dietFilter, viewerSalt],
   );
 
   // Latest-ref synced in an effect: render-body ref writes break compiler memoisation.
@@ -290,12 +300,17 @@ export const UniversalSearchScreen: React.FC = () => {
    *     page think it is stale, so it takes its own guard: a page-two request is
    *     discarded if the query, scope or sort changed underneath it.
    */
-  const pageGuardRef = useRef({ q: '', scope: null as string | null, sort: 'relevance' });
+  const pageGuardRef = useRef({
+    q: '',
+    scope: null as string | null,
+    sort: 'relevance',
+    diet: 'all' as SearchDietFilter,
+  });
   const canLoadMore = rows.length > 0 && rows.length < totalCount && !loading && !loadingMore;
   const loadMore = useCallback(async () => {
     if (loading || loadingMore || rows.length === 0 || rows.length >= totalCount) return;
     const q = query.trim();
-    pageGuardRef.current = { q, scope: storeScope, sort: sortMode };
+    pageGuardRef.current = { q, scope: storeScope, sort: sortMode, diet: dietFilter };
     const guard = pageGuardRef.current;
     setLoadingMore(true);
     try {
@@ -307,13 +322,15 @@ export const UniversalSearchScreen: React.FC = () => {
           p_limit: SEARCH_PAGE_SIZE,
           p_offset: rows.length,
           p_sort: sortMode === 'relevance' ? null : sortMode,
+          p_diet: dietParam(dietFilter),
         }),
       ).catch(() => ({ data: null, error: new Error('timeout') }));
       // The query/scope/sort must still be the ones this page was requested for.
       const same =
         guard.q === pageGuardRef.current.q &&
         guard.scope === pageGuardRef.current.scope &&
-        guard.sort === pageGuardRef.current.sort;
+        guard.sort === pageGuardRef.current.sort &&
+        guard.diet === pageGuardRef.current.diet;
       if (!same) return;
       if (error) {
         setErrorMsg(error.message);
@@ -339,7 +356,7 @@ export const UniversalSearchScreen: React.FC = () => {
     } finally {
       setLoadingMore(false);
     }
-  }, [loading, loadingMore, rows, totalCount, query, storeScope, sortMode]);
+  }, [loading, loadingMore, rows, totalCount, query, storeScope, sortMode, dietFilter]);
 
   const openProduct = (row: SearchRow) => {
     rememberRecent(query);
@@ -466,7 +483,7 @@ export const UniversalSearchScreen: React.FC = () => {
             onSubmitEditing={() => rememberRecent(query)}
             autoFocus
             selectionColor={BRAND_COLORS.goldenYellow}
-            placeholder="Need it? Zaff-It. Search anything..."
+            placeholder={t.searchNeedIt}
             placeholderTextColor={BRAND_COLORS.goldenYellow}
             returnKeyType="search"
             style={[styles.searchInput, { color: BRAND_COLORS.goldenYellow }]}
@@ -479,7 +496,7 @@ export const UniversalSearchScreen: React.FC = () => {
                 runSearch('');
               }}
               accessibilityRole="button"
-              accessibilityLabel="Clear search"
+              accessibilityLabel={t.exploreClearSearch}
             >
               <Ionicons name="close-circle" size={18} color={BRAND_COLORS.goldenYellow} />
             </Pressable>
@@ -492,7 +509,7 @@ export const UniversalSearchScreen: React.FC = () => {
               })
             }
             accessibilityRole="button"
-            accessibilityLabel="Voice search"
+            accessibilityLabel={t.searchVoiceA11y}
             style={{ paddingHorizontal: 2 }}
           >
             <Ionicons name="mic-outline" size={18} color={BRAND_COLORS.goldenYellow} />
@@ -518,7 +535,7 @@ export const UniversalSearchScreen: React.FC = () => {
               <View style={styles.sectionBlock}>
                 <View style={styles.sectionRow}>
                   <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                    Recent searches
+                    {t.searchRecent}
                   </Text>
                   <Pressable
                     onPress={() => {
@@ -560,7 +577,7 @@ export const UniversalSearchScreen: React.FC = () => {
 
             <View style={styles.sectionBlock}>
               <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                What would you like today?
+                {t.searchPrompt}
               </Text>
               <View style={styles.chipWrap}>
                 {SUGGESTED_PROMPTS.map((p) => (
@@ -590,7 +607,7 @@ export const UniversalSearchScreen: React.FC = () => {
                 resizeMode="contain"
               />
               <Text style={[styles.mascotTitle, { color: surface.textPrimary }]}>
-                Main Zaffy hoon!
+                {t.zaffyChatGreeting}
               </Text>
               <Text style={[styles.mascotSub, { color: surface.textSecondary }]}>
                 Type karo — milk, atta, doodh, sab mil jayega.{'\n'}
@@ -724,6 +741,8 @@ export const UniversalSearchScreen: React.FC = () => {
               surface={surface}
               sortMode={sortMode}
               onSortChange={setSortMode}
+              dietFilter={dietFilter}
+              onDietFilterChange={setDietFilter}
               storeChips={storeChips}
               storeScope={storeScope}
               onStoreScopeChange={switchStoreScope}

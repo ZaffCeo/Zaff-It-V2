@@ -7,6 +7,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { formatINR } from '@zaff-it/shared/money';
 
+import { FoodEntry } from './FoodEntry';
 import { ReuseBlock } from './ReuseEntry';
 import { ComingSoonCard } from '@/components/Chrome';
 import ReorderRail from '@/components/ReorderRail';
@@ -35,6 +36,12 @@ type Props = {
     BottomTabNavigationProp<CustomerTabParamList>;
   t: TranslationDictionary;
   surface: typeof SURFACE_CREAM;
+  /**
+   * The feed is being flung, so the hero carousel holds its page.
+   *
+   * Owned by the list, not by this header: only the scroller knows the velocity.
+   */
+  railPaused?: boolean;
   zone: { city: string; serviceable: boolean };
   selectedAddressLabel: string | null;
   products: CatalogueProduct[];
@@ -111,6 +118,7 @@ type Props = {
  */ export function HomeHeader({
   navigation,
   t,
+  railPaused = false,
   surface,
   zone,
   selectedAddressLabel,
@@ -263,6 +271,7 @@ type Props = {
       <View style={styles.carouselWrap}>
         <PeekingBannerCarousel
           slides={bannerSlides}
+          paused={railPaused}
           surfaceColor={surface.surface1}
           /* borderStrong: the neighbours sit at 0.78 opacity and the plain hairline
              disappears at that alpha — the peek has to survive the dim. */
@@ -305,7 +314,7 @@ type Props = {
             <Pressable
               onPress={() => setSearchQuery('')}
               accessibilityRole="button"
-              accessibilityLabel="Clear catalogue filter"
+              accessibilityLabel={t.homeClearFilter}
               style={styles.activeFilterClear}
               hitSlop={8}
             >
@@ -579,6 +588,15 @@ type Props = {
       */}
       <ReuseBlock />
 
+      {/* ── Food ────────────────────────────────────────
+        The founder's banner is always a door to the food screen. The dishes rail
+        browses the master catalogue (priced cards open the product page,
+        unpriced ones the menu); the combos rail renders only when one store can
+        fulfil the whole bundle — nothing invented, next door to ReUse's
+        nothing-when-empty rule above.
+      */}
+      <FoodEntry />
+
       <View style={styles.sectionHeaderRow}>
         <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
           {t.homeMoreServices}
@@ -637,6 +655,20 @@ type Props = {
           note={t.reuseHomeNote}
           status="live"
           onPress={() => navigation.navigate('ReUse')}
+        />
+        {/*
+          Food in the index too. The banner below is a door, but a door you
+          scroll past is not a destination — the same argument as ReUse above:
+          a live service missing from this strip is one nobody finds twice.
+        */}
+        <ComingSoonCard
+          mode="light"
+          icon="fast-food-outline"
+          title={t.homeFoodTitle}
+          subtitle={t.foodBannerSub}
+          note={t.homeFoodNote}
+          status="live"
+          onPress={() => navigation.navigate('Food')}
         />
       </ScrollView>
 

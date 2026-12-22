@@ -31,15 +31,37 @@ import {
 } from '@zaff-it/shared/tokens';
 import { formatINR } from '@zaff-it/shared/money';
 import { createCampaign } from '@/core/api/zaffcoin';
+import { getTranslation, type TranslationDictionary } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 
 type FunderKind = 'seller' | 'zaff_campaign' | 'referral' | 'service_recovery';
 
-const FUNDERS: { kind: FunderKind; label: string; hint: string }[] = [
-  { kind: 'seller', label: 'Shop', hint: 'The shop pays; needs a store id' },
-  { kind: 'zaff_campaign', label: 'Zaff', hint: 'Platform budget, capped' },
-  { kind: 'referral', label: 'Referral', hint: 'Paid after a qualifying order' },
-  { kind: 'service_recovery', label: 'Goodwill', hint: 'Admin-approved compensation' },
+const FUNDERS: { kind: FunderKind; label: string }[] = [
+  { kind: 'seller', label: 'Shop' },
+  { kind: 'zaff_campaign', label: 'Zaff' },
+  { kind: 'referral', label: 'Referral' },
+  { kind: 'service_recovery', label: 'Goodwill' },
 ];
+
+/**
+ * One line explaining who actually pays for the reward.
+ *
+ * This is the sentence that decides whether a campaign is funded money or invented coins,
+ * so it is the last thing on this panel that should be English-only. The chip labels above
+ * stay as written — "Zaff" and "Shop" are what the team calls the two pots.
+ */
+function funderHint(kind: FunderKind, t: TranslationDictionary): string {
+  switch (kind) {
+    case 'seller':
+      return t.ccHintShop;
+    case 'zaff_campaign':
+      return t.ccHintZaff;
+    case 'referral':
+      return t.ccHintReferral;
+    default:
+      return t.ccHintGoodwill;
+  }
+}
 
 export interface CampaignComposerProps {
   surface: typeof SURFACE_LIGHT | typeof SURFACE_DARK;
@@ -48,6 +70,7 @@ export interface CampaignComposerProps {
 }
 
 export const CampaignComposer: React.FC<CampaignComposerProps> = ({ surface, onCreated }) => {
+  const t = getTranslation(useAppStore((s) => s.language));
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [funder, setFunder] = useState<FunderKind>('zaff_campaign');
@@ -103,11 +126,11 @@ export const CampaignComposer: React.FC<CampaignComposerProps> = ({ surface, onC
       <Pressable
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel="New campaign"
+        accessibilityLabel={t.ccNewCampaign}
         style={[styles.toggle, { borderColor: surface.border }]}
       >
         <Ionicons name="add-circle-outline" size={16} color={BRAND_COLORS.goldInkDeep} />
-        <Text style={[styles.toggleText, { color: surface.textPrimary }]}>New campaign</Text>
+        <Text style={[styles.toggleText, { color: surface.textPrimary }]}>{t.ccNewCampaign}</Text>
       </Pressable>
     );
   }
@@ -117,11 +140,11 @@ export const CampaignComposer: React.FC<CampaignComposerProps> = ({ surface, onC
       style={[styles.panel, { backgroundColor: surface.surface1, borderColor: surface.border }]}
     >
       <View style={styles.head}>
-        <Text style={[styles.title, { color: surface.textPrimary }]}>New campaign</Text>
+        <Text style={[styles.title, { color: surface.textPrimary }]}>{t.ccNewCampaign}</Text>
         <Pressable
           onPress={() => setOpen(false)}
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t.closeLabel}
         >
           <Ionicons name="close" size={18} color={surface.textMuted} />
         </Pressable>
@@ -153,9 +176,7 @@ export const CampaignComposer: React.FC<CampaignComposerProps> = ({ surface, onC
           );
         })}
       </View>
-      <Text style={[styles.hint, { color: surface.textMuted }]}>
-        {FUNDERS.find((f) => f.kind === funder)?.hint}
-      </Text>
+      <Text style={[styles.hint, { color: surface.textMuted }]}>{funderHint(funder, t)}</Text>
 
       {funder === 'seller' ? (
         <Field
@@ -192,7 +213,7 @@ export const CampaignComposer: React.FC<CampaignComposerProps> = ({ surface, onC
         onPress={() => void submit()}
         disabled={busy}
         accessibilityRole="button"
-        accessibilityLabel="Create campaign draft"
+        accessibilityLabel={t.ccCreateDraftA11y}
         accessibilityState={{ disabled: busy }}
         style={[styles.submit, busy && styles.submitBusy]}
       >
@@ -201,7 +222,7 @@ export const CampaignComposer: React.FC<CampaignComposerProps> = ({ surface, onC
         ) : (
           <>
             <Ionicons name="flag-outline" size={15} color={BRAND_COLORS.charcoalBlack} />
-            <Text style={styles.submitText}>Create draft</Text>
+            <Text style={styles.submitText}>{t.ccCreateDraft}</Text>
           </>
         )}
       </Pressable>

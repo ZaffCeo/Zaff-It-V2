@@ -3,6 +3,97 @@
 **Single source of truth: `infrastructure/database/*.sql`, applied in filename order.**
 `supabase db push` is NOT used for these files (no `supabase/migrations/` directory is maintained).
 
+## Applying it: the job, not the editor
+
+`.github/workflows/db-migrate.yml` (Actions → **Migrate database** → _Run workflow_) is how
+these files reach the live database. It is `plan` by default and `apply` on request.
+
+- It reads `public.ops_applied_migrations` (migration 201) and applies **only** files the
+  ledger has never seen, in filename order, one transaction each. A second run is a no-op.
+- It fails on **drift**: a file whose sha256 changed after it was applied is a different
+  fact than the one the database holds, so the job stops and says which file, instead of
+  re-running it silently.
+- It stops at the first failure and prints that file's error lines — it never marches on to
+  the next file on a broken schema.
+
+**A green plan is not an applied migration.** Merging a file that touches
+`infrastructure/database/**` triggers the push run, and that run is a _plan_: it prints what
+would apply and writes nothing. The check on the merge commit goes green either way, which is
+how two migrations once sat un-applied in `main` while every signal said success. Both steps now
+write a run summary — the plan says in bold that it wrote nothing and how many files are
+waiting, and raises a warning annotation when the answer is not zero — and an apply lists the
+files it wrote. Read the summary, not the tick:
+
+    Actions → Migrate database → Run workflow → mode: apply
+
+`apps/mobile/__tests__/db-migrate-honesty.test.ts` keeps that sentence there. It lifts the
+`run:` block out of the workflow and executes it with bash against a scratch directory, so
+deleting the "nothing was written" line, dropping the warning, or replacing a live count with a
+number typed into the workflow fails the suite rather than quietly going back to a green tick
+that means only "the job ended".
+
+The ledger table is created by the job itself — `201_ops_applied_migrations.sql` is
+`create table if not exists` with deny-all RLS, so the first `apply` (or `adopt`) run writes
+it. A `plan` never does, and says so instead of failing.
+
+## Adopting a database that was migrated by hand
+
+The ledger only knows what it was told. A database migrated from the SQL editor — in an order
+nobody wrote down — has the schema but not the memory, so replaying the history at it would
+either fail on a file that is already there or, worse, be avoided by guessing.
+
+`mode=adopt` writes the missing memory from evidence and executes nothing:
+
+```bash
+node scripts/migration-signatures.mjs          # what each file introduces, as JSON
+node scripts/migration-signatures.mjs --sql     # the same, as one read-only psql script
+```
+
+Every migration is read for the objects it **introduces** — the tables, functions, indexes,
+policies and columns that no earlier file had. An object that exists proves its introducing
+file ran; an object that is gone proves it never did. An object that a later migration
+deliberately drops is not evidence either way and is ignored.
+
+That gives three verdicts per file:
+
+| Verdict | Meaning                                                | What `adopt` does       |
+| ------- | ------------------------------------------------------ | ----------------------- |
+| present | every object it introduces is in the schema            | records it              |
+| pending | at least one is missing, so the file has work left     | leaves it for `apply`   |
+| faith   | only redefinitions, grants or seeds — nothing to check | records it, and says so |
+
+Files that half ran stay **pending on purpose**. Recording a gap as done is the one thing a
+ledger must never do; `apply` finishes them, and if it cannot, it fails on the file with the
+error in the log.
+
+So the sequence for an inherited database is: `plan` (read the evidence) → `adopt` (record what
+is provably there) → `apply` (run the rest). `adopt` is a one-time bridge: it refuses to run on
+a ledger that already has rows.
+
+**Secrets it needs** (Settings → Secrets and variables → Actions → _Secrets_):
+
+| Secret                  | What it is                                                            | Where it comes from                                       |
+| ----------------------- | --------------------------------------------------------------------- | --------------------------------------------------------- |
+| `SUPABASE_DB_URL`       | Postgres URI **with password** — the only credential that can run DDL | Dashboard → Settings → Database → Connection string → URI |
+| `SUPABASE_ACCESS_TOKEN` | `sbp_…` token, for edge-function deploys                              | Dashboard → Account → Access tokens                       |
+| `EXPO_TOKEN`            | Expo token, for the EAS build workflow                                | expo.dev → Account settings → Access tokens               |
+
+## Numbers
+
+Two rules, and one check that enforces them (`node scripts/check-db-invariants.mjs`, run by
+`npm run check:db` and CI):
+
+- **One unsuffixed file per number.** A collision is an ordering nobody chose: `196_a` runs
+  before `196_b` only because of the letter after the underscore.
+- **A letter suffix is a follow-up, not a collision.** `063b_` … `063j_` are deliberate
+  continuations of `063`, in order, and the push-sweep history depends on that order.
+
+Numbers already shared on `main` (two workstreams each took "the next number" from their own
+base: `065`, `066`, `193`–`197`) are baselined in `scripts/db-migration-numbers-baseline.json`
+and reported as notes. Renaming an applied migration makes a live database see a file it has
+never run, so the baseline is resolved by hand, with a backup — not by this check. It may only
+shrink.
+
 ## Fresh-database setup
 
 ```bash

@@ -9,6 +9,8 @@
  *   2. every table with NO policy is on INTERNAL_ONLY below — deny-all is the
  *      safe default for service-role/RPC-only tables, but it must be deliberate
  *   3. every SECURITY DEFINER function pins search_path (no hijack surface)
+ *   4. no two migrations share a number (they apply in filename order, so a
+ *      collision is an ordering nobody chose)
  *
  * Static analysis only (no DB connection), so it runs on every PR.
  */
@@ -71,6 +73,15 @@ const INTERNAL_ONLY = new Set([
   // admin_money_report(); a client that could read or write it could change
   // what "net revenue" means.
   'ops_payment_fee_config',
+  // 201: the migration ledger. Written by the deploy job as the database owner,
+  // read by nobody in the app — a table the API can write is a table that can be
+  // made to lie about which migrations are live.
+  'ops_applied_migrations',
+  // 204: a leftover image-pipeline probe that no migration ever created. It lived
+  // in production with RLS off and grants to `anon` and `authenticated` — a table
+  // anybody with the public key could read and write. It is deny-all now, kept
+  // rather than dropped (dropping is irreversible and closes nothing further).
+  '_img_probe2',
 ]);
 
 const files = readdirSync(DIR)
@@ -79,6 +90,55 @@ const files = readdirSync(DIR)
 const tables = new Map();
 const problems = [];
 const notes = [];
+
+/**
+ * 4. One number per migration.
+ *
+ * Migrations apply in filename order, so a shared number is an ordering nobody
+ * chose: `196_master_barcode_attach` runs before `196_reuse_deal_settled` only
+ * because "m" sorts before "r". Two parallel workstreams each picked "the next
+ * number" from their own base and five numbers on `main` are shared as a result.
+ *
+ * They are baselined rather than renamed. Those files are applied; renaming one
+ * makes a live database see a file it has never run, and re-running DDL against
+ * production is a deployment decision with a backup, not a tidy-up in a check.
+ * The baseline only shrinks: fixing a collision means editing the JSON by hand.
+ *
+ * A letter suffix is not a collision — `063b_` … `063j_` are deliberate follow-ups
+ * to `063`, applied in order, and the sweep's history depends on that order.
+ */
+const NUMBER_BASELINE = 'scripts/db-migration-numbers-baseline.json';
+const baselineNumbers = new Set(
+  existsSync(NUMBER_BASELINE)
+    ? (JSON.parse(readFileSync(NUMBER_BASELINE, 'utf8')).known ?? [])
+    : [],
+);
+
+const unsuffixedByNumber = new Map();
+for (const file of files) {
+  const match = /^(\d{3})([a-z]?)_/.exec(file);
+  if (!match || (match[2] === '' && !/^\d{3}_/.test(file))) {
+    problems.push(`${file}: name must be NNN_name.sql or NNN<letter>_name.sql`);
+    continue;
+  }
+  if (match[2] !== '') continue;
+  const bucket = unsuffixedByNumber.get(match[1]) ?? [];
+  bucket.push(file);
+  unsuffixedByNumber.set(match[1], bucket);
+}
+for (const [number, bucket] of [...unsuffixedByNumber].sort()) {
+  if (bucket.length < 2) continue;
+  const detail = `${number}: ${bucket.join(' + ')}`;
+  if (baselineNumbers.has(number)) {
+    notes.push(`migration number ${number} is shared (baselined) — ${bucket.join(' + ')}`);
+  } else {
+    problems.push(
+      `migration number ${number} is used twice (${bucket.join(' + ')}) — take the next free number, ` +
+        `or add ${number} to ${NUMBER_BASELINE} only if both files are already applied`,
+    );
+  }
+}
+
 let functionCount = 0;
 let definerCount = 0;
 
@@ -197,6 +257,15 @@ if (existsSync(TESTS)) {
     }
     if (!/RAISE\s+EXCEPTION/i.test(body)) {
       problems.push(`${TESTS}/${f}: contains no assertion (RAISE EXCEPTION) — asserts nothing`);
+    }
+    /* The disposable runner treats a suite as passed only when its output carries
+     * one of its end markers. A file that exits 0 without one fails in CI with an
+     * empty error line — true, and useless to read. Catch it here instead. */
+    if (!/ALL CHECKS PASSED|: completed|: all checks completed/.test(body)) {
+      problems.push(
+        `${TESTS}/${f}: no end marker — the disposable runner needs one of ` +
+          `"ALL CHECKS PASSED", ": completed", ": all checks completed" in the output`,
+      );
     }
     // Any trigger disabled for the run must be re-enabled in the same file.
     const disabled = [...body.matchAll(/DISABLE\s+TRIGGER\s+(\w+)/gi)].map((m) => m[1]);

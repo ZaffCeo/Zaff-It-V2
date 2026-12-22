@@ -329,6 +329,18 @@ BEGIN
   PERFORM set_config('request.jwt.claims', '{}', true);
   PERFORM set_config('request.jwt.claim.role', '', true);
 
+  /* 145 puts every credit behind a payout hold (`payout_hold_hours`, default 72)
+   * so a return window closes first. That rule is tested where it lives; this
+   * section is about whether a debit *nets* against a credit, and a hold that has
+   * not elapsed would leave every row below fresh and unbatchable — the test would
+   * then be asserting the hold, not the netting. Zero is a legal value
+   * (CHECK 0..720) and the whole block rolls back.
+   */
+  UPDATE public.ops_seller_fee_config SET payout_hold_hours = 0 WHERE singleton = true;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'refund_execution: ops_seller_fee_config has no singleton row';
+  END IF;
+
   SELECT public.build_seller_settlements() INTO v_json;
   v_batches := (v_json->>'batches_created')::int;
   IF v_batches <> 0 THEN

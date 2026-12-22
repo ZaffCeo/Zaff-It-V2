@@ -22,6 +22,13 @@ export type RazorpayVerification = {
   collected: boolean;
   /** `captured` | `provider_failed` | `authorized_not_captured` | … */
   reason: string;
+  /**
+   * Why the bank said no, in the provider's own words — carried through so
+   * `paymentErrors.ts` can tell a UPI limit from a short balance instead of
+   * inferring it from `provider_failed` alone. Never shown raw.
+   */
+  providerErrorCode?: string;
+  providerErrorDescription?: string;
   paymentStatus?: string;
   paymentState?: string;
   orderStatus?: string;
@@ -68,6 +75,8 @@ export async function verifyRazorpayPayment(input: {
       payment_state?: unknown;
       order_status?: unknown;
       amount_paise?: unknown;
+      provider_error_code?: unknown;
+      provider_error_description?: unknown;
     };
 
     return {
@@ -79,6 +88,12 @@ export async function verifyRazorpayPayment(input: {
       paymentState: typeof payload.payment_state === 'string' ? payload.payment_state : undefined,
       orderStatus: typeof payload.order_status === 'string' ? payload.order_status : undefined,
       amountPaise: typeof payload.amount_paise === 'number' ? payload.amount_paise : undefined,
+      providerErrorCode:
+        typeof payload.provider_error_code === 'string' ? payload.provider_error_code : undefined,
+      providerErrorDescription:
+        typeof payload.provider_error_description === 'string'
+          ? payload.provider_error_description
+          : undefined,
     };
   } catch {
     // Offline, timeout, function not deployed yet: the webhook is still the

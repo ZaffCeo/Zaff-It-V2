@@ -22,6 +22,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
 import { z } from 'npm:zod@^4.6.7';
+import { OFF_LICENCES } from '../_shared/catalogueLicences.ts';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -30,9 +31,21 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const OFF_BASE = 'https://world.openfoodfacts.org';
-const OFF_LICENSE = 'ODbL (database) / CC BY-SA 4.0 (images)';
-const OFF_ATTRIBUTION = 'Data and images © Open Food Facts contributors (CC BY-SA 4.0)';
+const OFF_BASE = OFF_LICENCES.source;
+/*
+ * The licence text is imported, never typed here. It used to be a local pair of
+ * constants saying "CC BY-SA 4.0" while every other file in the repository — the
+ * shared block, the app, the import script, 193 — said 3.0, so this worker kept
+ * writing rows that contradicted the credit line beside them. `_shared/
+ * catalogueLicences.ts` is the one copy, and `off-licence-agreement.test.ts` fails
+ * if any file starts a second one.
+ *
+ * `license` is the registry *slug* (`sources.license_slug` = `odbl`), which is what
+ * 202's backfill wrote and what a query can group by. The photograph's own licence
+ * goes on the `product_images` row, where the image lives.
+ */
+const OFF_LICENSE = 'odbl';
+const OFF_ATTRIBUTION = OFF_LICENCES.attribution;
 const USER_AGENT = 'ZAFF-IT-CatalogBot/1.0 (zaff.founder@gmail.com)';
 
 const GEMINI_FALLBACK_MODELS = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'];
@@ -598,7 +611,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             product_id: productId,
             url: hostedUrl ?? imageUrl,
             kind: 'real',
-            license: 'CC BY-SA 4.0 (Open Food Facts)',
+            license: OFF_LICENCES.image,
             attribution: OFF_ATTRIBUTION,
             ai_generated: false,
             status: 'approved',

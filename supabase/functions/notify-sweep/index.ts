@@ -46,6 +46,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 
 import { batchesByProject } from '../_shared/pushBatches.ts';
+import { pushRouting } from '../_shared/pushChannels.ts';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const EXPO_RECEIPTS_URL = 'https://exp.host/--/api/v2/push/getReceipts';
@@ -440,6 +441,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     let tasks: DispatchTask[] = acquired.map((a) => {
       const row = rowById.get(a.notification_id);
+      /* Android picks the sound from the channel, not from the message, and a
+       * channel is immutable once a device has it — so the routing decision is
+       * made once, here, from the row's own kind and event. */
+      const routing = pushRouting(row?.kind, row?.data);
       return {
         ...a,
         project_id: tokenProjects.get(a.expo_push_token) ?? null,
@@ -452,8 +457,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
             kind: row?.kind,
             ...(row?.data ?? {}),
           },
-          channelId: 'orders',
-          sound: 'default',
+          channelId: routing.channelId,
+          sound: routing.sound,
         },
       };
     });

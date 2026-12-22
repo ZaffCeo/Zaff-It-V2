@@ -234,6 +234,19 @@ language sql
 immutable
 as $$ select 30 $$;
 
+/* The house shop is not a subscriber.
+ *
+ * `135_demo_sellers_out.sql` turns `zaff-fresh-godown` into the platform's own
+ * dark store (`stores.is_house`), which nobody invoices. The cap below is a
+ * billing rule for merchants, so a house store returns the same unlimited
+ * sentinel Elite uses (a NULL `sku_limit`). Without this branch the platform's
+ * own shelf is capped at thirty items by a subscription table it has no row in,
+ * which is why 163 could never apply.
+ *
+ * The branch goes through `store_is_house()` (135), the one definition of "this is
+ * our shop". 194 re-applies this body for databases where 137 has already run;
+ * `seller-sku-limit-house.test.ts` asserts the two copies agree.
+ */
 create or replace function public.seller_sku_limit(p_store_id UUID)
 returns INTEGER
 language plpgsql
@@ -245,6 +258,10 @@ declare
   v_plan public.seller_subscriptions%rowtype;
   v_limit INTEGER;
 begin
+  if public.store_is_house(p_store_id) then
+    return 1000000;   -- the house shelf: unbilled, so uncapped
+  end if;
+
   select * into v_plan from public.seller_plan_now(p_store_id);
   if not found or v_plan.id is null then
     return public.seller_free_sku_limit();

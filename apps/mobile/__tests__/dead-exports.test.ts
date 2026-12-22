@@ -82,8 +82,6 @@ function deadExports(files: string[], extraSources: string[]): string[] {
 /* The accepted list. Each entry has a reason in DEAD_CODE_DECISIONS.md. */
 const KNOWN_UNUSED = [
   'apps/mobile/src/components/welcomeOffersConfig.ts :: WELCOME_TRANSITION_MS',
-  'apps/mobile/src/core/api/supabase.ts :: SUPABASE_ANON_KEY',
-  'apps/mobile/src/core/auth/otpAuth.ts :: activeOtpChannelLabel',
   'apps/mobile/src/core/navigation/useScrollVisibility.ts :: revealBar',
   'apps/mobile/src/core/security/appLock.ts :: APP_LOCK_STORAGE_KEY',
   // Shelved on purpose (round 147: "abhi nahi banate") — the split-payment UI and its

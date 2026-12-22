@@ -80,6 +80,24 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
   },
+  /* Three choices on one row: a wrap would put "Call on arrival" on its own line
+   * and read as a fourth option. */
+  handoverRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.xs,
+  },
+  handoverChip: {
+    minHeight: TOUCH_TARGETS.recommendedSize,
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    paddingHorizontal: SPACING.md,
+  },
+  handoverChipText: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '600',
+  },
   addrTopRow: {
     flexDirection: 'row',
     alignItems: 'center',

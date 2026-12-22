@@ -20,8 +20,10 @@
 #   CLOUDFLARE_API_TOKEN   — Workers Scripts:Edit + Account Settings:Read
 #   CLOUDFLARE_ACCOUNT_ID  — the account the `zaff-it-v2` Worker lives in
 #
-# Without them the job reports that it skipped rather than failing red on every
-# push from a fork.
+# Without them the job does not deploy — and it does not claim to have deployed
+# either. It waits for the Cloudflare Workers Build of the same commit, then runs
+# `scripts/verify-live.mjs`, so a green `Deploy web` means *production is serving
+# these exact bytes*, whoever uploaded them. A red one means it is not.
 name: Deploy web
 
 on:
@@ -38,6 +40,13 @@ on:
 concurrency:
   group: deploy-web-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
+  # Read-only, and only to ask what happened to this commit: the Cloudflare Git
+  # integration posts a `Workers Builds: zaff-it-v2` check run, and the fallback
+  # path below reads its conclusion instead of assuming a deploy happened.
+  checks: read
 
 jobs:
   deploy:
@@ -62,64 +71,113 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # ── WHAT THE EVIDENCE ACTUALLY SAYS (2026-12-08) ─────────────────────
-      # This job failed on all 30 runs since 2026-12-05. The diagnostics
-      # workflow enumerated eight plausible names for each value, plus their
-      # `vars.*` equivalents, and every one resolved to empty. A repository
-      # environment named "Cloudflare" was created on 2026-12-04 at 18:42 —
-      # and this job does not reference it, so a value stored there is
-      # invisible here no matter how many times it is re-entered.
+      # ── WHAT THE EVIDENCE ACTUALLY SAYS ──────────────────────────────────
+      # This job failed on all 30 runs since 2026-12-05 and every push since: the
+      # diagnostics workflow enumerated eight plausible names for each value, plus
+      # their `vars.*` equivalents, and every one resolved to empty. A repository
+      # environment named "Cloudflare" was created on 2026-12-04 at 18:42 — and
+      # this job does not reference it, so a value stored there is invisible here
+      # no matter how many times it is re-entered.
       #
-      # That is the whole symptom: "I added the secret" and "the secret is
-      # empty" are both true, because they are two different scopes.
+      # Meanwhile production is NOT stale: `Workers Builds: zaff-it-v2` succeeds on
+      # every push to main (Cloudflare holds that token in its own dashboard), and
+      # the merge commit's `dist` is what the Worker serves. So the red X was true
+      # — *this job* did not deploy — and useless, because a red X on every merge
+      # reads as "the site is broken" and trains everyone to ignore it.
       #
-      # So the failure now names the scope instead of repeating the request to
-      # add a secret that may already have been added to the wrong place. The
-      # production path is Cloudflare Workers Builds (docs/DEPLOY_CLOUDFLARE.md),
-      # which builds `main` on push with its token held in the Cloudflare
-      # dashboard; this workflow is the second, independent path.
+      # It is not silenced. A skip that looks like a success is how a stale site
+      # shipped once already (see scripts/verify-live.mjs). Instead the fallback
+      # path has to produce the same proof the deploy path does:
+      #
+      #   1. the Cloudflare Workers Build for *this commit* completed successfully
+      #   2. `verify-live.mjs` finds the live bytes identical to the committed export
+      #
+      # Both true -> green, with the evidence in the summary. Either false -> red,
+      # and it says which of the two facts is missing. That is a check worth having
+      # on every merge, which "we never configured the other path" was not.
       - name: Which deploy path is configured
         id: creds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          EVENT: ${{ github.event_name }}
         run: |
+          set -euo pipefail
+          echo "ready=false" >> "$GITHUB_OUTPUT"
           MISSING=""
           [ -z "${{ secrets.CLOUDFLARE_API_TOKEN }}" ] && MISSING="$MISSING CLOUDFLARE_API_TOKEN"
           [ -z "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}" ] && MISSING="$MISSING CLOUDFLARE_ACCOUNT_ID"
-          if [ -n "$MISSING" ]; then
+
+          if [ -z "$MISSING" ]; then
+            echo "Cloudflare credentials present at repository scope — this job deploys."
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # A manual dispatch is someone asking *this* button to deploy. There is no
+          # other answer to give it than the missing names and the scope that works.
+          if [ "$EVENT" = "workflow_dispatch" ]; then
             {
               echo "### Deploy skipped — not visible at REPOSITORY scope:$MISSING"
               echo
-              echo "Checked: repository secrets, repository variables, and all eight"
-              echo "name spellings the diagnostics workflow tests. All empty."
+              echo "A secret stored under an environment or an organisation is **not**"
+              echo "visible to this job. This repository has an environment called"
+              echo "\`Cloudflare\`; the deploy job does not reference it, and on a personal"
+              echo "account nothing can be stored there anyway."
               echo
-              echo "**A secret stored under an environment or an organisation is NOT"
-              echo "visible to this job.** This repository has an environment called"
-              echo "\`Cloudflare\`; the deploy job does not reference it. If the value"
-              echo "was added there, re-add it at:"
+              echo "Settings → Secrets and variables → **Actions** → **Secrets** tab →"
+              echo "**Repository secrets**. Names, exactly: \`CLOUDFLARE_API_TOKEN\`,"
+              echo "\`CLOUDFLARE_ACCOUNT_ID\`."
               echo
-              echo "Settings → Secrets and variables → **Actions** → the **Secrets**"
-              echo "tab → **Repository secrets** (not Variables, not Environments)."
-              echo
-              echo "Names, exactly: \`CLOUDFLARE_API_TOKEN\`, \`CLOUDFLARE_ACCOUNT_ID\`."
-              echo
-              echo "**Production may not need this at all.** Cloudflare Workers"
-              echo "Builds deploys \`main\` on push with its own token — see"
-              echo "\`docs/DEPLOY_CLOUDFLARE.md\`. Check the Cloudflare dashboard's"
-              echo "build log before treating this red run as the cause of a stale site."
+              echo "Production does not need this to deploy — Cloudflare Workers Builds"
+              echo "deploys \`main\` on push. Use \`npm run deploy:web\` or the"
+              echo "\`Deploy web (manual, no secrets required)\` workflow to publish by hand."
             } >> "$GITHUB_STEP_SUMMARY"
-            # A skip must not look like a success (that shipped once, see this
-            # file's header), so it stays a hard failure — but it names the scope
-            # and the alternative path instead of sending someone to re-type a
-            # secret that may already exist one level up.
-            echo "::error::Deploy web not run: CLOUDFLARE_* not visible at repository scope. Check Settings → Secrets and variables → Actions → Repository secrets, and see docs/DEPLOY_CLOUDFLARE.md for the Cloudflare Workers Builds path."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::error::Deploy web cannot deploy from here: CLOUDFLARE_* are unset at repository scope."
             exit 1
           fi
-          echo "ready=true" >> "$GITHUB_OUTPUT"
 
+          echo "::notice::CLOUDFLARE_* unset at repository scope, so this job does not deploy. Cloudflare Workers Builds is the production path — proving it deployed this commit rather than assuming it."
+          build=""; status=""; conclusion=""; url=""
+          # ~6 minutes: the very first build of a merge can queue behind Cloudflare's
+          # free-plan concurrency, and a missed deploy is exactly what this proves.
+          for attempt in $(seq 1 24); do
+            row="$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
+              --jq '[.check_runs[] | select(.name | startswith("Workers Builds"))]
+                    | last
+                    | [(.name // ""), (.status // ""), (.conclusion // ""), (.details_url // "")]
+                    | @tsv' 2>/dev/null || true)"
+            if [ -n "$row" ]; then
+              IFS=$'\t' read -r build status conclusion url <<< "$row"
+            fi
+            [ "$status" = "completed" ] && break
+            echo "attempt $attempt/24: Workers Builds is ${status:-not visible yet} — waiting 15s"
+            sleep 15
+          done
+
+          echo "check run: ${build:-none} · status=${status:-none} · conclusion=${conclusion:-none}"
+          case "$conclusion" in
+            success) echo "Cloudflare built and deployed this commit." ;;
+            failure|cancelled|timed_out|action_required|stale)
+              echo "::error::Cloudflare Workers Build for this commit ended '$conclusion', so production did not take it. Build: $url"
+              echo "Production is serving an older build. See docs/DEPLOY_CLOUDFLARE.md → 'Deploying TODAY'."
+              exit 1
+              ;;
+            *)
+              echo "::error::No completed Workers Build found for $SHA after ~6 minutes (status: ${status:-none})."
+              echo "Production may not have deployed this commit. Check Cloudflare → Workers → zaff-it-v2 → Builds."
+              exit 1
+              ;;
+          esac
+
+          echo "fallback=true" >> "$GITHUB_OUTPUT"
+
+      # Unconditional: the fallback path runs scripts/verify-live.mjs too, and the
+      # verification must use the same Node as the build.
       - uses: actions/setup-node@v7
-        if: steps.creds.outputs.ready == 'true'
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install workspace deps (root, lockfile-enforced)
@@ -173,3 +231,36 @@ jobs:
       - name: Prove the deployed bytes match this build
         if: steps.creds.outputs.ready == 'true'
         run: node scripts/verify-live.mjs https://zaff-it-v2.ripplebitceo.workers.dev
+
+      # ── the proof, on the path that deployed ────────────────────────────────
+      # Reached only when Cloudflare Workers Builds is the deployer. The build
+      # succeeding says Cloudflare accepted the upload; it does not say the Worker
+      # serves those bytes — this repository has had a green upload whose every
+      # response was a 500, and a Worker serving last week's export. So the commit
+      # is not called deployed until the live site returns the same bytes as the
+      # committed export, with a few retries for deploy propagation and edge cache.
+      - name: Prove production serves this commit
+        if: steps.creds.outputs.fallback == 'true'
+        run: |
+          set -euo pipefail
+          verified=false
+          for attempt in 1 2 3; do
+            if node scripts/verify-live.mjs; then verified=true; break; fi
+            echo "attempt $attempt/3: live bytes do not match the committed export — retrying in 20s"
+            sleep 20
+          done
+          if [ "$verified" != "true" ]; then
+            echo "::error::The live site is not serving this commit's export. Cloudflare built ${GITHUB_SHA} but the Worker returns different bytes — production is stale or mid-deploy."
+            echo "Re-run this workflow in a few minutes; if it persists, see docs/DEPLOY_CLOUDFLARE.md."
+            exit 1
+          fi
+          {
+            echo "### Deployed — by Cloudflare Workers Builds, verified here"
+            echo
+            echo "- commit: \`${GITHUB_SHA}\`"
+            echo "- live bytes vs committed \`apps/mobile/dist\`: **identical** (\`scripts/verify-live.mjs\`)"
+            echo "- this job uploaded nothing: \`CLOUDFLARE_*\` are unset at repository scope, so"
+            echo "  \`wrangler\` is not the deploy path here. Adding those two secrets moves the"
+            echo "  deploy into this job instead, and the same verification runs after it."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Production is serving this commit: Cloudflare Workers Builds finished 'success' and the live bytes match the committed export."

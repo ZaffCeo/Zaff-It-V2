@@ -20,6 +20,8 @@ import React from 'react';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { Pressable, View } from 'react-native';
 import { BRAND_COLORS, STATUS_COLORS } from '@zaff-it/shared/tokens';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 import { styles } from './styles';
 
 interface Props {
@@ -33,6 +35,14 @@ interface Props {
   feedback: string | null;
   /** True when the feedback is a real saving rather than a hint or an error. */
   discountApplied: boolean;
+  /**
+   * 209: the live launch coupon (LAUNCH15) while `cart-preview` reports its
+   * window open. Rendered as a tappable line under the input — filling the
+   * box only; Apply still takes the server's verdict.
+   */
+  launchCoupon: string | null;
+  /** Puts the launch code in the input, ready for Apply. */
+  onFillPromo: (code: string) => void;
   surface: {
     surface1: string;
     surface2: string;
@@ -50,57 +60,85 @@ export const PromoCodeCard: React.FC<Props> = ({
   onRemove,
   feedback,
   discountApplied,
+  launchCoupon,
+  onFillPromo,
   surface,
-}) => (
-  <View
-    style={[styles.sectionCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
-  >
-    <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>Promo & Coupon Code</Text>
-    <View style={styles.promoRow}>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder="Try ZAFFMAKRANA"
-        placeholderTextColor={surface.textMuted}
-        autoCapitalize="characters"
-        style={[
-          styles.promoInput,
-          {
-            backgroundColor: surface.surface2,
-            borderColor: surface.border,
-            color: surface.textPrimary,
-          },
-        ]}
-      />
-      {appliedCode !== null ? (
+}) => {
+  /*
+   * The card reads the language itself rather than taking it as a prop: the checkout
+   * screen only hands it `surface` for theme, and threading a dictionary through every
+   * leaf would put the same line in five parents. It is the same store read the sheet
+   * and the account screen use.
+   */
+  const t = getTranslation(useAppStore((s) => s.language));
+  return (
+    <View
+      style={[
+        styles.sectionCard,
+        { backgroundColor: surface.surface1, borderColor: surface.border },
+      ]}
+    >
+      <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>{t.promoCardTitle}</Text>
+      <View style={styles.promoRow}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={t.promoPlaceholder}
+          placeholderTextColor={surface.textMuted}
+          autoCapitalize="characters"
+          style={[
+            styles.promoInput,
+            {
+              backgroundColor: surface.surface2,
+              borderColor: surface.border,
+              color: surface.textPrimary,
+            },
+          ]}
+        />
+        {appliedCode !== null ? (
+          <Pressable
+            onPress={onRemove}
+            accessibilityRole="button"
+            accessibilityLabel={t.promoRemoveA11y}
+            style={[styles.promoBtn, { backgroundColor: STATUS_COLORS.errorBgLight }]}
+          >
+            <Text style={[styles.promoBtnText, { color: STATUS_COLORS.errorTextLight }]}>
+              Remove
+            </Text>
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={onApply}
+            accessibilityRole="button"
+            accessibilityLabel={t.promoApplyA11y}
+            style={[styles.promoBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
+          >
+            <Text style={[styles.promoBtnText, { color: BRAND_COLORS.charcoalBlack }]}>Apply</Text>
+          </Pressable>
+        )}
+      </View>
+      {launchCoupon !== null && appliedCode === null ? (
         <Pressable
-          onPress={onRemove}
+          onPress={() => onFillPromo(launchCoupon)}
           accessibilityRole="button"
-          accessibilityLabel="Remove promo code"
-          style={[styles.promoBtn, { backgroundColor: STATUS_COLORS.errorBgLight }]}
+          accessibilityLabel={t.promoLaunchOffer.replace('{code}', launchCoupon)}
+          style={[styles.promoLaunch, { borderColor: BRAND_COLORS.electricGreen }]}
         >
-          <Text style={[styles.promoBtnText, { color: STATUS_COLORS.errorTextLight }]}>Remove</Text>
+          <Text style={[styles.promoLaunchText, { color: BRAND_COLORS.electricGreen }]}>
+            {t.promoLaunchOffer.replace('{code}', launchCoupon)}
+          </Text>
         </Pressable>
-      ) : (
-        <Pressable
-          onPress={onApply}
-          accessibilityRole="button"
-          accessibilityLabel="Apply promo code"
-          style={[styles.promoBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
+      ) : null}
+      {feedback !== null ? (
+        <Text
+          style={[
+            styles.promoFeedback,
+            { color: discountApplied ? BRAND_COLORS.electricGreen : surface.textMuted },
+          ]}
         >
-          <Text style={[styles.promoBtnText, { color: BRAND_COLORS.charcoalBlack }]}>Apply</Text>
-        </Pressable>
-      )}
+          {feedback}
+        </Text>
+      ) : null}
     </View>
-    {feedback !== null ? (
-      <Text
-        style={[
-          styles.promoFeedback,
-          { color: discountApplied ? BRAND_COLORS.electricGreen : surface.textMuted },
-        ]}
-      >
-        {feedback}
-      </Text>
-    ) : null}
-  </View>
-);
+  );
+};

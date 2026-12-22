@@ -11,7 +11,7 @@
  * (1 coin / Rs.10 spent, review bonus, referral bonus).
  */
 
-import { describeReward, paiseToCoins } from '@zaff-it/shared/reward';
+import { paiseToCoins } from '@zaff-it/shared/reward';
 
 /** One row in the Z-Coins passbook. `coins` is signed: negative on redemption. */
 export type LedgerEntry = {
@@ -127,11 +127,14 @@ export const REDEMPTIONS: Redemption[] = [
   },
 ];
 
-export const BAZAAR_FILTERS: { id: 'all' | RewardCat; label: string }[] = [
-  { id: 'all', label: 'All Perks' },
-  { id: 'free', label: 'Free Items' },
-  { id: 'flat', label: 'Flat Discounts' },
-  { id: 'vip', label: 'VIP Passes' },
+/* The chips are chrome, so they carry an id and the screen looks the label up in
+ * the dictionary (`wlFilter*`) — a filter that says "Free Items" in English is the
+ * one piece of the bazaar a customer cannot read. */
+export const BAZAAR_FILTERS: { id: 'all' | RewardCat }[] = [
+  { id: 'all' },
+  { id: 'free' },
+  { id: 'flat' },
+  { id: 'vip' },
 ];
 
 export const HOW_IT_WORKS = [
@@ -150,34 +153,6 @@ export const HOW_IT_WORKS = [
   {
     q: 'What are the tiers?',
     a: 'Silver, Gold at 500 coins earned and Kohinoor at 2000 — a badge on your wallet today. Free delivery and priority dispatch for tiers are not live yet, so nothing is promised for them.',
-  },
-];
-
-export const SEED_LEDGER: LedgerEntry[] = [
-  {
-    id: 'e1',
-    kind: 'earn',
-    label: 'Order #ZAF-84291 delivered',
-    coins: 42,
-    when: 'Today · 11:20 AM',
-  },
-  { id: 'e2', kind: 'earn', label: 'Photo review bonus', coins: 15, when: 'Today · 11:21 AM' },
-  {
-    id: 'e3',
-    kind: 'earn',
-    label: 'Order #ZAF-84105 delivered',
-    coins: 68,
-    when: 'Yesterday · 7:45 PM',
-  },
-  { id: 'e4', kind: 'earn', label: 'Referral — Suresh joined', coins: 100, when: 'Mon · 9:12 AM' },
-  /* The row says what was spent, in the same wording every other coin figure
-   * uses — `describeReward` is the one place that decides how coins read. */
-  {
-    id: 'e5',
-    kind: 'redeem',
-    label: `${describeReward(100)} used at checkout`,
-    coins: -100,
-    when: 'Sun · 6:30 PM',
   },
 ];
 

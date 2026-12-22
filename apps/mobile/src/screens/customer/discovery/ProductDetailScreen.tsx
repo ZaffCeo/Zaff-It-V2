@@ -64,6 +64,7 @@ import {
 } from '@/features/catalog/pdp/productReviews';
 import { PdpPackPills } from '@/features/catalog/pdp/PdpPackPills';
 import { PdpTrustChips, type TrustChip } from '@/features/catalog/pdp/PdpTrustChips';
+import { parseDiet, type SearchDiet } from '@/features/catalogue/diet';
 import { PdpDetailsCard, type DetailRow } from '@/features/catalog/pdp/PdpDetailsCard';
 import {
   factsReadOnLabel,
@@ -88,8 +89,7 @@ const FALLBACK_PRODUCT: ProductDetailInput = {
   store_name: 'Marwar Kirana & General Store',
   name: 'India Gate Basmati Rice (Classic)',
   brand: 'India Gate',
-  description:
-    'Aged long-grain basmati rice sourced fresh from Marwar Kirana & General Store, Makrana.',
+  description: '',
   unit_label: '5 kg',
   mrp_paise: 49900,
   selling_price_paise: 45900,
@@ -169,10 +169,15 @@ export const ProductDetailScreen: React.FC = () => {
   const addToCart = useAppStore((s) => s.addToCart);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
 
-  const [product, setProduct] = useState<ProductDetailInput>(params.product ?? FALLBACK_PRODUCT);
+  const [product, setProduct] = useState<ProductDetailInput>(
+    params.product ?? { ...FALLBACK_PRODUCT, description: t.pdFallbackDesc },
+  );
   const fetchSeqRef = useRef(0);
   const [categoryName, setCategoryName] = useState<string | null>(null);
   const [isVeg, setIsVeg] = useState<boolean | null>(null);
+  /* What the catalogue has actually recorded. Null = nobody has checked, and the
+   * chip says nothing rather than guessing. */
+  const [dietary, setDietary] = useState<SearchDiet | null>(null);
   /* The pack facts, exactly as they were read off the pack — never derived, never
    * guessed. A fact we do not hold stays `null` and its row is not drawn. */
   const [packFacts, setPackFacts] = useState<PackFacts | null>(null);
@@ -238,7 +243,7 @@ export const ProductDetailScreen: React.FC = () => {
           mrp_paise,
           selling_price_paise,
           is_available,
-          products:product_id ( id, name, brand, description, unit_label, image_url, is_veg,
+          products:product_id ( id, name, brand, description, unit_label, image_url, is_veg, dietary,
             origin, storage_note, grade, allergens, pack_type,
             shelf_life_text, shelf_life_days,
             facts_source, facts_read_on, nutrition,
@@ -282,6 +287,7 @@ export const ProductDetailScreen: React.FC = () => {
           unit_label: string;
           image_url: string | null;
           is_veg: boolean | null;
+          dietary: string | null;
           origin: string | null;
           storage_note: string | null;
           grade: string | null;
@@ -357,6 +363,14 @@ export const ProductDetailScreen: React.FC = () => {
         });
         setCategoryName(prod.categories?.name ?? null);
         setIsVeg(prod.is_veg ?? null);
+        /*
+         * The chip reads `dietary` when it exists and shows nothing when it does
+         * not. `is_veg` said false for four poha SKUs because an import read the
+         * wrong Open Food Facts field, and this page printed "Non-veg" under a
+         * packet of flattened rice. `dietary` is the recorded answer; is_veg stays
+         * as the fallback for rows that predate it.
+         */
+        setDietary(parseDiet(prod.dietary));
         setPackFacts({
           origin: prod.origin,
           storage_note: prod.storage_note,
@@ -760,9 +774,11 @@ export const ProductDetailScreen: React.FC = () => {
 
   const trustChips: TrustChip[] = [
     { icon: 'shield-checkmark-outline', label: t.pdQualityChecked },
-    ...(isVeg === null
-      ? []
-      : [{ icon: 'leaf-outline' as const, label: isVeg ? t.pdVeg : t.pdNonVeg }]),
+    ...(dietary !== null
+      ? [{ icon: 'leaf-outline' as const, label: dietary === 'veg' ? t.pdVeg : t.pdNonVeg }]
+      : isVeg === null
+        ? []
+        : [{ icon: 'leaf-outline' as const, label: isVeg ? t.pdVeg : t.pdNonVeg }]),
     { icon: 'return-up-back-outline', label: t.pdEasyReturns },
   ];
 

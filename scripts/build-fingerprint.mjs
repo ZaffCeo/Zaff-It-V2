@@ -20,6 +20,15 @@
  *   - apps/mobile/App.tsx, app.json (manifest → index.html), package.json
  *     (dependency versions are inlined via Metro)
  *   - apps/mobile/.env.production (EXPO_PUBLIC_* values are inlined by Expo)
+ *   - apps/mobile/public/** — every file, whatever its extension
+ *
+ * The last one was added in round 159, after `public/wasm/dotlottie-player.wasm` was
+ * found to be a release behind the installed `@lottiefiles/dotlottie-web` and nothing
+ * noticed: the collector only took source extensions, so a binary that the web build
+ * copies verbatim into `dist/` could be stale in the committed export while
+ * `verify:export` reported it current. The player fetched it, failed to instantiate,
+ * and the animation silently did not exist. Public assets are build inputs like any
+ * other; they are hashed like any other.
  *
  * Deliberately excluded: __tests__ (never imported by the bundle), dist itself,
  * and anything gitignored. Adding a source file changes the hash; so does
@@ -31,7 +40,7 @@ import { join, relative, sep } from 'node:path';
 
 const SKIP_DIRS = new Set(['node_modules', 'dist', 'dist-mock', '__tests__', '.expo']);
 
-function collect(dir, root, out) {
+function collect(dir, root, out, keepAll = false) {
   let entries;
   try {
     entries = readdirSync(dir, { withFileTypes: true });
@@ -41,8 +50,8 @@ function collect(dir, root, out) {
   for (const entry of entries) {
     if (SKIP_DIRS.has(entry.name)) continue;
     const full = join(dir, entry.name);
-    if (entry.isDirectory()) collect(full, root, out);
-    else if (/\.(ts|tsx|js|jsx|json)$/.test(entry.name)) out.push(full);
+    if (entry.isDirectory()) collect(full, root, out, keepAll);
+    else if (keepAll || /\.(ts|tsx|js|jsx|json)$/.test(entry.name)) out.push(full);
   }
   return out;
 }
@@ -72,6 +81,9 @@ export function computeFingerprint(root = repoRoot()) {
   const files = [];
   collect(join(repoRoot, 'apps/mobile/src'), repoRoot, files);
   collect(join(repoRoot, 'packages/shared/src'), repoRoot, files);
+  /* Verbatim build inputs: copied into dist/ as-is, so any byte of them changes the
+   * export even though none of them is source. */
+  collect(join(repoRoot, 'apps/mobile/public'), repoRoot, files, true);
   for (const extra of [
     'apps/mobile/App.tsx',
     'apps/mobile/app.json',

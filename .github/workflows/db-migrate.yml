@@ -1,0 +1,511 @@
+# Applies infrastructure/database/*.sql to the live database — and skips what is
+# already there.
+#
+# ## Why this file exists
+#
+# The migrations in this repository are the schema: 200+ hand-ordered files that
+# have to reach production in filename order. Until now that was a person, a SQL
+# editor and a memory. That works exactly until it does not — and the two ways it
+# fails are both silent:
+#
+#   * a file is forgotten, and the app calls a function that does not exist;
+#   * a file is run twice, and an `alter table … add column` that has no
+#     `if not exists` stops halfway with a message nobody reads.
+#
+# `public.ops_applied_migrations` (migration 201) is the memory. This job is the
+# hand. It applies only files the ledger has never seen, in filename order, one
+# transaction per file, and it stops at the first failure instead of marching on.
+#
+# ## Two triggers, two intentions
+#
+#   * **push to main** (migrations or this file changed) — a *plan*. It connects,
+#     proves the credential, and prints what would apply and what has drifted. It
+#     writes nothing, which is why it is safe to run on every merge.
+#   * **workflow_dispatch** — `plan` by default, `apply` only when chosen. A schema
+#     change on the production database is the one job here where the boring
+#     default is the correct one.
+#
+# Note that GitHub will not dispatch a workflow that is not on the default branch,
+# so the button exists after the merge that adds this file. The push trigger makes
+# that first run useful rather than ceremonial: it is the run that tells you
+# whether `SUPABASE_DB_URL` is the right URL.
+#
+# ## The third mode, for a database older than the ledger
+#
+# Production was migrated by hand, so an empty ledger would mean replaying 200 files
+# at a schema that already has most of them. `adopt` avoids the guess: it reads each
+# migration for the objects it *introduces* (scripts/migration-signatures.mjs), asks
+# the schema which of those exist, and records only the files that are provably
+# there. Nothing is executed. What it cannot prove is left pending for `apply`.
+#
+# ## Required repository secret
+#
+#   SUPABASE_DB_URL — the Postgres connection string for the project
+#                     (Dashboard → Settings → Database → Connection string → URI),
+#                     including the password. Not the anon key, not the service
+#                     key: those cannot run DDL.
+#
+# ## What it will not do
+#
+# It never edits a migration, never renumbers one, and never re-applies a file
+# whose checksum changed after it was applied. That last case is drift — the file
+# in Git is not the file in the database — and resolving it needs a human who
+# knows which of the two is right. The job says so and fails.
+name: Migrate database
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'infrastructure/database/**'
+      - '.github/workflows/db-migrate.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'plan = show, apply = run, adopt = record what the schema provably has'
+        required: true
+        type: choice
+        options:
+          - plan
+          - apply
+          - adopt
+        default: plan
+      include:
+        description: 'Only files whose name contains this text (blank = all)'
+        required: false
+        type: string
+        default: ''
+
+concurrency:
+  # One migration at a time, ever. Two runs applying different halves of a
+  # dependency chain in parallel is the failure this group exists to prevent.
+  group: migrate-database
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: Migrations (${{ inputs.mode || 'plan' }})
+    runs-on: ubuntu-latest
+    env:
+      # A push is always a plan: nothing merges its way into production schema.
+      MODE: ${{ inputs.mode || 'plan' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Same shape as deploy-functions.yml: the secret reaches the step through
+      # env so "not set" and "set but wrong" are distinguishable in the log.
+      - name: Check credentials
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "${DB_URL:-}" ]; then
+            echo "::error::SUPABASE_DB_URL is empty or does not exist for this repository."
+            echo "Add Settings → Secrets and variables → Actions → Secrets → New repository secret,"
+            echo "named exactly SUPABASE_DB_URL, holding the Postgres URI with its password."
+            echo "A token in 'Environment secrets' does NOT reach this job."
+            exit 1
+          fi
+          echo "Connection string present (length ${#DB_URL}); its value is never printed."
+
+      # The value is a secret, so nothing here prints it. But three pasting mistakes
+      # are indistinguishable from "wrong password" in psql's output, and one of them
+      # (a lost host) produces a *local socket* error that reads like a missing
+      # server. So the shape is inspected and described: scheme, host, port, user,
+      # password length. No password, no query string.
+      - name: Inspect the URL shape (no secrets printed)
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          url="$DB_URL"
+
+          if [ "$url" != "$(printf '%s' "$url" | tr -d '[:space:]')" ]; then
+            echo "::error::SUPABASE_DB_URL contains whitespace or a line break."
+            echo "A trailing newline from a copy-paste is enough to lose the host, after which"
+            echo "psql tries a LOCAL socket. Re-enter the secret with no leading/trailing space."
+            exit 1
+          fi
+
+          # A '#' starts a URI fragment and a '?' starts a query string: both END the
+          # authority, so an unencoded one inside the password silently deletes the
+          # host. That produces psql's "local socket" error, which looks like a
+          # missing server rather than a punctuation problem.
+          if [[ "$url" == *"#"* ]]; then
+            echo "::error::SUPABASE_DB_URL contains '#', which starts a URI fragment — the host"
+            echo "and everything after it are discarded, and psql then tries a local socket."
+            echo "If the password contains '#', encode it as %23 (or rotate to a password without"
+            echo "URI punctuation and paste that)."
+            exit 1
+          fi
+          if [[ "$url" == *"?"* ]]; then
+            echo "::warning::SUPABASE_DB_URL contains '?', which starts a query string. Only"
+            echo "connection options belong there; a '?' inside the password must be %3F."
+          fi
+
+          if ! [[ "$url" =~ ^postgres(ql)?:// ]]; then
+            echo "::error::SUPABASE_DB_URL does not start with postgresql:// or postgres://."
+            echo "Seen shape: ${url:0:12}…  (a password on its own is not a connection string)"
+            exit 1
+          fi
+
+          authority="${url#*://}"; authority="${authority%%/*}"
+          at_count="$(printf '%s' "$authority" | tr -cd '@' | wc -c)"
+          if [ "$at_count" -gt 1 ]; then
+            echo "::error::The password contains an unencoded '@' ($at_count in the authority)."
+            echo "Percent-encode the password: @ → %40, : → %3A, / → %2F, ? → %3F, # → %23, % → %25."
+            exit 1
+          fi
+
+          userinfo=""; hostport="$authority"
+          if [[ "$authority" == *@* ]]; then
+            userinfo="${authority%@*}"; hostport="${authority##*@}"
+          fi
+          user="${userinfo%%:*}"
+          pass_len=0
+          if [[ "$userinfo" == *:* ]]; then pass_len=$(( ${#userinfo} - ${#user} - 1 )); fi
+          host="${hostport%%:*}"
+          port="${hostport##*:}"; [ "$port" = "$host" ] && port=""
+
+          if [ -z "$host" ]; then
+            echo "::error::No host in the connection string — psql will try a local socket and say"
+            echo "\"No such file or directory\", which reads like a missing server."
+            echo "Usual causes: an unencoded '#' in the password (it truncates the URI), a paste"
+            echo "that lost the part after '@', or the value being a password rather than a URI."
+            echo "Expected shape: postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres"
+            exit 1
+          fi
+
+          masked=""
+          case "$host" in
+            db.*.supabase.co)
+              masked="${host:0:3}…${host#db.}"
+              echo "::error::Host is the DIRECT database host (db.<ref>.supabase.co) — IPv6 only."
+              echo "GitHub runners have no IPv6, so this cannot connect. Use the Session pooler"
+              echo "URI instead (port 5432, aws-0-<region>.pooler.supabase.com)."
+              exit 1
+              ;;
+            *.pooler.supabase.com) masked="…${host#*.}" ;;
+            *) masked="${host:0:2}…" ;;
+          esac
+
+          echo "scheme      : ${url%%://*}://"
+          echo "user        : ${user:-<none>}"
+          echo "password    : ${pass_len} character(s)"
+          echo "host        : ${masked}"
+          echo "port        : ${port:-<none — psql defaults to 5432>}"
+          echo "database    : ${url##*/}"
+          if [ "$port" = "6543" ]; then
+            echo "::warning::Port 6543 is the TRANSACTION pooler; some DDL and prepared statements"
+            echo "are refused there. Session pooler (5432) is the one migrations belong on."
+          fi
+
+      - name: Install postgresql-client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+
+      # The ledger cannot remember that it exists, so on the very first apply (or
+      # adopt) run it is created from 201 — a `create table if not exists` with
+      # deny-all RLS, which is safe to run and safe to repeat.
+      - name: Ensure the ledger exists
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          # The first failure anybody hits here is a *connection* failure, and psql's
+          # exit code (2) says nothing about which of four things is wrong. So the
+          # error is caught and translated: a red X on this step should be readable
+          # without an SSH session.
+          if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c 'select 1' > /tmp/connect.log 2>&1; then
+            message="$(head -5 /tmp/connect.log | tr '\n' ' ')"
+            echo "::error::Cannot connect with SUPABASE_DB_URL — ${message}"
+            echo ""
+            echo "The four causes, in the order they actually happen:"
+            echo "  1. DIRECT HOST ON AN IPv4 RUNNER. A URI on db.<ref>.supabase.co is IPv6-only."
+            echo "     GitHub runners have no IPv6, so it times out. Use the Session pooler URI"
+            echo "     instead (Dashboard → Settings → Database → Connection string →"
+            echo "     'Session pooler', port 5432 on aws-…pooler.supabase.com) — DDL works there."
+            echo "  2. THE PASSWORD PLACEHOLDER. '[YOUR-PASSWORD]' left in the string is a literal,"
+            echo "     not a variable."
+            echo "  3. UNENCODED CHARACTERS. If the password contains @ : / ? # or %, it must be"
+            echo "     percent-encoded (p@ss → p%40ss) or the URI parses into the wrong parts."
+            echo "  4. THE TRANSACTION POOLER (port 6543) refuses some DDL and prepared statements."
+            echo "     Use 5432 (session) for migrations."
+            exit 1
+          fi
+          echo "Connected."
+          if psql "$DB_URL" -tAc "select to_regclass('public.ops_applied_migrations')" | grep -q ops_applied_migrations; then
+            APPLIED=$(psql "$DB_URL" -tAc 'select count(*) from public.ops_applied_migrations')
+            echo "Ledger present, holding ${APPLIED} applied file(s)."
+            exit 0
+          fi
+          # A plan must not write. apply and adopt both need the table to exist: apply
+          # to record what it runs, adopt to record what it found already there.
+          if [ "$MODE" = "plan" ]; then
+            echo "::warning::public.ops_applied_migrations does not exist yet."
+            echo "The first apply run creates it from 201, then applies everything the repository"
+            echo "has that it has never seen. Nothing was written by this plan run."
+            exit 0
+          fi
+          echo "Ledger missing — creating it from 201_ops_applied_migrations.sql (idempotent DDL)."
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f infrastructure/database/201_ops_applied_migrations.sql
+
+      # Read-only, and the evidence every other decision in this job rests on.
+      #
+      # `scripts/migration-signatures.mjs` reads each migration for the objects it
+      # *introduces* — the tables, functions, indexes, policies and columns no
+      # earlier file had — and asks the database whether they are there. An object
+      # that exists proves its introducing file ran; an object that is absent
+      # proves it did not. That is a claim about the schema, not a guess about
+      # history, and it is the only claim a ledger written after the fact should
+      # ever make.
+      #
+      # The verdicts land in /tmp/verdicts.txt for the adopt step to write down.
+      - name: Read what the live schema actually contains
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          node scripts/migration-signatures.mjs --sql > /tmp/signatures.sql
+          # -q matters: without it psql prints command tags (\`CREATE TABLE\`,
+          # \`INSERT 0 1188\`) into the same stream as the verdicts, and every one of
+          # them would be read as a migration file name.
+          psql "$DB_URL" -tAq -v ON_ERROR_STOP=1 -f /tmp/signatures.sql > /tmp/verdicts.txt
+          total=$(wc -l < /tmp/verdicts.txt)
+          if [ "$total" -eq 0 ]; then
+            echo "::error::The signature sweep returned nothing, which cannot be right."
+            exit 1
+          fi
+
+          # present | pending | faith — and how to read them:
+          #   present  every object the file introduces is in the schema
+          #   pending  at least one is not, so the file has work left to do. A file
+          #            that half ran lands here on purpose: leaving it pending makes
+          #            `apply` finish it (and fail loudly if it cannot) instead of
+          #            recording a gap as done, which is the one thing a ledger must
+          #            never do.
+          #   faith    nothing to check — the file only redefines what already existed,
+          #            or touches no DDL at all.
+          present=0; pending=0; faith=0
+          : > /tmp/pending-files.txt; : > /tmp/partial-files.txt; : > /tmp/faith-files.txt
+          while IFS='|' read -r name intro_present intro_total any_present any_total; do
+            if [ "${any_total:-0}" -eq 0 ] || [ "${intro_total:-0}" -eq 0 ]; then
+              faith=$((faith + 1)); printf '%s\n' "$name" >> /tmp/faith-files.txt
+            elif [ "${intro_present:-0}" -eq "$intro_total" ]; then
+              present=$((present + 1))
+            else
+              pending=$((pending + 1)); printf '%s\n' "$name" >> /tmp/pending-files.txt
+              if [ "${intro_present:-0}" -gt 0 ]; then
+                printf '%s %s/%s\n' "$name" "$intro_present" "$intro_total" >> /tmp/partial-files.txt
+              fi
+            fi
+          done < /tmp/verdicts.txt
+
+          echo "What the live database contains ($total migration files read):"
+          printf '  %4d  present  — every object the file introduces is in the schema\n' "$present"
+          printf '  %4d  pending  — something it introduces is missing, so it has work left\n' "$pending"
+          printf '  %4d  faith    — only redefinitions or no DDL; the schema cannot say\n' "$faith"
+          echo ""
+          if [ -s /tmp/pending-files.txt ]; then
+            echo "Pending (apply runs these):"
+            sed 's/^/  - /' /tmp/pending-files.txt
+            echo ""
+          fi
+          if [ -s /tmp/partial-files.txt ]; then
+            echo "::warning::Half-applied — part of these files is in the schema and part is not:"
+            sed 's/^/  ! /' /tmp/partial-files.txt
+            echo "They are left pending so apply finishes them rather than recording a gap as done."
+            echo ""
+          fi
+          if [ -s /tmp/faith-files.txt ]; then
+            echo "$faith file(s) cannot be checked from the schema (redefinitions, grants, seeds):"
+            echo "  $(tr '\n' ' ' < /tmp/faith-files.txt)"
+            echo ""
+            echo "They are recorded by \`adopt\` on faith. Nothing proves a redefinition ran, and"
+            echo "re-running one is a no-op in effect, so the risk is a seed that never touched a"
+            echo "row — not a schema that disagrees with Git."
+            echo ""
+          fi
+
+      # The bridge from a hand-migrated database to a ledger.
+      #
+      # Production was migrated by a person with a SQL editor, in an order nobody
+      # wrote down. `adopt` writes that missing memory WITHOUT executing anything:
+      # every file whose own objects are in the schema is recorded with its current
+      # checksum, and the files whose objects are demonstrably absent are left
+      # pending, to be applied for real by `apply`.
+      #
+      # It refuses to run twice, and it refuses on a ledger that already has rows —
+      # adopting later would mark unapplied files as applied, which is the one
+      # failure this table exists to prevent.
+      - name: Adopt what the schema proves is already applied
+        if: env.MODE == 'adopt'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ ! -s /tmp/verdicts.txt ]; then
+            echo "::error::The evidence step produced no verdicts; refusing to record anything."
+            exit 1
+          fi
+          existing="$(psql "$DB_URL" -tAc 'select count(*) from public.ops_applied_migrations')"
+          if [ "${existing:-0}" -gt 0 ]; then
+            echo "::error::The ledger already holds ${existing} row(s); adopt is a one-time bridge."
+            echo "Use plan to see what is pending and apply to run it."
+            exit 1
+          fi
+          adopted=0; skipped=0
+          while IFS='|' read -r name intro_present intro_total any_present any_total; do
+            by='adopted-evidence'
+            if [ "${any_total:-0}" -eq 0 ] || [ "${intro_total:-0}" -eq 0 ]; then
+              by='adopted-unverifiable'
+            elif [ "${intro_present:-0}" -ne "${intro_total:-0}" ]; then
+              skipped=$((skipped + 1))
+              continue
+            fi
+            sum="$(sha256sum "infrastructure/database/$name" | cut -d' ' -f1)"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c \
+              "insert into public.ops_applied_migrations (filename, checksum, applied_by)
+               values ('$name', '$sum', '$by')
+               on conflict (filename) do nothing"
+            adopted=$((adopted + 1))
+          done < /tmp/verdicts.txt
+          echo "Recorded ${adopted} file(s) as already applied; left ${skipped} pending."
+          echo "Nothing was executed. Run mode=apply to bring the rest in."
+
+      # The decision table for every file, printed before anything runs. A plan
+      # stops here; an apply continues with the same list.
+      - name: Classify every migration
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          INCLUDE: ${{ inputs.include }}
+        run: |
+          set -euo pipefail
+          : > /tmp/pending.txt
+          : > /tmp/known.txt
+          : > /tmp/drift.txt
+          # A plan run never creates the ledger (201 is DDL), so a first plan on a
+          # hand-migrated database has nothing to read. That is "everything is
+          # pending", not an error — failing here would have reported a broken
+          # workflow when the real answer was "the ledger has not been born yet".
+          LEDGER="$(psql "$DB_URL" -tAc "select to_regclass('public.ops_applied_migrations')")"
+          if [ -z "${LEDGER// /}" ]; then
+            echo "::notice::No ledger yet — every file is reported as pending. Run mode=adopt once,"
+            echo "which reads the schema and records the files whose objects are in it, or mode=apply"
+            echo "on an empty database."
+          fi
+          for f in infrastructure/database/*.sql; do
+            name="$(basename "$f")"
+            if [ -n "${INCLUDE:-}" ] && [[ "$name" != *"$INCLUDE"* ]]; then continue; fi
+            sum="$(sha256sum "$f" | cut -d' ' -f1)"
+            recorded=""
+            if [ -n "${LEDGER// /}" ]; then
+              recorded="$(psql "$DB_URL" -tAc "select checksum from public.ops_applied_migrations where filename = '$name'")"
+            fi
+            if [ -z "$recorded" ]; then
+              printf '%s\n' "$name" >> /tmp/pending.txt
+            elif [ "$recorded" != "$sum" ]; then
+              printf '%s recorded=%s now=%s\n' "$name" "${recorded:0:12}" "${sum:0:12}" >> /tmp/drift.txt
+            else
+              printf '%s\n' "$name" >> /tmp/known.txt
+            fi
+          done
+
+          echo "Already applied: $(wc -l < /tmp/known.txt) file(s)"
+          echo "Would apply:     $(wc -l < /tmp/pending.txt) file(s)"
+          if [ -s /tmp/pending.txt ]; then sed 's/^/  + /' /tmp/pending.txt; fi
+
+          if [ -s /tmp/drift.txt ]; then
+            echo "::warning::Drift — these files changed after they were applied:"
+            sed 's/^/  ! /' /tmp/drift.txt
+            echo "::error::Refusing to continue: a changed file is a different fact than the one the"
+            echo "database has. Decide which is right, then either revert the file or record the new"
+            echo "checksum deliberately (update public.ops_applied_migrations by hand, with a reason)."
+            exit 1
+          fi
+
+      - name: Apply pending migrations
+        if: env.MODE == 'apply'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ ! -s /tmp/pending.txt ]; then
+            echo "Nothing to apply — the database is at the repository's schema."
+            exit 0
+          fi
+          applied=0
+          while IFS= read -r name; do
+            f="infrastructure/database/$name"
+            echo "── applying $name"
+            if ! psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$f" > /tmp/one.log 2>&1; then
+              echo "::error::Migration failed: $name"
+              grep -m5 -iE 'error|fatal' /tmp/one.log || tail -20 /tmp/one.log
+              exit 1
+            fi
+            sum="$(sha256sum "$f" | cut -d' ' -f1)"
+            psql "$DB_URL" -v ON_ERROR_STOP=1 -q -c \
+              "insert into public.ops_applied_migrations (filename, checksum, applied_by)
+               values ('$name', '$sum', 'github-actions')
+               on conflict (filename) do update
+                 set checksum = excluded.checksum, applied_at = now(), applied_by = excluded.applied_by"
+            applied=$((applied + 1))
+          done < /tmp/pending.txt
+          echo "Applied ${applied} file(s)."
+          {
+            echo "### Migrate database — **apply, ${applied} file(s) written**"
+            echo ""
+            sed 's/^/- `/; s/$/`/' /tmp/pending.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # A green tick on a plan run is honest only if it says what it did NOT do.
+      #
+      # This step exists because of a real misreading: a merge added two migrations,
+      # the push-triggered run went green, and production still did not have them —
+      # the schema was fine, the ledger said 205, and the only thing wrong was that
+      # nobody had pressed apply. The job name says "plan", but the check on the
+      # merge commits says "success", and success is what people read.
+      #
+      # So the summary states the mode, the count, and the exact command. A plan that
+      # has nothing pending says that too, so silence is never ambiguous either.
+      - name: Plan only
+        if: env.MODE == 'plan'
+        run: |
+          set -euo pipefail
+          pending=0
+          if [ -f /tmp/pending.txt ]; then pending="$(wc -l < /tmp/pending.txt | tr -d ' ')"; fi
+          known=0
+          if [ -f /tmp/known.txt ]; then known="$(wc -l < /tmp/known.txt | tr -d ' ')"; fi
+
+          echo "Plan mode: nothing was written. Run this workflow with mode=apply to execute the list above."
+
+          {
+            echo "### Migrate database — **plan only, nothing was written**"
+            echo ""
+            if [ "${pending:-0}" -gt 0 ]; then
+              echo "**${pending} migration file(s) are in this repository and not in the live database.**"
+              echo "Production does not have them until this workflow is dispatched with \`mode: apply\`."
+              echo ""
+              echo "| | |"
+              echo "| --- | --- |"
+              echo "| files in the database (ledger) | ${known} |"
+              echo "| files waiting for an apply | ${pending} |"
+              echo ""
+              echo "<details><summary>Waiting</summary>"
+              echo ""
+              sed 's/^/- `/; s/$/`/' /tmp/pending.txt
+              echo ""
+              echo "</details>"
+              echo ""
+              echo "Apply with: **Actions → Migrate database → Run workflow → mode: apply**."
+            else
+              echo "Nothing to apply — the live database already matches the ${known} file(s) this ledger knows about."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "${pending:-0}" -gt 0 ]; then
+            echo "::warning::${pending} migration file(s) are pending. This run was a plan and wrote nothing; production does not have them until mode=apply is dispatched."
+          fi

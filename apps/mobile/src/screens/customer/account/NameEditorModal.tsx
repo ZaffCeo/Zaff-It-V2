@@ -15,6 +15,8 @@ import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/toke
 import type { ProfileNameState } from '@/features/customer/hooks/useProfileName';
 import { styles } from './styles';
 import { useOverlayPresence } from '@/core/overlays/overlayPresence';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 
 export interface NameEditorModalProps {
   state: ProfileNameState;
@@ -46,6 +48,7 @@ function limitCopy(state: ProfileNameState): string {
 export const NameEditorModal: React.FC<NameEditorModalProps> = ({ state, labels }) => {
   useOverlayPresence(state.modalOpen);
   const surface = SURFACE_CREAM;
+  const t = getTranslation(useAppStore((s) => s.language));
   const tooShort = state.draft.trim().length < 2;
   const disabled = state.saving || tooShort;
 
@@ -67,7 +70,7 @@ export const NameEditorModal: React.FC<NameEditorModalProps> = ({ state, labels 
             { backgroundColor: surface.surface1, borderColor: surface.border },
           ]}
         >
-          <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>Update your name</Text>
+          <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>{t.nmTitle}</Text>
 
           <View
             style={[
@@ -90,7 +93,7 @@ export const NameEditorModal: React.FC<NameEditorModalProps> = ({ state, labels 
           <TextInput
             value={state.draft}
             onChangeText={state.setDraft}
-            placeholder="Full name"
+            placeholder={t.nmField}
             placeholderTextColor={surface.textMuted}
             maxLength={60}
             style={[
