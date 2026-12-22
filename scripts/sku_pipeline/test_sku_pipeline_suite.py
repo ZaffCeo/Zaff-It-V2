@@ -569,14 +569,27 @@ def test_already_stored_objects_are_not_sent_again(tmp_path):
 def test_feed_excludes_skus_whose_image_is_already_ours():
     """Re-cutting our own output is generation loss, not a refresh.
 
-    Once a SKU points at `.../object/public/skus/...`, feeding it back means the
-    pipeline downloads our WebP, re-cuts it, and ships the second generation. The
-    feed query therefore has to exclude those rows — which is also what makes a
-    second dispatch idempotent instead of destructive.
+    Once a SKU points at our bucket (`.../object/public/sku-images/skus/...`, or
+    the older broken `.../object/public/skus/...` shape), feeding it back means
+    the pipeline downloads our WebP, re-cuts it, and ships the second generation.
+    The feed query therefore has to exclude both shapes — which is also what
+    makes a second dispatch idempotent instead of destructive.
     """
     sql = (Path(__file__).parent / "feed_from_catalogue.sql").read_text(encoding="utf-8")
     assert "NOT LIKE '%/storage/v1/object/public/skus/%'" in sql
+    assert "NOT LIKE '%/storage/v1/object/public/sku-images/skus/%'" in sql
     assert "IS NULL" in sql, "rows with no image at all must still reach the pipeline"
+
+
+def test_workflow_public_url_names_the_bucket() -> None:
+    """The public URL has to name `sku-images`, not just `/object/public`.
+
+    Every run that passed only `/object/public` wrote URLs missing the bucket
+    (`/public/skus/...`), which answer 400. The bucket is part of the path.
+    """
+    workflow = (Path(__file__).parents[2] / ".github/workflows/sku-pipeline-run.yml").read_text(encoding="utf-8")
+    assert "--base-url \"$base/storage/v1/object/public/sku-images\"" in workflow
+    assert "--base-url \"$SUPABASE_URL/storage/v1/object/public/sku-images\"" in workflow
 
 
 def test_open_facts_name_search_requires_brand_name_and_pack(monkeypatch: pytest.MonkeyPatch) -> None:

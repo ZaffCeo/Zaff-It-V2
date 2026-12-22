@@ -270,6 +270,20 @@ Measured run on that 276-row feed (2026-12-19, this sandbox):
   coriander, ginger, garlic, banana, apple, lemon, cauliflower, brinjal, garbage
   bag) whose licence is still read live from Commons.
 
+### The public URL names the bucket (fixed 2026-12-22)
+
+The bucket is `sku-images` and the key prefix is `skus/`, so a public URL is
+`.../storage/v1/object/public/sku-images/skus/<sku>/<sku>_600_v1.webp`. The first
+13 dispatches passed only `.../object/public` as `--base-url`, so 241 rows were
+written as `.../object/public/skus/...` — a bucket that does not exist (HTTP 400).
+Those 241 URLs were rewritten to the `sku-images` path on 2026-12-22, and the
+workflow and the feed query now name the bucket and skip both URL shapes.
+
+Of the 203 READY SKUs from the local run, 24 were already in the bucket and **179
+are still missing** (their WebP files exist in `out/master-catalogue/webp/`, but
+the sandbox has no service-role key). The next `SKU images (run)` dispatch uploads
+them through the ingest function.
+
 ### What the pipeline refuses
 
 - A source picture whose pack size disagrees with the feed: `REVIEW_PACK_MISMATCH`,
