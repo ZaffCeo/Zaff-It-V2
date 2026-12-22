@@ -129,11 +129,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      // ₹20 court: service_zones.base_delivery_fee_paise = 2000 in 004_seed_makrana.sql
-      en: 'Delivery is ₹20 on orders below ₹199. Above ₹199 it is free.',
-      hi: '₹199 से कम के ऑर्डर पर डिलीवरी ₹20 है। ₹199 से ज़्यादा पर फ्री है।',
-      mwr: '₹199 सूं कम रो ऑर्डर पर डिलीवरी ₹20 है। ₹199 सूं ज्यादा पर मुफत है।',
-      'hi-Latn': '₹199 se kam order par delivery ₹20 hai. ₹199 se zyada par free hai.',
+      // 209 court: base 3000 / mid 1500 / free at 29900 — 209_delivery_tiers_launch15.sql
+      en: 'Delivery is ₹30 on orders below ₹199, ₹15 from ₹199, and free from ₹299.',
+      hi: '₹199 से कम के ऑर्डर पर डिलीवरी ₹30 है, ₹199 से ₹15, और ₹299 से फ्री है।',
+      mwr: '₹199 सूं कम रो ऑर्डर पर डिलीवरी ₹30 है, ₹199 सूं ₹15, र ₹299 सूं मुफत है।',
+      'hi-Latn': '₹199 se kam order par delivery ₹30 hai, ₹199 se ₹15, aur ₹299 se free hai.',
     },
   },
   {
@@ -162,11 +162,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      // service_zones.free_delivery_threshold_paise = 19900
-      en: 'Delivery is free when your cart is ₹199 or more.',
-      hi: 'जब आपका कार्ट ₹199 या उससे ज़्यादा हो, डिलीवरी फ्री है।',
-      mwr: 'जिब थारो कार्ट ₹199 या उससूं ज्यादा होवै, डिलीवरी मुफत है।',
-      'hi-Latn': 'Jab aapka cart ₹199 ya usse zyada ho, delivery free hai.',
+      // 209: service_zones.free_delivery_threshold2_paise = 29900
+      en: 'Delivery is free when your cart is ₹299 or more.',
+      hi: 'जब आपका कार्ट ₹299 या उससे ज़्यादा हो, डिलीवरी फ्री है।',
+      mwr: 'जिब थारो कार्ट ₹299 या उससूं ज्यादा होवै, डिलीवरी मुफत है।',
+      'hi-Latn': 'Jab aapka cart ₹299 ya usse zyada ho, delivery free hai.',
     },
   },
   {

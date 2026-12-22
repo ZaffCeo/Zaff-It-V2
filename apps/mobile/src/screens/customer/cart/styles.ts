@@ -225,6 +225,19 @@ export const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '600',
   },
+  /** 209: the launch-coupon line under the promo input — a bordered tap target. */
+  promoLaunch: {
+    marginTop: SPACING.sm,
+    borderWidth: 1,
+    borderRadius: RADII.md,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+  },
+  promoLaunchText: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
   cartItemRow: {
     flexDirection: 'row',
     alignItems: 'center',

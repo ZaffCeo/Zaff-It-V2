@@ -295,6 +295,7 @@ export const en: TranslationDictionary = {
   promoRemoveA11y: 'Remove promo code',
   promoApplyA11y: 'Apply promo code',
   promoPlaceholder: 'Try ZAFFMAKRANA',
+  promoLaunchOffer: '{code} — free delivery on this order. Tap to apply.',
   wlMissionRateTitle: 'Rate Order — photo review bonus',
   wlMissionRateSub: 'A rating with photo proof earns +15 Z-Coins',
   wlMissionReferSub: 'Share on WhatsApp — +100 Z-Coins when your friend places the first order',

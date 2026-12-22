@@ -402,6 +402,11 @@ export interface TranslationDictionary {
   retReasonOther: string;
   /** Promo code entry, the wallet's booster missions, and the Pro plan cards. */
   promoCardTitle: string;
+  /**
+   * 209: the live launch coupon (LAUNCH15) while `cart-preview` reports its
+   * window open — free delivery, tap to fill the code in the input.
+   */
+  promoLaunchOffer: string;
   promoRemoveA11y: string;
   promoApplyA11y: string;
   promoPlaceholder: string;
