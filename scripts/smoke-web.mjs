@@ -229,9 +229,25 @@ const EXPECT = {
    * The floor therefore sits at 6000, below every number seen (6087, 6347, 6100),
    * while a section that actually disappears is hundreds. The feed *offset* is the
    * tight guard on this screen; this one only has to notice a section vanishing.
+   *
+   * ROUND 162 — the ceiling was 6600 and the feed measured **6639**, twice, in
+   * consecutive runs of the same commit (50879927094, jobs 157048585655 and
+   * 157052703294): deterministic, not runner noise. The last green run, on
+   * 445fac8, measured **6504**. Between the two, migrations 205–208 were applied
+   * to prod and `get_food_menu()` started answering — the food catalogue rail and
+   * the combos rail, which at 445fac8 rendered as nothing (empty menu → null
+   * rails, Ask 6's honesty rule), now draw for the first time. The banner in the
+   * same diff went 2:1 → 4:1 (−96 px at this harness's 385 px viewport), so the
+   * rails' share is ≈ +231 px: the gate caught a section arriving, which is what
+   * the ceiling exists to notice.
+   *
+   * New ceiling **6800**: +161 over the number actually seen, and one more rail
+   * (~250 px) still trips it. The floor stays 6000 — every number on record
+   * (6087, 6100, 6347, 6504, 6639) sits above it, and tightening on a single new
+   * datum is the move ROUND 161 argued against.
    */
   scrollHeightMin: 6000,
-  scrollHeightMax: 6600,
+  scrollHeightMax: 6800,
   minTabsSwitched: 4,
 };
 
