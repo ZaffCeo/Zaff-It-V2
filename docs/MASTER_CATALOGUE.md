@@ -279,10 +279,17 @@ written as `.../object/public/skus/...` — a bucket that does not exist (HTTP 4
 Those 241 URLs were rewritten to the `sku-images` path on 2026-12-22, and the
 workflow and the feed query now name the bucket and skip both URL shapes.
 
-Of the 203 READY SKUs from the local run, 24 were already in the bucket and **179
-are still missing** (their WebP files exist in `out/master-catalogue/webp/`, but
-the sandbox has no service-role key). The next `SKU images (run)` dispatch uploads
-them through the ingest function.
+Run #14 (2026-12-22, after the URL fix) fed the 54 catalogue rows that had no
+bucket image: **26 READY_UPLOAD** were ingested (78 files) and 26 SQL updates
+applied, and **28 stayed PENDING_ASSET**. The catalogue now has **267 of 295**
+SKUs pointing at `sku-images` with no broken URLs. The 28 pending are the branded
+packs whose exact size is not on Open Food/Beauty/Products Facts (Coke/Pepsi/
+Fanta/Sprite 750 ml, Maaza 600 ml, Sting 250 ml, Bisleri/Kinley 1 L, two GRO
+rows, ZAF-MILK-004, ZAF-BREAD-001, ZAF-FRT-011, ZAF-STA-004/008, ZAF-SNK-004,
+ZAF-HHD-003/005) and the ReSha own-brand range (abaya, burqa, ethnic, naqab,
+soap ×2, NOOR cream, sauf). They need a brand/merchant feed or the founder's own
+photos. The local 203-SKU list came from the 276-row seed feed, so 125 of its
+names do not exist in the live 295-row catalogue.
 
 ### What the pipeline refuses
 
