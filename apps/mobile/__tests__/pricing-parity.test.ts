@@ -40,26 +40,23 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
 
 const cartPreview = readFileSync(join(root, 'supabase/functions/cart-preview/index.ts'), 'utf8');
+/* 209 replaced the inline fee bodies (045/139/154) with the three-tier rule in
+ * compute_checkout_pricing — that file is now the RPC side of this contract. */
 const checkoutRpc = readFileSync(
-  join(root, 'infrastructure/database/045_wave_a_followup.sql'),
+  join(root, 'infrastructure/database/209_delivery_tiers_launch15.sql'),
   'utf8',
 );
 
 /** The shared rules, in one place, so a change has to touch this test. */
 const RULES = {
+  /* 209: flat three-tier, decided by the payable basket alone — distance slabs
+   * (0-3 km ₹25 · 3-6 km ₹30 · 6-10 km ₹50) were retired on2026-12-21. */
+  baseFeePaise: 3000,
+  midFeePaise: 1500,
   freeDeliveryThresholdPaise: 19900,
+  freeDeliveryThreshold2Paise: 29900,
   handlingBelowPaise: 500,
   handlingAtOrAbovePaise: 1000,
-  /* Only the two interior bounds are slabs in BOTH files. 6000m is the last explicit
-   * bound in cart-preview, which then falls through to a flat 5000; the RPC raises
-   * above 10000m instead of falling through. Asserting a 10000m slab on both sides was
-   * wrong — it failed on the first run, and the test was corrected rather than the
-   * production code. */
-  slabs: [
-    { maxMeters: 3000, feePaise: 2500 },
-    { maxMeters: 6000, feePaise: 3000 },
-  ],
-  outerFeePaise: 5000,
   maxDeliveryMeters: 10000,
 };
 
@@ -76,31 +73,66 @@ test('both implementations encode the same handling fee', () => {
   );
 });
 
-test('both implementations use the same distance slabs', () => {
-  for (const slab of RULES.slabs) {
-    assert.ok(
-      cartPreview.includes(`<= ${slab.maxMeters}`) && cartPreview.includes(`${slab.feePaise}`),
-      `cart-preview no longer has the ${slab.maxMeters}m / ${slab.feePaise} slab`,
-    );
-    assert.ok(
-      checkoutRpc.includes(`<= ${slab.maxMeters}`) && checkoutRpc.includes(`:= ${slab.feePaise};`),
-      `create_checkout_order no longer has the ${slab.maxMeters}m / ${slab.feePaise} slab`,
-    );
-  }
+test('both implementations price the same three delivery tiers', () => {
+  /* 209's rule, on the payable basket: ≥ ₹299 free · ≥ ₹199 mid · else base.
+   * Both files must encode every step — a tier missing on one side is a quote
+   * that disagrees with the charge. */
+  assert.ok(
+    cartPreview.includes('payableProductsPaise >= zone.free_delivery_threshold2_paise') &&
+      cartPreview.includes('zone.mid_delivery_fee_paise') &&
+      cartPreview.includes('zone.base_delivery_fee_paise'),
+    'cart-preview no longer encodes the three tiers',
+  );
+  assert.ok(
+    checkoutRpc.includes('v_payable_products >= v_zone.free_delivery_threshold2_paise') &&
+      checkoutRpc.includes(':= v_zone.mid_delivery_fee_paise') &&
+      checkoutRpc.includes(':= v_zone.base_delivery_fee_paise'),
+    'compute_checkout_pricing no longer encodes the three tiers',
+  );
+  /* And 209's zone UPDATE must actually set the numbers this test names —
+   * the rule is only live if the rows carry it. */
+  const upd = /UPDATE public\.service_zones[\s\S]*?;/.exec(checkoutRpc)?.[0] ?? '';
+  assert.ok(upd.includes(`= ${RULES.baseFeePaise}`), 'zone UPDATE lost the base fee');
+  assert.ok(upd.includes(`= ${RULES.midFeePaise}`), 'zone UPDATE lost the mid fee');
+  assert.ok(
+    upd.includes(`= ${RULES.freeDeliveryThresholdPaise}`),
+    'zone UPDATE lost the first threshold',
+  );
+  assert.ok(
+    upd.includes(`= ${RULES.freeDeliveryThreshold2Paise}`),
+    'zone UPDATE lost the free threshold',
+  );
+  /* Distance must not price the fee on either side (the 10 km range check is
+   * serviceability and stays — asserted below). */
+  assert.doesNotMatch(
+    cartPreview,
+    /distanceMeters\s*<=\s*3000/,
+    'preview prices by distance again',
+  );
+  assert.doesNotMatch(checkoutRpc, /v_distance_m\s*<=\s*3000/, 'RPC prices by distance again');
+  /* And a free_delivery promo waives the fee in both — LAUNCH15's whole point. */
+  assert.ok(
+    cartPreview.includes("promo.discount_type === 'free_delivery'") &&
+      cartPreview.includes('deliveryFeePaise = 0'),
+    'cart-preview lost the free-delivery waiver',
+  );
+  assert.ok(
+    checkoutRpc.includes("v_promo.discount_type = 'free_delivery'") &&
+      checkoutRpc.includes('v_delivery_waived_paise := v_delivery_fee_paise'),
+    'RPC lost the free-delivery waiver',
+  );
 });
 
-test('the outer delivery bound differs and the difference is deliberate', () => {
-  /* The RPC is the authority: beyond 10 km the order cannot be placed at all. The
-   * preview clamps to ₹50 so the customer sees a number instead of an error while
-   * typing an address, and the RPC rejects the order. This asymmetry is safe — the
-   * preview can only ever show MORE than the RPC charges, never less — but it is a
-   * real difference and is asserted rather than glossed. */
+test('the delivery range check survives the flat fee', () => {
+  /* The RPC is the authority: beyond 10 km the order cannot be placed at all —
+   * that is serviceability, and 209 kept it even though distance no longer
+   * prices the fee. cart-preview never had this check (it prices what the RPC
+   * will accept; the rejection happens at order time). */
   assert.match(
     checkoutRpc,
     /v_distance_m > 10000[\s\S]{0,80}RAISE EXCEPTION/,
     'RPC no longer rejects >10 km',
   );
-  assert.ok(cartPreview.includes('5000'), 'cart-preview no longer clamps to the outer fee');
 });
 
 test('free delivery is measured on the SAME basis in both implementations', () => {

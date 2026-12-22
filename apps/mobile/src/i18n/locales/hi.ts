@@ -290,6 +290,7 @@ export const hi: TranslationDictionary = {
   promoRemoveA11y: 'प्रोमो कोड हटाएं',
   promoApplyA11y: 'प्रोमो कोड लागू करें',
   promoPlaceholder: 'ZAFFMAKRANA आज़माएं',
+  promoLaunchOffer: '{code} — इस ऑर्डर पर डिलीवरी फ्री। लागू करने के लिए टैप करें।',
   wlMissionRateTitle: 'ऑर्डर को रेट करें — फोटो रिव्यू बोनस',
   wlMissionRateSub: 'फोटो सबूत के साथ रेटिंग पर +15 Z-Coins',
   wlMissionReferSub: 'WhatsApp पर शेयर करें — दोस्त का पहला ऑर्डर आने पर +100 Z-Coins',

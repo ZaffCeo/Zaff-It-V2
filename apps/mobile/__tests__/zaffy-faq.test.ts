@@ -21,42 +21,47 @@ const load = async () => import('../../../supabase/functions/_shared/faq.ts');
 /** ₹ from paise, the way the answer text writes it. */
 const rupees = (paise: number) => `₹${paise / 100}`;
 
-test('the delivery fee and free threshold in the answers match the seeded zone', async () => {
+test('the delivery fee and free threshold in the answers match 209', async () => {
   const { FAQ_ENTRIES } = await load();
-  const seed = read('004_seed_makrana.sql');
+  const sql = read('209_delivery_tiers_launch15.sql');
 
   /*
-   * Read the MKN-CENTRAL VALUES row only. A looser regex matched the column
-   * list first and produced ₹72.50 — the exact class of silent drift this test
-   * exists to catch, so the anchor is the zone code.
+   * 209 sets the uniform three-tier rule in one UPDATE. The test reads the
+   * numbers from that statement rather than restating them — a fee change
+   * lands here as a failing sentence, not a customer argument at the counter.
+   * (The old anchor, the 004 MKN-CENTRAL seed row, prices the world that
+   * 209 retired: ₹20 / ₹199.)
    */
-  const row = /'MKN-CENTRAL'[\s\S]*?\)/.exec(seed)?.[0] ?? '';
-  const numbers = row
-    .split(',')
-    .map((part) => Number(part.trim()))
-    .filter((n) => Number.isFinite(n));
-  /* Row order: center_lat, center_lng, radius_meters, base_delivery_fee, free_threshold */
-  const radius = numbers.find((n) => n === 5000);
-  assert.ok(radius, 'could not find the MKN-CENTRAL radius in the seed');
-  const idx = numbers.indexOf(radius!);
-  const feePaise = numbers[idx + 1];
-  const freePaise = numbers[idx + 2];
+  const upd = /UPDATE public\.service_zones[\s\S]*?;/.exec(sql)?.[0] ?? '';
+  const base = Number(/base_delivery_fee_paise\s*=\s*(\d+)/.exec(upd)?.[1]);
+  const mid = Number(/mid_delivery_fee_paise\s*=\s*(\d+)/.exec(upd)?.[1]);
+  const free2 = Number(/free_delivery_threshold2_paise\s*=\s*(\d+)/.exec(upd)?.[1]);
   assert.ok(
-    Number.isFinite(feePaise) && Number.isFinite(freePaise),
-    `could not read zone fees (got ${feePaise}/${freePaise})`,
+    Number.isFinite(base) && Number.isFinite(mid) && Number.isFinite(free2),
+    `could not read zone fees from 209 (got ${base}/${mid}/${free2})`,
   );
 
   const fee = FAQ_ENTRIES.find((e) => e.id === 'delivery_fee')!;
   const free = FAQ_ENTRIES.find((e) => e.id === 'free_delivery')!;
 
   for (const lang of ['en', 'hi', 'mwr', 'hi-Latn'] as const) {
+    /* The fee sentence must name all three steps: ₹30, ₹15, and the ₹299
+       free line — dropping any tier is how a customer gets quoted wrong. */
     assert.ok(
-      fee.answers[lang].includes(rupees(feePaise)),
-      `${lang} delivery_fee must say ${rupees(feePaise)}`,
+      fee.answers[lang].includes(rupees(base)),
+      `${lang} delivery_fee must say ${rupees(base)}`,
     );
     assert.ok(
-      free.answers[lang].includes(rupees(freePaise)),
-      `${lang} free_delivery must say ${rupees(freePaise)}`,
+      fee.answers[lang].includes(rupees(mid)),
+      `${lang} delivery_fee must say ${rupees(mid)}`,
+    );
+    assert.ok(
+      fee.answers[lang].includes(rupees(free2)),
+      `${lang} delivery_fee must say ${rupees(free2)}`,
+    );
+    assert.ok(
+      free.answers[lang].includes(rupees(free2)),
+      `${lang} free_delivery must say ${rupees(free2)}`,
     );
   }
 });
@@ -176,7 +181,12 @@ test('short patterns match whole words only', async () => {
 
 test('a static FAQ answer works on later turns, but a bare reply does not', async () => {
   const { mayAnswerMidChat } = await load();
-  for (const q of ['delivery charge?', 'delivery charge kitna hai', 'upi se payment', 'cod hai kya']) {
+  for (const q of [
+    'delivery charge?',
+    'delivery charge kitna hai',
+    'upi se payment',
+    'cod hai kya',
+  ]) {
     assert.equal(mayAnswerMidChat(q), true, `"${q}" is a question`);
   }
   for (const q of ['cod', 'haan', 'ok', 'delivery free', '']) {
@@ -186,7 +196,12 @@ test('a static FAQ answer works on later turns, but a bare reply does not', asyn
 
 test('personal and live-data topics skip the cache and go to a tool', async () => {
   const { needsLiveData, matchFaq } = await load();
-  for (const q of ['mera wallet kitna hai', 'coupon kaunsa chalu hai', 'kitni der me aayega', 'minimum order kitna hai']) {
+  for (const q of [
+    'mera wallet kitna hai',
+    'coupon kaunsa chalu hai',
+    'kitni der me aayega',
+    'minimum order kitna hai',
+  ]) {
     assert.equal(needsLiveData(q), true, `"${q}" needs real data`);
     assert.equal(matchFaq(q, 'hi'), null, `"${q}" must not be canned`);
   }

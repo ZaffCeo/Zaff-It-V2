@@ -116,6 +116,7 @@ export const CartCheckoutScreen: React.FC = () => {
       : paymentMethod;
   const [promoInput, setPromoInput] = useState(promoCode ?? '');
   const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
+  const [launchCoupon, setLaunchCoupon] = useState<string | null>(null);
   const [validating, setValidating] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -293,6 +294,7 @@ export const CartCheckoutScreen: React.FC = () => {
         handling_fee_paise?: number;
         discount_paise?: number;
         grand_total_paise?: number;
+        launch_coupon?: string | null;
         wallet?: { balance_coins?: number; usable_coins?: number; usable_paise?: number };
         /*
          * The per-line truth. `cart-preview` has always returned this and the
@@ -358,6 +360,7 @@ export const CartCheckoutScreen: React.FC = () => {
         discountPaise: Math.trunc(json.discount_paise ?? 0),
         grandTotalPaise: Math.trunc(json.grand_total_paise ?? localTotals.grandTotalPaise),
       });
+      setLaunchCoupon(typeof json.launch_coupon === 'string' ? json.launch_coupon : null);
       if (seq === previewSeqRef.current) {
         setWalletInfo({
           balanceCoins: Math.trunc(json.wallet?.balance_coins ?? 0),
@@ -749,6 +752,8 @@ export const CartCheckoutScreen: React.FC = () => {
                   onRemove={handleRemovePromo}
                   feedback={promoFeedback}
                   discountApplied={activeTotals.discountPaise > 0}
+                  launchCoupon={launchCoupon}
+                  onFillPromo={setPromoInput}
                   surface={surface}
                 />
 

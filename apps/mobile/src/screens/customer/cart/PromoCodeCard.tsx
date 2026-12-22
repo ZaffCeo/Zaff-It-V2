@@ -35,6 +35,14 @@ interface Props {
   feedback: string | null;
   /** True when the feedback is a real saving rather than a hint or an error. */
   discountApplied: boolean;
+  /**
+   * 209: the live launch coupon (LAUNCH15) while `cart-preview` reports its
+   * window open. Rendered as a tappable line under the input — filling the
+   * box only; Apply still takes the server's verdict.
+   */
+  launchCoupon: string | null;
+  /** Puts the launch code in the input, ready for Apply. */
+  onFillPromo: (code: string) => void;
   surface: {
     surface1: string;
     surface2: string;
@@ -52,6 +60,8 @@ export const PromoCodeCard: React.FC<Props> = ({
   onRemove,
   feedback,
   discountApplied,
+  launchCoupon,
+  onFillPromo,
   surface,
 }) => {
   /*
@@ -107,6 +117,18 @@ export const PromoCodeCard: React.FC<Props> = ({
           </Pressable>
         )}
       </View>
+      {launchCoupon !== null && appliedCode === null ? (
+        <Pressable
+          onPress={() => onFillPromo(launchCoupon)}
+          accessibilityRole="button"
+          accessibilityLabel={t.promoLaunchOffer.replace('{code}', launchCoupon)}
+          style={[styles.promoLaunch, { borderColor: BRAND_COLORS.electricGreen }]}
+        >
+          <Text style={[styles.promoLaunchText, { color: BRAND_COLORS.electricGreen }]}>
+            {t.promoLaunchOffer.replace('{code}', launchCoupon)}
+          </Text>
+        </Pressable>
+      ) : null}
       {feedback !== null ? (
         <Text
           style={[
