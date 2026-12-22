@@ -18,21 +18,30 @@ licensing question has an answer that does not depend on anyone's memory.
 | SKU art             | Source                                    | Class   |
 | ------------------- | ----------------------------------------- | ------- |
 | tomato              | Wikimedia-hosted tomato on white (740 px) | Free    |
-| onion               | iStock preview, red onion on white        | Preview |
-| potato              | Dreamstime preview, whole + halved potato | Preview |
-| green chilli        | Pixabay chilli peppers on white (640 px)  | Free    |
-| cucumber            | iStock preview, single cucumber           | Preview |
-| spinach             | iStock preview, bunch on white            | Preview |
-| coriander           | Dreamstime preview, bunch on white        | Preview |
 | grapes              | Pixabay green grapes on white (1440 px)   | Free    |
 | orange              | Unsplash orange on white (3000 px)        | Free    |
-| papaya              | iStock preview, whole + half              | Preview |
-| pomegranate         | iStock preview, fruit + half              | Preview |
-| banana              | Dreamstime preview, bunch                 | Preview |
 | apple               | Pixabay apple on white (1280 px)          | Free    |
-| watermelon          | iStock preview, slice                     | Preview |
-| guava               | iStock preview, whole + halves            | Preview |
-| the other 23 plates | `assets/fresh` originals, plated          | Own     |
+| green chilli        | Pixabay chilli peppers on white (640 px)  | Free    |
+| onion (pyaz)        | Commons `File:Onion on White.JPG` — Colin, CC BY-SA 3.0 | Commons |
+| potato (aalu)       | Commons `File:Potatoes.jpg` — public domain | Commons |
+| cucumber (kheera)   | Commons `File:Cucumber closeup.jpg` — Thamizhpparithi Maari, CC BY-SA 3.0 | Commons |
+| spinach (palak)     | Commons `File:Spinach leaves.png` — Tiia Monto, CC BY-SA 4.0 | Commons |
+| coriander (dhaniya) | Commons `File:Coriander leaves.jpg` — Azaadsameer3, CC BY-SA 4.0 | Commons |
+| papaya (papita)     | Commons `File:Carica papaya Fruit.jpg` — Dinkun Chen, CC BY-SA 4.0 | Commons |
+| pomegranate (anar)  | Commons `File:Pomegranate on white.jpg` — Rhododendrites, CC BY-SA 4.0 | Commons |
+| banana (kela)       | Commons `File:Banana (white background).jpg` — Justus Blümer, CC BY 2.0 | Commons |
+| watermelon          | Commons `File:Watermelon.jpg` — USDA photo by Scott Bauer, public domain | Commons |
+| guava (amrood)      | Commons `File:Guava fruit.jpg` — Amada44, CC BY 3.0 | Commons |
+| the other 24 plates | `assets/fresh` originals, plated          | Own     |
+
+On 2026-12-22 the last ten **Preview** produce plates above (onion, potato,
+cucumber, spinach, coriander, papaya, pomegranate, banana, watermelon, guava)
+were replaced with those Wikimedia Commons photographs. Licence, artist and
+file page were read live from the Commons API (`commons_license_allowed`: CC0,
+public domain, CC BY, CC BY-SA only). Each was cropped, fitted on a 640 × 640
+white plate and saved as WebP; the credits above are the attribution the
+CC BY / CC BY-SA licences require. Nothing on the produce shelf is a stock
+preview any more.
 
 ## Packs — `assets/catalogue` (640 px plates)
 
