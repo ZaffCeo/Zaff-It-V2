@@ -77,7 +77,7 @@ def download_single_task(
     max_retries: int = 3,
     backoff_base_sec: float = 1.0,
     max_bytes: int = 15 * 1024 * 1024,
-    user_agent: str = "ZAFF-IT-SkuFetcher/1.0",
+    user_agent: str = "ZAFF-IT-CatalogBot/1.0 (https://github.com/ZaffCeo/Zaff-It-V2)",
 ) -> DownloadResult:
     url_error = _validate_url(task.image_url)
     if url_error:

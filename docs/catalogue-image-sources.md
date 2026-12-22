@@ -113,3 +113,16 @@ needs is recorded above and in `171_campa_ladder.sql`.
 
 **No 100 ml Campa exists.** 150 ml Jeera Up is the smallest pack in the brand's
 range on Open Food Facts, and nothing was invented to fill the gap.
+
+
+## Second-tier API sources (2026-12-19)
+
+| Class | Source | Licence | Where used |
+| --- | --- | --- | --- |
+| **OFF** | `search.openfoodfacts.org` (Search-a-licious) name search, `.full.jpg` | ODbL / CC BY-SA | branded rows with no barcode or a barcode miss; brand + name + pack must agree |
+| **OBF / OPF** | `world.openbeautyfacts.org` and `world.openproductsfacts.org` `/api/v2/search` | ODbL / CC BY-SA | personal care and household branded rows |
+| **Commons** | Wikimedia Commons API, 1000 px thumb | per file: CC0, public domain, CC BY, CC BY-SA | fresh produce and generic/local brands only; artist + licence recorded in `source_attribution.json` |
+
+Retailer, marketplace and search-engine images remain refused. See
+`scripts/sku_pipeline/public_image_search.py` and the section "Second-tier
+sources" in `docs/MASTER_CATALOGUE.md`.

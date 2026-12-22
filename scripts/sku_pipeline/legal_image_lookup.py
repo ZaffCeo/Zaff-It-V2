@@ -34,6 +34,9 @@ class LegalLookupResult:
     # `net_weight` before the image is allowed through.
     pack_size: str = ""
     pack_match: bool | None = None
+    # The barcode of the accepted product row. Filled from a barcode lookup or
+    # from a name match, so the feed can keep the evidence that the pack matches.
+    barcode: str = ""
 
 
 OPEN_FACTS_ENDPOINTS: list[tuple[str, str, str]] = [
@@ -61,9 +64,11 @@ OPEN_FACTS_ENDPOINTS: list[tuple[str, str, str]] = [
 
 
 _SIZE_RE = re.compile(
-    r"(\d+(?:[.,]\d+)?)\s*(kg|kgs|g|gm|gms|gram|grams|ml|mls|l|ltr|ltrs|litre|litres|liter|liters|pcs|pc|nos|pack)\b",
+    r"(\d+(?:[.,]\d+)?)\s*(kg|kgs|g|gm|gms|grm|grms|gram|grams|ml|mls|l|ltr|ltrs|ltr|litre|litres|liter|liters|cl|"
+    r"pcs|pc|pieces?|units?|nos|packs?|dozen)\b",
     re.IGNORECASE,
 )
+_PACK_OF_RE = re.compile(r"\b(?:pack\s+of|set\s+of)\s+(\d+)\b", re.IGNORECASE)
 
 
 def size_signature(value: str | None) -> tuple[float, str] | None:
@@ -78,22 +83,30 @@ def size_signature(value: str | None) -> tuple[float, str] | None:
     if not text:
         return None
     match = _SIZE_RE.search(text)
-    if not match:
-        return None
-    amount = float(match.group(1))
-    unit = match.group(2).lower()
-    multiplier = 1.0
-    multi = re.match(r"^\s*(\d+)\s*[x\u00d7]\s*", text)
+    pack_of = _PACK_OF_RE.search(text)
+    amount = float(match.group(1)) if match else 0.0
+    unit = match.group(2).lower() if match else ""
+    multiplier = float(pack_of.group(1)) if pack_of else 1.0
+    multi = re.match(r"^\s*(\d+)(?:\.\d+)?\s*[x\u00d7]\s*", text)
     if multi:
         multiplier = float(multi.group(1))
+    if not match:
+        # "pack of 4" carries a count only
+        return (multiplier, "count") if pack_of else None
     if unit in {"kg", "kgs"}:
         return amount * multiplier * 1000, "g"
-    if unit in {"g", "gm", "gms", "gram", "grams"}:
+    if unit in {"g", "gm", "gms", "grm", "grms", "gram", "grams"}:
         return amount * multiplier, "g"
     if unit in {"l", "ltr", "ltrs", "litre", "litres", "liter", "liters"}:
         return amount * multiplier * 1000, "ml"
     if unit in {"ml", "mls"}:
         return amount * multiplier, "ml"
+    if unit == "cl":
+        return amount * multiplier * 10, "ml"
+    if unit in {"pcs", "pc", "piece", "pieces", "unit", "units", "nos", "pack", "packs"}:
+        return amount * multiplier, "count"
+    if unit == "dozen":
+        return amount * multiplier * 12, "count"
     return amount * multiplier, unit
 
 
@@ -124,6 +137,52 @@ def _fetch_json(url: str, headers: dict[str, str], timeout_sec: float) -> dict[s
         return json.loads(resp.read().decode("utf-8"))
 
 
+#: Minimum gap between two calls to the same host. The shared sandbox IP hit
+#: HTTP 429 on Open Facts product reads when queries ran back to back; pacing
+#: costs a second per call and saves the whole row.
+_MIN_CALL_GAP_SEC = 0.8
+_LAST_CALL_AT: dict[str, float] = {}
+
+
+def _pace(host: str) -> None:
+    previous = _LAST_CALL_AT.get(host, 0.0)
+    wait = _MIN_CALL_GAP_SEC - (time.monotonic() - previous)
+    if wait > 0:
+        time.sleep(wait)
+    _LAST_CALL_AT[host] = time.monotonic()
+
+
+def _fetch_json_with_retry(
+    url: str,
+    headers: dict[str, str],
+    timeout_sec: float,
+    retry_delays: tuple[float, ...] = (2.0, 6.0),
+) -> dict[str, object]:
+    """`_fetch_json` with host pacing and backoff on 429/5xx.
+
+    Open Facts and Wikimedia answer a busy shared IP with 429; the earlier full
+    run lost dozens of rows to that one error. A short, growing wait lets the
+    request through instead of turning a rate limit into a missing SKU.
+    """
+    host = urllib.parse.urlsplit(url).hostname or ""
+    last_exc: Exception | None = None
+    for attempt in range(len(retry_delays) + 1):
+        _pace(host)
+        try:
+            return _fetch_json(url, headers=headers, timeout_sec=timeout_sec)
+        except urllib.error.HTTPError as exc:
+            last_exc = exc
+            if exc.code not in {429, 500, 502, 503, 504} or attempt == len(retry_delays):
+                raise
+        except (urllib.error.URLError, TimeoutError) as exc:
+            last_exc = exc
+            if attempt == len(retry_delays):
+                raise
+        time.sleep(retry_delays[attempt])
+    assert last_exc is not None
+    raise last_exc
+
+
 def lookup_open_facts_by_barcode(
     sku_id: str,
     barcode_ean: str,
@@ -141,7 +200,7 @@ def lookup_open_facts_by_barcode(
     for source_name, template, license_info in OPEN_FACTS_ENDPOINTS:
         url = template.format(barcode=barcode)
         try:
-            payload = _fetch_json(url, headers=headers, timeout_sec=timeout_sec)
+            payload = _fetch_json_with_retry(url, headers=headers, timeout_sec=timeout_sec)
             if payload.get("status") == 1 and isinstance(payload.get("product"), dict):
                 product = payload["product"]
                 img_url = str(product.get("image_front_url") or product.get("image_url") or "").strip()
@@ -174,6 +233,7 @@ def lookup_open_facts_by_barcode(
                         attribution=f"Image via {source_name} (barcode {barcode})",
                         pack_size=source_qty,
                         pack_match=pack_match,
+                        barcode=barcode,
                     )
         except urllib.error.HTTPError as exc:
             if exc.code != 404:
@@ -323,23 +383,61 @@ def enrich_csv_with_legal_sources(
         barcode = (row.get("barcode_ean") or "").strip()
         title = (row.get("title") or "").strip()
 
+        import public_image_search
+
+        net_weight = (row.get("net_weight") or "").strip()
+        brand = (row.get("brand") or "").strip()
+
         if is_fresh:
+            # Fresh produce has no brand or barcode: a stock photo is accurate.
+            # Keyed stock APIs first, then Wikimedia Commons (no key, open licence).
             res = lookup_stock_produce_image(sku_id=sku_id, query=title, timeout_sec=timeout_sec)
+            if not res.found:
+                res = public_image_search.lookup_commons_for_item(
+                    sku_id=sku_id, title=title, brand=brand, timeout_sec=timeout_sec
+                )
             api_calls_made += 1
         elif barcode:
             res = lookup_open_facts_by_barcode(
                 sku_id=sku_id,
                 barcode_ean=barcode,
-                expected_net_weight=(row.get("net_weight") or "").strip(),
+                expected_net_weight=net_weight,
                 timeout_sec=timeout_sec,
             )
             api_calls_made += 1
-        else:
-            res = LegalLookupResult(
-                sku_id=sku_id,
-                found=False,
-                error="Unbarcoded non-fresh item: requires brand feed or in-house studio capture",
+            if not res.found and "REVIEW_PACK_MISMATCH" not in res.error:
+                # Barcode miss: the product may exist under another barcode. Only
+                # a brand + name + exact pack match may fill it.
+                by_name = public_image_search.lookup_open_facts_by_name(
+                    sku_id=sku_id,
+                    title=title,
+                    brand=brand,
+                    expected_net_weight=net_weight,
+                    timeout_sec=timeout_sec,
+                )
+                if by_name.found:
+                    res = by_name
+        elif public_image_search.is_generic_brand(brand):
+            # Loose staples and generic goods (brand "Local" / "Loose" / ...): no
+            # brand can prove a pack shot, so only a generic photo is honest.
+            res = public_image_search.lookup_commons_for_item(
+                sku_id=sku_id, title=title, brand=brand, timeout_sec=timeout_sec
             )
+            api_calls_made += 1
+        else:
+            res = public_image_search.lookup_open_facts_by_name(
+                sku_id=sku_id,
+                title=title,
+                brand=brand,
+                expected_net_weight=net_weight,
+                timeout_sec=timeout_sec,
+            )
+            api_calls_made += 1
+            if not res.found:
+                res.error = (
+                    res.error
+                    or "Unbarcoded branded item: requires a brand feed or own studio capture"
+                )
 
         if res.found and res.image_url:
             row["image_url"] = res.image_url
