@@ -41,13 +41,12 @@ const sqlString = (s) => `'${s.replace(/'/g, "''")}'`;
 /**
  * One row per (topic, language). The seeded question is the topic's first pattern.
  *
- * `firstTurnOnly` entries (the greeting) are deliberately not seeded: a cached
- * row is served on ANY turn, and "Namaste! Kya chahiye?" is the wrong reply to a
- * `hi` typed in the middle of a task. Those are answered by code on turn one.
+ * Every identity entry is context-free, so every one is safe to serve on any
+ * turn. Greetings are not in this table: they are time-of-day dependent and are
+ * answered by `greetingFor()` in `content.ts` on the first message only.
  */
 const rows = [];
 for (const entry of IDENTITY_ENTRIES) {
-  if (entry.firstTurnOnly) continue;
   for (const language of LANGUAGES) {
     const question = entry.patterns[0];
     rows.push({
@@ -162,7 +161,7 @@ Jin lines ko badalna hai, unka naya text likh kar bhej do. **Jo nahi badalna, ch
 | \`mwr\` (Marwari) \`hi\` ki copy nahi honi chahiye | Warna Marwari "translate" hui dikhegi par hogi nahi. |
 | Company ka credit **dono** ka naam le — ZaffmIND Technologies **aur** Zaff Group | Approved credit joint hai; ek naam chhodna bug hai aur test fail hota hai. |
 | App ka naam **Zaff-It** likha jaye | Spelling product ka naam hai. |
-| Answer me founder ka personal naam / email / number nahi | Canned answer deploy ke bina badal nahi sakta, aur zaroorat bhi nahi. Partnership ke liye draft offer karo. |
+| Founder ka **naam** (Farzand Ali) public hai, par phone / address / family / salary nahi | Naam poochhne par batana hai; private details share nahi hoti. Partnership ke liye draft offer karo. |
 | Har jawab ~1–3 vaakiya | Identity answer ek redirect hai, essay nahi. |
 
 ---

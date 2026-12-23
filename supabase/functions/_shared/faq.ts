@@ -64,7 +64,10 @@ export interface FaqEntry {
     | 'minimum_order'
     | 'wallet_zcoin'
     | 'coupon'
-    | 'payment_failure';
+    | 'payment_failure'
+    | 'how_to_order'
+    | 'guest_mode'
+    | 'contact_support'
   /**
    * Ordered by specificity: the first entry whose patterns match wins, so
    * "free delivery" must be checked before "delivery".
@@ -136,6 +139,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'डिलीवरी का खर्चा',
       'डिलीवरी कितने का',
       'डिलीवरी में कितना',
+      'delivery cost',
+      'shipping charge',
+      'delivery charge kya hai',
+      'delivery fee kitna',
+      'delivery charges kya',
     ],
     answerable: 'static',
     answers: {
@@ -175,6 +183,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'free delivery kab',
       'कब मुफत',
       'फ्री डिलीवरी कब',
+      'free delivery kab milegi',
+      'delivery kab free hogi',
+      'free delivery kab hoti',
     ],
     answerable: 'static',
     answers: {
@@ -203,6 +214,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'नगद',
       'नकद',
       'डिलीवरी पर कैश',
+      'cod available hai',
+      'cash on delivery hai kya',
+      'cod milega kya',
     ],
     answerable: 'static',
     answers: {
@@ -210,7 +224,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       en: 'Yes — cash on delivery is available. You can also pay online by UPI or card.',
       hi: 'हाँ, कैश ऑन डिलीवरी उपलब्ध है। UPI या कार्ड से ऑनलाइन भी पे कर सकते हैं।',
       mwr: 'हाँ, कैश ऑन डिलीवरी उपलब्ध है। UPI या कार्ड सूं ऑनलाइन भी पे कर सको हो।',
-      'hi-Latn': 'Haan, cash on delivery available hai. UPI ya card se online bhi pay kar sakte ho.',
+      'hi-Latn':
+        'Haan, cash on delivery available hai. UPI ya card se online bhi pay kar sakte ho.',
     },
   },
   {
@@ -232,6 +247,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'दुकान बंद',
       'समय',
       'कितने बजे',
+      'shop timing kya hai',
+      'dukaan kitne baje khulti hai',
+      'timing kya hai',
     ],
     answerable: 'needs_data',
     answers: {
@@ -265,6 +283,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'पैसे वापस',
       'रिटर्न कैसे',
       'रिफंड कब',
+      'return policy kya hai',
+      'refund policy kya hai',
     ],
     answerable: 'needs_data',
     answers: {
@@ -294,6 +314,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'कैंसिल',
       'कैंसिल कैसे',
       'ऑर्डर कैंसिल',
+      'order cancel kaise kare',
+      'cancel kaise kare',
     ],
     answerable: 'needs_data',
     answers: {
@@ -302,7 +324,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       en: 'You can cancel until the shop accepts your order. After that, tell me and I will ask support to cancel it.',
       hi: 'दुकान के ऑर्डर स्वीकार करने तक आप रद्द कर सकते हैं। उसके बाद बताइए, मैं सपोर्ट से रद्द करवा दूँगा।',
       mwr: 'दुकान रो ऑर्डर कबूल करण तांई थां रद्द कर सको हो। उससूं पछै बताओ, मैं सपोर्ट सूं रद्द करवा देसूं।',
-      'hi-Latn': 'Dukaan ke order accept karne tak aap cancel kar sakte ho. Uske baad batao, main support se cancel karwa doonga.',
+      'hi-Latn':
+        'Dukaan ke order accept karne tak aap cancel kar sakte ho. Uske baad batao, main support se cancel karwa doonga.',
     },
   },
   {
@@ -335,6 +358,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'दवाई',
       'दवा',
       'मेडिसिन',
+      'dawai delivery charge kitna hai',
     ],
     answerable: 'static',
     answers: {
@@ -342,7 +366,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       en: 'Medicine delivery is ₹69 by day and ₹99 between 10 PM and 6 AM. A prescription is needed for Schedule H medicines.',
       hi: 'दवाई डिलीवरी दिन में ₹69 और रात 10 से सुबह 6 बजे तक ₹99 है। Schedule H दवाइयों के लिए पर्चा ज़रूरी है।',
       mwr: 'दवाई डिलीवरी दिन में ₹69 अर रात 10 सूं सुबह 6 बजे तांई ₹99 है। Schedule H दवाई खातिर पर्चो जरूरी है।',
-      'hi-Latn': 'Medicine delivery din me ₹69 aur raat 10 se subah 6 tak ₹99 hai. Schedule H dawai ke liye parcha zaroori hai.',
+      'hi-Latn':
+        'Medicine delivery din me ₹69 aur raat 10 se subah 6 tak ₹99 hai. Schedule H dawai ke liye parcha zaroori hai.',
     },
   },
   {
@@ -364,6 +389,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'ऑर्डर स्टेटस',
       'ऑर्डर ट्रैक',
       'मेरा ऑर्डर',
+      'order status kya hai',
     ],
     answerable: 'needs_data',
     answers: {
@@ -410,13 +436,17 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'पेमेंट कैसे',
       'भुगतान',
       'भुगतान कैसे',
+      'payment options kya hai',
+      'kaise pay kare',
+      'payment methods kya hai',
     ],
     answerable: 'static',
     answers: {
       en: 'You can pay online by UPI or card, or choose cash on delivery. Both options are available on every order.',
       hi: 'आप UPI या कार्ड से ऑनलाइन पे कर सकते हैं, या कैश ऑन डिलीवरी चुन सकते हैं। दोनों विकल्प हर ऑर्डर पर उपलब्ध हैं।',
       mwr: 'थे UPI या कार्ड सूं ऑनलाइन पे कर सको हो, या कैश ऑन डिलीवरी चुण सको हो। दोनूं विकल्प हर ऑर्डर पर उपलब्ध है।',
-      'hi-Latn': 'Aap UPI ya card se online pay kar sakte ho, ya cash on delivery chun sakte ho. Dono option har order par available hain.',
+      'hi-Latn':
+        'Aap UPI ya card se online pay kar sakte ho, ya cash on delivery chun sakte ho. Dono option har order par available hain.',
     },
   },
   {
@@ -443,13 +473,17 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'कहाँ तक डिलीवरी',
       'कहां तक डिलीवरी',
       'डिलीवरी एरिया',
+      'delivery area kya hai',
+      'kahan delivery hoti hai',
+      'delivery kahan hoti hai',
     ],
     answerable: 'static',
     answers: {
       en: 'We currently deliver in Makrana (PIN 341505). Enter your address in the app and it will tell you if your area is covered.',
       hi: 'हम अभी मकराना (PIN 341505) में डिलीवरी करते हैं। ऐप में अपना पता डालिए, वह बता देगा कि आपका एरिया कवर है या नहीं।',
       mwr: 'अमे अजे मकराना (PIN 341505) में डिलीवरी करां। ऐप में थारो पतो घालो, वो बताएलो कि थारो एरिया कवर है कि कोनी।',
-      'hi-Latn': 'Hum abhi Makrana (PIN 341505) me delivery karte hain. App me apna address daaliye, wo bata dega ki aapka area cover hai ya nahi.',
+      'hi-Latn':
+        'Hum abhi Makrana (PIN 341505) me delivery karte hain. App me apna address daaliye, wo bata dega ki aapka area cover hai ya nahi.',
     },
   },
   {
@@ -468,13 +502,16 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'कितने समय',
       'कब आएगा',
       'कब मिलेगा',
+      'delivery kab aayegi',
+      'kitne time me delivery milegi',
     ],
     answerable: 'needs_data',
     answers: {
       en: 'Delivery time depends on the shop and your area — let me check the shops for you.',
       hi: 'डिलीवरी का समय दुकान और आपके एरिया पर निर्भर करता है — मैं दुकानें देख लेता हूँ।',
       mwr: 'डिलीवरी को समय दुकान अर थारे एरिया पर आधारित है — मैं दुकानां देख लेसूं।',
-      'hi-Latn': 'Delivery time shop aur aapke area par depend karta hai — main dukaanein dekh leta hoon.',
+      'hi-Latn':
+        'Delivery time shop aur aapke area par depend karta hai — main dukaanein dekh leta hoon.',
     },
   },
   {
@@ -491,13 +528,15 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'कितने का ऑर्डर',
       'न्यूनतम ऑर्डर',
       'मिनिमम कितना',
+      'minimum kitna order karna padta hai',
     ],
     answerable: 'needs_data',
     answers: {
       en: 'Each shop sets its own minimum order — let me check the shop you mean.',
       hi: 'हर दुकान का न्यूनतम ऑर्डर अलग होता है — बताइए कौन सी दुकान, मैं देख लेता हूँ।',
       mwr: 'हर दुकान रो न्यूनतम ऑर्डर अलग होवै — बताओ कुणसी दुकान, मैं देख लेसूं।',
-      'hi-Latn': 'Har dukaan ka minimum order alag hota hai — batao kaunsi dukaan, main dekh leta hoon.',
+      'hi-Latn':
+        'Har dukaan ka minimum order alag hota hai — batao kaunsi dukaan, main dekh leta hoon.',
     },
   },
   {
@@ -516,6 +555,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'जेड कॉइन',
       'सिक्के',
       'कॉइन',
+      'wallet kaise check kare',
+      'zcoin kaise use kare',
+      'coins kaise use kare',
     ],
     answerable: 'needs_data',
     answers: {
@@ -541,6 +583,10 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'छूट',
       'ऑफर',
       'डिस्काउंट',
+      'coupon kaise lagaye',
+      'discount kaise milega',
+      'offer kya hai',
+      'aaj kya offer hai',
     ],
     answerable: 'needs_data',
     answers: {
@@ -595,6 +641,86 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       hi: 'पैसे के बारे में कुछ कहने से पहले मैं वह पेमेंट आपके ऑर्डर से मिला कर देख लेता हूँ।',
       mwr: 'पैसां बाबत कांई कहण सूं पैली मैं वो पेमेंट थारे ऑर्डर सूं मिला कर देख लेसूं।',
       'hi-Latn': 'Paise ke baare me kuch kehne se pehle main wo payment aapke order se mila kar dekh leta hoon.',
+    },
+  },
+  {
+    id: 'how_to_order',
+    topic: 'how_to_order',
+    patterns: [
+      'order kaise kare',
+      'order kaise karna hai',
+      'kaise order kare',
+      'order kaise place kare',
+      'order kaise karu',
+      'order kaise dalu',
+      'order place kaise kare',
+      'kaise mangwau',
+      'ऑर्डर कैसे करे',
+      'ऑर्डर कैसे करें',
+      'ऑर्डर कैसे डाले',
+      'order kaise karna',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Add items to your basket, then go to checkout, pick address and time slot, and pay. You press the final Confirm button — Zaffy never places the order itself.',
+      hi: 'पहले बास्केट में आइटम जोड़िए, फिर चेकआउट पर जाइए, पता और समय चुनिए और पे कीजिए। फाइनल Confirm बटन आप दबाते हैं — Zaffy khud order nahi lagata.',
+      mwr: 'पहले बास्केट में आइटम घालो, फिर चेकआउट पर जाओ, पतो अर समय चुणो अर पे करो। फाइनल Confirm बटन थे दबाओ — Zaffy khud order nahi lagave.',
+      'hi-Latn':
+        'Pehle basket me items add karo, phir checkout par jao, address aur time slot chuno, aur pay karo. Final Confirm button aap dabate ho — Zaffy khud order nahi lagata.',
+    },
+  },
+  {
+    id: 'guest_mode',
+    topic: 'guest_mode',
+    patterns: [
+      'guest mode',
+      'guest mode kya hai',
+      'bina login',
+      'bina sign in',
+      'login ke bina',
+      'sign in ke bina',
+      'bina account',
+      'guest kya kar sakta',
+      'guest me kya kar sakte',
+      'बिना लॉगिन',
+      'बिना साइन इन',
+      'गेस्ट मोड',
+      'बिना अकाउंट',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Without signing in you can still search products and compare prices. To place an order, use your wallet, Request-It or see order history, you need to sign in.',
+      hi: 'Sign-in ke bina bhi aap product search aur price compare kar sakte hain. Order dena, wallet dekhna, Request-It ya order history ke liye sign-in zaroori hai.',
+      mwr: 'Sign-in ke bina bhi थे product search अर price compare kar sako हो। Order deno, wallet देखणो, Request-It या order history खातिर sign-in जरूरी है।',
+      'hi-Latn':
+        'Sign-in ke bina bhi aap product search aur price compare kar sakte ho. Order dena, wallet dekhna, Request-It ya order history ke liye sign-in zaroori hai.',
+    },
+  },
+  {
+    id: 'contact_support',
+    topic: 'contact_support',
+    patterns: [
+      'support',
+      'help chahiye',
+      'help karo',
+      'contact',
+      'kaise contact kare',
+      'customer care',
+      'customer service',
+      'support kaise milega',
+      'helpdesk',
+      'सपोर्ट',
+      'हेल्प',
+      'कस्टमर केयर',
+      'सहायता',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Tell me your order number or the issue and I will raise it with support. For urgent help, use the Help button in the chat header.',
+      hi: 'Apna order number ya problem bataiye, main support tak pahuncha dunga. Urgent help ke liye chat header ka Help button use kariye.',
+      mwr: 'थारो order number या problem बताओ, मैं support तक पूंचा देसूं। Urgent help खातिर chat header रो Help button use करो।',
+      'hi-Latn':
+        'Apna order number ya problem batao, main support tak pahuncha dunga. Urgent help ke liye chat header ka Help button use karo.',
     },
   },
 ];
@@ -731,7 +857,9 @@ export function mayAnswerMidChat(question: string): boolean {
  */
 export function needsLiveData(question: string): boolean {
   const q = normaliseForFaq(question);
-  return FAQ_ENTRIES.some((e) => e.answerable === 'needs_data' && e.patterns.some((p) => matchesPattern(q, p)));
+  return FAQ_ENTRIES.some(
+    (e) => e.answerable === 'needs_data' && e.patterns.some((p) => matchesPattern(q, p)),
+  );
 }
 
 /**

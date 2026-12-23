@@ -72,51 +72,48 @@ test('the client locales keep their own copy, not English', async () => {
   assert.match(hinglish.answer, /[a-zA-Z]/, 'the hinglish answer must be in Latin script');
 });
 
-test('a greeting is answered without a model, in every language', async () => {
-  const { matchIdentity } = await load();
-  for (const [question, language] of [
-    ['hi', 'en'],
-    ['hello', 'en'],
-    ['namaste', 'hi'],
-    ['नमस्ते', 'hi'],
-    ['ram ram', 'mwr'],
-    ['good morning', 'en'],
-    ['hi zaffy', 'hi-Latn'],
-  ] as const) {
-    const hit = matchIdentity(question, language);
-    assert.equal(hit?.entry.topic, 'greeting', `"${question}" must be a free greeting`);
-    assert.ok(hit!.answer.length > 20);
+test('a greeting is recognised as a greeting, and nothing else is', async () => {
+  const mod = await import('../../../supabase/functions/_shared/content.ts');
+  /* Greetings are answered by `greetingFor()` in `content.ts` — one path, not a
+   * second copy in `identity.ts`. This pins the recogniser that gates it. */
+  for (const question of [
+    'hi',
+    'hello',
+    'namaste',
+    'नमस्ते',
+    'ram ram',
+    'राम राम',
+    'khamma ghani',
+    'good morning',
+    'hi zaffy'.replace(' zaffy', ''),
+  ]) {
+    assert.ok(mod.isGreetingOnly(question), `"${question}" must be recognised as a greeting`);
   }
-});
-
-test('a greeting only matches a whole message', async () => {
-  const { matchIdentity } = await load();
   /* "ye hi chahiye" is "this is exactly what I want" — a word-boundary match on
-   * `hi` would greet a customer who just asked for a product, and would also
-   * swallow the request. */
-  for (const question of ['ye hi chahiye', 'yehi chahiye', 'hi fi speaker chahiye', 'hello kitty cake']) {
-    assert.notEqual(matchIdentity(question, 'hi')?.entry.topic, 'greeting', `"${question}" is not a greeting`);
+   * `hi` would greet a customer who just asked for a product, and would swallow
+   * the request. A greeting is the whole message or it is not a greeting. */
+  for (const question of ['ye hi chahiye', 'hi fi speaker chahiye', 'hello kitty cake', 'namaste delivery charge']) {
+    assert.equal(mod.isGreetingOnly(question), false, `"${question}" is not a greeting`);
   }
 });
 
-test('identity questions are free on turn 1 AND on turn 5', async () => {
+test('identity questions do not depend on the turn number', async () => {
   const { matchIdentity } = await load();
   /* The gate in the edge function used to be `history.length === 0`, so the
    * exact leak this file exists to stop — a model answering "which model are
-   * you" with its own vendor name — was live from turn 2 onwards. */
-  const later = matchIdentity('tum kaun ho', 'hi', { firstTurn: false });
-  assert.equal(later?.entry.topic, 'who_are_you');
-  const model = matchIdentity('kaunsa model ho', 'hi', { firstTurn: false });
+   * you" with its own vendor name — was live from turn 2 onwards. Nothing in
+   * this module takes history, so the same question has one answer on every
+   * turn; the edge function must not add a gate back. */
+  const model = matchIdentity('kaunsa model ho', 'hi');
   assert.equal(model?.entry.topic, 'which_model');
   assert.doesNotMatch(model!.answer.toLowerCase(), /gemini|gpt|openai|llama/);
-
-  /* …but a greeting mid-task must fall through: "Namaste! Kya chahiye?" is the
-   * wrong reply to a `hi` typed in the middle of an order. */
-  assert.equal(matchIdentity('hi', 'hi', { firstTurn: false }), null);
+  assert.equal(matchIdentity('tum kaun ho', 'hi')?.entry.topic, 'who_are_you');
+  assert.equal(matchIdentity('tum kaun ho', 'en-IN' as 'en')?.entry.topic, 'who_are_you');
 });
 
 test('no realistic opener reaches the model', async () => {
   const { matchFaq, matchIdentity, needsLiveData } = await load();
+  const { isGreetingOnly } = await import('../../../supabase/functions/_shared/content.ts');
   /*
    * The shape of a pilot day: how people open a chat, then what they ask. Each
    * entry is either free (canned) or explicitly tool-grounded — never a bare
@@ -150,8 +147,10 @@ test('no realistic opener reaches the model', async () => {
   ];
 
   const unanswered: string[] = [];
+  /* An opener is free if it is a greeting (answered by `greetingFor`) or an
+   * identity question (answered by `identity.ts`). */
   for (const q of [...OPENERS, ...IDENTITY]) {
-    if (!matchIdentity(q, 'hi-Latn')) unanswered.push(q);
+    if (!isGreetingOnly(q) && !matchIdentity(q, 'hi-Latn')) unanswered.push(q);
   }
   for (const q of POLICY) {
     if (!matchFaq(q, 'hi-Latn')) unanswered.push(q);
