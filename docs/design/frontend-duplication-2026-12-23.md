@@ -49,6 +49,15 @@ so `rtRadarOfflineBody`, `miSyncFailedBody`, `rkKycUnavailableTitle`/`Body` and
 rendering the shared component, and `screen-error-state.rntl.test.tsx` proves
 the component still prints, retries and honours the a11y label.
 
+The same round finished the other two rungs. `ScreenSkeleton` (own file, because
+the shimmer needs Reanimated and a failure screen should not pay for it) gives
+all seven a moving skeleton instead of six flat greys. `ScreenEmptyState` draws
+the empty case with the same layout as the failure case, so a screen's three
+states look like one screen. Both are ratcheted in the same test file: a new
+`loadState === 'loading'` or `if (loadState === 'empty')` branch that draws its
+own block fails the suite. Net: 23 dead style keys deleted, unlabelled
+pressables 73 -> 66, and six English-only bodies now exist in four locales.
+
 ## 3. Copy with two spellings — 74 duplicate values, 97 redundant keys
 
 `i18n/locales/en.ts` holds **1555** keys. **74 English values appear under more
