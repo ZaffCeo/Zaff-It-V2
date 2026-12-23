@@ -195,6 +195,7 @@ export const CatalogReviewScreen: React.FC = () => {
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
         <Pressable
+          hitSlop={2}
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
           accessibilityLabel="Go back"

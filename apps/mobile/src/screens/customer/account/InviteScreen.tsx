@@ -190,6 +190,7 @@ export const InviteScreen: React.FC = () => {
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <Pressable
+          hitSlop={3}
           onPress={() => navigation.goBack()}
           style={styles.backBtn}
           accessibilityRole="button"

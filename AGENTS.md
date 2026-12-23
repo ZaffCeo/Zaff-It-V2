@@ -141,6 +141,10 @@ than assuming:
 - `node scripts/check-structure.mjs` — per-file line, hex-literal and modal
   budgets. A file that grows past its budget fails **even if the code is correct**,
   and a file that shrinks fails too (the budget must be lowered with it).
+- `node --test apps/mobile/__tests__/tap-target.test.ts` — every pressable with an
+  explicit size under 44dp must pad itself with `hitSlop` (`ceil((44 - size) / 2)`,
+  or `TOUCH_TARGETS.hitSlopDefault` when 8 is enough). 28 controls failed the first
+  run; the ceiling is 0 and may only go down.
 - `node scripts/i18n-audit.mjs` — untranslated customer strings; every new UI
   string needs all four locales (`en`, `hi`, `hi-Latn`, `mwr`). The count reached
   **zero** on 2026-12-23 and the baseline (`i18n-baseline.json`) is `{total: 0}`,

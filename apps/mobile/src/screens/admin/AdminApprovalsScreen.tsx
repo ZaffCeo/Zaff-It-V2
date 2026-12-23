@@ -440,6 +440,7 @@ export const AdminApprovalsScreen: React.FC = () => {
             </Text>
           </View>
           <Pressable
+            hitSlop={2}
             onPress={() => void onRefresh()}
             accessibilityRole="button"
             accessibilityLabel={t.apvRefreshA11y}

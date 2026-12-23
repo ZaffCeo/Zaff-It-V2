@@ -627,6 +627,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style={styles.header}
         >
           <Pressable
+            hitSlop={4}
             onPress={() => navigation.goBack()}
             style={styles.headerBtn}
             accessibilityRole="button"
@@ -646,6 +647,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             </Text>
           </View>
           <Pressable
+            hitSlop={4}
             onPress={() => setHelpOpen(true)}
             style={styles.headerBtn}
             accessibilityRole="button"
@@ -654,6 +656,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <Ionicons name="help-circle-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <Pressable
+            hitSlop={4}
             onPress={() => void openHistory()}
             style={styles.headerBtn}
             accessibilityLabel={tr.zaffyChatHistory}
@@ -661,6 +664,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <Ionicons name="time-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <Pressable
+            hitSlop={4}
             onPress={() => void openSettings()}
             style={styles.headerBtn}
             accessibilityLabel={tr.zaffyChatSettings}
@@ -724,6 +728,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             editable={!sending}
           />
           <Pressable
+            hitSlop={1}
             onPress={() => {
               const t = input;
               setInput('');
@@ -818,6 +823,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <View style={styles.modalHead}>
                 <Text style={styles.modalTitle}>{tr.zaffyHelpTitle}</Text>
                 <Pressable
+                  hitSlop={6}
                   onPress={() => setHelpOpen(false)}
                   style={styles.helpCloseBtn}
                   accessibilityRole="button"

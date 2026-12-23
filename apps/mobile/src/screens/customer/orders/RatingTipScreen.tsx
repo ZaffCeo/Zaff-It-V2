@@ -216,6 +216,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
     >
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <Pressable
+          hitSlop={4}
           onPress={() => navigation.goBack()}
           style={styles.backBtn}
           accessibilityLabel="Back"
@@ -526,6 +527,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               </Text>
             </View>
             <Pressable
+              hitSlop={3}
               onPress={() => setThumbsUp(true)}
               style={[styles.thumbBtn, thumbsUp === true && styles.thumbActive]}
               accessibilityLabel={t.rtStoreLiked}
@@ -537,6 +539,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               />
             </Pressable>
             <Pressable
+              hitSlop={3}
               onPress={() => setThumbsUp(false)}
               style={[styles.thumbBtn, thumbsUp === false && styles.thumbActive]}
               accessibilityLabel={t.rtStoreDisliked}

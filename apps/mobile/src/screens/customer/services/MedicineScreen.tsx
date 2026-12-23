@@ -445,6 +445,7 @@ export const MedicineScreen: React.FC = () => {
               <View style={styles.lineRow}>
                 <View style={styles.stepper}>
                   <Pressable
+                    hitSlop={5}
                     onPress={() => updateLine(i, { qty: Math.max(1, line.qty - 1) })}
                     accessibilityRole="button"
                     accessibilityLabel={t.medDecrease}
@@ -456,6 +457,7 @@ export const MedicineScreen: React.FC = () => {
                     {line.qty}
                   </Text>
                   <Pressable
+                    hitSlop={5}
                     onPress={() => updateLine(i, { qty: Math.min(20, line.qty + 1) })}
                     accessibilityRole="button"
                     accessibilityLabel={t.medIncrease}

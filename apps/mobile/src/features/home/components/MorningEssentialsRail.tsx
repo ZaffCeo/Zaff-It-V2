@@ -57,7 +57,6 @@ import {
   RADII,
   SPACING,
   SURFACE_CREAM,
-  TOUCH_TARGETS,
   TYPOGRAPHY,
   pickProductArt,
 } from '@zaff-it/shared/tokens';
@@ -306,11 +305,11 @@ const MorningCard: React.FC<{
         ) : quantity > 0 ? (
           <View style={styles.stepper}>
             <Pressable
+              hitSlop={11}
               onPress={() => onChangeQuantity(item.product_id, -1)}
               accessibilityRole="button"
               accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
               style={styles.stepBtn}
-              hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
               <Ionicons name="remove" size={12} color={BRAND_COLORS.charcoalBlack} />
             </Pressable>
@@ -322,7 +321,7 @@ const MorningCard: React.FC<{
                 x0: item.name,
               })}
               style={styles.stepBtn}
-              hitSlop={TOUCH_TARGETS.hitSlopDefault}
+              hitSlop={11}
             >
               <Ionicons name="add" size={12} color={BRAND_COLORS.charcoalBlack} />
             </Pressable>
@@ -332,7 +331,7 @@ const MorningCard: React.FC<{
             onPress={() => onAdd(item)}
             accessibilityRole="button"
             accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
-            hitSlop={6}
+            hitSlop={7}
             style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
           >
             <Ionicons name="add" size={15} color={BRAND_COLORS.goldInkDeep} />

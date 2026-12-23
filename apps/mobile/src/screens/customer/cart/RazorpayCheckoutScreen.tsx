@@ -168,6 +168,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
       {/* Header */}
       <View style={styles.header}>
         <Pressable
+          hitSlop={4}
           onPress={() => navigation.goBack()}
           style={styles.headerBtn}
           accessibilityLabel={t.a11yBack}

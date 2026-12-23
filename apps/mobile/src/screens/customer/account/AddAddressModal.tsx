@@ -122,6 +122,7 @@ export const AddAddressModal: React.FC<Props> = ({
               {t.addrAddTitle}
             </Text>
             <Pressable
+              hitSlop={3}
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={t.addrCloseA11y}

@@ -48,7 +48,6 @@ import {
   RADII,
   SPACING,
   SURFACE_CREAM,
-  TOUCH_TARGETS,
   TYPOGRAPHY,
   pickProductArt,
 } from '@zaff-it/shared/tokens';
@@ -168,11 +167,11 @@ const BuyAgainPill: React.FC<{
          */
         <View style={styles.stepper}>
           <Pressable
+            hitSlop={9}
             onPress={() => onChangeQuantity(item.product_id, -1)}
             accessibilityRole="button"
             accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
             style={styles.stepBtn}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
           >
             <Ionicons name="remove" size={13} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
@@ -182,7 +181,7 @@ const BuyAgainPill: React.FC<{
             accessibilityRole="button"
             accessibilityLabel={translateTemplate('Increase {x0}', language, { x0: item.name })}
             style={styles.stepBtn}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
+            hitSlop={9}
           >
             <Ionicons name="add" size={13} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
