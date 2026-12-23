@@ -63,6 +63,18 @@ interface ChatBubble {
 }
 
 /**
+ * The pill's glyph. An icon, not an emoji: emoji are banned in source, and a
+ * font glyph renders identically on every platform the app ships to.
+ */
+const PERSONALITY_ICON: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
+  merchant: 'storefront-outline',
+  complaints: 'heart-outline',
+  serious: 'heart-outline',
+  payments: 'card-outline',
+  professional: 'bag-handle-outline',
+};
+
+/**
  * Turn the server's detected tone into the header pill. A switch, not a lookup
  * table keyed by raw strings: an unknown mode falls back to Chat instead of
  * rendering `undefined` next to the Zaffy name.
@@ -617,13 +629,19 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           <Pressable
             onPress={() => navigation.goBack()}
             style={styles.headerBtn}
-            accessibilityLabel="Back"
+            accessibilityRole="button"
+            accessibilityLabel={tr.a11yBack}
           >
             <Ionicons name="arrow-back" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Zaffy AI</Text>
             <Text style={styles.headerSub}>
+              <Ionicons
+                name={PERSONALITY_ICON[personality] ?? 'sparkles-outline'}
+                size={10}
+                color="rgba(14,42,22,0.75)"
+              />{' '}
               {mode === 'anon' ? tr.zaffyGuestMode : personalityHint}
             </Text>
           </View>
@@ -790,7 +808,12 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         {/* Help sheet — what Zaffy does, what it may do alone, and how memory works. */}
         {helpOpen ? (
           <View style={styles.modalOverlay}>
-            <Pressable style={styles.modalBackdrop} onPress={() => setHelpOpen(false)} />
+            <Pressable
+              style={styles.modalBackdrop}
+              onPress={() => setHelpOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel={tr.a11yCloseSheet}
+            />
             <ScrollView style={styles.modalSheet}>
               <View style={styles.modalHead}>
                 <Text style={styles.modalTitle}>{tr.zaffyHelpTitle}</Text>
@@ -798,7 +821,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   onPress={() => setHelpOpen(false)}
                   style={styles.helpCloseBtn}
                   accessibilityRole="button"
-                  accessibilityLabel={tr.zaffyChatHelp}
+                  accessibilityLabel={tr.a11yCloseSheet}
                 >
                   <Ionicons name="close" size={18} color={BRAND_COLORS.pureWhite} />
                 </Pressable>
