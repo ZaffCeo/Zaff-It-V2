@@ -58,6 +58,7 @@ import { WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
   NUMERIC,
+  RADII,
   RADIUS_ROLE,
   STATUS_COLORS,
   SURFACE_CREAM,
@@ -499,7 +500,7 @@ const styles = StyleSheet.create({
   heartDisc: {
     width: 22,
     height: 22,
-    borderRadius: 9999,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.86)',
@@ -547,7 +548,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     height: 32,
     minWidth: 32,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: ADD_GOLD,
     alignItems: 'center',
     justifyContent: 'center',

@@ -125,7 +125,7 @@ export const styles = StyleSheet.create({
   zaffyAvatar: {
     width: 22,
     height: 22,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
     justifyContent: 'center',
@@ -141,7 +141,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 3,
     backgroundColor: brandAlpha(0.18),
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 7,
     paddingVertical: 2,
     marginLeft: 'auto',
@@ -280,7 +280,7 @@ export const styles = StyleSheet.create({
   sendBtn: {
     width: 42,
     height: 42,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
     justifyContent: 'center',

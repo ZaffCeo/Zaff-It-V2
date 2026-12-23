@@ -39,6 +39,7 @@ import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image, type ImageSource } from 'expo-image';
 
+import { RADII } from '@zaff-it/shared/tokens';
 export interface ProductStageProps {
   /** The photograph. A remote URL or a bundled `require`. */
   source: ImageSource | number | null;
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
     right: '28%',
     bottom: '17%',
     height: 10,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: 'rgba(45, 36, 22, 0.10)',
     transform: [{ scaleY: 0.55 }],
   },

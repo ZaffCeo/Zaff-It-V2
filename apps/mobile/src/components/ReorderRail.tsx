@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.goldenYellow,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     maxWidth: 130,
   },
   rail: {
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   addBtn: {
     width: 28,
     height: 28,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
     justifyContent: 'center',

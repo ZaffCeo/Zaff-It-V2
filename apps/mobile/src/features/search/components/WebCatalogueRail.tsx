@@ -19,7 +19,7 @@ import { Image, Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/LocalizedText';
-import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 import type { WebCatalogueItem } from '../hooks/useWebCatalogue';
 
@@ -134,7 +134,7 @@ export const WebCatalogueRail: React.FC<WebCatalogueRailProps> = ({
               accessibilityLabel={`${actionLabel}: ${item.name}`}
               style={{
                 marginTop: 8,
-                borderRadius: 999,
+                borderRadius: RADII.full,
                 paddingVertical: 6,
                 alignItems: 'center',
                 backgroundColor: BRAND_COLORS.electricGreen,

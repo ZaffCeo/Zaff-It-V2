@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
   dot: {
     width: 4,
     height: 4,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: DOT,
   },
   label: {

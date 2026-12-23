@@ -179,7 +179,12 @@ export const styles = StyleSheet.create({
   doorTitle: { ...TYPOGRAPHY.titleMd, fontSize: 15, color: surface.textPrimary },
   doorMeta: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minWidth: 0 },
   doorState: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
-  stateDot: { width: 6, height: 6, borderRadius: 999, backgroundColor: surface.greenChipText },
+  stateDot: {
+    width: 6,
+    height: 6,
+    borderRadius: RADII.full,
+    backgroundColor: surface.greenChipText,
+  },
   doorStateText: { ...TYPOGRAPHY.labelMd, fontSize: 11, color: surface.greenChipText },
   rowTitle: { ...TYPOGRAPHY.titleMd, fontSize: 15, color: surface.textPrimary },
   rowSub: { ...TYPOGRAPHY.bodySm, color: surface.textMuted, flexShrink: 1, minWidth: 0 },

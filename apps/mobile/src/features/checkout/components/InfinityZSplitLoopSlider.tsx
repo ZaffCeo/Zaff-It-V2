@@ -21,7 +21,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 
-import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII } from '@zaff-it/shared/tokens';
 
 import { usePaymentTone } from './usePaymentTone';
 
@@ -352,11 +352,11 @@ const styles = StyleSheet.create({
     width: '100%',
     justifyContent: 'center',
     overflow: 'hidden',
-    borderRadius: 999,
+    borderRadius: RADII.full,
   },
   plate: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' },
   plateMid: { flex: 1 },
-  trailWrap: { position: 'absolute', overflow: 'hidden', borderRadius: 999 },
+  trailWrap: { position: 'absolute', overflow: 'hidden', borderRadius: RADII.full },
   trailImage: { width: '100%', height: '100%' },
   centerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   chevrons: { width: 34, height: 18 },

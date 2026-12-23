@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: 38,
     height: 4,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: SURFACE_CREAM.borderStrong,
     marginBottom: SPACING.sm ?? 8,
   },

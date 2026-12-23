@@ -28,7 +28,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { Image } from 'expo-image';
 import { Text } from '@/components/LocalizedText';
-import { pickProductArt } from '@zaff-it/shared/tokens';
+import { RADII, pickProductArt } from '@zaff-it/shared/tokens';
 import type { ThumbnailEntry } from '../cartThumbnails';
 
 /** Must match the pill's thumbnail diameter so the ghost lines up exactly. */
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 4,
     height: 4,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: 'rgba(255,255,255,0.85)',
   },
 });

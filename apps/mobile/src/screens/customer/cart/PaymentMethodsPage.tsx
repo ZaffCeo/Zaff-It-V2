@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: SURFACE_CREAM.greenChipBg,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 8,
     paddingVertical: 3,
     marginTop: 2,
@@ -716,7 +716,7 @@ const styles = StyleSheet.create({
   upiWordBar: {
     width: 26,
     height: 2,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
     marginTop: 1,
   },
@@ -724,7 +724,7 @@ const styles = StyleSheet.create({
   blockMeta: { fontSize: 11, lineHeight: 15, color: INK_MUTED, marginTop: 1 },
   popularBadge: {
     backgroundColor: SURFACE_CREAM.greenChipBg,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 7,
     paddingVertical: 3,
   },
@@ -737,7 +737,7 @@ const styles = StyleSheet.create({
   checkDisc: {
     width: 24,
     height: 24,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
     justifyContent: 'center',
@@ -805,7 +805,7 @@ const styles = StyleSheet.create({
   radio: {
     width: 24,
     height: 24,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     borderWidth: 1.5,
     borderColor: SURFACE_CREAM.borderStrong,
   },
@@ -852,7 +852,7 @@ const styles = StyleSheet.create({
     borderColor: SURFACE_CREAM.creamBorder,
     backgroundColor: SURFACE_CREAM.surface1,
   },
-  walletDot: { width: 12, height: 12, borderRadius: 999 },
+  walletDot: { width: 12, height: 12, borderRadius: RADII.full },
   walletLabel: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: INK },
 
   footer: {

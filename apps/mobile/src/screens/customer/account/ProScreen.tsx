@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.12)',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: RADII.full,
   },
   heroBadgeText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   heroTitle: { fontSize: 24, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
   planIcon: {
     width: 38,
     height: 38,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

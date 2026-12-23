@@ -198,7 +198,7 @@ export const styles = StyleSheet.create({
     right: 16,
     width: 56,
     height: 56,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: '#DC2626',
     alignItems: 'center',
     justifyContent: 'center',

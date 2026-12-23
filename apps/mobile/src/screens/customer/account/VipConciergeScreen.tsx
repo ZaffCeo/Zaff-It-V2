@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 9,
     paddingVertical: 5,
-    borderRadius: 999,
+    borderRadius: RADII.full,
   },
   statusPillText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   scroll: { paddingBottom: 32 },
@@ -515,7 +515,7 @@ const styles = StyleSheet.create({
   runChip: {
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: brandAlpha(0.2),
   },
   runChipText: {
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
   soonPillText: {

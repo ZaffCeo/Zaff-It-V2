@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap' },
   chip: {
     backgroundColor: brandAlpha(0.1),
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },

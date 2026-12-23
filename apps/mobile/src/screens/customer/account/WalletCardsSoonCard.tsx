@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { BRAND_COLORS, brandAlpha, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SURFACE_LIGHT, brandAlpha } from '@zaff-it/shared/tokens';
 
 type Props = {
   title: string;
@@ -52,7 +52,7 @@ export const WalletCardsSoonCard: React.FC<Props> = ({ title, body, a11yLabel })
           style={{
             paddingHorizontal: 8,
             paddingVertical: 3,
-            borderRadius: 999,
+            borderRadius: RADII.full,
             backgroundColor: BRAND_COLORS.goldenYellow,
           }}
         >

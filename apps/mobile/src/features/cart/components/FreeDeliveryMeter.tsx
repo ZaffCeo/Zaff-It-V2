@@ -23,6 +23,7 @@ import {
   CARD,
   INK,
   NUMERIC,
+  RADII,
   RADIUS_ROLE,
   SPRING,
   TYPE_FLOOR,
@@ -151,13 +152,13 @@ const styles = StyleSheet.create({
   },
   track: {
     height: 6,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
     width: '100%',
-    borderRadius: 999,
+    borderRadius: RADII.full,
   },
   saves: {
     fontSize: TYPE_FLOOR,

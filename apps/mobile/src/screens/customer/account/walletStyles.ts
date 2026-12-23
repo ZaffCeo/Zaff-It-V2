@@ -38,7 +38,7 @@ export const styles = StyleSheet.create({
   celeBadge: {
     width: 72,
     height: 72,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: brandAlpha(0.14),
@@ -64,7 +64,7 @@ export const styles = StyleSheet.create({
   celeBtn: {
     marginTop: 12,
     backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingVertical: 13,
     paddingHorizontal: 26,
   },
@@ -99,7 +99,7 @@ export const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.goldenYellow,
     paddingHorizontal: 10,
     paddingVertical: 6,
-    borderRadius: 999,
+    borderRadius: RADII.full,
   },
   headerChipText: { fontSize: 11, fontWeight: '700', color: BRAND_FAMILY.onBrand },
   scroll: { paddingBottom: 96 },
@@ -133,11 +133,11 @@ export const styles = StyleSheet.create({
   tierRetryText: { fontSize: 12, fontWeight: '800', color: BRAND_COLORS.goldenYellowPressed },
   tierTrack: {
     height: 10,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     marginTop: 12,
     overflow: 'hidden',
   },
-  tierFill: { height: '100%', borderRadius: 999 },
+  tierFill: { height: '100%', borderRadius: RADII.full },
   tierLegend: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -172,7 +172,7 @@ export const styles = StyleSheet.create({
     marginTop: 4,
     paddingHorizontal: 10,
     paddingVertical: 5,
-    borderRadius: 999,
+    borderRadius: RADII.full,
   },
   rewardCoinText: { fontSize: 12, fontWeight: '800' },
   ledgerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
@@ -233,7 +233,7 @@ export const styles = StyleSheet.create({
   streakTitle: { fontSize: 15, fontWeight: '900' },
   hotChip: {
     backgroundColor: 'rgba(234,88,12,0.14)',
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
@@ -251,7 +251,7 @@ export const styles = StyleSheet.create({
   streakCircle: {
     width: 30,
     height: 30,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -280,7 +280,7 @@ export const styles = StyleSheet.create({
   sectionSeeAll: { fontSize: 11, fontWeight: '600' },
   missionHintChip: {
     backgroundColor: brandAlpha(0.18),
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
@@ -306,11 +306,11 @@ export const styles = StyleSheet.create({
   missionSub: { fontSize: 11, marginTop: 2 },
   missionTrack: {
     height: 5,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     marginTop: 6,
     overflow: 'hidden',
   },
-  missionFill: { height: '100%', borderRadius: 999 },
+  missionFill: { height: '100%', borderRadius: RADII.full },
   missionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -324,7 +324,7 @@ export const styles = StyleSheet.create({
   // ---- Bazaar ----
   bazaarChips: { gap: 8, paddingBottom: 8, paddingRight: 16 },
   bazaarChip: {
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 13,
     paddingVertical: 7,
   },
@@ -339,7 +339,7 @@ export const styles = StyleSheet.create({
   ledgerSkeletonIcon: {
     width: 22,
     height: 22,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: 'rgba(18,20,22,0.08)',
   },
   ledgerSkeletonBar: {
