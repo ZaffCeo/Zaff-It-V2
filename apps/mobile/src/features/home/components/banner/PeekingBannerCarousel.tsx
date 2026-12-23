@@ -41,7 +41,8 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { useFocusEffect } from '@react-navigation/native';
-import { RADII, RADIUS_ROLE } from '@zaff-it/shared/tokens';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { CARD, RADII, RADIUS_ROLE, SPACING } from '@zaff-it/shared/tokens';
 import { useMotionTier } from '@/features/home/motion/useMotionTier';
 
 /** One page. Everything a card draws is passed in — no data access in here. */
@@ -336,6 +337,9 @@ const BannerCard: React.FC<BannerCardProps> = ({
           {slide.subtitle}
         </Animated.Text>
       </View>
+      {slide.onPress ? (
+        <Ionicons name="chevron-forward" size={16} color={subtitleColor} style={styles.chevron} />
+      ) : null}
     </>
   );
 
@@ -381,21 +385,22 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS_ROLE.card,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
+    ...CARD.flat.layers.ambient,
   },
   press: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16 },
   pressed: { opacity: 0.92 },
   art: { width: 92, alignItems: 'center', justifyContent: 'center' },
   copy: { flex: 1, paddingLeft: 12 },
+  chevron: { marginLeft: SPACING.xs, opacity: 0.72 },
   title: { fontSize: 17, lineHeight: 21, fontWeight: '800', letterSpacing: -0.2 },
   subtitle: { fontSize: 12, lineHeight: 16, fontWeight: '600', marginTop: 3 },
   accent: {
     position: 'absolute',
-    left: 0,
-    top: 18,
-    bottom: 18,
+    left: 10,
+    top: 20,
+    bottom: 20,
     width: 3,
-    borderTopRightRadius: 3,
-    borderBottomRightRadius: 3,
+    borderRadius: RADII.full,
   },
   pillTrack: {
     height: PROGRESS_H,

@@ -10,11 +10,11 @@
  * it is launched and nothing in this file changes.
  */
 import React from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BottomSheetModal } from '@/shared/ui';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n';
 import { announceLanguageChange } from '@/i18n/announceLanguage';
 
@@ -41,83 +41,60 @@ export const LanguageSheet: React.FC<Props> = ({
   onClose,
   onChange,
 }) => {
-  const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          accessibilityRole="button"
-          accessibilityLabel={closeLabel}
-          onPress={onClose}
-        />
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, SPACING.lg) }]}>
-          <View style={styles.grabber} />
-          <Text accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
-          {LANGUAGE_ORDER.map((code) => {
-            const active = code === language;
-            return (
-              <Pressable
-                key={code}
-                onPress={() => {
-                  onChange(code);
-                  /*
-                   * Say the choice out loud.
-                   *
-                   * A language change re-renders every string on the screen, and a
-                   * screen reader announces none of it: the sheet closes and the user
-                   * is left wondering whether the tap registered. The new language's
-                   * own name, in that language, is the confirmation.
-                   */
-                  announceLanguageChange(code);
-                  onClose();
-                }}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={LANGUAGE_LABELS[code].native}
-                style={({ pressed }) => [
-                  styles.row,
-                  active && styles.rowActive,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.native}>{LANGUAGE_LABELS[code].native}</Text>
-                  <Text style={styles.english}>{LANGUAGE_LABELS[code].label}</Text>
-                </View>
-                {active ? (
-                  <Ionicons name="checkmark-circle" size={21} color={BRAND_COLORS.electricGreen} />
-                ) : (
-                  <View style={styles.dot} />
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-    </Modal>
+    <BottomSheetModal
+      visible={visible}
+      onClose={onClose}
+      closeLabel={closeLabel}
+      backgroundColor={SURFACE_CREAM.surface1}
+    >
+      <Text accessibilityRole="header" style={styles.title}>
+        {title}
+      </Text>
+      {LANGUAGE_ORDER.map((code) => {
+        const active = code === language;
+        return (
+          <Pressable
+            key={code}
+            onPress={() => {
+              onChange(code);
+              /*
+               * Say the choice out loud.
+               *
+               * A language change re-renders every string on the screen, and a
+               * screen reader announces none of it: the sheet closes and the user
+               * is left wondering whether the tap registered. The new language's
+               * own name, in that language, is the confirmation.
+               */
+              announceLanguageChange(code);
+              onClose();
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={LANGUAGE_LABELS[code].native}
+            style={({ pressed }) => [
+              styles.row,
+              active && styles.rowActive,
+              pressed && styles.pressed,
+            ]}
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={styles.native}>{LANGUAGE_LABELS[code].native}</Text>
+              <Text style={styles.english}>{LANGUAGE_LABELS[code].label}</Text>
+            </View>
+            {active ? (
+              <Ionicons name="checkmark-circle" size={21} color={BRAND_COLORS.electricGreen} />
+            ) : (
+              <View style={styles.dot} />
+            )}
+          </Pressable>
+        );
+      })}
+    </BottomSheetModal>
   );
 };
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: SURFACE_CREAM.overlayScrim },
-  sheet: {
-    backgroundColor: SURFACE_CREAM.surface1,
-    borderTopLeftRadius: RADII.xl ?? 24,
-    borderTopRightRadius: RADII.xl ?? 24,
-    paddingHorizontal: SPACING.lg ?? 18,
-    paddingTop: SPACING.sm ?? 8,
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: 38,
-    height: 4,
-    borderRadius: RADII.full,
-    backgroundColor: SURFACE_CREAM.borderStrong,
-    marginBottom: SPACING.sm ?? 8,
-  },
   title: {
     fontSize: 17,
     lineHeight: 22,

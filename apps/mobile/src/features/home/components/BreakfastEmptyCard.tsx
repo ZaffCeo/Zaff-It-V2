@@ -80,7 +80,7 @@ export const BreakfastEmptyCard: React.FC<BreakfastEmptyCardProps> = ({
         style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
       >
         <Text style={styles.ctaText}>{cta}</Text>
-        <Ionicons name="arrow-forward" size={13} color={BRAND_COLORS.charcoalBlack} />
+        <Ionicons name="arrow-forward" size={13} color={BRAND_FAMILY.onBrand} />
       </Pressable>
     </View>
   </View>

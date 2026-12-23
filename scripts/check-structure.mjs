@@ -286,7 +286,6 @@ for (const distFile of distFiles) {
 const HEX_BUDGET = {
   'components/Celebration.tsx': 2,
   'components/Chrome.tsx': 8,
-  'components/ReorderRail.tsx': 1,
   'components/RiderSosModal.tsx': 1,
   'components/WelcomeOffersSlider.tsx': 2,
   'core/cart/components/CartFlightLayer.tsx': 2,

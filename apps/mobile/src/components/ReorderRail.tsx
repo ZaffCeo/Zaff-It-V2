@@ -8,11 +8,14 @@ import { Text } from '@/components/LocalizedText';
 import {
   BRAND_FAMILY,
   BRAND_COLORS,
+  CARD,
   RADII,
+  RADIUS_ROLE,
   SPACING,
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { SectionHead } from '@/features/home/components/SectionHead';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
@@ -82,19 +85,20 @@ export default function ReorderRail() {
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.headerRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={[styles.title, { color: SURFACE_CREAM.textPrimary }]}>
-            {t.reorderBuyAgain}
-          </Text>
-          <Text style={styles.subtitle}>{t.reorderRhythm}</Text>
-        </View>
-        {cartStoreId !== null && notice !== null ? (
-          <Text style={styles.notice} numberOfLines={1}>
-            {notice}
-          </Text>
-        ) : null}
-      </View>
+      <SectionHead
+        title={t.reorderBuyAgain}
+        subtitle={t.reorderRhythm}
+        icon="repeat"
+        surface={SURFACE_CREAM}
+        topGap={0}
+        trailing={
+          cartStoreId !== null && notice !== null ? (
+            <Text style={styles.notice} numberOfLines={1}>
+              {notice}
+            </Text>
+          ) : undefined
+        }
+      />
 
       <ScrollView
         horizontal
@@ -121,7 +125,7 @@ export default function ReorderRail() {
                 },
               })
             }
-            style={styles.card}
+            style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
           >
             {/* The same three-step thumb as search and the grid: photo, bundled
                 art, glyph. A grey outline icon read as a missing image. */}
@@ -146,9 +150,9 @@ export default function ReorderRail() {
                 })}
                 onPress={() => handleAdd(item)}
                 hitSlop={8}
-                style={styles.addBtn}
+                style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
               >
-                <Ionicons name="add" size={18} color={BRAND_COLORS.charcoalBlack} />
+                <Ionicons name="add" size={18} color={BRAND_FAMILY.onBrand} />
               </Pressable>
             </View>
           </Pressable>
@@ -160,18 +164,6 @@ export default function ReorderRail() {
 
 const styles = StyleSheet.create({
   wrap: { marginTop: SPACING.lg },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.screenPadding,
-    gap: SPACING.sm,
-  },
-  title: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
-  subtitle: {
-    fontSize: TYPOGRAPHY.bodySm.fontSize,
-    color: SURFACE_CREAM.textMuted,
-    marginTop: 2,
-  },
   notice: {
     fontSize: 11,
     fontWeight: '800',
@@ -190,11 +182,16 @@ const styles = StyleSheet.create({
   },
   card: {
     width: 150,
-    backgroundColor: '#FFFFFF',
-    borderRadius: RADII.lg,
+    backgroundColor: SURFACE_CREAM.surface1,
+    borderRadius: RADIUS_ROLE.card,
     borderWidth: 1,
     borderColor: SURFACE_CREAM.border,
     padding: SPACING.sm,
+    ...CARD.flat.layers.ambient,
+  },
+  cardPressed: {
+    opacity: 0.92,
+    transform: [{ scale: 0.985 }],
   },
   art: {
     height: 64,
@@ -244,4 +241,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  addPressed: { opacity: 0.8 },
 });

@@ -10,7 +10,9 @@ import { StyleSheet } from 'react-native';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
+  CARD,
   RADII,
+  RADIUS_ROLE,
   SPACING,
   TOUCH_TARGETS,
   TYPOGRAPHY,
@@ -100,9 +102,10 @@ export const styles = StyleSheet.create({
   },
   card: {
     padding: SPACING.lg,
-    borderRadius: RADII.lg,
+    borderRadius: RADIUS_ROLE.card,
     borderWidth: 1,
     gap: SPACING.sm,
+    ...CARD.flat.layers.ambient,
   },
   orderTopRow: {
     flexDirection: 'row',
@@ -136,12 +139,15 @@ export const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: SPACING.sm,
     marginTop: SPACING.xs,
   },
   secondaryBtn: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: '47%',
     minHeight: TOUCH_TARGETS.minSize,
+    paddingHorizontal: SPACING.sm,
     borderRadius: RADII.md,
     borderWidth: 1,
     flexDirection: 'row',

@@ -8,10 +8,13 @@ import { getTranslation } from '@/i18n';
 import { ProductDetailScreen } from '@/screens/customer/discovery/ProductDetailScreen';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 
-// Keep the real stage while stubbing the animated button used elsewhere on the
-// detail screen; Reanimated's native runtime cannot load in this Jest preset.
+// Keep the real stage while stubbing the Reanimated primitives exported from
+// the shared UI barrel; Reanimated's native runtime cannot load in this Jest preset.
 jest.mock('@/shared/ui/PremiumKit', () => ({
   PressableScale: jest.requireActual('react-native').Pressable,
+}));
+jest.mock('@/shared/ui/BottomSheetModal', () => ({
+  BottomSheetModal: () => null,
 }));
 jest.mock(
   'react-native-safe-area-context',
@@ -131,7 +134,12 @@ test('the card is not one giant button around three real ones', async () => {
  */
 test('a rail card stages one copy of the photo and falls back to the emoji when it is gone', async () => {
   const onOpenDetail = jest.fn();
-  const withoutArt = { ...product, image_url: '', name: 'House Blend Coffee', selling_price_paise: 2500 };
+  const withoutArt = {
+    ...product,
+    image_url: '',
+    name: 'House Blend Coffee',
+    selling_price_paise: 2500,
+  };
   const view = await render(
     <CompactProductCard {...cardProps} item={product} onOpenDetail={onOpenDetail} />,
   );
@@ -158,8 +166,10 @@ test('a rail card stages one copy of the photo and falls back to the emoji when 
  * control the card exists to offer, in an app that ships Hindi, Hinglish and
  * Marwari. It reads the same dictionary key as the grid card now.
  */
-test('the rail card asks for the basket in the customer\'s language', async () => {
-  const { useAppStore } = jest.requireActual('@/store/useAppStore') as typeof import('@/store/useAppStore');
+test("the rail card asks for the basket in the customer's language", async () => {
+  const { useAppStore } = jest.requireActual(
+    '@/store/useAppStore',
+  ) as typeof import('@/store/useAppStore');
   const previous = useAppStore.getState().language;
   useAppStore.setState({ language: 'hi' });
   try {

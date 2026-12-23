@@ -3,10 +3,10 @@ import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { STATUS_COLORS } from '@zaff-it/shared/tokens';
+import { ScreenShell } from '@/shared/ui';
 
 import { styles } from './styles';
 /* The invoice pulls in expo-print, a PDF renderer that no one needs to open the
@@ -36,7 +36,8 @@ import { OrdersEmptyState, OrdersHeader, ordersEmptyActions } from './OrdersChro
 import { OrderCard } from './OrderCard';
 import { useItemReviews } from '@/features/customer/hooks/useItemReviews';
 import type { OrderItemSummary, OrderRecord } from './orderStatus';
-import { ErrorRetryBanner, LoadingSkeleton, PrimaryButton } from '@/components/StateViews';
+import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
+import { ScreenState } from '@/components/EdgeStates';
 
 /**
  * The columns this screen reads from `orders`.
@@ -157,7 +158,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
     text: string;
     ok: boolean;
   } | null>(null);
-  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
 
@@ -481,20 +481,19 @@ export const OrdersAndSupportScreen: React.FC = () => {
     {
       stores: t.browseStoresBtn,
       categories: t.browseCategoriesBtn,
+      askZaffy: t.askZaffyTitle,
       support: t.ordCreateTicketA11y,
     },
     {
       stores: () => navigator.navigate?.('HomeTab'),
       categories: () => navigator.navigate?.('CategoryDeepDive'),
+      askZaffy: () => navigator.navigate?.('ZaffyChat'),
       support: () => openSupportForOrder(null),
     },
   );
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: surface.background }]}
-      edges={['top', 'left', 'right']}
-    >
+    <ScreenShell>
       <OrdersHeader
         isTabRoot={isTabRoot}
         canGoBack={navigation.canGoBack()}
@@ -555,29 +554,33 @@ export const OrdersAndSupportScreen: React.FC = () => {
           />
         ) : null}
 
-        {loading ? (
-          <LoadingSkeleton rows={3} mode="light" />
-        ) : orders.length === 0 ? (
-          <OrdersEmptyState
-            title={isGuest ? t.guestOrdersEmptyTitle : 'No orders yet'}
-            subtitle={
-              isGuest
-                ? t.guestOrdersEmptySubtitle
-                : 'Your Makrana quick-commerce orders and receipts will appear here.'
-            }
-            ctaLabel={isGuest ? t.guestOrdersEmptyCta : 'Raise a Support Ticket'}
-            onCtaPress={() => {
-              if (isGuest) {
-                // Founder rule: any guest tap that needs an account starts signup.
-                navigator.navigate?.('LoginOtp');
-                return;
+        <ScreenState
+          mode="light"
+          loading={loading}
+          loadingRows={3}
+          empty={orders.length === 0}
+          emptyState={
+            <OrdersEmptyState
+              title={isGuest ? t.guestOrdersEmptyTitle : 'No orders yet'}
+              subtitle={
+                isGuest
+                  ? t.guestOrdersEmptySubtitle
+                  : 'Your Makrana quick-commerce orders and receipts will appear here.'
               }
-              openSupportForOrder(null);
-            }}
-            actions={emptyOrderActions}
-          />
-        ) : (
-          orders.map((order) => (
+              ctaLabel={isGuest ? t.guestOrdersEmptyCta : 'Raise a Support Ticket'}
+              onCtaPress={() => {
+                if (isGuest) {
+                  // Founder rule: any guest tap that needs an account starts signup.
+                  navigator.navigate?.('LoginOtp');
+                  return;
+                }
+                openSupportForOrder(null);
+              }}
+              actions={emptyOrderActions}
+            />
+          }
+        >
+          {orders.map((order) => (
             <OrderCard
               key={order.id}
               order={order}
@@ -590,8 +593,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
               onReturn={() => openReturnForOrder(order)}
               onRate={() => itemReviews.openFor(toRateTarget(order))}
             />
-          ))
-        )}
+          ))}
+        </ScreenState>
 
         {/* Paging status: spinner / retry / "that's everything". See the component. */}
         <PagingFooter
@@ -643,6 +646,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
           }
         />
       </Suspense>
-    </SafeAreaView>
+    </ScreenShell>
   );
 };

@@ -56,11 +56,21 @@ export const OrdersHeader: React.FC<{
  * screen that owns navigation.
  */
 export const ordersEmptyActions = (
-  labels: { stores: string; categories: string; support: string },
-  on: { stores: () => void; categories: () => void; support: () => void },
+  labels: { stores: string; categories: string; support: string; askZaffy?: string },
+  on: { stores: () => void; categories: () => void; support: () => void; askZaffy?: () => void },
 ): QuickAction[] => [
   { key: 'stores', icon: 'storefront-outline', label: labels.stores, onPress: on.stores },
   { key: 'categories', icon: 'grid-outline', label: labels.categories, onPress: on.categories },
+  ...(labels.askZaffy && on.askZaffy
+    ? [
+        {
+          key: 'askZaffy',
+          icon: 'sparkles-outline' as const,
+          label: labels.askZaffy,
+          onPress: on.askZaffy,
+        },
+      ]
+    : []),
   { key: 'support', icon: 'chatbubbles-outline', label: labels.support, onPress: on.support },
 ];
 

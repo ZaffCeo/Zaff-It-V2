@@ -5,19 +5,26 @@
  */
 import React, { useEffect } from 'react';
 import { Animated, Pressable, type ViewInstance } from 'react-native';
+import { PRESS, SPRING } from '@zaff-it/shared/tokens';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import type { StyleProp, ViewStyle } from 'react-native';
 
 /** Pop-in on mount — ADD button / stepper entrance delight. */
 export function PopInView({ children }: { children: React.ReactNode }) {
-  const anim = useAnimatedValue(0.75);
+  const reducedMotion = usePrefersReducedMotion();
+  const anim = useAnimatedValue(reducedMotion ? 1 : 0.75);
   useEffect(() => {
+    if (reducedMotion) {
+      anim.setValue(1);
+      return;
+    }
     Animated.spring(anim, {
       toValue: 1,
-      friction: 5,
+      ...SPRING.pop,
       useNativeDriver: true,
     }).start();
-  }, [anim]);
+  }, [anim, reducedMotion]);
   return (
     <Animated.View style={{ opacity: anim, transform: [{ scale: anim }] }}>
       {children}
@@ -54,25 +61,28 @@ export const BouncePress = function BouncePress({
    */
   ref?: React.Ref<ViewInstance>;
 }) {
+  const reducedMotion = usePrefersReducedMotion();
   const scale = useAnimatedValue(1);
   return (
     <Animated.View ref={ref} style={{ transform: [{ scale }] }}>
       <Pressable
         onPress={onPress}
-        onPressIn={() =>
+        onPressIn={() => {
+          if (reducedMotion) return;
           Animated.timing(scale, {
-            toValue: 0.9,
-            duration: 80,
+            toValue: PRESS.scale,
+            duration: PRESS.durationMs,
             useNativeDriver: true,
-          }).start()
-        }
-        onPressOut={() =>
+          }).start();
+        }}
+        onPressOut={() => {
+          if (reducedMotion) return;
           Animated.spring(scale, {
             toValue: 1,
-            friction: 4,
+            ...PRESS.spring,
             useNativeDriver: true,
-          }).start()
-        }
+          }).start();
+        }}
         accessibilityRole={accessibilityRole}
         accessibilityLabel={accessibilityLabel}
         style={style}

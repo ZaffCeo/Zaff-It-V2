@@ -54,6 +54,10 @@ export {
 // small chrome (order lines, cart rows) where the glow would be noise.
 export { ProductStage } from './ProductStage';
 export type { ProductStageProps } from './ProductStage';
+export { ScreenShell } from './ScreenShell';
+export type { ScreenShellProps } from './ScreenShell';
+export { BottomSheetModal } from './BottomSheetModal';
+export type { BottomSheetModalProps } from './BottomSheetModal';
 
 // ── Motion primitives ───────────────────────────────────────────────────────
 // Entrance / press animations that are not tied to a visual style. Kept in their

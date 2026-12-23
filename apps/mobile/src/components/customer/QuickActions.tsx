@@ -18,7 +18,16 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  brandAlpha,
+  BRAND_FAMILY,
+  CARD,
+  RADII,
+  RADIUS_ROLE,
+  SPACING,
+  SURFACE_CREAM,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export type QuickAction = {
   key: string;
@@ -44,7 +53,7 @@ export const QuickActions: React.FC<{ actions: QuickAction[] }> = ({ actions }) 
           ]}
         >
           <View style={styles.plate}>
-            <Ionicons name={action.icon} size={20} color={SURFACE_CREAM.textPrimary} />
+            <Ionicons name={action.icon} size={20} color={BRAND_FAMILY.brandInk} />
           </View>
           <Text numberOfLines={2} style={[styles.label, { color: SURFACE_CREAM.textPrimary }]}>
             {action.label}
@@ -66,20 +75,24 @@ const styles = StyleSheet.create({
      * half-width and left-aligned, not stretch into a banner of its own. */
     width: '48%',
     flexGrow: 0,
-    minHeight: 84,
+    minHeight: 88,
     gap: SPACING.sm,
     padding: SPACING.md,
-    borderRadius: RADII.lg,
+    borderRadius: RADIUS_ROLE.card,
     borderWidth: StyleSheet.hairlineWidth,
+    ...CARD.flat.layers.ambient,
   },
-  tilePressed: { opacity: 0.72 },
+  tilePressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.985 }],
+  },
   plate: {
     width: 40,
     height: 40,
     borderRadius: RADII.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: BRAND_COLORS.goldenYellowGlow,
+    backgroundColor: brandAlpha(0.1),
   },
   label: { ...TYPOGRAPHY.labelLg, lineHeight: 18 },
 });

@@ -9,8 +9,10 @@ import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  brandAlpha,
   BRAND_COLORS,
   BRAND_FAMILY,
+  CARD,
   RADII,
   SPACING,
   SURFACE_DARK,
@@ -18,6 +20,8 @@ import {
   TYPOGRAPHY,
   type ColorSchemeMode,
 } from '@zaff-it/shared/tokens';
+import { PressableScale } from '@/shared/ui';
+import { ErrorRetryBanner, LoadingSkeleton } from './StateViews';
 
 /**
  * Wave 27 — premium edge-state library (Stitch design language):
@@ -69,8 +73,8 @@ function MascotHalo({ size = 132 }: { size?: number }) {
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: BRAND_COLORS.goldenYellowGlow,
-        borderWidth: 2,
+        backgroundColor: brandAlpha(0.08),
+        borderWidth: 1.5,
         borderColor: BRAND_COLORS.goldBorder,
         alignItems: 'center',
         justifyContent: 'center',
@@ -100,15 +104,16 @@ function GoldCta({
   icon?: keyof typeof Ionicons.glyphMap;
 }) {
   return (
-    <Pressable
+    <PressableScale
       onPress={onPress}
+      pressScale={0.97}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.9 : 1 }]}
+      containerStyle={styles.cta}
     >
-      {icon ? <Ionicons name={icon} size={17} color={BRAND_COLORS.charcoalBlack} /> : null}
+      {icon ? <Ionicons name={icon} size={17} color={BRAND_FAMILY.onBrand} /> : null}
       <Text style={styles.ctaText}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -244,10 +249,7 @@ export const EmptyCartPremium: React.FC<
     <View style={[styles.wrap, style]}>
       <MascotHalo size={120} />
       <Text style={[styles.title, { color: surface.textPrimary }]}>{t.emptyCartTitle}</Text>
-      <Text style={[styles.subtitle, { color: surface.textSecondary }]}>
-        From milk to marble — everything from Makrana stores in 25–30 minutes. Ask Zaffy for
-        anything.
-      </Text>
+      <Text style={[styles.subtitle, { color: surface.textSecondary }]}>{t.emptyCartSubtitle}</Text>
       <GoldCta label={t.browseStoresBtn} onPress={onBrowse} icon="storefront-outline" />
       {onExplore ? (
         <Pressable
@@ -295,18 +297,19 @@ export const NoResultsState: React.FC<
       </Text>
       <View style={styles.promptWrap}>
         {prompts.slice(0, 6).map((p) => (
-          <Pressable
+          <PressableScale
             key={p.id}
             onPress={() => onPrompt(p.query)}
+            pressScale={0.96}
             accessibilityRole="button"
             accessibilityLabel={translateTemplate('Search {x0}', language, { x0: p.label })}
-            style={[
+            containerStyle={[
               styles.promptChip,
               { backgroundColor: surface.surface1, borderColor: surface.border },
             ]}
           >
             <Text style={[styles.promptChipText, { color: surface.textPrimary }]}>{p.label}</Text>
-          </Pressable>
+          </PressableScale>
         ))}
       </View>
       {onExplore ? (
@@ -364,11 +367,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   haloAlt: {
-    width: 116,
-    height: 116,
+    width: 108,
+    height: 108,
     borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.goldenYellowGlow,
-    borderWidth: 2,
+    backgroundColor: brandAlpha(0.08),
+    borderWidth: 1.5,
     borderColor: BRAND_COLORS.goldBorder,
     alignItems: 'center',
     justifyContent: 'center',
@@ -393,11 +396,7 @@ const styles = StyleSheet.create({
     height: 48,
     justifyContent: 'center',
     minWidth: 200,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
+    ...CARD.raised.layers.key,
   },
   ctaText: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
@@ -451,3 +450,57 @@ const styles = StyleSheet.create({
   },
   promptChipText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '600' },
 });
+
+export interface ScreenStateProps extends BaseProps {
+  loading?: boolean;
+  loadingRows?: number;
+  error?: string | null;
+  onRetry?: () => void;
+  retryLabel?: string;
+  empty?: boolean;
+  emptyState?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+const NOOP = () => {};
+
+/** Shared Loading / Error / Empty / Ready coordinator. */
+export const ScreenState: React.FC<ScreenStateProps> = ({
+  mode = 'light',
+  loading = false,
+  loadingRows = 3,
+  error = null,
+  onRetry,
+  retryLabel,
+  empty = false,
+  emptyState = null,
+  style,
+  children,
+}) => {
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
+
+  if (loading) {
+    return (
+      <View style={style}>
+        <LoadingSkeleton rows={loadingRows} mode={mode} />
+      </View>
+    );
+  }
+  if (error) {
+    return (
+      <View style={style}>
+        <ErrorRetryBanner
+          message={error}
+          retryLabel={retryLabel ?? t.retryBtn}
+          onRetry={onRetry ?? NOOP}
+          mode={mode}
+        />
+      </View>
+    );
+  }
+  if (empty && emptyState) {
+    return <View style={style}>{emptyState}</View>;
+  }
+  return <>{children}</>;
+};

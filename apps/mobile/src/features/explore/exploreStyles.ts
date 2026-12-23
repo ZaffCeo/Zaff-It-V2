@@ -14,8 +14,11 @@
 import { StyleSheet } from 'react-native';
 import {
   BRAND_COLORS,
+  BRAND_FAMILY,
+  CARD,
   FONT_FAMILIES,
   RADII,
+  RADIUS_ROLE,
   SPACING,
   SURFACE_CREAM,
   SURFACE_DARK,
@@ -97,15 +100,11 @@ export const styles = StyleSheet.create({
     gap: SPACING.sm,
     minHeight: 56,
     paddingHorizontal: SPACING.lg,
-    borderRadius: RADII.lg,
+    borderRadius: RADIUS_ROLE.field,
     borderWidth: 1,
     borderColor: surface.border,
     backgroundColor: surface.surface1,
-    shadowColor: BRAND_COLORS.goldenYellow,
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    ...CARD.raised.layers.ambient,
   },
   searchInput: {
     ...TYPOGRAPHY.bodyMd,
@@ -129,22 +128,24 @@ export const styles = StyleSheet.create({
   // ── cards ──────────────────────────────────────────────────────────────────
   card: {
     backgroundColor: surface.surface1,
-    borderRadius: RADII.lg,
+    borderRadius: RADIUS_ROLE.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: surface.border,
     padding: SPACING.cardPadding,
     gap: SPACING.sm,
+    ...CARD.flat.layers.ambient,
   },
   cardRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
     backgroundColor: surface.surface1,
-    borderRadius: RADII.lg,
+    borderRadius: RADIUS_ROLE.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: surface.border,
     padding: SPACING.cardPadding,
     minHeight: 56,
+    ...CARD.flat.layers.ambient,
   },
   rowBody: { flex: 1, gap: 2, minWidth: 0 },
 
@@ -163,10 +164,11 @@ export const styles = StyleSheet.create({
     minHeight: 62,
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
-    borderRadius: RADII.lg,
+    borderRadius: RADIUS_ROLE.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: surface.border,
     backgroundColor: surface.surface1,
+    ...CARD.flat.layers.ambient,
   },
   doorIcon: {
     width: 42,
@@ -217,7 +219,7 @@ export const styles = StyleSheet.create({
     gap: SPACING.sm,
     paddingHorizontal: SPACING.lg,
   },
-  ctaText: { ...TYPOGRAPHY.titleMd, color: ON_GOLD },
+  ctaText: { ...TYPOGRAPHY.titleMd, color: BRAND_FAMILY.onBrand },
   ctaDark: {
     minHeight: 48,
     borderRadius: RADII.md,
@@ -229,7 +231,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
   },
   ctaDarkText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.textPrimary },
-  btnPressed: { opacity: 0.82 },
+  btnPressed: { opacity: 0.9, transform: [{ scale: 0.985 }] },
 
   /**
    * Badges — verification signals, not scores.

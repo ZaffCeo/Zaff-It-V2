@@ -21,6 +21,7 @@ const ON_BRAND = BRAND_FAMILY.onBrand;
 import {
   brandAlpha,
   BRAND_COLORS,
+  CARD,
   RADII,
   SPACING,
   TOUCH_TARGETS,
@@ -243,11 +244,7 @@ export const styles = StyleSheet.create({
   rowCard: {
     borderRadius: RADII.md,
     padding: 6,
-    shadowColor: WARM.cta,
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    ...CARD.flat.layers.ambient,
   },
   rowCardVisual: {
     height: 104,
@@ -444,11 +441,7 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.full,
     paddingHorizontal: SPACING.md,
     paddingVertical: 9,
-    shadowColor: '#000',
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 6,
+    ...CARD.floating.layers.key,
   },
   homeToastText: {
     flexShrink: 1,
@@ -457,27 +450,6 @@ export const styles = StyleSheet.create({
     color: BRAND_COLORS.pureWhite,
   },
   // ---- Parchi modal ----
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'flex-end',
-  },
-  modalSheet: {
-    borderTopLeftRadius: RADII.xl,
-    borderTopRightRadius: RADII.xl,
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.sm,
-    paddingBottom: SPACING.xl,
-    maxHeight: '86%',
-  },
-  modalGrabber: {
-    alignSelf: 'center',
-    width: 44,
-    height: 4,
-    borderRadius: RADII.full,
-    backgroundColor: 'rgba(148,163,184,0.5)',
-    marginBottom: SPACING.md,
-  },
   parchiModalHeader: {
     flexDirection: 'row',
     alignItems: 'center',

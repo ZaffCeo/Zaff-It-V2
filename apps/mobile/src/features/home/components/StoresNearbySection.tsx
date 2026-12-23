@@ -30,7 +30,7 @@ import { Text } from '@/components/LocalizedText';
 import { useAppStore } from '@/store/useAppStore';
 import type { TranslationDictionary } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
-import { BRAND_COLORS, STATUS_COLORS } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, BRAND_FAMILY, CARD, STATUS_COLORS } from '@zaff-it/shared/tokens';
 import type { StoreInfo } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
 import { SectionHead } from './SectionHead';
@@ -101,9 +101,11 @@ export function StoresNearbySection({
               x1: store.is_open ? t.homeStoreOpenNow : t.homeStoreClosedNow,
               x2: t.homeStoreViewCatalogue,
             })}
-            style={[
+            style={({ pressed }) => [
               styles.storeCard,
+              CARD.flat.layers.ambient,
               { backgroundColor: surface.surface1, borderColor: surface.border },
+              pressed ? { opacity: 0.92, transform: [{ scale: 0.985 }] } : null,
             ]}
           >
             <View style={styles.storeCardTop}>
@@ -153,7 +155,7 @@ export function StoresNearbySection({
             </View>
             <View style={styles.storeCta}>
               <Text style={styles.storeCtaText}>{t.homeStoreViewCatalogue}</Text>
-              <Ionicons name="arrow-forward" size={12} color={BRAND_COLORS.charcoalBlack} />
+              <Ionicons name="arrow-forward" size={12} color={BRAND_FAMILY.onBrand} />
             </View>
           </Pressable>
         ))}

@@ -54,6 +54,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import {
   BRAND_COLORS,
+  BRAND_FAMILY,
+  CARD,
   RADII,
   SPACING,
   SURFACE_CREAM,
@@ -311,7 +313,7 @@ const MorningCard: React.FC<{
               accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
               style={styles.stepBtn}
             >
-              <Ionicons name="remove" size={12} color={BRAND_COLORS.charcoalBlack} />
+              <Ionicons name="remove" size={12} color={BRAND_FAMILY.onBrand} />
             </Pressable>
             <Text style={styles.qtyText}>{quantity}</Text>
             <Pressable
@@ -323,7 +325,7 @@ const MorningCard: React.FC<{
               style={styles.stepBtn}
               hitSlop={11}
             >
-              <Ionicons name="add" size={12} color={BRAND_COLORS.charcoalBlack} />
+              <Ionicons name="add" size={12} color={BRAND_FAMILY.onBrand} />
             </Pressable>
           </View>
         ) : (
@@ -334,7 +336,7 @@ const MorningCard: React.FC<{
             hitSlop={7}
             style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
           >
-            <Ionicons name="add" size={15} color={BRAND_COLORS.goldInkDeep} />
+            <Ionicons name="add" size={15} color={BRAND_FAMILY.onBrand} />
           </Pressable>
         )}
       </View>
@@ -424,11 +426,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: BRAND_COLORS.pureWhite,
     backgroundColor: BRAND_COLORS.goldenYellow,
-    shadowColor: BRAND_COLORS.goldInkDeep,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.24,
-    shadowRadius: 4,
-    elevation: 2,
+    ...CARD.raised.layers.key,
   },
   addPressed: { opacity: 0.8 },
   stepper: {
@@ -444,7 +442,7 @@ const styles = StyleSheet.create({
   qtyText: {
     fontSize: 12,
     fontWeight: '800',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     minWidth: 10,
     textAlign: 'center',
   },

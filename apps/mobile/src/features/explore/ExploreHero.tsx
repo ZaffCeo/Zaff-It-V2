@@ -31,7 +31,15 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  BRAND_FAMILY,
+  CARD,
+  RADII,
+  RADIUS_ROLE,
+  SPACING,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 import { BrandMark } from './ExploreKit';
 import { ON_GOLD, ON_GOLD_CHIP, surface } from '@/features/explore/exploreStyles';
@@ -168,7 +176,7 @@ export const ExploreHero: React.FC<ExploreHeroProps> = ({
         accessibilityLabel={scanLabel}
         style={({ pressed }) => [styles.scanBtn, pressed && styles.pressed]}
       >
-        <Ionicons name="scan-outline" size={19} color={ON_GOLD} />
+        <Ionicons name="scan-outline" size={19} color={BRAND_FAMILY.onBrand} />
       </Pressable>
     </View>
   </View>
@@ -242,12 +250,11 @@ const styles = StyleSheet.create({
     marginHorizontal: SPACING.sm,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm + 2,
-    borderRadius: RADII.md,
+    borderRadius: RADIUS_ROLE.card,
     backgroundColor: surface.surface1,
-    /* A hairline, not a shadow: the card sits on a photograph, and a shadow on a
-       photograph reads as a smudge at this size. */
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: surface.border,
+    ...CARD.raised.layers.key,
   },
   title: { ...TYPOGRAPHY.displayLg, fontSize: 21, lineHeight: 25, color: surface.textPrimary },
   subtitle: { ...TYPOGRAPHY.bodySm, fontSize: 12.5, color: surface.textMuted },
