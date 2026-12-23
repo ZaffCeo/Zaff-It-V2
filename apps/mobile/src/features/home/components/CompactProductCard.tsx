@@ -64,7 +64,8 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
   const language = useAppStore((s) => s.language);
   /* The pill said a literal "ADD", so a Hindi or Marwari customer read English on
    * the one control this card exists to offer. Same dictionary key as the grid card. */
-  const addLabel = getTranslation(language).addBtn;
+  const copy = getTranslation(language);
+  const addLabel = copy.addBtn;
   const outOfStock = item.available_to_sell <= 0;
   const imageUrl =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
@@ -136,7 +137,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
         </Text>
         {low !== null ? (
           <Text style={[styles.rowCardLow, { color: WARM.offer }]} numberOfLines={1}>
-            {translateTemplate('Only {n} left', language, { n: String(low) })}
+            {copy.pdOnlyLeft.replace('{n}', String(low))}
           </Text>
         ) : null}
       </View>
