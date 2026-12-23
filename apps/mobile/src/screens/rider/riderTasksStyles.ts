@@ -182,9 +182,6 @@ export const styles = StyleSheet.create({
   ctaSecondary56Text: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.textPrimary },
   stateTitle: { ...TYPOGRAPHY.headlineMd, color: SURFACE_DARK.textPrimary, textAlign: 'center' },
   stateBody: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary, textAlign: 'center' },
-  skeletonWrap: { padding: SPACING.screenPadding, gap: SPACING.md },
-  skeletonBar: { height: 72, borderRadius: RADII.lg, backgroundColor: SURFACE_DARK.surface2 },
-  skeletonCard: { height: 280, borderRadius: RADII.lg, backgroundColor: SURFACE_DARK.surface2 },
   sosFab: {
     position: 'absolute',
     bottom: 96,

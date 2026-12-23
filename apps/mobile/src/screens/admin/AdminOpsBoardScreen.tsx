@@ -38,7 +38,7 @@ import type {
 } from '@/features/admin/types';
 import { styles } from './adminOpsBoardStyles';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState } from '@/shared/ui';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface AdminOpsBoardScreenProps {
   initialState?: AdminLoadState;
@@ -199,14 +199,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
 
   if (loadState === 'loading') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.skeletonWrap}>
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
+      <ScreenSkeleton rows={3} rowHeight={180} />
     );
   }
 

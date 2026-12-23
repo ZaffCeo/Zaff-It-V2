@@ -29,7 +29,7 @@ export type {
 } from '@/features/merchant/types';
 import type { MerchantOrderRecord, OrdersLoadState } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState } from '@/shared/ui';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface MerchantOrdersScreenProps {
   /** Dictionary — the view never reads English literals itself. */
@@ -147,13 +147,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
 
   if (loadState === 'loading') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.skeletonWrap}>
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
+      <ScreenSkeleton rows={2} rowHeight={260} />
     );
   }
 
@@ -581,13 +575,7 @@ export const MerchantOrdersScreen: React.FC = () => {
 
   if (feed.loading && feed.orders.length === 0) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.skeletonWrap}>
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
+      <ScreenSkeleton rows={2} rowHeight={260} />
     );
   }
 

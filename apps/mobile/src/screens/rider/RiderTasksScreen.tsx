@@ -44,7 +44,7 @@ export type { RiderTasksLoadState, TaskPhase, RiderAssignment } from '@/features
 import type { RiderAssignment, RiderTasksLoadState } from '@/features/rider/types';
 import { styles } from './riderTasksStyles';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState } from '@/shared/ui';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface RiderTasksScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -315,13 +315,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
 
   if (loadState === 'loading') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.skeletonWrap}>
-          <View style={styles.skeletonBar} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
+      <ScreenSkeleton rows={2} rowHeight={180} />
     );
   }
 

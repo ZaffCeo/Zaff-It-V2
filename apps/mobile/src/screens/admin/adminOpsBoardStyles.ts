@@ -194,8 +194,6 @@ export const styles = StyleSheet.create({
   },
   stateTitle: { ...TYPOGRAPHY.headlineMd, color: SURFACE_DARK.textPrimary, textAlign: 'center' },
   stateBody: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary, textAlign: 'center' },
-  skeletonWrap: { padding: SPACING.screenPadding, gap: SPACING.md },
-  skeletonCard: { height: 180, borderRadius: RADII.lg, backgroundColor: SURFACE_DARK.surface2 },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.72)',

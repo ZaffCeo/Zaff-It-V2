@@ -66,3 +66,5 @@ export { SectionReveal } from './SectionReveal';
 // hand; see the file for what differed and why the majority shape won.
 export { ScreenErrorState } from './ScreenState';
 export type { ScreenErrorStateProps } from './ScreenState';
+export { ScreenSkeleton } from './ScreenSkeleton';
+export type { ScreenSkeletonProps } from './ScreenSkeleton';

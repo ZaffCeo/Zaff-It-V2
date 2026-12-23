@@ -33,7 +33,7 @@ import { useMerchantDashboard } from '@/features/merchant/hooks/useMerchantDashb
 export type { ScreenLoadState, MerchantDashboardMetrics } from '@/features/merchant/types';
 import type { MerchantDashboardMetrics, ScreenLoadState } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState } from '@/shared/ui';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface MerchantDashboardScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -168,17 +168,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
 
   if (loadState === 'loading') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <View style={styles.container}>
-          <View style={styles.skeletonHeader} />
-          <View style={styles.skeletonCardLg} />
-          <View style={styles.skeletonRow}>
-            <View style={styles.skeletonCardSm} />
-            <View style={styles.skeletonCardSm} />
-          </View>
-          <View style={styles.skeletonCardMd} />
-        </View>
-      </SafeAreaView>
+      <ScreenSkeleton variant="dashboard" back={false} />
     );
   }
 

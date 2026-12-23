@@ -48,7 +48,7 @@ export type InventoryLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 import type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState } from '@/shared/ui';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface MerchantInventoryScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -205,15 +205,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
 
   if (loadState === 'loading') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.container}>
-          <View style={styles.skeletonBar} />
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
+      <ScreenSkeleton rows={3} rowHeight={118} />
     );
   }
 

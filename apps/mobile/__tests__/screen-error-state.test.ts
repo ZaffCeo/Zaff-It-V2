@@ -33,6 +33,19 @@ test('every load-error branch renders ScreenErrorState, not its own block', () =
   assert.deepEqual(offenders, [], 'render <ScreenErrorState> instead of a hand-rolled error block');
 });
 
+test('every load-loading branch renders ScreenSkeleton, not its own grey boxes', () => {
+  const offenders: string[] = [];
+  for (const file of walk(SRC)) {
+    const source = readFileSync(file, 'utf8');
+    const marker = "loadState === 'loading'";
+    const at = source.indexOf(marker);
+    if (at === -1) continue;
+    const branch = source.slice(at, at + 300);
+    if (!branch.includes('ScreenSkeleton')) offenders.push(file);
+  }
+  assert.deepEqual(offenders, [], 'render <ScreenSkeleton> instead of flat grey views');
+});
+
 test('the shared error state keeps its own styles, declared once', () => {
   const source = readFileSync(join(SRC, 'shared/ui/ScreenState.tsx'), 'utf8');
   for (const key of ['container', 'title', 'body', 'retry']) {

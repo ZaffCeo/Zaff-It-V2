@@ -34,7 +34,7 @@ import { styles } from './RiderShiftKycScreenStyles';
 export type { KycLoadState, DocVerifyStatus, RiderKycProfile } from '@/features/rider/kyc-types';
 import type { KycLoadState, RiderKycProfile } from '@/features/rider/kyc-types';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState } from '@/shared/ui';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface RiderShiftKycScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -316,14 +316,7 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
 
   if (loadState === 'loading') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.skeletonWrap}>
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
+      <ScreenSkeleton rows={3} rowHeight={140} />
     );
   }
 
