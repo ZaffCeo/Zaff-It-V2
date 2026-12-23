@@ -201,35 +201,6 @@ export const styles = StyleSheet.create({
   stepperBtnPlusText: {
     color: SURFACE_DARK.onPrimary,
   },
-  stateContainer: {
-    flex: 1,
-    padding: SPACING.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.md,
-  },
-  stateTitle: {
-    ...TYPOGRAPHY.headlineMd,
-    color: SURFACE_DARK.textPrimary,
-    textAlign: 'center',
-  },
-  stateBody: {
-    ...TYPOGRAPHY.bodyMd,
-    color: SURFACE_DARK.textSecondary,
-    textAlign: 'center',
-  },
-  retryBtn: {
-    minHeight: TOUCH_TARGETS.primaryCtaHeight,
-    paddingHorizontal: SPACING.xl,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  retryBtnText: {
-    ...TYPOGRAPHY.labelLg,
-    color: SURFACE_DARK.onPrimary,
-  },
   barcodeRow: {
     flexDirection: 'row',
     alignItems: 'center',

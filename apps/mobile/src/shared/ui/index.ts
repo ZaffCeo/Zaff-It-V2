@@ -70,3 +70,5 @@ export { ScreenSkeleton } from './ScreenSkeleton';
 export type { ScreenSkeletonProps } from './ScreenSkeleton';
 export { ScreenEmptyState } from './ScreenState';
 export type { ScreenEmptyStateProps } from './ScreenState';
+export { InlineEmptyCard } from './ScreenState';
+export type { InlineEmptyCardProps } from './ScreenState';

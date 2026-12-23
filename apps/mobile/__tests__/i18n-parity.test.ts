@@ -91,6 +91,9 @@ test('the non-English locales are actually translated', async () => {
  */
 const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'appName', // brand
+  /* Merchant orders: a merchant reading Hinglish says "Ready / Closed" exactly
+   * like that — the Devanagari column carries तैयार / बंद. */
+  'moReadyClosed',
   'freeLabel', // "FREE" is printed on the price tag itself
   'phonePlaceholder', // digits
   'razorpayTitle', // product name

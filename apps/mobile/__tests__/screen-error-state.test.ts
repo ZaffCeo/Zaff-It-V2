@@ -58,6 +58,20 @@ test('every full-screen empty branch renders ScreenEmptyState', () => {
   assert.deepEqual(offenders, [], 'render <ScreenEmptyState> instead of a hand-rolled block');
 });
 
+test('an in-list empty renders InlineEmptyCard, not a second hand-rolled card', () => {
+  const offenders: string[] = [];
+  for (const file of walk(SRC)) {
+    const source = readFileSync(file, 'utf8');
+    const marker = "loadState === 'empty' ||";
+    const at = source.indexOf(marker);
+    if (at === -1) continue;
+    // `if (...)` returns the full-screen state, which the test above owns.
+    if (source.slice(Math.max(0, at - 6), at).includes('if (')) continue;
+    if (!source.slice(at, at + 500).includes('InlineEmptyCard')) offenders.push(file);
+  }
+  assert.deepEqual(offenders, [], 'render <InlineEmptyCard> for empties inside a list');
+});
+
 test('the shared error state keeps its own styles, declared once', () => {
   const source = readFileSync(join(SRC, 'shared/ui/ScreenState.tsx'), 'utf8');
   for (const key of ['container', 'title', 'body', 'retry']) {

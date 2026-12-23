@@ -141,6 +141,51 @@ export const ScreenEmptyState: React.FC<ScreenEmptyStateProps> = ({
   </SafeAreaView>
 );
 
+/**
+ * The same empty, where there is no room to take over the screen: inside a
+ * list that still has its filter chips above it.
+ *
+ * A card, not a centred page — the chips are the reason the list is empty, so
+ * they have to stay reachable while the message is read.
+ */
+export interface InlineEmptyCardProps {
+  title: string;
+  body: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+  ctaLabel?: string;
+  /** Announced instead of `ctaLabel` where the visible word is too short. */
+  ctaA11yLabel?: string;
+  onCtaPress?: () => void;
+}
+
+export const InlineEmptyCard: React.FC<InlineEmptyCardProps> = ({
+  title,
+  body,
+  icon = 'file-tray-outline',
+  ctaLabel,
+  ctaA11yLabel,
+  onCtaPress,
+}) => (
+  <View style={styles.inlineCard}>
+    <View style={styles.inlineDisc}>
+      <Ionicons name={icon} size={22} color={BRAND_COLORS.goldenYellow} />
+    </View>
+    <Text style={styles.inlineTitle}>{title}</Text>
+    <Text style={styles.inlineBody}>{body}</Text>
+    {ctaLabel && onCtaPress ? (
+      <TouchableOpacity
+        style={styles.inlineCta}
+        onPress={onCtaPress}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={ctaA11yLabel ?? ctaLabel}
+      >
+        <Text style={styles.inlineCtaText}>{ctaLabel}</Text>
+      </TouchableOpacity>
+    ) : null}
+  </View>
+);
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: SURFACE_DARK.background },
   container: {
@@ -175,6 +220,47 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.goldenYellowGlow,
   },
   goldBadgeText: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.brandOnDark },
+  inlineCard: {
+    marginHorizontal: SPACING.screenPadding,
+    marginTop: SPACING.lg,
+    padding: SPACING.lg,
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: SURFACE_DARK.border,
+    backgroundColor: SURFACE_DARK.surface2,
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
+  inlineDisc: {
+    width: 44,
+    height: 44,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BRAND_COLORS.goldenYellowGlow,
+    marginBottom: SPACING.xxs,
+  },
+  inlineTitle: {
+    ...TYPOGRAPHY.titleMd,
+    color: SURFACE_DARK.textPrimary,
+    textAlign: 'center',
+  },
+  inlineBody: {
+    ...TYPOGRAPHY.bodySm,
+    color: SURFACE_DARK.textSecondary,
+    textAlign: 'center',
+  },
+  inlineCta: {
+    marginTop: SPACING.sm,
+    minHeight: 48,
+    paddingHorizontal: SPACING.lg,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: BRAND_COLORS.goldBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlineCtaText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.brandOnDark },
   badge: {
     paddingHorizontal: SPACING.sm,
     paddingVertical: 3,

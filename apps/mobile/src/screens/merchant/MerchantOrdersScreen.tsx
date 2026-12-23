@@ -29,7 +29,7 @@ export type {
 } from '@/features/merchant/types';
 import type { MerchantOrderRecord, OrdersLoadState } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { InlineEmptyCard, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface MerchantOrdersScreenProps {
   /** Dictionary — the view never reads English literals itself. */
@@ -201,17 +201,14 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
             accessibilityState={{ selected: activeTab === 'ready' }}
           >
             <Text style={[styles.tabText, activeTab === 'ready' && styles.tabTextActive]}>
-              Ready / Closed
+              {t.moReadyClosed}
             </Text>
           </TouchableOpacity>
         </View>
       </View>
 
       {loadState === 'empty' || visibleOrders.length === 0 ? (
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.moNoOrdersTitle}</Text>
-          <Text style={styles.stateBody}>{t.moNoOrdersBody}</Text>
-        </View>
+        <InlineEmptyCard icon="receipt-outline" title={t.moNoOrdersTitle} body={t.moNoOrdersBody} />
       ) : (
         <FlatList
           data={visibleOrders}

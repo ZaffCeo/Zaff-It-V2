@@ -941,6 +941,7 @@ export interface TranslationDictionary {
   moLiveOrdersTitle: string;
   moIncomingPacking: string;
   moNoOrdersTitle: string;
+  moReadyClosed: string;
   moNoOrdersBody: string;
   moAcceptOrder: string;
   moStartPacking: string;
@@ -970,6 +971,7 @@ export interface TranslationDictionary {
   rtRadarOfflineBody: string;
   rtRetryDispatch: string;
   rtYouAreOffline: string;
+  rtOfflineBody: string;
   rtWaitingNextOrder: string;
   rtWaitingBody: string;
   rtRefreshRadar: string;
@@ -1252,6 +1254,8 @@ export interface TranslationDictionary {
   /** The picked dish left the master catalogue before the save landed. */
   apErrDish: string;
   miNoProducts: string;
+  miNoMatchBody: string;
+  miNoProductsBody: string;
   miResetFilters: string;
   miAvailable: string;
   miSearchProductsA11y: string;

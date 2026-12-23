@@ -44,7 +44,7 @@ export type { RiderTasksLoadState, TaskPhase, RiderAssignment } from '@/features
 import type { RiderAssignment, RiderTasksLoadState } from '@/features/rider/types';
 import { styles } from './riderTasksStyles';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { InlineEmptyCard, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface RiderTasksScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -376,24 +376,15 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         </View>
 
         {!isOnline ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.stateTitle}>{t.rtYouAreOffline}</Text>
-            <Text style={styles.stateBody}>
-              Switch your duty status to Online to start receiving delivery offers in Makrana.
-            </Text>
-          </View>
+          <InlineEmptyCard icon="moon-outline" title={t.rtYouAreOffline} body={t.rtOfflineBody} />
         ) : loadState === 'empty' || !assignment ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.stateTitle}>{t.rtWaitingNextOrder}</Text>
-            <Text style={styles.stateBody}>{t.rtWaitingBody}</Text>
-            <TouchableOpacity
-              style={styles.ctaSecondary56}
-              onPress={handleRefresh}
-              accessibilityRole="button"
-            >
-              <Text style={styles.ctaSecondary56Text}>{t.rtRefreshRadar}</Text>
-            </TouchableOpacity>
-          </View>
+          <InlineEmptyCard
+            icon="radio-outline"
+            title={t.rtWaitingNextOrder}
+            body={t.rtWaitingBody}
+            ctaLabel={t.rtRefreshRadar}
+            onCtaPress={handleRefresh}
+          />
         ) : (
           <View style={styles.taskCard}>
             {/* Offer / Active Header */}

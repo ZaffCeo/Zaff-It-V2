@@ -48,7 +48,7 @@ export type InventoryLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 import type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { InlineEmptyCard, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface MerchantInventoryScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -203,6 +203,8 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
     });
   }, [activeFilter, products, searchQuery]);
 
+  const filtersActive = searchQuery.length > 0 || activeFilter !== 'all';
+
   if (loadState === 'loading') {
     return <ScreenSkeleton rows={3} rowHeight={118} />;
   }
@@ -295,26 +297,20 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
       </View>
 
       {loadState === 'empty' || filteredProducts.length === 0 ? (
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.miNoProducts}</Text>
-          <Text style={styles.stateBody}>
-            {searchQuery || activeFilter !== 'all'
-              ? 'Try clearing your search or stock filter.'
-              : 'No store_products are mapped to your store yet.'}
-          </Text>
-          {(searchQuery.length > 0 || activeFilter !== 'all') && (
-            <TouchableOpacity
-              style={styles.retryBtn}
-              onPress={() => {
-                setSearchQuery('');
-                setActiveFilter('all');
-              }}
-              accessibilityRole="button"
-            >
-              <Text style={styles.retryBtnText}>{t.miResetFilters}</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        <InlineEmptyCard
+          icon="cube-outline"
+          title={t.miNoProducts}
+          body={filtersActive ? t.miNoMatchBody : t.miNoProductsBody}
+          ctaLabel={filtersActive ? t.miResetFilters : undefined}
+          onCtaPress={
+            filtersActive
+              ? () => {
+                  setSearchQuery('');
+                  setActiveFilter('all');
+                }
+              : undefined
+          }
+        />
       ) : (
         <FlatList
           data={filteredProducts}

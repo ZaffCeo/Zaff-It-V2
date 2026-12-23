@@ -35,14 +35,14 @@ const UNLABELLED_DEBT: Record<string, number> = {
   'screens/admin/AdminOpsBoardScreen.tsx': 6,
   'screens/customer/support/ZaffyChatScreen.tsx': 7,
   'screens/customer/services/MedicineScreen.tsx': 7,
-  'screens/rider/RiderTasksScreen.tsx': 6,
+  'screens/rider/RiderTasksScreen.tsx': 5,
   // 5 → 0: recents, prompts and both modal layers named (2026-12-09).
   'screens/customer/discovery/UniversalSearchScreen.tsx': 0,
   'screens/customer/orders/RatingTipScreen.tsx': 5,
   'screens/customer/account/WalletScreen.tsx': 4,
   // 4 → 0: product row carries name+price+stock; scrim and card explained not annouced.
   'screens/customer/discovery/StoreDetailScreen.tsx': 0,
-  'screens/merchant/MerchantInventoryScreen.tsx': 3,
+  'screens/merchant/MerchantInventoryScreen.tsx': 2,
   'screens/rider/RiderDeliveryOtpScreen.tsx': 1,
   'components/Chrome.tsx': 0,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0,
@@ -76,7 +76,7 @@ const UNLABELLED_DEBT: Record<string, number> = {
  * the suggestion panel) labels every one of them — including each result row with
  * the row's identity. The ceiling comes down with the debt, never ahead of it.
  */
-const TOTAL_CEILING = 66;
+const TOTAL_CEILING = 64;
 
 const sourceFiles = (): string[] =>
   execFileSync('git', ['ls-files', 'apps/mobile/src'], { cwd: root, encoding: 'utf8' })
