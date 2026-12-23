@@ -27,14 +27,41 @@
 jest.mock('@/shared/ui', () => {
   const mockReact = jest.requireActual('react');
   const mockNative = jest.requireActual('react-native');
+  /* Forwards the rest of the props, because a card's add control *is* a
+   * `BouncePress` and its accessibility label is what the tap test finds. */
+  const container =
+    (name: string) =>
+    ({
+      children,
+      overlay,
+      ...rest
+    }: {
+      children?: unknown;
+      overlay?: unknown;
+      [key: string]: unknown;
+    }) =>
+      mockReact.createElement(
+        mockNative.View,
+        { testID: name, ...rest },
+        /* `overlay` carries the discount chip and the heart on `ProductCard`, so a
+         * mock that dropped it would make this file unable to see the card's own
+         * decisions. */
+        overlay as never,
+        children,
+      );
   return {
-    ProductStage: ({ children }: { children?: unknown }) =>
-      mockReact.createElement(mockNative.View, null, children),
+    ProductStage: container('ProductStage'),
+    /* The shapes now share `ProductCard`, which also wraps its add control in
+     * `PopInView` and its tiles in `BouncePress`. Same narrow mock, same reason:
+     * the motion kit pulls a worklets native module that does not exist under node. */
+    PopInView: container('PopInView'),
+    BouncePress: container('BouncePress'),
   };
 });
 
 import { fireEvent, render } from '@testing-library/react-native';
 
+import { getTranslation } from '@/i18n';
 import {
   CollectionBlock,
   CompactBlock,
@@ -69,12 +96,22 @@ beforeEach(() => {
   open.mockClear();
 });
 
+/*
+ * Real English, not `{} as never`: the shapes now share `ProductCard`, whose labels
+ * are composed from `t` ("Add Parle-G"), so a stub dictionary would make the card
+ * announce "undefined Parle-G" and the assertions would be testing the stub.
+ */
+const t = getTranslation('en');
+
 const baseProps = {
   cartLine: noCart,
+  wishlistIds: {} as Record<string, boolean>,
+  onToggleWishlist: jest.fn(),
+  cartFlight: { refFor: () => () => {}, launch: jest.fn() },
   onAdd: add,
   onChangeQuantity: change,
   onOpenDetail: open,
-  t: {} as never,
+  t,
 };
 
 describe('DealsBlock', () => {
@@ -90,6 +127,18 @@ describe('DealsBlock', () => {
     expect(view.getByText('10% OFF')).toBeOnTheScreen();
     // Parle-G is full price: no badge, because there is no cut to claim.
     expect(view.queryByText('0% OFF')).toBeNull();
+  });
+
+  /*
+   * The regression this round removed: the deals row drew its own tile, so the two
+   * blocks a customer scrolls through in ten seconds offered different cards — one
+   * with a heart and a stepper, one without. The test is a wishlist label and an
+   * "Add" because those are the two affordances the old tile did not have.
+   */
+  it('renders the same card as the grid, heart and all', async () => {
+    const view = await render(<DealsBlock {...baseProps} items={items} />);
+    expect(view.getByLabelText('Wishlist Parle-G')).toBeOnTheScreen();
+    expect(view.getAllByText('Add')).toHaveLength(2);
   });
 
   it('adds the tile the customer tapped, not the first one', async () => {

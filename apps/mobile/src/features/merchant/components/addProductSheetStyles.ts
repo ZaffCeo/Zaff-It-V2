@@ -7,6 +7,7 @@
  */
 import { StyleSheet } from 'react-native';
 import {
+  BRAND_FAMILY,
   BRAND_COLORS,
   RADII,
   STATUS_COLORS,
@@ -100,7 +101,7 @@ export const styles = StyleSheet.create({
   saveBtnText: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
   cancelBtn: {
     minHeight: 48,

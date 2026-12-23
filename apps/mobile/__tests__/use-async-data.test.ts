@@ -125,3 +125,24 @@ test('setData accepts an updater so callers can append to the previous value', (
   setData([]);
   assert.deepEqual(data, [], 'plain values still replace wholesale');
 });
+
+test('a timeout is reported as "check your connection", never as "no answer in 8000 ms"', async () => {
+  /*
+   * The hook now puts a deadline on every loader. The failure it fixes was a
+   * category page that showed six skeleton rows for as long as it was watched,
+   * because the query never settled and nothing else could end the spinner.
+   *
+   * The message matters as much as the deadline: `TimeoutError.message` is
+   * "no answer in 8000 ms", which `humanizeError` would happily pass through —
+   * it is not jargon, it is just not a sentence a customer can use.
+   */
+  const { TimeoutError, withTimeout } = await import('../src/core/api/withTimeout.ts');
+  const { OFFLINE_MESSAGE } = await import('../src/core/errors/userFacingErrors.ts');
+
+  assert.equal(errorMessage(new TimeoutError(8000)), OFFLINE_MESSAGE);
+
+  const never = new Promise<never>(() => {});
+  const started = Date.now();
+  await assert.rejects(() => withTimeout(never, 25), (thrown: unknown) => thrown instanceof TimeoutError);
+  assert.ok(Date.now() - started < 500, 'the deadline has to fire near 25 ms, not near the default');
+});

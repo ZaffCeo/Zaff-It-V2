@@ -26,6 +26,14 @@ await build({
   format: 'esm',
   platform: 'neutral',
   logLevel: 'silent',
+  /*
+   * Bundled, with the shared package aliased, because the loader now *calls*
+   * `parseDietary` rather than only importing its types. A transpile-only build left
+   * the copy in `/tmp` importing `@zaff-it/shared/types`, which does not resolve from
+   * there, so the suite died before a single assertion ran.
+   */
+  bundle: true,
+  alias: { '@zaff-it/shared/types': join(import.meta.dirname, '..', '..', '..', 'packages', 'shared', 'src', 'types.ts') },
 });
 
 const { loadCatalogue, mapCatalogueRows, wasAborted, beats, offerScore } = (await import(

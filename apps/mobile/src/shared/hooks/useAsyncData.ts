@@ -46,8 +46,12 @@
  * effect dependency or a `RefreshControl` handler.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+/* Relative with an explicit extension: `apps/mobile/__tests__` runs these files
+ * under node's strip-only loader, which resolves neither the `@/` alias nor an
+ * extensionless path. */
+import { SCREEN_LOAD_TIMEOUT_MS, TimeoutError, withTimeout } from '../../core/api/withTimeout.ts';
 
-import { humanizeError } from '../../core/errors/userFacingErrors.ts';
+import { humanizeError, OFFLINE_MESSAGE } from '../../core/errors/userFacingErrors.ts';
 
 /** What a caller sees. `T` is the shape of a successful load. */
 export type AsyncData<T> = {
@@ -83,6 +87,16 @@ export type UseAsyncDataOptions<T> = {
    * then reports `loading: false` and leaves `data` at `initial`.
    */
   enabled?: boolean;
+  /**
+   * How long the loader may run before the screen is told it failed.
+   *
+   * A spinner is a promise to resolve. `fetch` has no default deadline, so a
+   * host that never answers (dead connection, captive portal, blocked domain)
+   * leaves `loading` true forever — the category page in the 2026-12 audit sat
+   * on six skeleton rows for as long as it was watched. Every screen that shows
+   * a spinner therefore needs a clock, and this hook is where they all get one.
+   */
+  timeoutMs?: number;
 };
 
 /**
@@ -103,6 +117,13 @@ export type UseAsyncDataOptions<T> = {
  * genuinely specific messages ("This store is closed right now") alone.
  */
 export function errorMessage(thrown: unknown): string {
+  /*
+   * A deadline is not a server message. "no answer in 8000 ms" is a sentence the
+   * customer cannot act on, so a timeout becomes the one line that tells them
+   * what to do about it.
+   */
+  if (thrown instanceof TimeoutError) return OFFLINE_MESSAGE;
+
   const raw =
     thrown instanceof Error && thrown.message
       ? thrown.message
@@ -122,6 +143,7 @@ export function useAsyncData<T>({
   load,
   initial,
   enabled = true,
+  timeoutMs = SCREEN_LOAD_TIMEOUT_MS,
 }: UseAsyncDataOptions<T>): AsyncData<T> {
   const [data, setDataState] = useState<T>(initial);
   const [loading, setLoading] = useState(enabled);
@@ -154,7 +176,7 @@ export function useAsyncData<T>({
     setError(null);
 
     try {
-      const next = await load();
+      const next = await withTimeout(load(), timeoutMs);
       if (!mountedRef.current || seq !== seqRef.current) return;
       setDataState(next);
     } catch (thrown) {
@@ -163,7 +185,7 @@ export function useAsyncData<T>({
     } finally {
       if (mountedRef.current && seq === seqRef.current) setLoading(false);
     }
-  }, [load, enabled]);
+  }, [load, enabled, timeoutMs]);
 
   useEffect(() => {
     void reload();

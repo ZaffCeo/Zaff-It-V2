@@ -73,6 +73,8 @@ export function useHomeFeedPlan({
         label:
           (t as unknown as Record<string, string>)[tile.titleKey] ?? tile.title.replace(/\n/g, ' '),
         icon: tile.icon,
+        image: tile.image,
+        backdrop: tile.backdrop,
       })),
     [t],
   );

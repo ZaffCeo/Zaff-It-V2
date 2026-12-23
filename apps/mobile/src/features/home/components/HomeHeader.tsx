@@ -16,6 +16,7 @@ import type { SearchItem } from '@/components/SearchBar';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
 import { PeekingBannerCarousel } from './banner/PeekingBannerCarousel';
+import { SectionHead } from './SectionHead';
 import { homeBannerSlides } from './banner/homeBannerSlides';
 import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
@@ -361,7 +362,6 @@ type Props = {
           onChangeQuantity={onChangeQuantity}
           onOpenDetail={onOpenProduct}
           title={railState.phase === 'morning' ? t.homeMorningTitle : t.homeBreakfastTitle}
-          addLabel={t.homeAddLabel}
           deliveryClosed={railState.closed}
           closedLabel={t.homeRailClosed}
           closedNote={t.homeRailClosedNote}
@@ -597,11 +597,7 @@ type Props = {
       */}
       <FoodEntry />
 
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          {t.homeMoreServices}
-        </Text>
-      </View>
+      <SectionHead title={t.homeMoreServices} surface={surface} />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -680,20 +676,23 @@ type Props = {
         not show them". No products, no heading.
       */}
       {products.length > 0 ? (
-        <View style={styles.sectionHeaderRow}>
-          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            {t.homeTrendingNow}
-          </Text>
-          <Pressable
-            onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
-            accessibilityRole="button"
-            accessibilityLabel={t.homeSeeAll}
-            style={styles.seeAllBtn}
-          >
-            <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{t.homeSeeAll}</Text>
-            <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
-          </Pressable>
-        </View>
+        <SectionHead
+          title={t.homeTrendingNow}
+          surface={surface}
+          trailing={
+            <Pressable
+              onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
+              accessibilityRole="button"
+              accessibilityLabel={t.homeSeeAll}
+              style={styles.seeAllBtn}
+            >
+              <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>
+                {t.homeSeeAll}
+              </Text>
+              <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
+            </Pressable>
+          }
+        />
       ) : null}
 
       {errorMsg !== null ? (

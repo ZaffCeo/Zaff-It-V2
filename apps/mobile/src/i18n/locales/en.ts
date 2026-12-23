@@ -97,7 +97,7 @@ export const en: TranslationDictionary = {
   headerBellA11y: 'Notifications',
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'Close address menu',
-  headerSelectAddress: 'Select address',
+  headerSelectAddress: 'Add address',
 
   /* Address form (round 156): the Add-Address modal's own copy. */
   addrAddTitle: 'Add Delivery Address',
@@ -296,7 +296,7 @@ export const en: TranslationDictionary = {
   promoApplyA11y: 'Apply promo code',
   promoPlaceholder: 'Try ZAFFMAKRANA',
   promoLaunchOffer: '{code} — free delivery on this order. Tap to apply.',
-  wlMissionRateTitle: 'Rate Order — photo review bonus',
+  wlMissionRateTitle: 'Rate your order',
   wlMissionRateSub: 'A rating with photo proof earns +15 Z-Coins',
   wlMissionReferSub: 'Share on WhatsApp — +100 Z-Coins when your friend places the first order',
   wlMissionParchiSub: 'Build an order from a list — 20 Z-Coin bonus',
@@ -630,7 +630,7 @@ export const en: TranslationDictionary = {
   wlZaffCoin: 'ZaffCoin',
   wlRedeemCoins: 'Redeem coins',
   wlHowToEarnCoins: 'How to earn coins',
-  wlCardsLater: 'Debit & Credit Cards — Later',
+  wlCardsLater: 'Debit & Credit Cards',
   wlCardsNotInLaunch: 'Debit and credit cards are not part of the launch',
   wlRetryTier: 'Retry tier summary load',
   wlContinue: 'Continue',

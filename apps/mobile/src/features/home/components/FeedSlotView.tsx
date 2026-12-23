@@ -111,9 +111,12 @@ export const FeedSlotView: React.FC<FeedSlotViewProps> = ({
       const styleProps = {
         items: slot.items,
         cartLine,
+        wishlistIds,
+        onToggleWishlist,
         onAdd,
         onChangeQuantity,
         onOpenDetail,
+        cartFlight,
         t,
         surface,
         sharedCategory: slot.sharedCategory,

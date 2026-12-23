@@ -339,7 +339,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
                       <Pressable
                         onPress={() => bumpQty(idx, -1)}
                         accessibilityRole="button"
-                        accessibilityLabel={translateTemplate('Reduce {x0}', language, {
+                        accessibilityLabel={translateTemplate('Decrease {x0}', language, {
                           x0: m.query,
                         })}
                         style={styles.rowCardStepBtn}

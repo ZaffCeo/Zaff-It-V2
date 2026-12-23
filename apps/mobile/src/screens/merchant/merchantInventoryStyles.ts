@@ -5,6 +5,7 @@
  */
 import { StyleSheet } from 'react-native';
 import {
+  BRAND_FAMILY,
   BRAND_COLORS,
   RADII,
   SPACING,
@@ -52,7 +53,7 @@ export const styles = StyleSheet.create({
   addBtnText: {
     ...TYPOGRAPHY.bodySm,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
   screenSubtitle: {
     ...TYPOGRAPHY.bodySm,
@@ -269,7 +270,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   barcodeBtnText: {
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '800',
   },
