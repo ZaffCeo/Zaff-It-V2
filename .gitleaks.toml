@@ -105,5 +105,5 @@ regexes = [
   # Scoped to the shapes this repo actually uses — a `…Key:` property assigned
   # a dictionary-name prefix — so it cannot swallow a token. A JWT starts
   # `eyJ`, a Razorpay id starts `rzp_`, and neither matches these prefixes.
-  '''(?i)(headingKey|bodyKey|titleKey|labelKey|descKey|noteKey|hintKey|captionKey)\s*:\s*['"](legal|zaffid|home|acc|per|vip|med|laundry|svc|order|cart|wallet|inv)[A-Za-z0-9]+['"]''',
+  '''(?i)(headingKey|bodyKey|titleKey|labelKey|subKey|tagKey|reasonKey|chipKey|descKey|noteKey|hintKey|captionKey)\s*:\s*['"](legal|zaffid|home|acc|per|vip|med|laundry|svc|order|cart|wallet|inv|wl|rd|rk|md|mi|rt|mo)[A-Za-z0-9]+['"]''',
 ]
