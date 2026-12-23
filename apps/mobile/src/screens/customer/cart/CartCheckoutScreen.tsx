@@ -10,6 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { BRAND_COLORS, pickProductArt, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
+import { TabHeader } from '@/components/customer/TabHeader';
 import { styles } from './styles';
 import { computePriceDrift, type PriceDrift } from './priceDrift';
 import { PriceDriftLineMeta } from './PriceDriftBanner';
@@ -569,22 +570,21 @@ export const CartCheckoutScreen: React.FC = () => {
       style={[styles.safe, { backgroundColor: surface.background }]}
       edges={['top', 'left', 'right']}
     >
-      <View style={[styles.header, { borderBottomColor: surface.border }]}>
-        <View style={styles.headerTextCol}>
-          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.cartTitle}</Text>
-        </View>
-        <Pressable
-          onPress={() => navigation.navigate('HomeTab')}
-          accessibilityRole="button"
-          accessibilityLabel={t.ccCloseBasketA11y}
-          style={[
-            styles.cartCloseBtn,
-            { backgroundColor: surface.surface2, borderColor: surface.border },
-          ]}
-        >
-          <Ionicons name="close" size={20} color={surface.textPrimary} />
-        </Pressable>
-      </View>
+      <TabHeader
+        title={t.cartTitle}
+        right={
+          cartItems.length > 0 ? (
+            /* Count, not a total: the total is the sum in the body, and a header
+             * that repeats it competes with the pay button for the same decision. */
+            <View style={[styles.headerCountChip, { backgroundColor: surface.surface2 }]}>
+              <Ionicons name="basket-outline" size={14} color={surface.textPrimary} />
+              <Text style={[styles.headerCountText, { color: surface.textPrimary }]}>
+                {String(cartItems.length)}
+              </Text>
+            </View>
+          ) : null
+        }
+      />
 
       {cartItems.length === 0 ? (
         <View style={styles.emptyWrap}>

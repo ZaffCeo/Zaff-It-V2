@@ -7,9 +7,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
-import { ScreenBackChip } from '@/components/Chrome';
-import { OrdersHeaderTitle } from './OrdersHeaderTitle';
-import { OrdersHelpButton } from './OrdersHelpButton';
 
 import { styles } from './styles';
 /* The invoice pulls in expo-print, a PDF renderer that no one needs to open the
@@ -35,15 +32,11 @@ import { withTimeout } from '@/core/api/withTimeout';
 import { nextPageRequest } from '@/shared/data/keysetPaging';
 import { useOrderPaging } from './useOrderPaging';
 import { PagingFooter } from './PagingFooter';
+import { OrdersEmptyState, OrdersHeader, ordersEmptyActions } from './OrdersChrome';
 import { OrderCard } from './OrderCard';
 import { useItemReviews } from '@/features/customer/hooks/useItemReviews';
 import type { OrderItemSummary, OrderRecord } from './orderStatus';
-import {
-  EmptyState,
-  ErrorRetryBanner,
-  LoadingSkeleton,
-  PrimaryButton,
-} from '@/components/StateViews';
+import { ErrorRetryBanner, LoadingSkeleton, PrimaryButton } from '@/components/StateViews';
 
 /**
  * The columns this screen reads from `orders`.
@@ -483,30 +476,34 @@ export const OrdersAndSupportScreen: React.FC = () => {
   );
 
   const openReturnForOrder = (order: OrderRecord) => orderReturn.openFor(order);
+  const navigator = navigation as { navigate?: (n: string) => void };
+  const emptyOrderActions = ordersEmptyActions(
+    {
+      stores: t.browseStoresBtn,
+      categories: t.browseCategoriesBtn,
+      support: t.ordCreateTicketA11y,
+    },
+    {
+      stores: () => navigator.navigate?.('HomeTab'),
+      categories: () => navigator.navigate?.('CategoryDeepDive'),
+      support: () => openSupportForOrder(null),
+    },
+  );
 
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: surface.background }]}
       edges={['top', 'left', 'right']}
     >
-      <View style={[styles.header, { borderBottomColor: surface.border }]}>
-        <View style={styles.headerRow}>
-          {navigation.canGoBack() && !isTabRoot ? <ScreenBackChip /> : null}
-          <View style={styles.headerTextWrap}>
-            <OrdersHeaderTitle
-              title={t.ordTitle}
-              subtitle={t.ordSubtitle}
-              titleColor={surface.textPrimary}
-              subtitleColor={surface.textMuted}
-            />
-          </View>
-          <OrdersHelpButton
-            onPress={() => openSupportForOrder(null)}
-            a11yLabel={t.ordCreateTicketA11y}
-            narrow={narrow}
-          />
-        </View>
-      </View>
+      <OrdersHeader
+        isTabRoot={isTabRoot}
+        canGoBack={navigation.canGoBack()}
+        title={t.ordTitle}
+        subtitle={t.ordSubtitle}
+        helpLabel={t.ordCreateTicketA11y}
+        narrow={narrow}
+        onHelp={() => openSupportForOrder(null)}
+      />
 
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomBarHeight }]}
@@ -561,8 +558,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
         {loading ? (
           <LoadingSkeleton rows={3} mode="light" />
         ) : orders.length === 0 ? (
-          <EmptyState
-            icon="receipt-outline"
+          <OrdersEmptyState
             title={isGuest ? t.guestOrdersEmptyTitle : 'No orders yet'}
             subtitle={
               isGuest
@@ -573,12 +569,12 @@ export const OrdersAndSupportScreen: React.FC = () => {
             onCtaPress={() => {
               if (isGuest) {
                 // Founder rule: any guest tap that needs an account starts signup.
-                (navigation as { navigate?: (n: string) => void }).navigate?.('LoginOtp');
+                navigator.navigate?.('LoginOtp');
                 return;
               }
               openSupportForOrder(null);
             }}
-            mode="light"
+            actions={emptyOrderActions}
           />
         ) : (
           orders.map((order) => (

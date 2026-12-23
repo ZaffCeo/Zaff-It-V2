@@ -367,7 +367,6 @@ export const mwr: TranslationDictionary = {
   authLegalEntity: 'ZaffmIND Technology',
   authTrustFooter: 'थारो डेटो ZaffmIND Technology रे पास सुरक्षित है',
   ccMrpSavings: 'कुल MRP बचत',
-  ccCloseBasketA11y: 'बास्केट बंद कर होम पर जावो',
   sdStockOut: 'स्टॉक खतम',
   sdSearchStore: 'इस दुकान में खोजो…',
   mrKycNote: 'KYC री जांच बाद में एडमिन करसी। तां तक थे थारी दुकान सांभाळ सको।',

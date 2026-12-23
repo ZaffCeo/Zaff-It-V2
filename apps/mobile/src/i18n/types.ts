@@ -493,7 +493,6 @@ export interface TranslationDictionary {
   authLegalEntity: string;
   authTrustFooter: string;
   ccMrpSavings: string;
-  ccCloseBasketA11y: string;
   sdStockOut: string;
   sdSearchStore: string;
   mrKycNote: string;

@@ -374,7 +374,6 @@ export const en: TranslationDictionary = {
   authLegalEntity: 'ZaffmIND Technology',
   authTrustFooter: 'Your data is safe with ZaffmIND Technology',
   ccMrpSavings: 'Total MRP Savings',
-  ccCloseBasketA11y: 'Close basket and go home',
   sdStockOut: 'Stock khatam',
   sdSearchStore: 'Search this store…',
   mrKycNote: 'An admin verifies KYC later. You can manage your store meanwhile.',

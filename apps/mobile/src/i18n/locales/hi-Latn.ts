@@ -376,7 +376,6 @@ export const hiLatn: TranslationDictionary = {
   authLegalEntity: 'ZaffmIND Technology',
   authTrustFooter: 'Aapka data ZaffmIND Technology ke paas surakshit hai',
   ccMrpSavings: 'Total MRP bachat',
-  ccCloseBasketA11y: 'Basket band kar home jaayein',
   sdStockOut: 'Stock khatam',
   sdSearchStore: 'Is dukaan mein khojein…',
   mrKycNote: 'KYC ki jaanch baad mein admin karega. Tab tak aap apni dukaan sambhal sakte hain.',

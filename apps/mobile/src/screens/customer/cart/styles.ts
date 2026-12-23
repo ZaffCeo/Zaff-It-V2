@@ -41,13 +41,17 @@ export const styles = StyleSheet.create({
   headerTextCol: {
     flex: 1,
   },
-  cartCloseBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: RADII.md,
-    borderWidth: 1,
+  headerCountChip: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: SPACING.xs,
+    minHeight: 32,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.full,
+  },
+  headerCountText: {
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '700',
   },
   headerTitle: {
     fontSize: TYPOGRAPHY.headlineMd.fontSize,
