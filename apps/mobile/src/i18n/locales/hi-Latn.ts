@@ -927,6 +927,7 @@ export const hiLatn: TranslationDictionary = {
     'Customer ka OTP jaanchte waqt network me dikkat aayi. Dobara koshish karo.',
   rdRetryHandover: 'Handover dobara karo',
   rdNoActiveDelivery: 'Handover ke liye koi delivery chalu nahi',
+  rdNoActiveDeliveryBody: 'Handover OTP daalne se pehle Tasks tab se order lein aur pickup karein.',
   rdVerifyOtpTitle: 'OTP jaancho aur delivery poori karo',
   rdDeliveryCompleted: 'Delivery poori hui',
   rdEarningsSummary: 'Order aur shift ki kamai',
@@ -958,6 +959,8 @@ export const hiLatn: TranslationDictionary = {
   rkKycUnavailableBody:
     'Aapki KYC profile ya selfie check load nahi hui. Network jaanchein aur phir koshish karein.',
   rkNoKycDocs: 'Koi KYC document nahi mile',
+  rkNoKycDocsBody:
+    'Shift kholne ke liye rider onboarding documents (DL, RC, Aadhaar, UPI) poore karein.',
   rkRefreshKyc: 'KYC status refresh karo',
   rkKycUnlockBody: 'Dispatch kholne ke liye KYC aur shift selfie poori karo.',
   rkBackToDuty: 'Rider duty par wapas',
@@ -1124,6 +1127,10 @@ export const hiLatn: TranslationDictionary = {
   maFmtCategoryLabel: 'Category banner',
   maFmtCategoryHint: 'Category page banner',
   mdUnavailable: 'Dashboard available nahi',
+  mdEmptyBadge: 'Abhi koi order nahi',
+  mdEmptyTitle: 'Aaj ke pehle order ke liye taiyaar',
+  mdEmptyBody:
+    'Aapki dukaan Makrana dispatch network se judi hai. Order paane ke liye inventory update rakhein.',
   mdSyncErrorBadge: 'Sync error',
   mdRetrySync: 'Dobara sync karo',
   mdReviewInventory: 'Stock dekho',

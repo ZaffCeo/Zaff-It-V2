@@ -46,6 +46,18 @@ test('every load-loading branch renders ScreenSkeleton, not its own grey boxes',
   assert.deepEqual(offenders, [], 'render <ScreenSkeleton> instead of flat grey views');
 });
 
+test('every full-screen empty branch renders ScreenEmptyState', () => {
+  const offenders: string[] = [];
+  for (const file of walk(SRC)) {
+    const source = readFileSync(file, 'utf8');
+    const at = source.indexOf("if (loadState === 'empty'");
+    if (at === -1) continue;
+    const branch = source.slice(at, at + 400);
+    if (!branch.includes('ScreenEmptyState')) offenders.push(file);
+  }
+  assert.deepEqual(offenders, [], 'render <ScreenEmptyState> instead of a hand-rolled block');
+});
+
 test('the shared error state keeps its own styles, declared once', () => {
   const source = readFileSync(join(SRC, 'shared/ui/ScreenState.tsx'), 'utf8');
   for (const key of ['container', 'title', 'body', 'retry']) {

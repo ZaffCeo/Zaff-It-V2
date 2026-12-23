@@ -34,7 +34,7 @@ import { styles } from './RiderShiftKycScreenStyles';
 export type { KycLoadState, DocVerifyStatus, RiderKycProfile } from '@/features/rider/kyc-types';
 import type { KycLoadState, RiderKycProfile } from '@/features/rider/kyc-types';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface RiderShiftKycScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -333,22 +333,13 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
 
   if (loadState === 'empty') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.rkNoKycDocs}</Text>
-          <Text style={styles.stateBody}>
-            Complete your Rider onboarding documents (DL, RC, Aadhaar, UPI) to unlock shifts.
-          </Text>
-          <TouchableOpacity
-            style={styles.riderPrimaryBtn}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.riderPrimaryBtnText}>{t.rkRefreshKyc}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenEmptyState
+        icon="document-text-outline"
+        title={t.rkNoKycDocs}
+        body={t.rkNoKycDocsBody}
+        ctaLabel={t.rkRefreshKyc}
+        onCtaPress={handleRefresh}
+      />
     );
   }
 

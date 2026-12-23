@@ -33,7 +33,7 @@ import { useMerchantDashboard } from '@/features/merchant/hooks/useMerchantDashb
 export type { ScreenLoadState, MerchantDashboardMetrics } from '@/features/merchant/types';
 import type { MerchantDashboardMetrics, ScreenLoadState } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface MerchantDashboardScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -188,29 +188,15 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
 
   if (loadState === 'empty') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <View style={styles.stateContainer}>
-          <View style={[styles.stateBadge, { backgroundColor: BRAND_COLORS.goldenYellowGlow }]}>
-            <Text style={[styles.stateBadgeText, { color: SURFACE_DARK.brandOnDark }]}>
-              NO ORDERS YET
-            </Text>
-          </View>
-          <Text style={styles.stateTitle}>Ready for Today&apos;s First Order</Text>
-          <Text style={styles.stateBody}>
-            Your store is connected to the Makrana dispatch network. Keep your inventory updated to
-            receive orders.
-          </Text>
-          <TouchableOpacity
-            style={styles.primaryCta}
-            onPress={onOpenInventory ?? handleRefresh}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={t.mdCheckInvA11y}
-          >
-            <Text style={styles.primaryCtaText}>{t.mdReviewInventory}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenEmptyState
+        badge={t.mdEmptyBadge}
+        title={t.mdEmptyTitle}
+        body={t.mdEmptyBody}
+        ctaLabel={t.mdReviewInventory}
+        ctaA11yLabel={t.mdCheckInvA11y}
+        onCtaPress={onOpenInventory ?? handleRefresh}
+        back={false}
+      />
     );
   }
 

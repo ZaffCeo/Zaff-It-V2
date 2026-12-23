@@ -38,7 +38,7 @@ import type {
 } from '@/features/admin/types';
 import { styles } from './adminOpsBoardStyles';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface AdminOpsBoardScreenProps {
   initialState?: AdminLoadState;
@@ -216,20 +216,13 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
 
   if (loadState === 'empty') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.opsNotInitTitle}</Text>
-          <Text style={styles.stateBody}>{t.opsNotInitBody}</Text>
-          <TouchableOpacity
-            style={styles.primaryCta}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.primaryCtaText}>{t.opsReloadTower}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenEmptyState
+        icon="git-network-outline"
+        title={t.opsNotInitTitle}
+        body={t.opsNotInitBody}
+        ctaLabel={t.opsReloadTower}
+        onCtaPress={handleRefresh}
+      />
     );
   }
 

@@ -82,6 +82,65 @@ export const ScreenErrorState: React.FC<ScreenErrorStateProps> = ({
   </SafeAreaView>
 );
 
+/**
+ * The third state of the same screens: loaded, and there is nothing in it.
+ *
+ * Same layout as the failure screen — same container, same title, same body,
+ * same button height — because a screen that draws its three states differently
+ * reads as three different products. The disc is gold here rather than red: an
+ * empty inbox is not an error.
+ */
+export interface ScreenEmptyStateProps {
+  title: string;
+  body: string;
+  icon?: keyof typeof Ionicons.glyphMap;
+  /** A short tag above the title, e.g. `NO ORDERS YET`. */
+  badge?: string;
+  ctaLabel?: string;
+  /** Announced instead of `ctaLabel` where the visible word is too short. */
+  ctaA11yLabel?: string;
+  onCtaPress?: () => void;
+  back?: boolean;
+}
+
+export const ScreenEmptyState: React.FC<ScreenEmptyStateProps> = ({
+  title,
+  body,
+  icon = 'sparkles-outline',
+  badge,
+  ctaLabel,
+  ctaA11yLabel,
+  onCtaPress,
+  back = true,
+}) => (
+  <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    {back ? <ScreenBackChip fallback={backToCustomer} /> : null}
+    <View style={styles.container}>
+      <View style={styles.goldDisc}>
+        <Ionicons name={icon} size={26} color={BRAND_COLORS.goldenYellow} />
+      </View>
+      {badge ? (
+        <View style={styles.goldBadge}>
+          <Text style={styles.goldBadgeText}>{badge}</Text>
+        </View>
+      ) : null}
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.body}>{body}</Text>
+      {ctaLabel && onCtaPress ? (
+        <TouchableOpacity
+          style={styles.retry}
+          onPress={onCtaPress}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={ctaA11yLabel ?? ctaLabel}
+        >
+          <Text style={styles.retryText}>{ctaLabel}</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  </SafeAreaView>
+);
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: SURFACE_DARK.background },
   container: {
@@ -100,6 +159,22 @@ const styles = StyleSheet.create({
     backgroundColor: STATUS_COLORS.errorBgDark,
     marginBottom: SPACING.xs,
   },
+  goldDisc: {
+    width: 56,
+    height: 56,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BRAND_COLORS.goldenYellowGlow,
+    marginBottom: SPACING.xs,
+  },
+  goldBadge: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 3,
+    borderRadius: RADII.sm,
+    backgroundColor: BRAND_COLORS.goldenYellowGlow,
+  },
+  goldBadgeText: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.brandOnDark },
   badge: {
     paddingHorizontal: SPACING.sm,
     paddingVertical: 3,

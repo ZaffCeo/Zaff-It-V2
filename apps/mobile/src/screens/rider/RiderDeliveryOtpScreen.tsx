@@ -7,12 +7,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BRAND_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
-import { ScreenBackChip } from '@/components/Chrome';
 import { styles } from './riderDeliveryOtpStyles';
 import { useRiderHandover } from '@/features/rider/hooks/useRiderHandover';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
 import { formatPaise } from '@zaff-it/shared/money';
-import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export type HandoverLoadState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -209,9 +208,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
   }, [failureDetail, failureReason, onReportFailure, order, t.rdOtpInvalid]);
 
   if (loadState === 'loading') {
-    return (
-      <ScreenSkeleton rows={2} rowHeight={160} />
-    );
+    return <ScreenSkeleton rows={2} rowHeight={160} />;
   }
 
   if (loadState === 'error') {
@@ -230,15 +227,11 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
 
   if (loadState === 'empty' || !order) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.rdNoActiveDelivery}</Text>
-          <Text style={styles.stateBody}>
-            Accept and pick up an order from your Tasks tab before entering a handover OTP.
-          </Text>
-        </View>
-      </SafeAreaView>
+      <ScreenEmptyState
+        icon="cube-outline"
+        title={t.rdNoActiveDelivery}
+        body={t.rdNoActiveDeliveryBody}
+      />
     );
   }
 

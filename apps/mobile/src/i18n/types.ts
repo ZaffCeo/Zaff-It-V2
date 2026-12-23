@@ -954,6 +954,7 @@ export interface TranslationDictionary {
   rdHandoverFailedBody: string;
   rdRetryHandover: string;
   rdNoActiveDelivery: string;
+  rdNoActiveDeliveryBody: string;
   rdVerifyOtpTitle: string;
   rdDeliveryCompleted: string;
   rdEarningsSummary: string;
@@ -983,6 +984,7 @@ export interface TranslationDictionary {
   rkKycUnavailableTitle: string;
   rkKycUnavailableBody: string;
   rkNoKycDocs: string;
+  rkNoKycDocsBody: string;
   rkRefreshKyc: string;
   rkKycUnlockBody: string;
   rkBackToDuty: string;
@@ -1195,6 +1197,9 @@ export interface TranslationDictionary {
   maFmtCategoryHint: string;
   mdUnavailable: string;
   mdSyncErrorBadge: string;
+  mdEmptyBadge: string;
+  mdEmptyTitle: string;
+  mdEmptyBody: string;
   mdRetrySync: string;
   mdReviewInventory: string;
   mdCashOnDelivery: string;

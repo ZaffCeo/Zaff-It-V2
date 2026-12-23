@@ -18,7 +18,7 @@
  * button fails, and so does *fixing* a file without lowering its number — the
  * second half is what keeps the debt from quietly reappearing.
  *
- * Debt as measured: 86 unlabelled of 387 pressables (78% labelled).
+ * Debt as measured: 66 unlabelled of 382 pressables (83% labelled).
  * Every number below may only go down. Deleting a line means that file is clean.
  */
 import test from 'node:test';
@@ -32,7 +32,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
 
 const UNLABELLED_DEBT: Record<string, number> = {
-  'screens/admin/AdminOpsBoardScreen.tsx': 7,
+  'screens/admin/AdminOpsBoardScreen.tsx': 6,
   'screens/customer/support/ZaffyChatScreen.tsx': 7,
   'screens/customer/services/MedicineScreen.tsx': 7,
   'screens/rider/RiderTasksScreen.tsx': 6,
@@ -49,7 +49,7 @@ const UNLABELLED_DEBT: Record<string, number> = {
   'screens/customer/home/ParchiSheet.tsx': 3,
   'screens/customer/services/LaundryScreen.tsx': 3,
   'screens/merchant/MerchantStoreScreen.tsx': 2,
-  'screens/rider/RiderShiftKycScreen.tsx': 2,
+  'screens/rider/RiderShiftKycScreen.tsx': 1,
   'shared/ui/PremiumKit.tsx': 3,
   'features/admin/components/RejectReasonDialog.tsx': 2,
   // 2 → 1: the empty "Trending now" See-all got a label while its section
@@ -76,7 +76,7 @@ const UNLABELLED_DEBT: Record<string, number> = {
  * the suggestion panel) labels every one of them — including each result row with
  * the row's identity. The ceiling comes down with the debt, never ahead of it.
  */
-const TOTAL_CEILING = 86;
+const TOTAL_CEILING = 66;
 
 const sourceFiles = (): string[] =>
   execFileSync('git', ['ls-files', 'apps/mobile/src'], { cwd: root, encoding: 'utf8' })
