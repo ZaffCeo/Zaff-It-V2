@@ -33,13 +33,14 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { PressableScale } from '@/shared/ui';
 import { PremiumToast } from '@/components/PremiumToast';
-import { brandAlpha, BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, BRAND_FAMILY, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { CoinHeroCard } from './CoinHeroCard';
 import { styles } from './walletStyles';
 import { initialWalletState, visibleLedger } from './walletState';
 import { PassbookList } from './PassbookList';
 import { StreakTracker } from './StreakTracker';
+import { WalletCardsSoonCard } from './WalletCardsSoonCard';
 import { BoosterMissions, type MissionId, type MissionSpec } from './BoosterMissions';
 import { getTranslation } from '@/i18n';
 import { expiryNotice } from '@/features/customer/walletExpiry';
@@ -496,13 +497,25 @@ export const WalletScreen: React.FC = () => {
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
         <View style={styles.headerTitleWrap}>
-          <Text style={[styles.headerKicker, { color: surface.textMuted }]}>ZAFF-IT WALLET</Text>
-          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
-            Z Coins & Rewards • Wallet
+          <Text
+            numberOfLines={1}
+            style={[styles.headerKicker, { color: surface.textMuted }]}
+          >
+            ZAFF-IT WALLET
+          </Text>
+          {/* "• Wallet" repeated the kicker directly above it and cost the line
+              break that left "&" dangling at the end of line one at 360dp. */}
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            style={[styles.headerTitle, { color: surface.textPrimary }]}
+          >
+            Z Coins & Rewards
           </Text>
         </View>
         <View style={styles.headerChip}>
-          <Ionicons name="help-circle-outline" size={13} color={BRAND_COLORS.charcoalBlack} />
+          <Ionicons name="help-circle-outline" size={13} color={BRAND_FAMILY.onBrand} />
           <Image
             source={require('../../../../assets/zaffcoin-v2.webp')}
             style={styles.headerCoinIcon}
@@ -614,53 +627,20 @@ export const WalletScreen: React.FC = () => {
         )}
 
         {/* W20: payment-methods teaser (founder's gold-wallet art, Drive 2026-11-30) */}
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            marginTop: 12,
-            padding: 12,
-            borderRadius: 16,
-            backgroundColor: surface.surface1,
-            borderWidth: 1,
-            borderColor: brandAlpha(0.45),
-          }}
-          accessibilityLabel={t.wlCardsNotInLaunch}
-        >
-          <Image
-            source={require('../../../../assets/wallet-hero.webp')}
-            style={{ width: 78, height: 68 }}
-            resizeMode="contain"
-          />
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 14, fontWeight: '900', color: surface.textPrimary }}>
-              {t.wlCardsLater}
-            </Text>
-            <Text style={{ fontSize: 12, color: surface.textMuted, marginTop: 2 }}>
-              Cards need a banking partner, so this is not in the 31 Dec launch. Z-Coins, wallet
-              balance and COD all work today.
-            </Text>
-          </View>
-          <View
-            style={{
-              paddingHorizontal: 9,
-              paddingVertical: 4,
-              borderRadius: 999,
-              backgroundColor: BRAND_COLORS.goldenYellow,
-            }}
-          >
-            <Text style={{ fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack }}>
-              SOON
-            </Text>
-          </View>
-        </View>
+        <WalletCardsSoonCard
+          title={t.wlCardsLater}
+          body={t.wlCardsNotInLaunch}
+          a11yLabel={t.wlCardsNotInLaunch}
+        />
 
         {/* Tier progress */}
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
           <View style={styles.tierRow}>
             <Ionicons name={tier.current.icon} size={18} color={BRAND_COLORS.goldenYellowPressed} />
-            <Text style={[styles.tierTitle, { color: surface.textPrimary }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.tierTitle, { color: surface.textPrimary }]}
+            >
               {tier.current.name} Tier
             </Text>
             {tierLoadFailed ? (

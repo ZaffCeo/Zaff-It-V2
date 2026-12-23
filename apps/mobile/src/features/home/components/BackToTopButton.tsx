@@ -16,6 +16,16 @@
  * only the fade runs: the control still appears, because it is information, not
  * decoration; only the *manner* of its arrival changes.
  *
+ * ## Why the arrow carries no visible label
+ *
+ * It had one: "Back to top" under the disc. Two problems, both visible at 360dp. The
+ * label was wider than the disc, so it sat over whatever row was beneath it — in the
+ * round-140 pass it covered the "See all" of the Zaff Fresh row. And a word under a
+ * floating control is chrome in the content area, which is exactly what this screen
+ * has spent the round removing. The arrow alone is understood; the name survives for
+ * screen readers through `accessibilityLabel`, which is where a control's name
+ * belongs when it has no room to say it twice.
+ *
  * ## Why `pointerEvents` flips with visibility
  *
  * An invisible button that still eats taps is the worst of both worlds: the dock
@@ -27,7 +37,6 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { Text } from '@/components/LocalizedText';
 import { PILL_SHADOW, WARM } from '@zaff-it/shared/warm';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { useMotionTier } from '@/features/home/motion/useMotionTier';
@@ -109,18 +118,12 @@ export const BackToTopButton: React.FC<BackToTopButtonProps> = ({
       >
         <Ionicons name="arrow-up" size={20} color={WARM.ink} />
       </Pressable>
-      <Text style={styles.label} numberOfLines={1} allowFontScaling={false}>
-        {label}
-      </Text>
     </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
-  wrap: {
-    position: 'absolute',
-    alignItems: 'center',
-  },
+  wrap: { position: 'absolute' },
   button: {
     width: SIZE,
     height: SIZE,
@@ -134,26 +137,6 @@ const styles = StyleSheet.create({
   },
   buttonPressed: {
     backgroundColor: WARM.sandTint,
-  },
-  /*
-   * The label lives under the circle, not inside it: a 44 dp disc with a word in it
-   * stops being a thumb target and starts being a badge. `allowFontScaling={false}`
-   * keeps it one line at the largest accessibility size, and the visible text is the
-   * same string as the accessible name — two names for one button is how a
-   * screen-reader user and a sighted user end up describing different controls.
-   */
-  label: {
-    marginTop: 4,
-    /* 11 px is `TYPE_FLOOR` — the premium layer's rule, enforced by a ratchet test
-     * that counts every `fontSize` below it. This label started at 10 and the ratchet
-     * caught it in CI: `npm test` before staging had passed, because the test scans
-     * `git ls-files` and an untracked file is invisible to it. */
-    fontSize: 11,
-    lineHeight: 13,
-    letterSpacing: 0.2,
-    color: WARM.muted,
-    maxWidth: SIZE + 16,
-    textAlign: 'center',
   },
 });
 

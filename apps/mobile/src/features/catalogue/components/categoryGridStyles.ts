@@ -21,20 +21,12 @@
 import { Dimensions, StyleSheet } from 'react-native';
 import { RADII } from '@zaff-it/shared/tokens';
 
-export const GRID_GAP = 8;
-const COLUMNS = 4;
+import { GRID_GAP, cardWidthFor, columnsFor } from '../gridMath';
+
+export { GRID_GAP, cardWidthFor, columnsFor };
 
 /** Fallback only — the grid itself is fluid. See the note above. */
-export const CARD_WIDTH = Dimensions.get('window').width / COLUMNS;
-
-/**
- * Card width for a measured row.
- *
- * Subtracts the gaps *before* dividing — the mistake that made the percentage
- * version wrap to three columns.
- */
-export const cardWidthFor = (rowWidth: number): number =>
-  rowWidth > 0 ? (rowWidth - GRID_GAP * (COLUMNS - 1)) / COLUMNS : CARD_WIDTH;
+export const CARD_WIDTH = Dimensions.get('window').width / 4;
 
 export const styles = StyleSheet.create({
   grid: {
@@ -91,14 +83,20 @@ export const styles = StyleSheet.create({
    * and 46 → 52pt wide, so the word still fits at 11 and the Devanagari halant still
    * has room below the baseline.
    */
+  /*
+   * 22pt tall is the Devanagari floor (see the pinned test) — what shrinks instead is
+   * the inset, 6 → 4, and the width, 52 → 46. The badge sits on the artwork, and at
+   * the old box it covered the product it was labelling: the bottle behind "Soon" was
+   * the audit's clearest case of chrome hiding content.
+   */
   soonBadge: {
     position: 'absolute',
-    top: 6,
-    right: 6,
+    top: 4,
+    right: 4,
     minWidth: 52,
     height: 22,
     borderRadius: RADII.full,
-    paddingHorizontal: 7,
+    paddingHorizontal: 5,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -110,7 +108,7 @@ export const styles = StyleSheet.create({
    */
   soonBadgeText: {
     fontSize: 11,
-    lineHeight: 16,
+    lineHeight: 14,
     fontWeight: '700',
     letterSpacing: 0.2,
     textAlign: 'center',

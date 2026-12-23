@@ -870,7 +870,7 @@ export const PHRASES: PhraseBundle = {
     "Your store is connected to the Makrana dispatch network. Keep your inventory updated to receive orders.": "थारी दुरोन मकराना डिस्पैच नेटवर्क सूं जुड़ी है। ऑर्डर पाने रा खातर इन्वेंटरी अपडेट रखें।",
     "Your store is not linked to the ledger yet. The live ledger appears here after onboarding.": "थारी दुरोन इबै लेजर सूं कोनी जुड़ी है। ऑनबोर्डिंग रा बाद लाइव लेजर इठै दिखेगा।",
     "Your verification is pending with our team — 24–48 hours": "थारो वेरिफ़िराशन म्हारी टीम रा पास पेंडिंग है — 24–48 घंटे",
-    "Z Coins & Rewards • Wallet": "Z Coins अर इनाम • वॉलेट",
+    "Z Coins & Rewards": "Z Coins अर इनाम",
     "Z-Coins Rewards Bazaar": "Z-Coins इनाम बाज़ार",
     "Z-Coins Unlocked!": "Z-कॉइन अनलॉक!",
     "Z-Coins balance": "Z-Coins बैलेंस",

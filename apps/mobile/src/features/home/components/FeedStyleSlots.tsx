@@ -50,6 +50,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { formatINR } from '@zaff-it/shared/money';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
+import { SectionHead } from './SectionHead';
 import type { TranslationDictionary } from '@/i18n';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 import { ProductStage } from '@/shared/ui';
@@ -84,45 +85,6 @@ const artFor = (item: CatalogueProduct) => {
   if (uploaded) return { uri: uploaded };
   return catalogueArtFor(item.name) ?? null;
 };
-
-const SectionHead: React.FC<{
-  title: string;
-  subtitle?: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  surface: typeof SURFACE_CREAM;
-  tone?: 'warm' | 'cool';
-}> = ({ title, subtitle, icon, surface, tone = 'warm' }) => (
-  <View style={headStyles.wrap}>
-    <View
-      style={[
-        headStyles.icon,
-        {
-          backgroundColor: tone === 'cool' ? surface.greenChipBg : surface.amberChipBg,
-        },
-      ]}
-    >
-      <Ionicons
-        name={icon}
-        size={16}
-        color={tone === 'cool' ? surface.greenChipText : surface.amberChipText}
-      />
-    </View>
-    <View style={headStyles.text}>
-      <Text
-        accessibilityRole="header"
-        style={[headStyles.title, { color: surface.textPrimary }]}
-        numberOfLines={1}
-      >
-        {title}
-      </Text>
-      {subtitle ? (
-        <Text style={[headStyles.subtitle, { color: surface.textMuted }]} numberOfLines={1}>
-          {subtitle}
-        </Text>
-      ) : null}
-    </View>
-  </View>
-);
 
 /**
  * Price and add, in the one arrangement every block uses.
@@ -321,7 +283,6 @@ export const CompactBlock: React.FC<FeedStyleProps> = ({
         subtitle="Everyday items, one tap each"
         icon="refresh-outline"
         surface={surface}
-        tone="cool"
       />
       <View
         style={[
@@ -496,26 +457,6 @@ export const FeaturedBlock: React.FC<FeedStyleProps> = ({
    Styles
    ──────────────────────────────────────────────────────────────────────────── */
 
-const headStyles = StyleSheet.create({
-  wrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    paddingHorizontal: SPACING.screenPadding,
-    marginBottom: SPACING.sm,
-  },
-  icon: {
-    width: 30,
-    height: 30,
-    borderRadius: RADII.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  text: { flex: 1 },
-  title: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
-  subtitle: { fontSize: 11.5, marginTop: 1 },
-});
-
 const styles = StyleSheet.create({
   block: { paddingTop: SPACING.sectionGap },
 
@@ -634,22 +575,30 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: SPACING.xs,
-    gap: 2,
+    gap: 6,
     // The button is fixed at 34dp; the price gets everything else and is never
     // allowed to wrap, so the row cannot grow a second line inside a deals tile.
     flexWrap: 'nowrap',
   },
-  priceText: { flexShrink: 1, minWidth: 0 },
+  /* Price and struck MRP on one line, baselines matched — they were stacked, which
+   * pushed the price into two lines beside a 34 dp disc and read as a wrapped
+   * number rather than a saving. */
+  priceText: { flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 4 },
   price: { fontSize: 17, fontWeight: '800' },
   // 12.5, not 13.5: a deals tile is a third of the row and "₹265.00" plus a
   // 34dp button is 100dp of its ~108dp of content width. At 13.5 the longest
   // price in the real catalogue ellipsised its last digit.
   priceCompact: { fontSize: 12.5, fontWeight: '800' },
   mrp: { fontSize: 11, textDecorationLine: 'line-through' },
+  /*
+   * A disc, like every other add control in the app. These two were `RADII.sm`, so
+   * the deals tile and the restock row showed a rounded square next to a round one
+   * on the card directly above them — the same action drawn two ways on one screen.
+   */
   addBtn: {
     width: 34,
     height: 34,
-    borderRadius: RADII.sm,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
     justifyContent: 'center',
@@ -657,7 +606,7 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: RADII.sm,
+    borderRadius: RADII.full,
     height: 34,
     paddingHorizontal: 2,
   },

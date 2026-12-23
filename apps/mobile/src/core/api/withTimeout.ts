@@ -30,9 +30,15 @@
 
 /** Thrown when the work did not answer in time. Named so a caller can branch on it. */
 export class TimeoutError extends Error {
-  constructor(readonly afterMs: number) {
+  /* A plain field, not a constructor parameter property: `readonly afterMs` in the
+   * signature is the one TypeScript form node's strip-only loader refuses, and it
+   * is what stopped `__tests__/use-async-data.test.ts` from importing this file. */
+  readonly afterMs: number;
+
+  constructor(afterMs: number) {
     super(`no answer in ${afterMs} ms`);
     this.name = 'TimeoutError';
+    this.afterMs = afterMs;
   }
 }
 

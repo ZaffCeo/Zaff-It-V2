@@ -32,6 +32,7 @@ import {
   type CatalogueProduct,
 } from '@/features/home/homeData';
 import { buildFreshRail } from '@/features/fresh/freshRail';
+import { useCatalogueDiet } from '@/features/home/useCatalogueDiet';
 import { useHomeRails } from '@/features/home/hooks/useHomeRails';
 import { HomeEmptyShelf } from '@/features/home/components/HomeEmptyShelf';
 import { buildSearchSuggestions } from '@/features/home/searchSuggestions';
@@ -277,13 +278,18 @@ export const CustomerHomeScreen: React.FC = () => {
    *  - a superseded load could overwrite a newer one (language switch)
    */
   const loadSeqRef = React.useRef(0);
+  /* Veg / non-veg marks for a page that has already painted — see the hook. */
+  const enrichDiet = useCatalogueDiet(setProducts, loadSeqRef);
   /** Paging for the endless feed — see `useCataloguePaging` for its guards. */
   const paging = useCataloguePaging({
     loadedIds: useMemo(() => new Set(products.map((item) => item.product_id)), [products]),
     loading,
     loadSeqRef,
     // Append, never replace: a page arriving must not discard the scroll.
-    onPage: (page) => setProducts((prev) => [...prev, ...page]),
+    onPage: (page) => {
+      setProducts((prev) => [...prev, ...page]);
+      enrichDiet(page, loadSeqRef.current);
+    },
   });
   /*
    * Destructured, not called as `paging.stop()`: the hook returns a fresh object
@@ -335,6 +341,7 @@ export const CustomerHomeScreen: React.FC = () => {
         case 'ready':
           setProducts(result.products);
           resetPaging(result);
+          enrichDiet(result.products, seq);
           break;
         case 'empty':
           // Honest empty shelf: no invented products, no error banner. The
@@ -364,7 +371,10 @@ export const CustomerHomeScreen: React.FC = () => {
       clearTimeout(watchdog);
       if (!isCancelled()) setLoading(false);
     }
-  }, [t.errorGeneric, t.exploreOffline, stopPaging, resetPaging]);
+    /* `enrichDiet` is memoised on `setProducts` and a ref, both stable, so listing it
+       cannot rebuild this callback — omitting it only hid the dependency from the
+       lint ratchet. */
+  }, [t.errorGeneric, t.exploreOffline, stopPaging, resetPaging, enrichDiet]);
 
   // W24: header bell retired — unread count no longer fetched here.
   // W26 #10: push token registration — post-login surface, fire-and-forget

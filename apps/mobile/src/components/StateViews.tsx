@@ -15,6 +15,7 @@ import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
+  BRAND_FAMILY,
   RADII,
   SPACING,
   STATUS_COLORS,
@@ -62,7 +63,13 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
   const isDisabled = disabled || loading;
 
   let backgroundColor: string = BRAND_COLORS.goldenYellow;
-  let textColor: string = BRAND_COLORS.charcoalBlack;
+  /*
+   * The ink on a brand fill is measured, not chosen: `onBrand` is the candidate
+   * the palette engine proved clears AA against *this* brand (white on leaf
+   * 4.80:1, ink on makrana 11.8:1). Hardcoding charcoal here shipped 3.88:1 on
+   * every primary CTA the moment the palette moved from gold to green.
+   */
+  let textColor: string = BRAND_FAMILY.onBrand;
   let borderColor: string = 'transparent';
 
   if (variant === 'success') {
@@ -148,10 +155,14 @@ export const LoadingSkeleton: React.FC<LoadingSkeletonProps> = ({ rows = 3, mode
           style={[
             styles.skeletonCard,
             {
-              // W31 brand shimmer: gold pulse on cream in light mode; dark
-              // consoles keep the neutral gray pulse.
-              backgroundColor: mode === 'light' ? BRAND_COLORS.goldSoftStrong : surface.surface2,
-              borderColor: mode === 'light' ? BRAND_COLORS.goldBorder : surface.border,
+              /*
+               * Neutral, not brand-tinted. A brand-tinted skeleton reads as a
+               * green error card repeated six times on the screens where the
+               * fetch is slow, which is the opposite of the calm "the page is
+               * arriving" a placeholder is for.
+               */
+              backgroundColor: surface.surface2,
+              borderColor: surface.border,
               opacity: pulseAnim,
             },
           ]}

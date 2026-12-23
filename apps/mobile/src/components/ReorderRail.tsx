@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ProductThumb } from '@/features/catalogue/components/ProductThumb';
 import { Text } from '@/components/LocalizedText';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_FAMILY, BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   notice: {
     fontSize: 11,
     fontWeight: '800',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     backgroundColor: BRAND_COLORS.goldenYellow,
     paddingHorizontal: 8,
     paddingVertical: 3,

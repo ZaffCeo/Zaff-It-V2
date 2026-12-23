@@ -74,11 +74,16 @@ export const StreakTracker: React.FC<StreakTrackerProps> = ({ streakDays, isLive
                   { backgroundColor: done ? DAY_DONE : surface.surface3 },
                 ]}
               >
-                <Ionicons
-                  name={done ? 'checkmark' : isToday ? 'flame-outline' : 'close'}
-                  size={14}
-                  color={done || isToday ? BRAND_COLORS.pureWhite : surface.textMuted}
-                />
+                {done ? (
+                  <Ionicons name="checkmark" size={14} color={BRAND_COLORS.pureWhite} />
+                ) : isToday ? (
+                  <Ionicons name="flame-outline" size={14} color={surface.textMuted} />
+                ) : (
+                  /* A dot, not a cross. Seven grey ✗ read as seven failures; the
+                     state is "no order that day", which is the default for a new
+                     customer and not something they did wrong. */
+                  <View style={[styles.streakDot, { backgroundColor: surface.textMuted }]} />
+                )}
               </View>
               <Text
                 style={[

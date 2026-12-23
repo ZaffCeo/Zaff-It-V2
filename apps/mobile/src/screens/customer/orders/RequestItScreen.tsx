@@ -23,7 +23,7 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import {
+import { BRAND_FAMILY,
   BRAND_COLORS,
   RADII,
   SPACING,
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
   headerBadgeText: {
     fontSize: 11,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     letterSpacing: 0.6,
   },
   scroll: { padding: SPACING.lg, paddingBottom: SPACING.xxl },

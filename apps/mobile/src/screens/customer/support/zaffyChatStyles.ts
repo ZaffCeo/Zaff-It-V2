@@ -8,7 +8,7 @@
  * See docs/CODE_STRUCTURE.md.
  */
 import { StyleSheet } from 'react-native';
-import { brandAlpha, BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_FAMILY, brandAlpha, BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BRAND_COLORS.goldenYellow },
@@ -177,7 +177,7 @@ export const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
   retryBtnText: {
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     fontSize: 12,
     fontWeight: '700',
   },

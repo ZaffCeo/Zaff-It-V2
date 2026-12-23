@@ -10,16 +10,20 @@
  * difference between a biscuit with egg and a chicken curry — but it is on the
  * brown side of the mark, so `isBrown` folds it back for drawing.
  */
-export type SearchDiet = 'veg' | 'non_veg' | 'egg';
+import { parseDietary, type DietaryMark } from '@zaff-it/shared/types';
+
+export type SearchDiet = DietaryMark;
 
 /**
  * Reads a dietary value out of anything a server sent. Anything that is not one
  * of the three known strings becomes `null`: an empty string, a missing column,
  * a value from a future migration. The alternative is inventing a mark.
+ *
+ * The parser itself lives in `@zaff-it/shared/types` so the catalogue loader —
+ * which is bundled without the app's path aliases — can use the same one instead
+ * of a second copy that could drift.
  */
-export function parseDiet(value: unknown): SearchDiet | null {
-  return value === 'veg' || value === 'non_veg' || value === 'egg' ? value : null;
-}
+export const parseDiet = parseDietary;
 
 /** The brown mark covers non-veg and egg; the green one is veg alone. */
 export const isBrown = (dietary: SearchDiet | null): boolean =>

@@ -46,7 +46,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BRAND_COLORS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, BRAND_FAMILY, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { getTranslation } from '@/i18n';
@@ -143,7 +143,7 @@ const TierSection: React.FC<{
           <Text style={[styles.tierTitle, { color: surface.textPrimary }]} numberOfLines={1}>
             {tierTitle}
           </Text>
-          <Text style={[styles.tierBlurb, { color: panel.ink }]} numberOfLines={1}>
+          <Text style={[styles.tierBlurb, { color: panel.ink }]} numberOfLines={2}>
             {tierBlurb}
           </Text>
         </View>
@@ -306,25 +306,30 @@ export const ShopByCategoryScreen: React.FC = () => {
                   },
                 ]}
               >
-                <Ionicons
-                  name={tier.id === 'kwick' ? 'flash' : 'calendar'}
-                  size={13}
-                  color={active ? BRAND_COLORS.charcoalBlack : surface.textSecondary}
-                />
+                {/* Two lines, not one: "Same Day" and "Max 2 Hr" side by side need
+                    ~156pt in a 144pt tab at 320dp, so the one-line version ellipsised
+                    both halves to "Same … Max …" — a fork the customer cannot read. */}
+                <View style={styles.tierTabHead}>
+                  <Ionicons
+                    name={tier.id === 'kwick' ? 'flash' : 'calendar'}
+                    size={13}
+                    color={active ? BRAND_FAMILY.onBrand : surface.textSecondary}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.tierTabText,
+                      { color: active ? BRAND_FAMILY.onBrand : surface.textSecondary },
+                    ]}
+                  >
+                    {t[tier.id === 'kwick' ? 'tierKwick' : 'tierSameDay']}
+                  </Text>
+                </View>
                 <Text
-                  style={[
-                    styles.tierTabText,
-                    { color: active ? BRAND_COLORS.charcoalBlack : surface.textSecondary },
-                  ]}
-                >
-                  {t[tier.id === 'kwick' ? 'tierKwick' : 'tierSameDay']}
-                </Text>
-                <Text
+                  numberOfLines={1}
                   style={[
                     styles.tierTabBadge,
-                    {
-                      color: active ? BRAND_COLORS.charcoalBlack : surface.textMuted,
-                    },
+                    { color: active ? BRAND_FAMILY.onBrand : surface.textMuted },
                   ]}
                 >
                   {t[tier.id === 'kwick' ? 'tierKwickBadge' : 'tierSameDayBadge']}

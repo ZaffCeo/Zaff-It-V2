@@ -31,11 +31,20 @@
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ImageSourcePropType,
+} from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { hitSlopFor } from '@zaff-it/shared/premium';
+import { PASTEL, type CategoryBackdrop } from '@/features/catalogue/categoryTiles';
+import { SectionHead } from './SectionHead';
 import {
   AskZaffyBanner,
   type AskZaffyChip,
@@ -53,6 +62,17 @@ export interface CategoryChip {
   id: string;
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
+  /**
+   * The same cutout the header grid draws for this shelf.
+   *
+   * The strip used to be a grey disc with a line icon while the grid 400dp above it
+   * drew photographic cutouts on pastel — two visual languages for one idea, and the
+   * grey one read as a placeholder. Same art in both places, and the strip stops
+   * looking like a different app.
+   */
+  image?: ImageSourcePropType;
+  /** The tile's pastel mood, so the disc matches the artwork's own background. */
+  backdrop?: CategoryBackdrop;
 }
 
 export interface CategoryBreakProps {
@@ -82,25 +102,23 @@ export const CategoryBreak: React.FC<CategoryBreakProps> = ({
 
   return (
     <View style={styles.break}>
-      <View style={styles.breakHead}>
-        <Text
-          accessibilityRole="header"
-          style={[styles.breakTitle, { color: SURFACE_CREAM.textPrimary }]}
-        >
-          {title}
-        </Text>
-        <Pressable
-          onPress={onSeeAll}
-          accessibilityRole="button"
-          accessibilityLabel={translateTemplate('See all {x0}', language, { x0: title })}
-          /* An 18dp text row: slop to the 48dp floor instead of a guessed 10. */
-          hitSlop={SEE_ALL_SLOP}
-          style={styles.seeAll}
-        >
-          <Text style={styles.seeAllText}>See all</Text>
-          <Ionicons name="arrow-forward" size={13} color={BRAND_COLORS.goldInkDeep} />
-        </Pressable>
-      </View>
+      <SectionHead
+        title={title}
+        surface={SURFACE_CREAM}
+        trailing={
+          <Pressable
+            onPress={onSeeAll}
+            accessibilityRole="button"
+            accessibilityLabel={translateTemplate('See all {x0}', language, { x0: title })}
+            /* An 18dp text row: slop to the 48dp floor instead of a guessed 10. */
+            hitSlop={SEE_ALL_SLOP}
+            style={styles.seeAll}
+          >
+            <Text style={styles.seeAllText}>See all</Text>
+            <Ionicons name="arrow-forward" size={13} color={BRAND_COLORS.goldInkDeep} />
+          </Pressable>
+        }
+      />
 
       <ScrollView
         horizontal
@@ -115,8 +133,17 @@ export const CategoryBreak: React.FC<CategoryBreakProps> = ({
             accessibilityLabel={translateTemplate('Open {x0}', language, { x0: c.label })}
             style={({ pressed }) => [styles.catChip, { opacity: pressed ? 0.7 : 1 }]}
           >
-            <View style={[styles.catChipIcon, { backgroundColor: SURFACE_CREAM.surface2 }]}>
-              <Ionicons name={c.icon} size={24} color={BRAND_COLORS.goldInkDeep} />
+            <View
+              style={[
+                styles.catChipIcon,
+                { backgroundColor: c.backdrop ? PASTEL[c.backdrop] : SURFACE_CREAM.surface2 },
+              ]}
+            >
+              {c.image ? (
+                <Image source={c.image} style={styles.catChipArt} resizeMode="contain" />
+              ) : (
+                <Ionicons name={c.icon} size={24} color={BRAND_COLORS.goldInkDeep} />
+              )}
             </View>
             <Text
               numberOfLines={2}
@@ -404,19 +431,6 @@ export const EndOfFeed: React.FC<EndOfFeedProps> = ({ message, ctaLabel, onPress
 const styles = StyleSheet.create({
   /* shared */
   break: { marginTop: SPACING.lg, marginBottom: SPACING.sm },
-  breakHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.screenPadding,
-    marginBottom: 10,
-  },
-  breakTitle: {
-    fontSize: 18,
-    lineHeight: 23,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   seeAllText: {
     fontSize: 13,
@@ -456,6 +470,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  /* 42 of the 56 dp disc: the cutout is a photograph with margins of its own, so
+   * filling the disc crops the produce. */
+  catChipArt: { width: 42, height: 42 },
   catChipEmoji: { fontSize: 24 },
   catChipText: {
     fontSize: 12,

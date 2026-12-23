@@ -33,10 +33,13 @@ import {
   pickProductArt,
 } from '@zaff-it/shared/tokens';
 import { formatPaise } from '@/store/useAppStore';
+import { WARM } from '@zaff-it/shared/warm';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { ProductCardCartLine } from '@/features/home/components/ProductCard';
 import { styles } from '@/features/home/homeStyles';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
+import { DietMark } from '@/features/catalogue/components/DietMark';
+import { brandEyebrow, lowStockCount } from '@/features/home/productCardCopy';
 import { ProductStage } from '@/shared/ui';
 
 export interface CompactProductCardProps {
@@ -73,6 +76,8 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
     item.mrp_paise > item.selling_price_paise
       ? Math.round(((item.mrp_paise - item.selling_price_paise) / item.mrp_paise) * 100)
       : 0;
+  const brand = brandEyebrow(item.name, item.brand);
+  const low = lowStockCount(item.available_to_sell);
 
   return (
     <Pressable
@@ -82,8 +87,11 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
     >
       <ProductStage
         source={imageUrl ? { uri: imageUrl } : (freshImage ?? null)}
-        surfaceColor={surface.surface1}
+        /* White and flat: this is a white card, and a blurred backdrop on the card's
+         * own white traced the photograph's white ground as a grey box around it. */
+        surfaceColor={BRAND_COLORS.pureWhite}
         fallbackColor={surface.surface2}
+        flat
         blurRadius={22}
         inset={6}
         /* 84px tall: an ellipse here reads as a smudge, not as light. */
@@ -92,21 +100,42 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
         accessibilityLabel={item.name}
         recyclingKey={item.product_id}
         overlay={
-          discountPct > 0 ? (
-            <View style={styles.rowCardBadge}>
-              <Text style={styles.rowCardBadgeText}>{discountPct}% OFF</Text>
-            </View>
-          ) : null
+          <>
+            {discountPct > 0 ? (
+              <View style={styles.rowCardBadge}>
+                <Text style={styles.rowCardBadgeText}>{discountPct}% OFF</Text>
+              </View>
+            ) : null}
+          </>
         }
       >
         <Text style={styles.rowCardArt} accessibilityLabel={item.name}>
           {pickProductArt(item.name)}
         </Text>
       </ProductStage>
+      {/* Reserved, so every card in the rail starts its name on the same line —
+        * see the note in `ProductCard`. */}
+      <View style={styles.rowCardBrandSlot}>
+        {brand ? (
+          <Text style={[styles.rowCardBrand, { color: surface.textMuted }]} numberOfLines={1}>
+            {brand}
+          </Text>
+        ) : null}
+      </View>
       <Text style={[styles.rowCardName, { color: surface.textPrimary }]} numberOfLines={2}>
         {item.name}
       </Text>
-      <Text style={[styles.rowCardUnit, { color: surface.textMuted }]}>{item.unit_label}</Text>
+      <View style={styles.rowCardMeta}>
+        {item.dietary ? <DietMark dietary={item.dietary} size={10} /> : null}
+        <Text style={[styles.rowCardUnit, { color: surface.textMuted }]} numberOfLines={1}>
+          {item.unit_label}
+        </Text>
+        {low !== null ? (
+          <Text style={[styles.rowCardLow, { color: WARM.offer }]} numberOfLines={1}>
+            {translateTemplate('Only {n} left', language, { n: String(low) })}
+          </Text>
+        ) : null}
+      </View>
       <View style={styles.rowCardPriceRow}>
         <View style={styles.rowCardPrices}>
           <Text style={[styles.rowCardPrice, { color: surface.textPrimary }]}>

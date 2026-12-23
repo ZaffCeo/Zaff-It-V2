@@ -92,23 +92,32 @@ test('the grid stages one copy of the seller photo and keeps the wishlist overla
   expect(onToggleWishlist).toHaveBeenCalledWith(product.product_id);
 });
 
-test('a rail card uses bundled art for an empty URL and drops both image layers when recycled without art', async () => {
+/*
+ * The rail card follows the grid card: one copy of the photograph, on the card's own
+ * white surface. It kept the blurred duplicate until round 129, which is why the same
+ * "picture in a picture" frame was still visible on the deals row after the grid was
+ * fixed — and a rule that holds on one card and not the other is not a rule.
+ */
+test('a rail card stages one copy of the photo and falls back to the emoji when it is gone', async () => {
   const onOpenDetail = jest.fn();
-  const withArt = { ...product, image_url: '' };
-  const withoutArt = { ...withArt, name: 'House Blend Coffee', selling_price_paise: 2500 };
+  const withoutArt = { ...product, image_url: '', name: 'House Blend Coffee', selling_price_paise: 2500 };
   const view = await render(
-    <CompactProductCard {...cardProps} item={withArt} onOpenDetail={onOpenDetail} />,
+    <CompactProductCard {...cardProps} item={product} onOpenDetail={onOpenDetail} />,
   );
 
-  expect(view.getByTestId('product-stage-backdrop', allLayers)).toBeOnTheScreen();
+  expect(view.queryByTestId('product-stage-backdrop', allLayers)).toBeNull();
   expect(view.queryByTestId('product-stage-shadow', allLayers)).toBeNull();
+  const staged = view
+    .getAllByLabelText(product.name)
+    .filter((node) => node.props.source !== undefined);
+  expect(staged).toHaveLength(1);
+  expect(staged[0].props.source).toEqual([expect.objectContaining({ uri: product.image_url })]);
   expect(view.getByText('20% OFF')).toBeOnTheScreen();
 
   await view.rerender(
     <CompactProductCard {...cardProps} item={withoutArt} onOpenDetail={onOpenDetail} />,
   );
 
-  expect(view.queryByTestId('product-stage-backdrop', allLayers)).toBeNull();
   expect(view.getByText('🛒')).toBeOnTheScreen();
   expect(view.queryByText(/% OFF/)).toBeNull();
 });

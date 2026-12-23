@@ -5,8 +5,7 @@
  * state is read here, so this move cannot change behaviour.
  */
 import { StyleSheet } from 'react-native';
-
-import { brandAlpha, BRAND_COLORS, RADII } from '@zaff-it/shared/tokens';
+import { brandAlpha, BRAND_COLORS, BRAND_FAMILY, RADII, STATUS_COLORS } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   celeRoot: {
@@ -64,7 +63,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 26,
   },
   celeBtnText: {
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     fontSize: 14,
     fontWeight: '900',
   },
@@ -76,9 +75,17 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingTop: 12,
-    paddingBottom: 6,
+    paddingBottom: 10,
   },
-  headerTitle: { fontSize: 22, fontWeight: '800', letterSpacing: 0.2 },
+  /*
+   * 20/25, one line. The title used to carry "• Wallet" as well and wrapped at 360dp
+   * into "Z Coins & Rewards •" / "Wallet" — an ampersand dangling at the end of a line,
+   * which reads as a truncation even though nothing was truncated. Dropping the
+   * redundant suffix was not enough: measured in the export, "Z Coins & Rewards" needs
+   * 236pt at 22 and the header gives it 222. At 20 it needs 215, so it fits with slack
+   * — and 20 is still the largest thing on the screen after the coin card.
+   */
+  headerTitle: { fontSize: 20, lineHeight: 25, fontWeight: '800', letterSpacing: 0.2 },
   headerChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -88,7 +95,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
   },
-  headerChipText: { fontSize: 11, fontWeight: '700', color: BRAND_COLORS.charcoalBlack },
+  headerChipText: { fontSize: 11, fontWeight: '700', color: BRAND_FAMILY.onBrand },
   scroll: { paddingBottom: 96 },
   rewardCoinInner: {
     flexDirection: 'row',
@@ -108,7 +115,9 @@ export const styles = StyleSheet.create({
   },
   tierRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tierTitle: { fontSize: 15, fontWeight: '800' },
-  tierNext: { fontSize: 12, marginLeft: 'auto' },
+  /* The trailing line takes what is left and wraps inside it, so the tier name
+     never breaks: "Silver Tier" was rendering as "Silver" over "Tier" at 360dp. */
+  tierNext: { fontSize: 12, marginLeft: 'auto', flexShrink: 1, textAlign: 'right', maxWidth: 190 },
   tierRetryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -222,7 +231,9 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  hotChipText: { fontSize: 11, fontWeight: '900', color: '#EA580C' },
+  /* #EA580C on the 14% ember wash measured 3.0:1 — below AA for 11px bold. The
+     semantic warning-text token is contrast-guaranteed against a light surface. */
+  hotChipText: { fontSize: 11, fontWeight: '900', color: STATUS_COLORS.warningTextLight },
   streakSub: { fontSize: 11, marginTop: 4 },
   streakRow: {
     flexDirection: 'row',
@@ -238,6 +249,9 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  /* `RADII.full`, not 3: a hand-picked radius on a 5pt dot is off the scale and the
+     design ratchet counts it. */
+  streakDot: { width: 5, height: 5, borderRadius: RADII.full },
   streakDayLabel: { fontSize: 11, fontWeight: '800' },
   streakRewardBanner: {
     flexDirection: 'row',

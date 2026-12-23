@@ -42,15 +42,13 @@ import { addComboToCart } from '@/features/food/addCombo';
 import { buildComboViews, COMBO_RAIL_LIMIT } from '@/features/food/comboRail';
 import { useFoodMenu } from '@/features/food/useFoodMenu';
 import type { FoodDish, FoodListing } from '@/features/food/types';
-import { styles as homeStyles } from '../homeStyles';
 import { styles } from './foodEntryStyles';
+import { SectionHead } from './SectionHead';
 
 /* The founder's banner, shipped as webp — the same asset pipeline the ReUse
  * sheet uses. Natural ratio 2:1; the art is never cropped. */
 const FOOD_BANNER = require('../../../../assets/food/food-banner.webp');
 
-/* Same overlay the home header puts on sectionTitle — homeStyles leaves colour open. */
-const homeSectionTitle = { color: SURFACE_CREAM.textPrimary };
 
 export const FoodEntry: React.FC = () => {
   const language = useAppStore((s) => s.language);
@@ -105,9 +103,7 @@ export const FoodEntry: React.FC = () => {
 
       {data.dishes.length > 0 && (
         <>
-          <View style={homeStyles.sectionHeaderRow}>
-            <Text style={[homeStyles.sectionTitle, homeSectionTitle]}>{t.foodRailTitle}</Text>
-          </View>
+          <SectionHead title={t.foodRailTitle} surface={SURFACE_CREAM} />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -161,9 +157,7 @@ export const FoodEntry: React.FC = () => {
 
       {comboViews.length > 0 && (
         <>
-          <View style={homeStyles.sectionHeaderRow}>
-            <Text style={[homeStyles.sectionTitle, homeSectionTitle]}>{t.comboRailTitle}</Text>
-          </View>
+          <SectionHead title={t.comboRailTitle} surface={SURFACE_CREAM} />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}

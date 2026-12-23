@@ -2,7 +2,7 @@
  * Layout for SellerPlanSheet. Dark merchant chrome, tokens only.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_FAMILY, BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
@@ -56,7 +56,7 @@ export const styles = StyleSheet.create({
     marginTop: 4,
   },
   trialBtnText: {
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '900',
   },

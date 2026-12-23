@@ -7,7 +7,7 @@
  */
 import { StyleSheet } from 'react-native';
 
-import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_FAMILY, BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 const GOLD_INK = BRAND_COLORS.goldInkDeep;
 
@@ -119,7 +119,7 @@ export const foodStyles = StyleSheet.create({
   comboChipText: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '800',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     letterSpacing: 0.4,
     textTransform: 'uppercase',
   },

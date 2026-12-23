@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
   ctaText: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '800',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
   softChip: {
     flexDirection: 'row',
