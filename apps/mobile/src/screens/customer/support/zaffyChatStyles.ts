@@ -405,4 +405,19 @@ export const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   memoryBtnText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '800', fontSize: 11 },
+  helpCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  helpBlock: { marginTop: 4 },
+  helpBody: {
+    color: 'rgba(255,255,255,0.78)',
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    lineHeight: 19,
+    marginTop: 3,
+  },
 });
