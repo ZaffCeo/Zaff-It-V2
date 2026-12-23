@@ -22,6 +22,7 @@
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
+import { getTranslation } from '@/i18n';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
@@ -61,6 +62,9 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
   surface = SURFACE_CREAM,
 }) => {
   const language = useAppStore((s) => s.language);
+  /* The pill said a literal "ADD", so a Hindi or Marwari customer read English on
+   * the one control this card exists to offer. Same dictionary key as the grid card. */
+  const addLabel = getTranslation(language).addBtn;
   const outOfStock = item.available_to_sell <= 0;
   const imageUrl =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
@@ -156,7 +160,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
             <Pressable
               onPress={() => onChangeQuantity(item.product_id, -1)}
               accessibilityRole="button"
-              accessibilityLabel={translateTemplate('Reduce {x0}', language, { x0: item.name })}
+              accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
               style={styles.rowCardStepBtn}
               hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
@@ -166,7 +170,9 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
             <Pressable
               onPress={() => onAdd(item)}
               accessibilityRole="button"
-              accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
+              accessibilityLabel={translateTemplate('Increase {x0}', language, {
+                x0: item.name,
+              })}
               style={styles.rowCardStepBtn}
               hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
@@ -183,7 +189,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
           >
             <Ionicons name="add" size={13} color={BRAND_FAMILY.onBrand} />
             <Text style={styles.rowCardAddLabel} allowFontScaling={false}>
-              ADD
+              {addLabel}
             </Text>
           </Pressable>
         )}

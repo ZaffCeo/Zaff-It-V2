@@ -50,7 +50,10 @@ import {
 } from '@zaff-it/shared/tokens';
 import { formatINR } from '@zaff-it/shared/money';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
+import { DEALS_SIZE } from '@/features/home/feedPlan';
 import { SectionHead } from './SectionHead';
+import { ProductCard } from './ProductCard';
+import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 import { ProductStage } from '@/shared/ui';
@@ -67,16 +70,25 @@ export interface FeedStyleProps {
   surface?: typeof SURFACE_CREAM;
   /** Set by the plan when a collection's items all share one category. */
   sharedCategory?: string;
+  /*
+   * What a `ProductCard` needs beyond the older shapes. The deals row renders that
+   * card now, so it takes the same inputs — a heart that does nothing is worse than
+   * no heart at all.
+   */
+  wishlistIds: Record<string, boolean>;
+  onToggleWishlist: (productId: string) => void;
+  cartFlight: CartFlight;
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
    Shared primitives
    ──────────────────────────────────────────────────────────────────────────── */
 
-const discountPctOf = (item: CatalogueProduct): number =>
-  item.mrp_paise > item.selling_price_paise
-    ? Math.round(((item.mrp_paise - item.selling_price_paise) / item.mrp_paise) * 100)
-    : 0;
+/** Rows of `size`, for the shapes that lay cards out in a grid rather than a rail. */
+const chunk = <T,>(list: readonly T[], size: number): T[][] =>
+  Array.from({ length: Math.ceil(list.length / size) }, (_, row) =>
+    list.slice(row * size, row * size + size),
+  );
 
 /** The picture for a card: the seller's upload first, then the bundled art. */
 const artFor = (item: CatalogueProduct) => {
@@ -140,7 +152,7 @@ const PriceAndAdd: React.FC<{
           <Pressable
             onPress={() => onChangeQuantity(item.product_id, -1)}
             accessibilityRole="button"
-            accessibilityLabel={translateTemplate('Reduce {x0}', language, { x0: item.name })}
+            accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
             style={styles.stepBtn}
             hitSlop={TOUCH_TARGETS.hitSlopDefault}
           >
@@ -175,10 +187,8 @@ const PriceAndAdd: React.FC<{
 const Thumb: React.FC<{
   item: CatalogueProduct;
   size?: number;
-  /** Fluid variant: fills its parent instead of taking a fixed square. */
-  fluid?: boolean;
   surface: typeof SURFACE_CREAM;
-}> = ({ item, size = 56, fluid = false, surface }) => (
+}> = ({ item, size = 56, surface }) => (
   <ProductStage
     source={artFor(item)}
     surfaceColor={surface.surface1}
@@ -187,7 +197,7 @@ const Thumb: React.FC<{
     inset={4}
     hasShadow={false}
     recyclingKey={item.product_id}
-    style={fluid ? styles.thumbFluid : { width: size, height: size, borderRadius: RADII.md }}
+    style={{ width: size, height: size, borderRadius: RADII.md }}
     /*
      * Deliberately unlabelled: the tile around it already announces the product
      * name, and a second identical label inside it makes the tile read twice to
@@ -207,12 +217,29 @@ const Thumb: React.FC<{
 export const DealsBlock: React.FC<FeedStyleProps> = ({
   items,
   cartLine,
+  wishlistIds,
+  onToggleWishlist,
   onAdd,
   onChangeQuantity,
   onOpenDetail,
+  cartFlight,
+  t,
   surface = SURFACE_CREAM,
 }) => {
   if (items.length === 0) return null;
+  /*
+   * The same `ProductCard` the grid renders, two to a row.
+   *
+   * This block used to draw its own tile: a fluid thumb, a gold discount chip and a
+   * bare disc `+`. The grid below drew `ProductCard` — white stage, heart, stepper,
+   * brand eyebrow, green chip — so one screen carried two card designs and the deals
+   * read as a widget dropped into the feed. They were also the only cards that could
+   * not be wishlisted.
+   *
+   * Two per row stays: at three, the photograph and the price compete for 106 dp, and
+   * an offer needs its number read at a glance. The card itself is now one object
+   * across the page.
+   */
   return (
     <View style={styles.block}>
       <SectionHead
@@ -221,44 +248,27 @@ export const DealsBlock: React.FC<FeedStyleProps> = ({
         icon="pricetags-outline"
         surface={surface}
       />
-      <View style={styles.dealsRow}>
-        {items.map((item) => {
-          const pct = discountPctOf(item);
-          const line = cartLine(item.product_id);
-          return (
-            <Pressable
+      {chunk(items, DEALS_SIZE).map((row) => (
+        <View key={row.map((item) => item.product_id).join('-')} style={styles.dealsRow}>
+          {row.map((item) => (
+            <ProductCard
               key={item.product_id}
-              onPress={() => onOpenDetail(item)}
-              accessibilityRole="button"
-              accessibilityLabel={item.name}
-              style={styles.dealTile}
-            >
-              <View style={styles.dealPhoto}>
-                <Thumb item={item} fluid surface={surface} />
-                {pct > 0 ? (
-                  <View style={styles.dealBadge}>
-                    <Text style={styles.dealBadgeText}>{`${pct}% OFF`}</Text>
-                  </View>
-                ) : null}
-              </View>
-              <Text style={[styles.dealName, { color: surface.textPrimary }]} numberOfLines={2}>
-                {item.name}
-              </Text>
-              <Text style={[styles.dealUnit, { color: surface.textMuted }]} numberOfLines={1}>
-                {item.unit_label}
-              </Text>
-              <PriceAndAdd
-                item={item}
-                quantity={line?.quantity ?? 0}
-                onAdd={onAdd}
-                onChangeQuantity={onChangeQuantity}
-                surface={surface}
-                compact
-              />
-            </Pressable>
-          );
-        })}
-      </View>
+              item={item}
+              inCart={cartLine(item.product_id)}
+              isWishlisted={Boolean(wishlistIds[item.product_id])}
+              onToggleWishlist={onToggleWishlist}
+              onAdd={onAdd}
+              onChangeQuantity={onChangeQuantity}
+              onOpenDetail={onOpenDetail}
+              cartFlight={cartFlight}
+              t={t}
+              surface={surface}
+            />
+          ))}
+          {/* A leftover offer keeps its half-width instead of stretching full. */}
+          {row.length === 1 ? <View style={styles.dealsFiller} /> : null}
+        </View>
+      ))}
     </View>
   );
 };
@@ -470,37 +480,13 @@ const styles = StyleSheet.create({
    * deals look like the rest of the shop instead of like a widget inside it.
    */
   dealsRow: {
-    marginHorizontal: SPACING.screenPadding,
+    marginHorizontal: SPACING.screenPadding - 6,
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    alignItems: 'stretch',
   },
-  /**
-   * One deals tile — a third of the row, matching the grid's columns.
-   *
-   * It was 50% when the feed was two-up. At three columns a 50% tile leaves the
-   * third offer stranded on a second row with an empty half beside it, which
-   * reads as a section that failed to load rather than as a deals block.
-   */
-  dealTile: {
-    width: '48%',
-    paddingVertical: SPACING.xs,
-  },
-  dealPhoto: { position: 'relative' },
-  thumbFluid: { width: '100%', aspectRatio: 1, borderRadius: RADII.md },
-  dealBadge: {
-    position: 'absolute',
-    top: 6,
-    left: 6,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: RADII.xs,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  dealBadgeText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
-  dealName: { fontSize: 13.5, lineHeight: 19, fontWeight: '700', marginTop: 8, minHeight: 38 },
-  dealUnit: { fontSize: 11.5 },
-
+  /* A leftover offer's empty half. A `flex: 1` card would take the full width and
+   * read as a different, larger product. */
+  dealsFiller: { flex: 1, margin: 6 },
   /* compact list */
   listCard: {
     marginHorizontal: SPACING.screenPadding,

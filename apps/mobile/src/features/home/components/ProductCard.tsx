@@ -165,9 +165,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const low = lowStockCount(item.available_to_sell);
 
   return (
+    /* No `accessibilityRole="button"` on the card itself.
+     *
+     * The card holds real buttons — the heart, the add control and, once in the
+     * basket, the stepper — and a button inside a button is invalid on the web
+     * (it logged a hydration error on every card) and makes a screen reader
+     * announce one giant action instead of the three that exist. The label stays,
+     * so the card is still named; the inner controls keep their own semantics.
+     * `CompactProductCard` reached the same conclusion first — see its header. */
     <Pressable
       onPress={() => onOpenDetail(item)}
-      accessibilityRole="button"
       accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
         x0: item.name,
         x1: money(item.selling_price_paise),

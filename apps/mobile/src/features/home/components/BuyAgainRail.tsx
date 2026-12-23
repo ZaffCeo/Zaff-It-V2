@@ -170,7 +170,7 @@ const BuyAgainPill: React.FC<{
           <Pressable
             onPress={() => onChangeQuantity(item.product_id, -1)}
             accessibilityRole="button"
-            accessibilityLabel={translateTemplate('Reduce {x0}', language, { x0: item.name })}
+            accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
             style={styles.stepBtn}
             hitSlop={TOUCH_TARGETS.hitSlopDefault}
           >
@@ -180,7 +180,7 @@ const BuyAgainPill: React.FC<{
           <Pressable
             onPress={() => onAdd(item)}
             accessibilityRole="button"
-            accessibilityLabel={translateTemplate('Add one more {x0}', language, { x0: item.name })}
+            accessibilityLabel={translateTemplate('Increase {x0}', language, { x0: item.name })}
             style={styles.stepBtn}
             hitSlop={TOUCH_TARGETS.hitSlopDefault}
           >

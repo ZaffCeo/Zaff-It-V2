@@ -1,0 +1,63 @@
+/**
+ * One vocabulary for the quantity stepper, and no English on the pill.
+ *
+ * Two failures, both visible only to a customer:
+ *
+ *   1. The same `+` was announced as "Increase Parle-G" on the grid card and
+ *      "Add one more Parle-G" on two rails, and the `−` as "Decrease" or
+ *      "Reduce". A screen-reader user heard four phrasings for two buttons, and
+ *      nothing said which card they were on.
+ *   2. The rail card's add pill printed a literal "ADD", so a Hindi or Marwari
+ *      customer read English on the one control that rail exists to offer.
+ *
+ * The rule is a source ratchet rather than a render test because the failure is a
+ * *choice of phrase*, and a phrase can only be pinned where it is written.
+ */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const SRC = join(import.meta.dirname, '..', 'src');
+
+const walk = (dir: string): string[] =>
+  readdirSync(dir).flatMap((entry) => {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) return walk(full);
+    return /\.tsx?$/.test(entry) ? [full] : [];
+  });
+
+const sources = walk(SRC).map((path) => ({ path, text: readFileSync(path, 'utf8') }));
+/* The dictionary is where a retired phrase is *defined*; only its use is banned. */
+const usage = sources.filter(({ path }) => !path.includes('/i18n/phrases/'));
+/* The cards, which is where both failures were: the grid card and the rail card. */
+const cards = sources.filter(({ path }) => /features\/home\/components\/\w*Card\.tsx$/.test(path));
+
+const rel = (path: string) => path.slice(SRC.length + 1);
+
+test('the stepper has one vocabulary: Increase and Decrease', () => {
+  /* Both retired phrases, in the dictionary of a phrase nobody may ask for again. */
+  const banned = ["'Add one more {x0}'", "'Reduce {x0}'"];
+  const offenders = usage
+    .filter(({ text }) => banned.some((phrase) => text.includes(phrase)))
+    .map(({ path }) => rel(path));
+  assert.deepEqual(offenders, [], 'use Increase {x0} / Decrease {x0} instead');
+});
+
+test('the add pill is translated, never a typed "ADD"', () => {
+  /* `ADD` as a whole string literal in JSX text or in a label. `addBtn` is the
+   * dictionary key; the grid card and the rail card must read the same one. */
+  const offenders = cards
+    .filter(({ text }) => /^\s*ADD\s*$/m.test(text) || />\s*ADD\s*</.test(text))
+    .map(({ path }) => rel(path));
+  assert.deepEqual(offenders, [], 'read the label from getTranslation(language).addBtn');
+});
+
+test('the ratchet is not vacuous: it can see the cards it governs', () => {
+  const names = cards.map(({ path }) => rel(path));
+  assert.ok(names.length >= 2, `expected both product cards, saw ${names.join(', ')}`);
+
+  const stepper = sources.find(({ path }) => /components\/ProductCard\.tsx$/.test(path));
+  assert.ok(stepper, 'the grid card must be in the scan');
+  assert.match(stepper.text, /'Increase \{x0\}'/, 'the rule the other cards copy');
+});
