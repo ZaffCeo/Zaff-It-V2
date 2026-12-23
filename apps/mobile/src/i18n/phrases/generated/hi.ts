@@ -940,6 +940,7 @@ export const PHRASES: PhraseBundle = {
     "these are": "ये हैं",
     "verified total": "सत्यापित कुल",
     "you@example.com": "aap@example.com",
+    "{x0} — {x1} Z-Coins": "{x0} — {x1} Z-कॉइन",
     "~30 min": "~30 मिनट",
     "· Lifetime orders:": "· कुल ऑर्डर:",
     "· Makrana": "· मकराना",

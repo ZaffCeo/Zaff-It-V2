@@ -43,6 +43,7 @@ import { StreakTracker } from './StreakTracker';
 import { WalletCardsSoonCard } from './WalletCardsSoonCard';
 import { BoosterMissions, type MissionId, type MissionSpec } from './BoosterMissions';
 import { getTranslation } from '@/i18n';
+import { translateTemplate } from '@/i18n/phrases';
 import { expiryNotice } from '@/features/customer/walletExpiry';
 import { CoinsExpiryCard } from '@/features/customer/components/CoinsExpiryCard';
 import { useAppStore } from '@/store/useAppStore';
@@ -68,7 +69,8 @@ export const WalletScreen: React.FC = () => {
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const setParchiRequestTick = useAppStore((s) => s.setParchiRequestTick);
   const userId = useAppStore((s) => s.userId);
-  const t = getTranslation(useAppStore((s) => s.language));
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   /* The chips are chrome — "Free Items" has to read as Hindi — while the perk
    * cards below them are a catalogue, and those keep their own names. */
   const BAZAAR_FILTER_LABELS: Record<'all' | 'free' | 'flat' | 'vip', string> = {
@@ -755,7 +757,10 @@ export const WalletScreen: React.FC = () => {
                 onPress={() => redeem(r)}
                 accessibilityRole="button"
                 accessibilityState={{ disabled: !affordable }}
-                accessibilityLabel={`${t[r.labelKey]} — ${r.coins} Z-Coins`}
+                accessibilityLabel={translateTemplate('{x0} — {x1} Z-Coins', language, {
+                  x0: t[r.labelKey],
+                  x1: r.coins,
+                })}
                 accessibilityHint={t[r.reasonKey ?? 'wlPerkCoinsNeeded'] ?? undefined}
                 style={[
                   styles.rewardCard,
