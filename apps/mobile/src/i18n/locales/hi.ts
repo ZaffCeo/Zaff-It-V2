@@ -101,7 +101,7 @@ export const hi: TranslationDictionary = {
   addrAddTitle: 'डिलीवरी पता जोड़ें',
   addrDetails: 'पते का विवरण',
   addrCloseA11y: 'पता जोड़ने की विंडो बंद करें',
-  addrSearchOsm: 'OpenStreetMap पर पता खोजें',
+  addrSearchOsm: 'डिलीवरी का पता खोजें',
   addrRecipient: 'प्राप्तकर्ता का नाम',
   addrPhone: 'फ़ोन (+91...)',
   addrHouse: 'मकान / दुकान नं., गली, मोहल्ला *',

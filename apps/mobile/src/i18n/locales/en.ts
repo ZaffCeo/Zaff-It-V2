@@ -103,7 +103,7 @@ export const en: TranslationDictionary = {
   addrAddTitle: 'Add Delivery Address',
   addrDetails: 'Address Details',
   addrCloseA11y: 'Close add address modal',
-  addrSearchOsm: 'Search address on OpenStreetMap',
+  addrSearchOsm: 'Search for a delivery address',
   addrRecipient: 'Recipient Name',
   addrPhone: 'Phone (+91...)',
   addrHouse: 'House / Shop No., Street, Mohalla *',

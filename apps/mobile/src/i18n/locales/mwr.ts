@@ -102,7 +102,7 @@ export const mwr: TranslationDictionary = {
   addrAddTitle: 'डिलीवरी पतो जोड़ो',
   addrDetails: 'पतो री जाणकारी',
   addrCloseA11y: 'पतो फॉर्म बंद करो',
-  addrSearchOsm: 'OpenStreetMap पर पतो खोजो',
+  addrSearchOsm: 'डिलीवरी रो पतो खोजो',
   addrRecipient: 'कुण देवणो है — नाम',
   addrPhone: 'फोन (+91...)',
   addrHouse: 'घर / दुकाण नं., गली, मोहल्लो *',

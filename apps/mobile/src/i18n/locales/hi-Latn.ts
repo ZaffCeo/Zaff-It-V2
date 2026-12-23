@@ -103,7 +103,7 @@ export const hiLatn: TranslationDictionary = {
   addrAddTitle: 'Delivery address add karo',
   addrDetails: 'Address ki detail',
   addrCloseA11y: 'Address form band karo',
-  addrSearchOsm: 'OpenStreetMap par address dhundo',
+  addrSearchOsm: 'Delivery ka address dhundo',
   addrRecipient: 'Kisko dena hai — naam',
   addrPhone: 'Phone nambar (+91...)',
   addrHouse: 'Ghar / dukaan no., gali, mohalla *',
