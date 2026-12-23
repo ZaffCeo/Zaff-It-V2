@@ -130,6 +130,7 @@ export const hi: TranslationDictionary = {
   askZaffyTitle: 'ज़ैफी से पूछें',
   askZaffySubtitle: 'सामान खोजें, दाम तुलना करें या खरीदी सूची स्कैन करें',
   zaffyScreenRequestIt: 'Request-It',
+  zaffyScreenReuse: 'ReUse',
   zaffyOpeningScreen: '{screen} खोल रहे हैं…',
   zaffyChatGreeting: 'मैं Zaffy हूँ!',
   zaffyChatHistory: 'चैट इतिहास',

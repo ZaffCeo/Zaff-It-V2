@@ -545,6 +545,7 @@ export interface TranslationDictionary {
   wlFilterVip: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
+  zaffyScreenReuse: string;
   addBtn: string;
   outOfStock: string;
   viewCartBtn: string;

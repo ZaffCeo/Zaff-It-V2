@@ -131,6 +131,7 @@ export const mwr: TranslationDictionary = {
   askZaffyTitle: 'ज़ैफी सूं पूछो',
   askZaffySubtitle: 'सामान खोजो, रेट तुलना करो या खरीदी सूची स्कैन करो',
   zaffyScreenRequestIt: 'Request-It',
+  zaffyScreenReuse: 'ReUse',
   zaffyOpeningScreen: '{screen} खोल रिया हां…',
   zaffyChatGreeting: 'मैं Zaffy हूँ!',
   zaffyChatHistory: 'चैट इतिहास',

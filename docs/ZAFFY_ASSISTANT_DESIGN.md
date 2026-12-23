@@ -74,7 +74,7 @@ history ke liye sign-in chahiye. Header me "Guest mode" dikhta hai.
 
 ### 2.5 Abhi plan me hai ⛔
 
-- ReUse listings ko Zaffy se dhoondhna ("cycle kahan milegi?").
+- ReUse listings ko Zaffy se dhoondhna ("cycle kahan milegi?") ✅ — `search_reuse_listings` tool + `reuse` navigate target added.
 - Voice input.
 - Lambe sawaalon ka streaming jawab.
 - Rider ke liye tools (abhi deny-by-default).

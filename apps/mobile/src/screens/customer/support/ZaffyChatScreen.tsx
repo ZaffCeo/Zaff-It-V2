@@ -51,6 +51,7 @@ const NAVIGABLE: Record<string, { screen: keyof CustomerStackParamList; label: s
   wallet: { screen: 'Wallet', label: 'Wallet' },
   services: { screen: 'Services', label: 'Services' },
   request_item: { screen: 'RequestIt', label: 'RequestIt' },
+  reuse: { screen: 'ReUse', label: 'ReUse' },
 };
 
 interface ChatBubble {
@@ -244,7 +245,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                  * exactly the kind of detail the charter's polish rule forbids. */
                 text: tr.zaffyOpeningScreen.replace(
                   '{screen}',
-                  res.navigate_to === 'request_item' ? tr.zaffyScreenRequestIt : target.label,
+                  res.navigate_to === 'request_item'
+                    ? tr.zaffyScreenRequestIt
+                    : res.navigate_to === 'reuse'
+                      ? tr.zaffyScreenReuse
+                      : target.label,
                 ),
               },
             ]);

@@ -747,6 +747,37 @@ const customerTools: ToolDef[] = [
     },
   },
   {
+    name: 'search_reuse_listings',
+    description:
+      'Search Zaff ReUse — second-hand items neighbours in Makrana are selling or renting (cycle, fridge, books, furniture…). Returns title, deal (sell/rent/both), price, area, condition.',
+    actor: 'customer',
+    write: false,
+    args: z.object({
+      query: z.string().trim().min(1).max(80).optional(),
+      category: z
+        .enum(['furniture', 'appliances', 'electronics', 'books', 'clothing', 'kitchen', 'kids', 'tools', 'sports', 'other'])
+        .optional(),
+      limit: z.number().int().min(1).max(20).optional(),
+    }),
+    exec: async (ctx, a) => {
+      const lim = Math.min(Number(a.limit ?? 10), 20);
+      let q = ctx.user
+        .from('reuse_listings')
+        .select('id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, created_at')
+        .eq('status', 'active')
+        .order('created_at', { ascending: false })
+        .limit(lim);
+      if (a.category) q = q.eq('category_slug', a.category);
+      if (a.query) {
+        const term = String(a.query).trim();
+        q = q.ilike('title', `%${term}%`);
+      }
+      const { data, error } = await q;
+      if (error) throw new Error(error.message);
+      return clip(data ?? []);
+    },
+  },
+  {
     name: 'compare_seller_prices',
     description:
       'Compare current seller prices + stock for one product across all stores (by product_id from search_products).',
@@ -1496,6 +1527,7 @@ const merchantTools: ToolDef[] = [
         'wallet',
         'request_item',
         'services',
+        'reuse',
       ]),
       reason: z.string().trim().max(160).optional(),
     }),

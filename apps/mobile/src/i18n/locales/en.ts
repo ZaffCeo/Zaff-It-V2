@@ -132,6 +132,7 @@ export const en: TranslationDictionary = {
   askZaffyTitle: 'Ask Zaffy',
   askZaffySubtitle: 'Find products, compare prices or scan a shopping list',
   zaffyScreenRequestIt: 'Request-It',
+  zaffyScreenReuse: 'ReUse',
   zaffyOpeningScreen: 'Opening {screen}…',
   zaffyChatGreeting: 'Main Zaffy hoon!',
   zaffyChatHistory: 'Chat history',

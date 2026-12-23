@@ -181,6 +181,16 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard
   'zaffyScreenRequestIt', // "Request-It" is the product feature name, said as-is in Hinglish
+  'zaffyConfirmBtn', // "Confirm" is the button label Hinglish uses
+  'zaffyRejectBtn', // "Reject" is the button label Hinglish uses
+  'zaffyHelpShoppingTitle', // "Shopping" is the section name
+  'zaffyHelpPermissionsTitle', // "Permissions" is the section name
+  'zaffyModeCare', // mode label with emoji, said as-is
+  'zaffyModeChat',
+  'zaffyModeMerchant',
+  'zaffyModePayments',
+  'zaffyModeShopping',
+  'zaffyScreenReuse', // "ReUse" is the product feature name, said as-is in all locales
   'tierKwick', // brand name of the tier
   /*
    * The tier headings on the home stack name a product in the founder's words —

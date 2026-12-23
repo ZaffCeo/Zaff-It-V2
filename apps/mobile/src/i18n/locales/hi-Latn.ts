@@ -132,6 +132,7 @@ export const hiLatn: TranslationDictionary = {
   askZaffyTitle: 'Zaffy se pucho',
   askZaffySubtitle: 'Saman dhoondein, rate compare karein ya shopping list scan karein',
   zaffyScreenRequestIt: 'Request-It',
+  zaffyScreenReuse: 'ReUse',
   zaffyOpeningScreen: '{screen} khol rahe hain…',
   zaffyChatGreeting: 'Main Zaffy hoon!',
   zaffyChatHistory: 'Chat itihaas',
