@@ -167,9 +167,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
   }, [metrics.activeSlaSecondsRemaining]);
 
   if (loadState === 'loading') {
-    return (
-      <ScreenSkeleton variant="dashboard" back={false} />
-    );
+    return <ScreenSkeleton variant="dashboard" back={false} />;
   }
 
   if (loadState === 'error') {

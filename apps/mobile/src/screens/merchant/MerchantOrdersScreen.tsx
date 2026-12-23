@@ -146,9 +146,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
   }, [activeTab, orders]);
 
   if (loadState === 'loading') {
-    return (
-      <ScreenSkeleton rows={2} rowHeight={260} />
-    );
+    return <ScreenSkeleton rows={2} rowHeight={260} />;
   }
 
   if (loadState === 'error') {
@@ -574,9 +572,7 @@ export const MerchantOrdersScreen: React.FC = () => {
   const feed = useMerchantOrders();
 
   if (feed.loading && feed.orders.length === 0) {
-    return (
-      <ScreenSkeleton rows={2} rowHeight={260} />
-    );
+    return <ScreenSkeleton rows={2} rowHeight={260} />;
   }
 
   return (

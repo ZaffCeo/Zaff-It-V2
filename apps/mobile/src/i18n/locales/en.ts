@@ -934,7 +934,8 @@ export const en: TranslationDictionary = {
   rdHandoverFailedBody: 'Network error while verifying customer OTP. Please retry.',
   rdRetryHandover: 'Retry Handover',
   rdNoActiveDelivery: 'No Active Delivery for Handover',
-  rdNoActiveDeliveryBody: 'Accept and pick up an order from your Tasks tab before entering a handover OTP.',
+  rdNoActiveDeliveryBody:
+    'Accept and pick up an order from your Tasks tab before entering a handover OTP.',
   rdVerifyOtpTitle: 'Verify OTP & Complete Delivery',
   rdDeliveryCompleted: 'Delivery Completed',
   rdEarningsSummary: 'Order & Shift Earnings Summary',
@@ -965,7 +966,8 @@ export const en: TranslationDictionary = {
   rkKycUnavailableBody:
     'Could not load your KYC profile or the selfie check. Check the network and retry.',
   rkNoKycDocs: 'No KYC Documents Found',
-  rkNoKycDocsBody: 'Complete your rider onboarding documents (DL, RC, Aadhaar, UPI) to unlock shifts.',
+  rkNoKycDocsBody:
+    'Complete your rider onboarding documents (DL, RC, Aadhaar, UPI) to unlock shifts.',
   rkRefreshKyc: 'Refresh KYC Status',
   rkKycUnlockBody: 'Complete KYC verification and Shift Selfie above to unlock dispatch.',
   rkBackToDuty: 'Go back to rider duty',
@@ -1134,7 +1136,8 @@ export const en: TranslationDictionary = {
   mdUnavailable: 'Dashboard Unavailable',
   mdEmptyBadge: 'NO ORDERS YET',
   mdEmptyTitle: 'Ready for Today’s First Order',
-  mdEmptyBody: 'Your store is connected to the Makrana dispatch network. Keep your inventory updated to receive orders.',
+  mdEmptyBody:
+    'Your store is connected to the Makrana dispatch network. Keep your inventory updated to receive orders.',
   mdSyncErrorBadge: 'SYNC ERROR',
   mdRetrySync: 'Retry Sync',
   mdReviewInventory: 'Review Inventory',

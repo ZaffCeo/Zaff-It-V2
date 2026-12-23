@@ -204,9 +204,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
   }, [activeFilter, products, searchQuery]);
 
   if (loadState === 'loading') {
-    return (
-      <ScreenSkeleton rows={3} rowHeight={118} />
-    );
+    return <ScreenSkeleton rows={3} rowHeight={118} />;
   }
 
   if (loadState === 'error') {

@@ -315,9 +315,7 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
   }, [canGoOnline, onGoOnline]);
 
   if (loadState === 'loading') {
-    return (
-      <ScreenSkeleton rows={3} rowHeight={140} />
-    );
+    return <ScreenSkeleton rows={3} rowHeight={140} />;
   }
 
   if (loadState === 'error') {

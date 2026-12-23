@@ -314,9 +314,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
   );
 
   if (loadState === 'loading') {
-    return (
-      <ScreenSkeleton rows={2} rowHeight={180} />
-    );
+    return <ScreenSkeleton rows={2} rowHeight={180} />;
   }
 
   if (loadState === 'error') {
