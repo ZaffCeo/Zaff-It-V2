@@ -4,7 +4,7 @@
 Source: `supabase/functions/_shared/identity.ts`
 Regenerate: `npm run seed:identity` (ci checks it with `--check`)
 
-Yahan **10 topics × 4 languages = 40 lines** hain jo live hain.
+Yahan **11 topics × 4 languages = 44 lines** hain jo live hain.
 Jin lines ko badalna hai, unka naya text likh kar bhej do. **Jo nahi badalna, chhod do** — wo waise hi rahega.
 
 ---
@@ -149,6 +149,19 @@ Jin lines ko badalna hai, unka naya text likh kar bhej do. **Jo nahi badalna, ch
 | **hi** | मैं Zaffy हूँ — Zaff-It का Smart Shopping & Local Assistant। मकराना की दुकानें, दाम, delivery — सब एक जगह। क्या चाहिए? |
 | **mwr** | मैं Zaffy हूँ — Zaff-It को Smart Shopping & Local Assistant। मकराना की दुकानां, दाम, delivery — सब एक जगह। काई चाईजे? |
 | **hi-Latn** | Main Zaffy hoon — Zaff-It ka Smart Shopping & Local Assistant. Makrana ki dukaanein, daam, delivery — sab ek jagah. Kya chahiye? |
+
+---
+
+## 11. `greeting` — priority 10
+
+**Kab match hota hai:** `hi`, `hii`, `hiii`, `hello`, `helo`, `hey`
+
+| | Text |
+|---|---|
+| **en** | Hi! I'm Zaffy, Zaff-It's shopping assistant. Tell me what you need — a product, delivery timing, or your order. |
+| **hi** | नमस्ते! मैं Zaffy हूँ, Zaff-It का shopping assistant। बताइए क्या चाहिए — सामान, delivery का समय या आपका ऑर्डर। |
+| **mwr** | राम राम! मैं Zaffy हूँ, Zaff-It को shopping assistant। बताओ काई चाईजे — सामान, delivery को समय या थारो ऑर्डर। |
+| **hi-Latn** | Namaste! Main Zaffy hoon, Zaff-It ka shopping assistant. Batao kya chahiye — saaman, delivery ka time ya aapka order. |
 
 ---
 

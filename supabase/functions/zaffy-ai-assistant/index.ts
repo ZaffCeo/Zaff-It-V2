@@ -35,6 +35,7 @@ import { z } from 'npm:zod@^4.6.7';
 import { routeTier, type ModelTier } from '../_shared/modelRouting.ts';
 import { cacheHash, cacheableRole, isCacheableReply, normaliseLanguageTag } from '../_shared/answerCache.ts';
 import { matchFaq, mayAnswerMidChat, needsLiveData, type FaqLanguage } from '../_shared/faq.ts';
+import { directPlan, formatOffersAnswer, formatWalletAnswer } from '../_shared/directAnswers.ts';
 import { ProviderCooldown, modelKey } from '../_shared/providerCooldown.ts';
 import { matchIdentity, identityPrompt, TAGLINES, type IdentityLanguage } from '../_shared/identity.ts';
 import {
@@ -513,7 +514,17 @@ async function generateWithFallback(req: AIRequest, tier: ModelTier = 'quality')
    * `_shared/freeTier.ts`). The configured default provider still goes first.
    */
   const order = [CFG.defaultProvider, ...providerOrder(tier)];
-  const providers = [...configured].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+  /*
+   * `indexOf` returns -1 for a provider that is configured but absent from the
+   * tier's order — and -1 sorts FIRST, so a newly added provider silently took
+   * the whole traffic class ahead of the default. Rank unknown names last (they
+   * still run; they just do not pre-empt the planned chain).
+   */
+  const rank = (name: string): number => {
+    const i = order.indexOf(name);
+    return i === -1 ? order.length : i;
+  };
+  const providers = [...configured].sort((a, b) => rank(a.name) - rank(b.name));
   let lastErr: Error | null = null;
   for (const p of providers) {
     for (const model of p.models(tier)) {
@@ -1761,34 +1772,62 @@ async function runChat(
   /*
    * 4.4 Identity probe — "tum kaun ho", "kaunsa model ho", "kisne banaya".
    *
-   * Deliberately NOT gated on role, history or `needsLiveData`, unlike the shop
-   * FAQ below. Three reasons:
+   * Deliberately NOT gated on role, unlike the shop FAQ below:
    *
    *   1. Role-independent. A merchant asking "tum kaunsa model ho" must get the
    *      same answer as a customer. Gating on `cacheableRole` (customer-only)
    *      would send every merchant and rider to the model — the exact roles most
    *      likely to poke at the assistant's identity.
-   *   2. History-independent. Asked on turn 8, the answer is identical to turn 1,
-   *      so the DB cache would serve it anyway; running here just skips the
-   *      round-trip and the cache-key mismatch that makes it miss.
-   *   3. A model call here is the WORST place to save money and the best place
+   *   2. A model call here is the WORST place to save money and the best place
    *      to spend it: a base model answers "which model are you" with its own
    *      vendor name, which leaks the stack and contradicts the product.
    *
-   * What it does NOT skip: turn 2 onwards. `history.length === 0` means this is
-   * the opening message, so the user is starting a conversation — not mid-task
-   * with a tool result in play. (Identity is also stable within a conversation,
-   * so an unchanged answer on every turn is not a feature worth paying a
-   * round-trip for.)
+   * ── HISTORY, AND THE BUG THIS COMMENT USED TO HIDE ─────────────────────────
+   * The block above says "history-independent", and the code used to run only
+   * when `history.length === 0`. So the promise held on turn 1 and broke on
+   * every turn after it: a customer who asked "tum kaun ho" on turn 3 — after a
+   * product question, which is the normal way a chat goes — paid for a model
+   * round and could be told "I'm a large language model". The exact leak this
+   * file exists to stop, on the exact question the founder cares about.
+   *
+   * It now runs on every turn. Two guards keep that from swallowing a real task:
+   *
+   *   - `needsLiveData(query)` bails out first, so "order kahan hai aur tum kaun
+   *     ho" is answered by the order tools, not by an introduction.
+   *   - `firstTurnOnly` entries (the greeting) are skipped once history exists,
+   *     so a `hi` typed mid-task does not reset the conversation. See
+   *     `IdentityEntry.firstTurnOnly`.
+   *
+   * ── WHY ANONYMOUS SESSIONS GET THIS TOO ────────────────────────────────────
+   * A visitor who has not signed in yet is the first impression, and "hi" is the
+   * first thing they type. These answers are public facts about the product, in
+   * a source file — nothing personal is read and nothing is written — so there
+   * is no reason to charge that visitor a model round.
    */
-  if (ctx.accessMode === 'user' && history.length === 0) {
-    const identity = matchIdentity(query, (normaliseLanguageTag(locale) as IdentityLanguage) ?? 'hi');
+  if (!needsLiveData(query)) {
+    const identity = matchIdentity(query, (normaliseLanguageTag(locale) as IdentityLanguage) ?? 'hi', {
+      firstTurn: history.length === 0,
+    });
     if (identity) {
-      if (convId) {
+      if (ctx.accessMode === 'user' && ctx.userId && convId) {
         try {
           await admin.from('zaffy_messages').insert([
             { conversation_id: convId, user_id: ctx.userId!, role: 'user', content: query.slice(0, CFG.maxMessageChars), message_metadata: { locale } },
-            { conversation_id: convId, user_id: ctx.userId!, role: 'assistant', content: identity.answer, message_metadata: { locale, identity: identity.entry.topic } },
+            {
+              conversation_id: convId,
+              user_id: ctx.userId!,
+              role: 'assistant',
+              content: identity.answer,
+              /*
+               * `provider`/`model` are what make the savings measurable. These
+               * rows used to leave both columns null while the model path filled
+               * them, so a query like "what share of answers cost nothing?"
+               * answered "0%" no matter how many were free.
+               */
+              provider: 'identity',
+              model: `identity:${identity.entry.topic}`,
+              message_metadata: { locale, identity: identity.entry.topic },
+            },
           ]);
         } catch {
           /* persistence is best-effort */
@@ -1822,20 +1861,36 @@ async function runChat(
    * first for "mera order kahan hai" so a personalised question never even
    * looks canned.
    */
-  /* Shop facts — customer, nothing personal in play. */
+  /* Shop facts — customer, nothing personal in play.
+   *
+   * `cacheableRole` is the only gate that matters: it is customer-only, so a
+   * merchant or rider never gets a customer's shop copy. Anonymous visitors are
+   * ordinary customers with no row to read, and "delivery charge kitna hai" is
+   * the question that decides whether they trust the app — it is answered from
+   * the same published copy rather than from a paid model round. The DB cache
+   * below stays signed-in-only on purpose (see its comment). */
   if (
-    ctx.accessMode === 'user' &&
     cacheableRole(ctx.actorRole) &&
     !needsLiveData(query) &&
     (history.length === 0 || mayAnswerMidChat(query))
   ) {
     const faq = matchFaq(query, (normaliseLanguageTag(locale) as FaqLanguage) ?? 'hi');
     if (faq) {
-      if (convId) {
+      if (ctx.accessMode === 'user' && ctx.userId && convId) {
         try {
           await admin.from('zaffy_messages').insert([
             { conversation_id: convId, user_id: ctx.userId!, role: 'user', content: query.slice(0, CFG.maxMessageChars), message_metadata: { locale } },
-            { conversation_id: convId, user_id: ctx.userId!, role: 'assistant', content: faq.answer, message_metadata: { locale, faq: faq.entry.id } },
+            {
+              conversation_id: convId,
+              user_id: ctx.userId!,
+              role: 'assistant',
+              content: faq.answer,
+              /* Recorded so "how much of Zaffy costs nothing" is answerable
+               * from `zaffy_messages` — see the note in the identity path. */
+              provider: 'faq',
+              model: faq.entry.id,
+              message_metadata: { locale, faq: faq.entry.id },
+            },
           ]);
         } catch {
           /* persistence is best-effort */
@@ -1856,12 +1911,34 @@ async function runChat(
   /*
    * 4.5 Cache probe.
    *
-   * Only worth trying when there is nothing personal in play: a signed-in
-   * customer, the first message of the conversation (no history), and no
-   * settings that change the answer's shape. Anything else is a fresh model
-   * call — see the comment on the cache helpers for why the rule is this narrow.
+   * Worth trying when there is nothing personal in play: a signed-in customer,
+   * and no settings that change the answer's shape. Anything else is a fresh
+   * model call — see the comment on the cache helpers for why the role rule is
+   * this narrow.
+   *
+   * ── WHY THIS IS NO LONGER FIRST-TURN ONLY ──────────────────────────────────
+   * It used to run only when `history.length === 0`, which quietly made turn 1
+   * the only free turn of a conversation: a customer who asked "delivery charge
+   * kitna hai", then "aur COD hai kya", then "kitna time lagega" paid for the
+   * second and third model rounds even when those exact questions were already
+   * in the cache. Pilot chats are short and sequential, so that is most of the
+   * traffic.
+   *
+   * The guard is the same question the FAQ path uses (`mayAnswerMidChat`): only
+   * a message that reads as a *question* is looked up, so a bare "haan" or "cod"
+   * answering the assistant is never replaced by a canned sentence. Rows are
+   * still only stored for tool-free, proposal-free replies — a cached row cannot
+   * contain anyone's order, wallet or address.
+   *
+   * `needsLiveData` is checked first: "mera order kahan hai" can never hit, and
+   * the round-trip is not worth making.
    */
-  if (ctx.accessMode === 'user' && cacheableRole(ctx.actorRole) && history.length === 0) {
+  if (
+    ctx.accessMode === 'user' &&
+    cacheableRole(ctx.actorRole) &&
+    !needsLiveData(query) &&
+    (history.length === 0 || mayAnswerMidChat(query))
+  ) {
     const hit = await readAnswerCache(admin, query, normaliseLanguageTag(locale), ctx.actorRole);
     if (hit) {
       /* The conversation still gets its rows, so the thread reads correctly in
@@ -1870,7 +1947,15 @@ async function runChat(
         try {
           await admin.from('zaffy_messages').insert([
             { conversation_id: convId, user_id: ctx.userId!, role: 'user', content: query.slice(0, CFG.maxMessageChars), message_metadata: { locale } },
-            { conversation_id: convId, user_id: ctx.userId!, role: 'assistant', content: hit.answer, message_metadata: { locale, cached: true } },
+            {
+              conversation_id: convId,
+              user_id: ctx.userId!,
+              role: 'assistant',
+              content: hit.answer,
+              provider: hit.provider || 'cache',
+              model: hit.model || 'cache',
+              message_metadata: { locale, cached: true },
+            },
           ]);
         } catch {
           /* persistence is best-effort; the reply below is the deliverable */
@@ -1885,6 +1970,65 @@ async function runChat(
         provider: 'cache',
         model: hit.model,
       };
+    }
+  }
+
+  /*
+   * 4.6 Direct answers — the questions whose tool needs no decision.
+   *
+   * "mera wallet kitna hai" and "aaj kya offer hai" are one read each, and the
+   * only thing the model was doing was picking the tool and re-typing the row.
+   * `directAnswers.ts` knows that mapping, so these skip the model entirely: the
+   * number is printed as received, in ~50ms, and no quota is spent.
+   *
+   * Everything else — which order, which shop, which pack — stays with the
+   * model, because a deterministic path that guesses is worse than a slow one.
+   * Any error, empty row or shape we do not recognise falls through to the tool
+   * loop below: a slower answer beats a wrong one.
+   */
+  {
+    const plan = directPlan(query, ctx.actorRole, ctx.accessMode);
+    if (plan) {
+      const tool = ALL_TOOLS.find((t) => t.name === plan);
+      const faqLanguage = (normaliseLanguageTag(locale) as FaqLanguage) ?? 'hi';
+      try {
+        const result = tool ? await tool.exec(ctx, {}) : null;
+        const text = plan === 'get_my_wallet'
+          ? formatWalletAnswer(result, faqLanguage)
+          : formatOffersAnswer(result, faqLanguage);
+        if (text) {
+          await logTool(admin, ctx.userId, ctx.actorRole, plan, 'read', null, null, {}, 'success');
+          if (ctx.accessMode === 'user' && ctx.userId && convId) {
+            try {
+              await admin.from('zaffy_messages').insert([
+                { conversation_id: convId, user_id: ctx.userId, role: 'user', content: query.slice(0, CFG.maxMessageChars), message_metadata: { locale } },
+                {
+                  conversation_id: convId,
+                  user_id: ctx.userId,
+                  role: 'assistant',
+                  content: text,
+                  provider: 'direct',
+                  model: plan,
+                  message_metadata: { locale, direct: plan },
+                },
+              ]);
+            } catch {
+              /* persistence is best-effort */
+            }
+          }
+          return {
+            reply: text,
+            conversationId: convId,
+            proposals: [],
+            toolTrace: [{ tool: plan, ok: true, write: false }],
+            personality,
+            provider: 'direct',
+            model: plan,
+          };
+        }
+      } catch {
+        /* fall through to the tool loop */
+      }
     }
   }
 

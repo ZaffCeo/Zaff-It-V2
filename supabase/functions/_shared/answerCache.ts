@@ -24,11 +24,35 @@ export type CacheRole = 'customer' | 'merchant' | 'rider' | 'admin';
  * `apps/mobile/src/i18n/types.ts`). Clients and older rows still send `mr`, and
  * a cache keyed on a language string would treat the two as different
  * questions — so both collapse to one code here rather than at each call site.
+ *
+ * ── WHY THE CLIENT'S OWN STRINGS ARE MAPPED TOO ─────────────────────────────
+ * The app does not send BCP-47. `ZaffyLocale` in
+ * `apps/mobile/src/integrations/ai/zaffy.ts` is `'en-IN' | 'hi' | 'hinglish'`,
+ * so two of the three languages arrived here as strings the cache had never
+ * heard of — and both failed differently and silently:
+ *
+ *   1. `answers['hinglish']` is `undefined`, so every Hinglish customer got the
+ *      **English** canned answer from `faq.ts` and `identity.ts`. The `?? en`
+ *      fallback hid it perfectly: correct-looking copy, wrong language.
+ *   2. `zaffy_answer_cache.language` has a check constraint on
+ *      `('en','hi','mwr','hi-Latn','mr')`, so `en-IN` and `hinglish` rows were
+ *      rejected at INSERT. Every cache write is wrapped in a best-effort catch,
+ *      so the only symptom was a `zaffy_cache_store_failed` log line — the cache
+ *      filled for Hindi and stayed empty for English and Hinglish.
+ *
+ * The mapping therefore happens here, on the server, for every tag a real
+ * client can produce. Anything unrecognised is returned unchanged rather than
+ * guessed at: a new locale must be added deliberately, with its copy.
  */
 export function normaliseLanguageTag(tag: string | null | undefined): string {
   if (!tag) return 'en';
-  if (tag === 'mr' || tag === 'mr-IN' || tag === 'marwari') return 'mwr';
-  return tag;
+  const t = tag.trim();
+  if (t === 'hi' || t === 'hi-IN' || t === 'hindi') return 'hi';
+  if (t === 'hi-Latn' || t === 'hinglish' || t === 'hi-Latn-IN' || t === 'hinglish-IN') return 'hi-Latn';
+  if (t === 'mr' || t === 'mr-IN' || t === 'marwari' || t === 'mwr-IN') return 'mwr';
+  // `en` first, then every English variant the app or an older client may send.
+  if (t === 'en' || t.startsWith('en-') || t.startsWith('en_')) return 'en';
+  return t;
 }
 
 /**
@@ -68,15 +92,26 @@ export function cacheHash(question: string, locale: string, role: string): strin
 }
 
 /**
- * Lowercase, collapse whitespace, trim.
+ * Lowercase, strip punctuation, collapse whitespace, trim.
  *
- * "Delivery charge?" and "  delivery   charge?  " are the same question to a
- * customer, so they must be the same row to the cache. Punctuation is left
- * alone on purpose: "₹" and "?" do not change meaning here, and stripping them
- * risks merging two genuinely different asks.
+ * "Delivery charge?" and "  delivery   charge  " are the same question to a
+ * customer, so they must be the same row to the cache. Punctuation used to be
+ * left alone on purpose, on the argument that stripping it risks merging two
+ * different asks — but the merge it actually performs is the one that matters
+ * here ("cod?" / "cod", "₹199 ka?" / "199 ka"), and the matchers in `faq.ts`
+ * and `identity.ts` already normalise this way. Two normalisers that disagree
+ * is how a question gets answered by the FAQ and then misses the cache on the
+ * very next ask.
+ *
+ * Scripts are untouched: Devanagari and Latin both survive, so a Hindi question
+ * never collapses into a Hinglish one.
  */
 export function normaliseQuestion(question: string): string {
-  return question.toLowerCase().replace(/\s+/g, ' ').trim();
+  return question
+    .toLowerCase()
+    .replace(/[?!.,;:"'`()[\]{}\-–—/\\|]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 export interface CacheWriteInput {

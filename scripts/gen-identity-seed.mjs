@@ -38,9 +38,16 @@ const { cacheHash } = await import(join(ROOT, 'supabase/functions/_shared/answer
 const LANGUAGES = ['en', 'hi', 'mwr', 'hi-Latn'];
 const sqlString = (s) => `'${s.replace(/'/g, "''")}'`;
 
-/** One row per (topic, language). The seeded question is the topic's first pattern. */
+/**
+ * One row per (topic, language). The seeded question is the topic's first pattern.
+ *
+ * `firstTurnOnly` entries (the greeting) are deliberately not seeded: a cached
+ * row is served on ANY turn, and "Namaste! Kya chahiye?" is the wrong reply to a
+ * `hi` typed in the middle of a task. Those are answered by code on turn one.
+ */
 const rows = [];
 for (const entry of IDENTITY_ENTRIES) {
+  if (entry.firstTurnOnly) continue;
   for (const language of LANGUAGES) {
     const question = entry.patterns[0];
     rows.push({

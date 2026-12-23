@@ -94,7 +94,8 @@ export type IdentityTopic =
   | 'what_can_you_do'
   | 'thanks'
   | 'how_are_you'
-  | 'who_are_you';
+  | 'who_are_you'
+  | 'greeting';
 
 export interface IdentityEntry {
   topic: IdentityTopic;
@@ -109,6 +110,25 @@ export interface IdentityEntry {
    * gets wrong, so `which_model` must beat `who_are_you`.
    */
   priority: number;
+  /**
+   * Match only when the WHOLE message is the pattern (optionally address as
+   * "zaffy"): "hi" yes, "ye hi chahiye" no.
+   *
+   * Needed for greetings. A word match on `hi` fires inside "ye hi chahiye"
+   * ("this is exactly what I want"), which would greet a customer who just
+   * asked for a product. Identity questions are phrases that survive anywhere
+   * in a sentence; greetings are the entire sentence or they are not a greeting.
+   */
+  wholeMessage?: boolean;
+  /**
+   * Serve only on the first message of a conversation.
+   *
+   * A greeting answers "I have arrived", not "I still want to talk": replying
+   * "Namaste! Kya chahiye?" to a `hi` typed mid-task resets a conversation the
+   * customer was already having. Every other entry is context-free and stays
+   * available on any turn.
+   */
+  firstTurnOnly?: boolean;
   answers: Record<IdentityLanguage, string>;
 }
 
@@ -455,6 +475,59 @@ export const IDENTITY_ENTRIES: IdentityEntry[] = [
       'hi-Latn': 'Main Zaffy hoon — Zaff-It ka Smart Shopping & Local Assistant. Makrana ki dukaanein, daam, delivery — sab ek jagah. Kya chahiye?',
     },
   },
+  /*
+   * Greeting — the most-typed message in the app, and until now the most
+   * expensive one.
+   *
+   * "hi", "hello", "namaste" carry no information at all, yet each one used to
+   * buy a model round: measured against `faq.ts` + this file, 12 of 48 realistic
+   * openers were paid ("hi", "hii", "hello", "namaste", "namaskar", "hey",
+   * "hi zaffy", "hello zaffy", "ram ram", "good morning", "good evening",
+   * "salaam") while the other 36 were free. Every session starts with one.
+   *
+   * The reply says what Zaffy can do in one line and stops — no menu, no
+   * "Aur kuch chahiye?", which the brevity rule forbids anyway.
+   */
+  {
+    topic: 'greeting',
+    /* Lowest of all: a greeting is the shallowest thing a message can be. Any
+     * real question in the same message ("hi, delivery charge?") must win. */
+    priority: 10,
+    wholeMessage: true,
+    firstTurnOnly: true,
+    patterns: [
+      'hi',
+      'hii',
+      'hiii',
+      'hello',
+      'helo',
+      'hey',
+      'heyy',
+      'namaste',
+      'namaskar',
+      'namaskaram',
+      'ram ram',
+      'salaam',
+      'salam',
+      'sat sri akal',
+      'good morning',
+      'good afternoon',
+      'good evening',
+      'गुड मॉर्निंग',
+      'नमस्ते',
+      'नमस्कार',
+      'हाय',
+      'हेलो',
+      'राम राम',
+      'सलाम',
+    ],
+    answers: {
+      en: "Hi! I'm Zaffy, Zaff-It's shopping assistant. Tell me what you need — a product, delivery timing, or your order.",
+      hi: 'नमस्ते! मैं Zaffy हूँ, Zaff-It का shopping assistant। बताइए क्या चाहिए — सामान, delivery का समय या आपका ऑर्डर।',
+      mwr: 'राम राम! मैं Zaffy हूँ, Zaff-It को shopping assistant। बताओ काई चाईजे — सामान, delivery को समय या थारो ऑर्डर।',
+      'hi-Latn': 'Namaste! Main Zaffy hoon, Zaff-It ka shopping assistant. Batao kya chahiye — saaman, delivery ka time ya aapka order.',
+    },
+  },
 ];
 
 /**
@@ -464,17 +537,36 @@ export const IDENTITY_ENTRIES: IdentityEntry[] = [
  * longest matched pattern — so "tum kaun ho aur kaunsa model" gets the
  * `which_model` deflection (priority 90) rather than the introduction.
  */
+export interface MatchIdentityOptions {
+  /**
+   * False once the conversation has started. Only `firstTurnOnly` entries care;
+   * everything else is served on any turn.
+   */
+  firstTurn?: boolean;
+}
+
 export function matchIdentity(
   question: string,
   language: IdentityLanguage,
+  options: MatchIdentityOptions = {},
 ): { entry: IdentityEntry; answer: string } | null {
   const q = normaliseForFaq(question);
   if (q.length === 0) return null;
+  const firstTurn = options.firstTurn ?? true;
 
   let best: { entry: IdentityEntry; score: number; priority: number } | null = null;
   for (const entry of IDENTITY_ENTRIES) {
+    if (!firstTurn && entry.firstTurnOnly) continue;
     let score = 0;
     for (const pattern of entry.patterns) {
+      /* A greeting is the whole message or it is not a greeting — see
+       * `wholeMessage`. "zaffy" is stripped because "hi zaffy" is the same act
+       * as "hi", and requiring it as a pattern would double the list. */
+      if (entry.wholeMessage) {
+        const bare = q.replace(/\bzaffy\b/g, ' ').replace(/\s+/g, ' ').trim();
+        if (bare === pattern) score = pattern.length;
+        continue;
+      }
       /*
        * Word-boundary match, not `includes`.
        *

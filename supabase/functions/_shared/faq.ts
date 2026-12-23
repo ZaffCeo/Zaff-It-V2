@@ -63,7 +63,8 @@ export interface FaqEntry {
     | 'delivery_time'
     | 'minimum_order'
     | 'wallet_zcoin'
-    | 'coupon';
+    | 'coupon'
+    | 'payment_failure';
   /**
    * Ordered by specificity: the first entry whose patterns match wins, so
    * "free delivery" must be checked before "delivery".
@@ -117,7 +118,16 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'डिलीवरी का चार्ज',
       'डिलीवरी कितने',
       'डिलीवरी कितनी',
-      'delivery mharo',
+      /* Measured missing on real Hinglish phrasings: "delivery ka kya charge
+       * hai", "delivery kitna lagega", "delivery pe kitna paisa lagega". Each
+       * miss cost a model round for a number that never changes. */
+      'delivery ka charge',
+      'delivery ka kya charge',
+      'delivery kya charge',
+      'delivery kitna lagega',
+      'delivery lagega',
+      'delivery pe kitna',
+      'delivery par kitna',
       'delivery ka kharcha',
       'delivery kharcha',
       'delivery me kitna',
@@ -154,6 +164,12 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'डिलीवरी मुफत',
       'डिलीवरी फ्री',
       'free me delivery',
+      'se upar free',
+      'upar free hai',
+      'uske upar free',
+      /* No bare "299" pattern: measured, it matched "299 wali cream chahiye" and
+       * answered a product search with the shipping threshold. A number is only
+       * a delivery question with a word attached. */
       'delivery free hai',
       'free delivery hai',
       'free delivery kab',
@@ -370,6 +386,16 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'online payment hai',
       'card se',
       'card payment',
+      /* A customer says the wallet's name, not "UPI": the gateways behind
+       * Razorpay are the same, so the answer is the same. */
+      'gpay',
+      'google pay',
+      'phonepe',
+      'phone pe',
+      'paytm',
+      'upi se',
+      'upi chalega',
+      'upi se pay',
       'debit card',
       'credit card',
       'payment',
@@ -405,6 +431,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'kaha delivery',
       'kahan tak delivery',
       'kaha tak delivery',
+      'kitne km delivery',
+      'kitne km tak',
+      'kitna door delivery',
+      'delivery kaha tak',
+      'delivery kahan tak',
       'makrana',
       'मकराना',
       'कहाँ डिलीवरी',
@@ -519,6 +550,53 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'hi-Latn': 'Abhi kaunse offer chalu hain, dekh leta hoon.',
     },
   },
+  {
+    id: 'payment_failure',
+    topic: 'payment_failure',
+    /*
+     * A failed payment is a NEEDS_DATA question that used to be answered with
+     * the payment-methods card.
+     *
+     * "payment fail ho gaya" contains the word "payment", which matched
+     * `payment_methods`, so a customer whose money had just left their account
+     * was told "You can pay online by UPI or card, or choose cash on
+     * delivery" — a cheerful non-answer to a frightened question. The words are
+     * the same; the situation is the opposite.
+     *
+     * Higher priority than `payment_methods` so `matchFaq` refuses to answer it
+     * from copy, and the tool path runs instead (`payment_status` / the order
+     * row). Nothing is promised here: we do not know whether the money moved.
+     */
+    priority: 20,
+    patterns: [
+      'payment fail',
+      'payment failed',
+      'payment nahi hua',
+      'payment nahi hui',
+      'payment nhi hua',
+      'payment kat',
+      'paise kat',
+      'paise cut',
+      'paisa kat',
+      'paise kata',
+      'double payment',
+      'do baar payment',
+      'पेमेंट फेल',
+      'भुगतान फेल',
+      'पैसे कट',
+      'पैसा कट',
+      'दो बार पेमेंट',
+    ],
+    answerable: 'needs_data',
+    answers: {
+      /* A hint for the model, never served to a customer: the answer must come
+       * from the payment/order row. */
+      en: 'Let me check that payment against your order before saying anything about the money.',
+      hi: 'पैसे के बारे में कुछ कहने से पहले मैं वह पेमेंट आपके ऑर्डर से मिला कर देख लेता हूँ।',
+      mwr: 'पैसां बाबत कांई कहण सूं पैली मैं वो पेमेंट थारे ऑर्डर सूं मिला कर देख लेसूं।',
+      'hi-Latn': 'Paise ke baare me kuch kehne se pehle main wo payment aapke order se mila kar dekh leta hoon.',
+    },
+  },
 ];
 
 /** Lowercase, collapse spaces, strip punctuation. Mirrors `normaliseQuestion`. */
@@ -528,6 +606,58 @@ export function normaliseForFaq(text: string): string {
     .replace(/[?!.,;:"'`()[\]{}\-–—/\\|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/**
+ * Score every entry once, keeping the best `static` and the best `needs_data`
+ * match separately.
+ *
+ * Both callers need the same arithmetic: `matchFaq` must know when live data
+ * outranks its copy, and `matchLiveTopic` needs to know *which* live topic a
+ * question is about so the assistant can call that tool without a model round.
+ */
+function scoreEntries(q: string): {
+  staticBest: { entry: FaqEntry; score: number; priority: number } | null;
+  liveBest: { entry: FaqEntry; score: number; priority: number } | null;
+} {
+  let staticBest: { entry: FaqEntry; score: number; priority: number } | null = null;
+  let liveBest: { entry: FaqEntry; score: number; priority: number } | null = null;
+  for (const entry of FAQ_ENTRIES) {
+    let score = 0;
+    for (const pattern of entry.patterns) {
+      if (matchesPattern(q, pattern)) score = Math.max(score, pattern.length);
+    }
+    if (score === 0) continue;
+    const candidate = { entry, score, priority: entry.priority ?? 0 };
+    const slot = entry.answerable === 'needs_data' ? liveBest : staticBest;
+    const wins =
+      !slot || candidate.priority > slot.priority ||
+      (candidate.priority === slot.priority && candidate.score > slot.score);
+    if (!wins) continue;
+    if (entry.answerable === 'needs_data') liveBest = candidate;
+    else staticBest = candidate;
+  }
+  return { staticBest, liveBest };
+}
+
+function outranks(
+  a: { score: number; priority: number },
+  b: { score: number; priority: number },
+): boolean {
+  return a.priority > b.priority || (a.priority === b.priority && a.score > b.score);
+}
+
+/**
+ * Which live-data topic is this question about — or null.
+ *
+ * Used to answer the top personal questions *without a model round*: knowing the
+ * topic means knowing the tool (`wallet_zcoin` → `get_my_wallet`), which is the
+ * only part a model was being paid to work out. See `_shared/directAnswers.ts`.
+ */
+export function matchLiveTopic(question: string): FaqTopic | null {
+  const q = normaliseForFaq(question);
+  if (q.length === 0) return null;
+  return scoreEntries(q).liveBest?.entry.topic ?? null;
 }
 
 /**
@@ -561,24 +691,12 @@ export function matchFaq(
    * wrong: it gave the ₹20 line to a customer asking what medicine delivery
    * costs.
    */
-  let best: { entry: FaqEntry; score: number; priority: number } | null = null;
-  for (const entry of FAQ_ENTRIES) {
-    if (entry.answerable !== 'static') continue;
-    let score = 0;
-    for (const pattern of entry.patterns) {
-      if (matchesPattern(q, pattern)) score = Math.max(score, pattern.length);
-    }
-    if (score === 0) continue;
-    const priority = entry.priority ?? 0;
-    if (
-      !best ||
-      priority > best.priority ||
-      (priority === best.priority && score > best.score)
-    ) {
-      best = { entry, score, priority };
-    }
-  }
+  const { staticBest: best, liveBest: live } = scoreEntries(q);
   if (!best) return null;
+  /* Strictly more specific: only the real failure phrases outrank the copy. On
+   * a tie the published fact still wins, so adding a `needs_data` entry can
+   * never silently turn a cheap static answer into a tool round. */
+  if (live && outranks(live, best)) return null;
   /*
    * Fall back to English, not Hindi, for an unknown tag: Hinglish customers read
    * Latin script, and handing them Devanagari (which `answers.hi` is) looks like
