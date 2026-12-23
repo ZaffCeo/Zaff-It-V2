@@ -34,6 +34,7 @@ import { styles } from './RiderShiftKycScreenStyles';
 export type { KycLoadState, DocVerifyStatus, RiderKycProfile } from '@/features/rider/kyc-types';
 import type { KycLoadState, RiderKycProfile } from '@/features/rider/kyc-types';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ScreenErrorState } from '@/shared/ui';
 
 export interface RiderShiftKycScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -328,22 +329,12 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>KYC Verification Unavailable</Text>
-          <Text style={styles.stateBody}>
-            Unable to load rider KYC profile or selfie check service. Check network and retry.
-          </Text>
-          <TouchableOpacity
-            style={styles.riderPrimaryBtn}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.riderPrimaryBtnText}>{t.rkRetryVerification}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.rkKycUnavailableTitle}
+        body={t.rkKycUnavailableBody}
+        retryLabel={t.rkRetryVerification}
+        onRetry={handleRefresh}
+      />
     );
   }
 

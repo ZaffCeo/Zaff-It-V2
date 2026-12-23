@@ -33,6 +33,7 @@ import { useMerchantDashboard } from '@/features/merchant/hooks/useMerchantDashb
 export type { ScreenLoadState, MerchantDashboardMetrics } from '@/features/merchant/types';
 import type { MerchantDashboardMetrics, ScreenLoadState } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ScreenErrorState } from '@/shared/ui';
 
 export interface MerchantDashboardScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -183,26 +184,15 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <View style={styles.stateContainer}>
-          <View style={[styles.stateBadge, { backgroundColor: STATUS_COLORS.errorBgDark }]}>
-            <Text style={[styles.stateBadgeText, { color: STATUS_COLORS.errorBright }]}>
-              SYNC ERROR
-            </Text>
-          </View>
-          <Text style={styles.stateTitle}>{t.mdUnavailable}</Text>
-          <Text style={styles.stateBody}>{errorMessage}</Text>
-          <TouchableOpacity
-            style={styles.primaryCta}
-            onPress={handleRefresh}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={t.mdRetryA11y}
-          >
-            <Text style={styles.primaryCtaText}>{t.mdRetrySync}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        badge={t.mdSyncErrorBadge}
+        title={t.mdUnavailable}
+        body={errorMessage}
+        retryLabel={t.mdRetrySync}
+        retryA11yLabel={t.mdRetryA11y}
+        onRetry={handleRefresh}
+        back={false}
+      />
     );
   }
 

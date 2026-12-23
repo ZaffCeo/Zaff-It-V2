@@ -180,13 +180,6 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.xl,
   },
   ctaSecondary56Text: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.textPrimary },
-  stateContainer: {
-    flex: 1,
-    padding: SPACING.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.md,
-  },
   stateTitle: { ...TYPOGRAPHY.headlineMd, color: SURFACE_DARK.textPrimary, textAlign: 'center' },
   stateBody: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary, textAlign: 'center' },
   skeletonWrap: { padding: SPACING.screenPadding, gap: SPACING.md },

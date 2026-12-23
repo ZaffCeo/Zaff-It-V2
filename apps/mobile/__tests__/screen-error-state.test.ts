@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import test from 'node:test';
+
+const SRC = 'apps/mobile/src';
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir)) {
+    const path = join(dir, entry);
+    if (statSync(path).isDirectory()) walk(path, out);
+    else if (/\.tsx$/.test(entry)) out.push(path);
+  }
+  return out;
+}
+
+/**
+ * Seven dark screens had drawn the "could not load" block by hand: the same six
+ * styles, five different button styles, and four bodies in English only that no
+ * locale file knew about. They share `ScreenErrorState` now, and this test is
+ * what stops the eighth screen from starting over.
+ */
+test('every load-error branch renders ScreenErrorState, not its own block', () => {
+  const offenders: string[] = [];
+  for (const file of walk(SRC)) {
+    const source = readFileSync(file, 'utf8');
+    const marker = "loadState === 'error'";
+    const at = source.indexOf(marker);
+    if (at === -1) continue;
+    const branch = source.slice(at, at + 400);
+    if (!branch.includes('ScreenErrorState')) offenders.push(file);
+  }
+  assert.deepEqual(offenders, [], 'render <ScreenErrorState> instead of a hand-rolled error block');
+});
+
+test('the shared error state keeps its own styles, declared once', () => {
+  const source = readFileSync(join(SRC, 'shared/ui/ScreenState.tsx'), 'utf8');
+  for (const key of ['container', 'title', 'body', 'retry']) {
+    assert.match(source, new RegExp(`\\b${key}: \\{`), `ScreenState must define the ${key} style`);
+  }
+});

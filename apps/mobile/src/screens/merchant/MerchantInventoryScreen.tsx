@@ -48,6 +48,7 @@ export type InventoryLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 import type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ScreenErrorState } from '@/shared/ui';
 
 export interface MerchantInventoryScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -218,22 +219,12 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.miSyncFailed}</Text>
-          <Text style={styles.stateBody}>
-            Could not load store_products catalog. Please check network connectivity and retry.
-          </Text>
-          <TouchableOpacity
-            style={styles.retryBtn}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.retryBtnText}>{t.miRetryCatalog}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.miSyncFailed}
+        body={t.miSyncFailedBody}
+        retryLabel={t.miRetryCatalog}
+        onRetry={handleRefresh}
+      />
     );
   }
 

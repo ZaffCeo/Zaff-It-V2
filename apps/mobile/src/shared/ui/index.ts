@@ -60,3 +60,9 @@ export type { ProductStageProps } from './ProductStage';
 // own file because screens use them without wanting the kit's look and feel.
 export { PopInView, BouncePress } from './HomeMotion';
 export { SectionReveal } from './SectionReveal';
+
+// ── Screen states ───────────────────────────────────────────────────────────
+// One failure screen for the dark app surfaces. Seven screens had drawn this by
+// hand; see the file for what differed and why the majority shape won.
+export { ScreenErrorState } from './ScreenState';
+export type { ScreenErrorStateProps } from './ScreenState';

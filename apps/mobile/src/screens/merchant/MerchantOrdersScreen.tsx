@@ -29,6 +29,7 @@ export type {
 } from '@/features/merchant/types';
 import type { MerchantOrderRecord, OrdersLoadState } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ScreenErrorState } from '@/shared/ui';
 
 export interface MerchantOrdersScreenProps {
   /** Dictionary — the view never reads English literals itself. */
@@ -158,21 +159,12 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.moFeedDisconnected}</Text>
-          <Text style={styles.stateBody}>{t.moFeedDisconnectedBody}</Text>
-          <TouchableOpacity
-            style={styles.primaryBtn}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-            accessibilityLabel={t.moRetryConnection}
-          >
-            <Text style={styles.primaryBtnText}>{t.moRetryConnection}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.moFeedDisconnected}
+        body={t.moFeedDisconnectedBody}
+        retryLabel={t.moRetryConnection}
+        onRetry={handleRefresh}
+      />
     );
   }
 

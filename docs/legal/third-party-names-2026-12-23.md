@@ -69,6 +69,6 @@ Ionicons/Expo are MIT and need no in-app notice.
 
 ## 4. What this round changed
 
-Nothing in the 26-image list — that is a licensing decision, not a refactor, and
-it needs your call on option 1 or 2 above. The two copy items marked **Change**
-are one-line edits and I can do them next round.
+The two copy items marked **Fixed** are done, in all four locales where they are
+translated. Nothing in the 26-image list — that is a licensing decision, not a
+refactor, and it needs your call on option 1 or 2 above.

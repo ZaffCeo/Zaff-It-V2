@@ -44,6 +44,7 @@ export type { RiderTasksLoadState, TaskPhase, RiderAssignment } from '@/features
 import type { RiderAssignment, RiderTasksLoadState } from '@/features/rider/types';
 import { styles } from './riderTasksStyles';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ScreenErrorState } from '@/shared/ui';
 
 export interface RiderTasksScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -326,22 +327,12 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.rtRadarOffline}</Text>
-          <Text style={styles.stateBody}>
-            Could not reach dispatch server. Retry to receive Makrana delivery tasks.
-          </Text>
-          <TouchableOpacity
-            style={styles.ctaPrimary56}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.ctaPrimary56Text}>{t.rtRetryDispatch}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.rtRadarOffline}
+        body={t.rtRadarOfflineBody}
+        retryLabel={t.rtRetryDispatch}
+        onRetry={handleRefresh}
+      />
     );
   }
 

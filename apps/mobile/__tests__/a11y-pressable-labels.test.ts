@@ -18,7 +18,7 @@
  * button fails, and so does *fixing* a file without lowering its number — the
  * second half is what keeps the debt from quietly reappearing.
  *
- * Debt as measured: 107 unlabelled of 392 pressables (73% labelled).
+ * Debt as measured: 86 unlabelled of 387 pressables (78% labelled).
  * Every number below may only go down. Deleting a line means that file is clean.
  */
 import test from 'node:test';
@@ -32,24 +32,24 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
 
 const UNLABELLED_DEBT: Record<string, number> = {
-  'screens/admin/AdminOpsBoardScreen.tsx': 8,
+  'screens/admin/AdminOpsBoardScreen.tsx': 7,
   'screens/customer/support/ZaffyChatScreen.tsx': 7,
   'screens/customer/services/MedicineScreen.tsx': 7,
-  'screens/rider/RiderTasksScreen.tsx': 7,
+  'screens/rider/RiderTasksScreen.tsx': 6,
   // 5 → 0: recents, prompts and both modal layers named (2026-12-09).
   'screens/customer/discovery/UniversalSearchScreen.tsx': 0,
   'screens/customer/orders/RatingTipScreen.tsx': 5,
   'screens/customer/account/WalletScreen.tsx': 4,
   // 4 → 0: product row carries name+price+stock; scrim and card explained not annouced.
   'screens/customer/discovery/StoreDetailScreen.tsx': 0,
-  'screens/merchant/MerchantInventoryScreen.tsx': 4,
-  'screens/rider/RiderDeliveryOtpScreen.tsx': 2,
+  'screens/merchant/MerchantInventoryScreen.tsx': 3,
+  'screens/rider/RiderDeliveryOtpScreen.tsx': 1,
   'components/Chrome.tsx': 0,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0,
   'screens/customer/home/ParchiSheet.tsx': 3,
   'screens/customer/services/LaundryScreen.tsx': 3,
   'screens/merchant/MerchantStoreScreen.tsx': 2,
-  'screens/rider/RiderShiftKycScreen.tsx': 3,
+  'screens/rider/RiderShiftKycScreen.tsx': 2,
   'shared/ui/PremiumKit.tsx': 3,
   'features/admin/components/RejectReasonDialog.tsx': 2,
   // 2 → 1: the empty "Trending now" See-all got a label while its section
@@ -76,7 +76,7 @@ const UNLABELLED_DEBT: Record<string, number> = {
  * the suggestion panel) labels every one of them — including each result row with
  * the row's identity. The ceiling comes down with the debt, never ahead of it.
  */
-const TOTAL_CEILING = 91;
+const TOTAL_CEILING = 86;
 
 const sourceFiles = (): string[] =>
   execFileSync('git', ['ls-files', 'apps/mobile/src'], { cwd: root, encoding: 'utf8' })

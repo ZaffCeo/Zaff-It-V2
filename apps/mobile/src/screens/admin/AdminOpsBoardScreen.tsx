@@ -38,6 +38,7 @@ import type {
 } from '@/features/admin/types';
 import { styles } from './adminOpsBoardStyles';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ScreenErrorState } from '@/shared/ui';
 
 export interface AdminOpsBoardScreenProps {
   initialState?: AdminLoadState;
@@ -211,20 +212,12 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.opsSyncErrorTitle}</Text>
-          <Text style={styles.stateBody}>{t.opsSyncErrorBody}</Text>
-          <TouchableOpacity
-            style={styles.primaryCta}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.primaryCtaText}>{t.opsRetrySync}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.opsSyncErrorTitle}
+        body={t.opsSyncErrorBody}
+        retryLabel={t.opsRetrySync}
+        onRetry={handleRefresh}
+      />
     );
   }
 

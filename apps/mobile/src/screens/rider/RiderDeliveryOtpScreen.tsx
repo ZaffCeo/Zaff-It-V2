@@ -12,6 +12,7 @@ import { styles } from './riderDeliveryOtpStyles';
 import { useRiderHandover } from '@/features/rider/hooks/useRiderHandover';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ScreenErrorState } from '@/shared/ui';
 
 export type HandoverLoadState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -221,23 +222,15 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.rdHandoverFailed}</Text>
-          <Text style={styles.stateBody}>{t.rdHandoverFailedBody}</Text>
-          <TouchableOpacity
-            style={styles.ctaPrimary56}
-            onPress={() => {
-              setLoadState('ready');
-              if (onRetryLoad) void onRetryLoad();
-            }}
-            accessibilityRole="button"
-          >
-            <Text style={styles.ctaPrimary56Text}>{t.rdRetryHandover}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.rdHandoverFailed}
+        body={t.rdHandoverFailedBody}
+        retryLabel={t.rdRetryHandover}
+        onRetry={() => {
+          setLoadState('ready');
+          if (onRetryLoad) void onRetryLoad();
+        }}
+      />
     );
   }
 

@@ -966,6 +966,7 @@ export interface TranslationDictionary {
   rdOtpInvalid: string;
   rdOtpMissing: string;
   rtRadarOffline: string;
+  rtRadarOfflineBody: string;
   rtRetryDispatch: string;
   rtYouAreOffline: string;
   rtWaitingNextOrder: string;
@@ -979,6 +980,8 @@ export interface TranslationDictionary {
   rtToggleDutyA11y: string;
   rtSosRecorded: string;
   rkRetryVerification: string;
+  rkKycUnavailableTitle: string;
+  rkKycUnavailableBody: string;
   rkNoKycDocs: string;
   rkRefreshKyc: string;
   rkKycUnlockBody: string;
@@ -1191,6 +1194,7 @@ export interface TranslationDictionary {
   maFmtCategoryLabel: string;
   maFmtCategoryHint: string;
   mdUnavailable: string;
+  mdSyncErrorBadge: string;
   mdRetrySync: string;
   mdReviewInventory: string;
   mdCashOnDelivery: string;
@@ -1207,6 +1211,7 @@ export interface TranslationDictionary {
   mdOpenOrdersA11y: string;
   mdUpdateStockA11y: string;
   miSyncFailed: string;
+  miSyncFailedBody: string;
   miRetryCatalog: string;
   miStoreInventory: string;
   miAddProduct: string;

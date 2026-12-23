@@ -39,6 +39,16 @@ but seven people solving one problem a month apart. The fix is the one that
 worked there — extract, adopt, then pin with a test that fails when a new
 `stateContainer` appears.
 
+**Done this round.** `shared/ui/ScreenState.tsx` exports `ScreenErrorState`
+(title, body, retry, badge, optional back chip) and all seven screens render it.
+It also closed a language bug nobody had filed: three of the seven bodies were
+hardcoded English — a rider in Hindi read _"Could not reach dispatch server"_ —
+so `rtRadarOfflineBody`, `miSyncFailedBody`, `rkKycUnavailableTitle`/`Body` and
+`mdSyncErrorBadge` now exist in all four locales. Two tests pin it:
+`screen-error-state.test.ts` fails if a `loadState === 'error'` branch stops
+rendering the shared component, and `screen-error-state.rntl.test.tsx` proves
+the component still prints, retries and honours the a11y label.
+
 ## 3. Copy with two spellings — 74 duplicate values, 97 redundant keys
 
 `i18n/locales/en.ts` holds **1555** keys. **74 English values appear under more

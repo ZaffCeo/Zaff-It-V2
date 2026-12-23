@@ -143,6 +143,10 @@ than assuming:
   and a file that shrinks fails too (the budget must be lowered with it).
 - `node scripts/i18n-audit.mjs` — untranslated customer strings; every new UI
   string needs all four locales (`en`, `hi`, `hi-Latn`, `mwr`).
+- A screen's "could not load" branch renders `<ScreenErrorState>` from
+  `@/shared/ui`. Seven screens had drawn it by hand, five different buttons for
+  the same button and three English-only bodies; `__tests__/screen-error-state.test.ts`
+  now fails on a new hand-rolled one.
 - `npm run verify` — thirteen gates including the web export. `dist/` is
   committed and must be rebuilt (`npm run build`) whenever source changes, or the
   export gate fails on a stale fingerprint.

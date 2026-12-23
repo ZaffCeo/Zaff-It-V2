@@ -95,8 +95,8 @@ export const REDEMPTIONS: Redemption[] = [
   },
   {
     id: 'gday',
-    label: 'Free Britannia Good Day',
-    sub: 'Al-Madina Store pickup',
+    label: 'Free snack pack',
+    sub: 'Pick up at a partner store',
     coins: 150,
     valuePaise: null,
     redeemableAtCheckout: false,
