@@ -226,9 +226,11 @@ const MorningCard: React.FC<{
   const soldOut = item.available_to_sell <= 0;
 
   return (
+    /* No `accessibilityRole="button"` on the card: the add control and the stepper
+     * are buttons and live inside it, and a button inside a button is invalid on the
+     * web. Same rule as `ProductCard` and `CompactProductCard`. */
     <Pressable
       onPress={() => onOpenDetail(item)}
-      accessibilityRole="button"
       accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
         x0: item.name,
         x1: formatPaise(item.selling_price_paise, { trimZeros: true }),

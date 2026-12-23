@@ -53,6 +53,23 @@ test('the add pill is translated, never a typed "ADD"', () => {
   assert.deepEqual(offenders, [], 'read the label from getTranslation(language).addBtn');
 });
 
+/*
+ * The card container is named "{name}, {price}" and must not also be a button.
+ *
+ * Every product card holds the add control (and a stepper once in the basket), so
+ * a role on the container is a button inside a button: invalid HTML on the web and
+ * one giant announcement instead of the actions that exist. The signature below is
+ * the container specifically — the controls keep their own roles.
+ */
+test('no product card announces its whole tile as a button', () => {
+  const offenders = cards
+    .filter(({ text }) =>
+      /accessibilityRole="button"\s*\n\s*accessibilityLabel=\{translateTemplate\('\{x0\}, \{x1\}'/.test(text),
+    )
+    .map(({ path }) => rel(path));
+  assert.deepEqual(offenders, [], 'the tile opens the product; its controls are the buttons');
+});
+
 test('the ratchet is not vacuous: it can see the cards it governs', () => {
   const names = cards.map(({ path }) => rel(path));
   assert.ok(names.length >= 2, `expected both product cards, saw ${names.join(', ')}`);
