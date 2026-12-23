@@ -76,7 +76,6 @@ export interface MorningEssentialsRailProps {
   onChangeQuantity: (productId: string, delta: number) => void;
   onOpenDetail: (item: CatalogueProduct) => void;
   title: string;
-  addLabel: string;
   /**
    * True when no store can deliver right now.
    *
@@ -114,7 +113,6 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
   onChangeQuantity,
   onOpenDetail,
   title,
-  addLabel,
   deliveryClosed = false,
   closedLabel,
   closingLabel,
@@ -196,7 +194,6 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
             onAdd={onAdd}
             onChangeQuantity={onChangeQuantity}
             onOpenDetail={onOpenDetail}
-            addLabel={addLabel}
             deliveryClosed={deliveryClosed}
           />
         ))}
@@ -213,9 +210,8 @@ const MorningCard: React.FC<{
   onAdd: (item: CatalogueProduct) => void;
   onChangeQuantity: (productId: string, delta: number) => void;
   onOpenDetail: (item: CatalogueProduct) => void;
-  addLabel: string;
   deliveryClosed: boolean;
-}> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel, deliveryClosed }) => {
+}> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, deliveryClosed }) => {
   /* A URL that 404s used to leave an empty square. Remember which URL failed so the
    * card can fall through to the catalogue art instead of showing nothing. */
   const [failedUpload, setFailedUpload] = useState<string | null>(null);
@@ -332,10 +328,7 @@ const MorningCard: React.FC<{
           <Pressable
             onPress={() => onAdd(item)}
             accessibilityRole="button"
-            accessibilityLabel={translateTemplate('{x0} {x1}', language, {
-              x0: addLabel,
-              x1: item.name,
-            })}
+            accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
             hitSlop={6}
             style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
           >

@@ -191,10 +191,7 @@ const BuyAgainPill: React.FC<{
         <Pressable
           onPress={() => onAdd(item)}
           accessibilityRole="button"
-          accessibilityLabel={translateTemplate('{x0} {x1}', language, {
-            x0: addLabel,
-            x1: item.name,
-          })}
+          accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
           hitSlop={6}
           style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
         >

@@ -362,7 +362,6 @@ type Props = {
           onChangeQuantity={onChangeQuantity}
           onOpenDetail={onOpenProduct}
           title={railState.phase === 'morning' ? t.homeMorningTitle : t.homeBreakfastTitle}
-          addLabel={t.homeAddLabel}
           deliveryClosed={railState.closed}
           closedLabel={t.homeRailClosed}
           closedNote={t.homeRailClosedNote}

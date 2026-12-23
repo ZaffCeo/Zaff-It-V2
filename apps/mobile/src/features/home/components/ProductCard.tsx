@@ -324,10 +324,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   onAdd(item);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={translateTemplate('{x0} {x1}', language, {
-                  x0: t.addBtn,
-                  x1: item.name,
-                })}
+                accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
                 style={styles.add}
               >
                 <Ionicons name="add" size={15} color={ADD_INK} />

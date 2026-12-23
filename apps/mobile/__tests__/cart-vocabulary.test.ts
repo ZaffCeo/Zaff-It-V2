@@ -70,6 +70,24 @@ test('no product card announces its whole tile as a button', () => {
   assert.deepEqual(offenders, [], 'the tile opens the product; its controls are the buttons');
 });
 
+/*
+ * The add label is one phrase, not two glued together.
+ *
+ * `"{addBtn} {name}"` reads "Add Parle-G" in English and "जोड़ें Parle-G" in Hindi —
+ * the verb in front of the noun, because the two halves are concatenated in the
+ * wrong order for the language. The dictionary entry `Add {x0}` is "{x0} जोड़ें",
+ * which is the order Hindi wants, so every card asks for that phrase and the
+ * visible pill keeps its own short label.
+ */
+test('the add label is one translatable phrase, not two glued halves', () => {
+  const offenders = cards
+    .filter(({ text }) =>
+      /translateTemplate\('\{x0\} \{x1\}'[\s\S]{0,120}?(addLabel|t\.addBtn)/.test(text),
+    )
+    .map(({ path }) => rel(path));
+  assert.deepEqual(offenders, [], "use translateTemplate('Add {x0}')");
+});
+
 test('the ratchet is not vacuous: it can see the cards it governs', () => {
   const names = cards.map(({ path }) => rel(path));
   assert.ok(names.length >= 2, `expected both product cards, saw ${names.join(', ')}`);
