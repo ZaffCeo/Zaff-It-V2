@@ -230,6 +230,8 @@ me check hota hai, model ke mood par nahi chhoda.
 
 1. ReUse ke liye Zaffy tools (listings search + "cycle chahiye" jaisa sawaal).
 2. Voice input (jo app pehle se support karta hai, usi flow se).
-3. Real usage ke top 50 sawaalon se FAQ list badhana.
+3. FAQ grown from real-chat candidates: 3 new static topics (how_to_order,
+   guest_mode, contact_support) + ~25 new phrasings; candidate extractor at
+   scripts/extract-faq-candidates.mjs.
 4. Naye sawaal jo model par ja rahe hain, unme se static wale FAQ/identity me
-   daalna (LLM call aur kam).
+   daalna (LLM call aur kam) — next round via the candidate script.
