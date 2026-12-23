@@ -44,6 +44,9 @@ keywords = ["R2_SECRET_ACCESS_KEY"]
 
 [allowlist]
 description = "Zaff-It allowlist"
+# The key-name regexes below describe a *line*, not a bare value: the default
+# target is the matched secret, which is only part of what they describe.
+regexTarget = "line"
 paths = [
   # Templates and migration notes legitimately quote placeholder env names.
   '''\.env\.example''',
