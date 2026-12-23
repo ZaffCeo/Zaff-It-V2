@@ -1449,6 +1449,8 @@ async function extractMemories(admin: SupabaseClient, userId: string, query: str
 interface ChatOutcome {
   /** true when every AI provider failed — UI must show an honest system notice */
   aiDegraded?: boolean;
+  /** Tone mode detected for this turn: friendly | witty | professional | complaints | payments | merchant. */
+  personality?: string;
   reply: string;
   conversationId: string | null;
   /** App screen the assistant told the user to open, if any. */
@@ -1797,6 +1799,7 @@ async function runChat(
         conversationId: convId,
         proposals: [],
         toolTrace: [],
+        personality,
         provider: 'identity',
         model: `identity:${identity.entry.topic}`,
       };
@@ -1843,6 +1846,7 @@ async function runChat(
         conversationId: convId,
         proposals: [],
         toolTrace: [],
+        personality,
         provider: 'faq',
         model: faq.entry.id,
       };
@@ -1877,6 +1881,7 @@ async function runChat(
         conversationId: convId,
         proposals: [],
         toolTrace: [],
+        personality,
         provider: 'cache',
         model: hit.model,
       };
@@ -1937,7 +1942,7 @@ async function runChat(
           : 'Zaffy AI is temporarily unavailable (all providers down) — please try again in a couple of minutes.';
       /* Provider/model stay in the logs and usage table, never in the payload a
        * client could surface — see IDENTITY in the system prompt. */
-      return { reply, conversationId: convId, proposals, toolTrace, navigateTo, navigateParams, provider: 'zaffy', model: 'zaffy', aiDegraded: true };
+      return { reply, conversationId: convId, proposals, toolTrace, navigateTo, navigateParams, personality, provider: 'zaffy', model: 'zaffy', aiDegraded: true };
     }
     providerUsed = resp.provider;
     modelUsed = resp.model;
@@ -2186,7 +2191,7 @@ async function runChat(
     }
   }
 
-  return { reply, conversationId: convId, proposals, toolTrace, navigateTo, navigateParams, provider: providerUsed, model: modelUsed };
+  return { reply, conversationId: convId, proposals, toolTrace, navigateTo, navigateParams, personality, provider: providerUsed, model: modelUsed };
 }
 
 // ---------------------------------------------------------------------------
@@ -2581,6 +2586,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
        */
       mode: accessMode,
       role: actorRole,
+      ...(outcome.personality ? { personality: outcome.personality } : {}),
       ...(outcome.aiDegraded ? { ai_degraded: true } : {}),
     });
   }

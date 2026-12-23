@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   ActivityIndicator,
@@ -62,20 +62,26 @@ interface ChatBubble {
   degraded?: boolean;
 }
 
-const SUGGESTIONS = [
-  'I need 2 kg mangoes and 1 litre milk',
-  'Where can I get the cheapest apple?',
-  'Where is my order?',
-  'Suggest fruits for today',
-];
-
-const PERSONALITY_LABEL: Record<string, string> = {
-  shopping: '🛍 Shopping mode',
-  complaints: '🤝 Care mode',
-  payments: '💳 Payments mode',
-  merchant: '🏪 Merchant mode',
-  casual: '✨ Chat mode',
-};
+/**
+ * Turn the server's detected tone into the header pill. A switch, not a lookup
+ * table keyed by raw strings: an unknown mode falls back to Chat instead of
+ * rendering `undefined` next to the Zaffy name.
+ */
+function personalityLabel(personality: string, t: TranslationDictionary): string {
+  switch (personality) {
+    case 'merchant':
+      return t.zaffyModeMerchant;
+    case 'complaints':
+    case 'serious':
+      return t.zaffyModeCare;
+    case 'payments':
+      return t.zaffyModePayments;
+    case 'professional':
+      return t.zaffyModeShopping;
+    default:
+      return t.zaffyModeChat;
+  }
+}
 
 function uid(): string {
   return `b-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -155,6 +161,10 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [locale, setLocale] = useState<ZaffyLocale>(() => localeForApp(appLanguage));
   const [memoryEnabled, setMemoryEnabled] = useState(true);
   const [memories, setMemories] = useState<ZaffyMemory[]>([]);
+  const [helpOpen, setHelpOpen] = useState(false);
+  // Tone the server detected for the latest reply. Starts at Shopping because
+  // that is what a new chat almost always is; every reply updates it.
+  const [personality, setPersonality] = useState<string>('professional');
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const listRef = useRef<FlatList<ChatBubble>>(null);
   const autoSent = useRef(false);
@@ -202,6 +212,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         );
         setRetryPrompt(null);
         setMode(res.mode);
+        if (res.personality) setPersonality(res.personality);
         if (res.conversation_id) setConversationId(res.conversation_id);
         /*
          * Charter §3 + §2: when Zaffy points at a screen, open it.
@@ -317,8 +328,16 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           kind: 'system',
           text:
             res.action === 'place_order'
-              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ${formatPaise(Number((res.result as { total_paise?: number }).total_paise ?? 0))}. Confirmed.`
-              : 'Done.',
+              ? tr.zaffyOrderConfirmed
+                  .replace(
+                    '{order}',
+                    String((res.result as { order_number?: string }).order_number ?? ''),
+                  )
+                  .replace(
+                    '{total}',
+                    formatPaise(Number((res.result as { total_paise?: number }).total_paise ?? 0)),
+                  )
+              : tr.zaffyDone,
         });
         setBubbles((prev) =>
           prev.map((b) => ({ ...b, proposals: b.proposals?.filter((x) => x.id !== p.id) })),
@@ -337,7 +356,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         setConfirmingId(null);
       }
     },
-    [pushBubble],
+    [pushBubble, tr],
   );
 
   const openHistory = useCallback(async () => {
@@ -437,7 +456,13 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
     setHistoryOpen(false);
   }, []);
 
-  const personalityHint = useMemo(() => PERSONALITY_LABEL.shopping, []);
+  const personalityHint = personalityLabel(personality, tr);
+  const suggestions = [
+    tr.zaffySuggestion1,
+    tr.zaffySuggestion2,
+    tr.zaffySuggestion3,
+    tr.zaffySuggestion4,
+  ];
 
   const renderItem = ({ item }: { item: ChatBubble }) => {
     if (item.kind === 'user') {
@@ -477,7 +502,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 style={styles.retryBtn}
               >
                 <Ionicons name="refresh" size={13} color={BRAND_COLORS.charcoalBlack} />
-                <Text style={styles.retryBtnText}>Retry</Text>
+                <Text style={styles.retryBtnText}>{tr.zaffyRetryBtn}</Text>
               </Pressable>
             )}
           </View>
@@ -539,7 +564,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 {line}
               </Text>
             ))}
-            <Text style={styles.proposalMeta}>Confirmation required · expires in 10 minutes</Text>
+            <Text style={styles.proposalMeta}>{tr.zaffyProposalExpiry}</Text>
             <View style={styles.proposalActions}>
               <Pressable
                 onPress={() => void confirmProposal(p)}
@@ -551,7 +576,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 {confirmingId === p.id ? (
                   <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
                 ) : (
-                  <Text style={styles.proposalConfirmText}>Confirm</Text>
+                  <Text style={styles.proposalConfirmText}>{tr.zaffyConfirmBtn}</Text>
                 )}
               </Pressable>
               <Pressable
@@ -567,7 +592,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 accessibilityRole="button"
                 accessibilityLabel={tr.zaffyChatRejectA11y}
               >
-                <Text style={styles.proposalRejectText}>Reject</Text>
+                <Text style={styles.proposalRejectText}>{tr.zaffyRejectBtn}</Text>
               </Pressable>
             </View>
           </View>
@@ -599,9 +624,17 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Zaffy AI</Text>
             <Text style={styles.headerSub}>
-              {mode === 'anon' ? 'Guest mode · sign in for full power' : personalityHint}
+              {mode === 'anon' ? tr.zaffyGuestMode : personalityHint}
             </Text>
           </View>
+          <Pressable
+            onPress={() => setHelpOpen(true)}
+            style={styles.headerBtn}
+            accessibilityRole="button"
+            accessibilityLabel={tr.zaffyChatHelp}
+          >
+            <Ionicons name="help-circle-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
+          </Pressable>
           <Pressable
             onPress={() => void openHistory()}
             style={styles.headerBtn}
@@ -637,11 +670,14 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text style={styles.emptyMascot}>🤖</Text>
               <Text style={styles.emptyTitle}>{tr.zaffyChatGreeting}</Text>
               <Text style={styles.emptySub}>
-                I can help with shopping, order tracking and support — in Hindi, Hinglish or
-                English.
+                {translateTemplate(
+                  'I can help with shopping, order tracking and support — in Hindi, Hinglish or English.',
+                  language,
+                  {},
+                )}
               </Text>
               <View style={styles.suggestionWrap}>
-                {SUGGESTIONS.map((s) => (
+                {suggestions.map((s) => (
                   <Pressable
                     key={s}
                     onPress={() => void send(s, null)}
@@ -734,6 +770,37 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 ))}
               </ScrollView>
             </View>
+          </View>
+        ) : null}
+
+        {/* Help sheet — what Zaffy does, what it may do alone, and how memory works. */}
+        {helpOpen ? (
+          <View style={styles.modalOverlay}>
+            <Pressable style={styles.modalBackdrop} onPress={() => setHelpOpen(false)} />
+            <ScrollView style={styles.modalSheet}>
+              <View style={styles.modalHead}>
+                <Text style={styles.modalTitle}>{tr.zaffyHelpTitle}</Text>
+                <Pressable
+                  onPress={() => setHelpOpen(false)}
+                  style={styles.helpCloseBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr.zaffyChatHelp}
+                >
+                  <Ionicons name="close" size={18} color={BRAND_COLORS.pureWhite} />
+                </Pressable>
+              </View>
+              {[
+                [tr.zaffyHelpShoppingTitle, tr.zaffyHelpShoppingBody],
+                [tr.zaffyHelpOrdersTitle, tr.zaffyHelpOrdersBody],
+                [tr.zaffyHelpPermissionsTitle, tr.zaffyHelpPermissionsBody],
+                [tr.zaffyHelpPrivacyTitle, tr.zaffyHelpPrivacyBody],
+              ].map(([title, body]) => (
+                <View key={title} style={styles.helpBlock}>
+                  <Text style={styles.sectionLabel}>{title}</Text>
+                  <Text style={styles.helpBody}>{body}</Text>
+                </View>
+              ))}
+            </ScrollView>
           </View>
         ) : null}
 

@@ -40,6 +40,8 @@ export interface ZaffyChatResult {
   model?: string;
   mode: 'user' | 'anon';
   role: string;
+  /** Tone mode detected for this turn (friendly, professional, complaints, payments, merchant). */
+  personality?: string;
   /**
    * Charter §3: the screen Zaffy pointed at, and any params for it.
    *
