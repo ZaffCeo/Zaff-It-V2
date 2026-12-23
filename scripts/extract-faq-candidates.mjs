@@ -90,12 +90,16 @@ for (const [q, n] of counts) {
   if (matchFaq) {
     try {
       if (matchFaq(q, 'hi-Latn')) covered = true;
-    } catch {}
+    } catch {
+      /* A matcher that throws on one row must not hide the rest of the list. */
+    }
   }
   if (!covered && matchIdentity) {
     try {
       if (matchIdentity(q, 'hi-Latn')) covered = true;
-    } catch {}
+    } catch {
+      /* Same rule as above: an unreadable row is not a reason to stop. */
+    }
   }
   if (!covered) uncovered.push({ q, n });
 }

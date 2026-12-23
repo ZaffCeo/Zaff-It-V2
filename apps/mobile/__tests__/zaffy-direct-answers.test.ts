@@ -83,7 +83,11 @@ test('offers are listed with their own terms, capped', async () => {
   const answer = formatOffersAnswer({ offers }, 'en');
   assert.ok(answer);
   for (let i = 1; i <= OFFER_LIST_LIMIT; i++) assert.match(answer, new RegExp(`Offer ${i}\\b`));
-  assert.doesNotMatch(answer, new RegExp(`Offer ${OFFER_LIST_LIMIT + 1}\\b`), 'the list must be capped');
+  assert.doesNotMatch(
+    answer,
+    new RegExp(`Offer ${OFFER_LIST_LIMIT + 1}\\b`),
+    'the list must be capped',
+  );
   assert.match(answer, /till 31 Dec/, 'the end date is what makes an offer actionable');
   /* The discount lives at checkout; the row does not carry a number we could
    * quote safely, and the copy must not pretend otherwise. */

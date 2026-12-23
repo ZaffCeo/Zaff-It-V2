@@ -78,16 +78,22 @@ export const styles = StyleSheet.create({
     marginTop: SPACING.xs,
     marginBottom: SPACING.md,
   },
+  /*
+   * A pill, because a bare "See All →" next to a 20dp heading read as part of the
+   * heading. The pill is the action; the heading is the name.
+   */
   seeAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    minHeight: TOUCH_TARGETS.minSize,
-    paddingHorizontal: SPACING.xs,
+    gap: 2,
+    minHeight: 30,
+    paddingLeft: SPACING.sm,
+    paddingRight: SPACING.xs + 2,
+    borderRadius: RADII.full,
   },
   seeAllText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12.5,
+    fontWeight: '700',
     letterSpacing: -0.1,
   },
   /*
@@ -242,26 +248,26 @@ export const styles = StyleSheet.create({
    * as a card sitting on paper rather than as a box drawn on it.
    */
   rowCard: {
-    borderRadius: RADII.md,
-    padding: 6,
+    borderRadius: RADII.lg,
+    padding: 8,
     ...CARD.flat.layers.ambient,
   },
   rowCardVisual: {
-    height: 104,
-    borderRadius: RADII.sm,
+    height: 112,
+    borderRadius: RADII.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   rowCardArt: { fontSize: 44 },
   rowCardBadge: {
     position: 'absolute',
-    top: 4,
-    left: 4,
+    top: 6,
+    left: 6,
     // The discount badge is an offer, not an action — terracotta, always.
     backgroundColor: WARM.offer,
-    borderRadius: 4,
-    paddingHorizontal: 5,
+    borderRadius: RADII.sm,
+    paddingHorizontal: 6,
     paddingVertical: 2,
   },
   rowCardBadgeText: {
@@ -313,7 +319,7 @@ export const styles = StyleSheet.create({
    * 16 against an 11 mrp is the whole hierarchy in two numbers: what it costs, what it
    * used to cost, and no doubt about which is which.
    */
-  rowCardPrice: { fontSize: 17, lineHeight: 21, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rowCardPrice: { fontSize: 18, lineHeight: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
   rowCardMrp: {
     fontSize: 11,
     fontWeight: '400',
@@ -325,9 +331,9 @@ export const styles = StyleSheet.create({
        money" on a tile that otherwise opens the product sheet. */
     flexDirection: 'row',
     gap: 1,
-    paddingHorizontal: 8,
-    height: 28,
-    minWidth: 28,
+    paddingHorizontal: 9,
+    height: 30,
+    minWidth: 30,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -341,11 +347,12 @@ export const styles = StyleSheet.create({
   rowCardStepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: RADII.sm,
+    borderRadius: RADII.full,
+    overflow: 'hidden',
   },
   rowCardStepBtn: {
-    width: 26,
-    height: 28,
+    width: 28,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },

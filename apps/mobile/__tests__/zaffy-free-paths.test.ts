@@ -54,7 +54,10 @@ test('every locale the app sends maps to a language the cache accepts', async ()
 
   for (const tag of CLIENT_LOCALES) {
     const mapped = normaliseLanguageTag(tag);
-    assert.ok(allowed.has(mapped), `client locale "${tag}" maps to "${mapped}", which the table rejects`);
+    assert.ok(
+      allowed.has(mapped),
+      `client locale "${tag}" maps to "${mapped}", which the table rejects`,
+    );
   }
 });
 
@@ -92,7 +95,12 @@ test('a greeting is recognised as a greeting, and nothing else is', async () => 
   /* "ye hi chahiye" is "this is exactly what I want" — a word-boundary match on
    * `hi` would greet a customer who just asked for a product, and would swallow
    * the request. A greeting is the whole message or it is not a greeting. */
-  for (const question of ['ye hi chahiye', 'hi fi speaker chahiye', 'hello kitty cake', 'namaste delivery charge']) {
+  for (const question of [
+    'ye hi chahiye',
+    'hi fi speaker chahiye',
+    'hello kitty cake',
+    'namaste delivery charge',
+  ]) {
     assert.equal(mod.isGreetingOnly(question), false, `"${question}" is not a greeting`);
   }
 });
@@ -121,8 +129,17 @@ test('no realistic opener reaches the model', async () => {
    * canned answer here or a `needs_data` entry in `faq.ts`, not a weaker test.
    */
   const OPENERS = [
-    'hi', 'hii', 'hello', 'hey', 'namaste', 'namaskar', 'ram ram',
-    'good morning', 'good evening', 'hi zaffy', 'नमस्ते',
+    'hi',
+    'hii',
+    'hello',
+    'hey',
+    'namaste',
+    'namaskar',
+    'ram ram',
+    'good morning',
+    'good evening',
+    'hi zaffy',
+    'नमस्ते',
   ];
   const POLICY = [
     'delivery charge kitna hai',
@@ -178,7 +195,11 @@ test('the phrasings measured missing are answered from copy', async () => {
     ['delivery kaha tak hoti hai', 'service_area'],
   ];
   for (const [question, id] of expected) {
-    assert.equal(matchFaq(question, 'hi-Latn')?.entry.id, id, `"${question}" should be answered by ${id}`);
+    assert.equal(
+      matchFaq(question, 'hi-Latn')?.entry.id,
+      id,
+      `"${question}" should be answered by ${id}`,
+    );
   }
 });
 
@@ -204,7 +225,11 @@ test('a failed payment is never answered by the payment-methods card', async () 
     'double payment ho gaya',
     'पेमेंट फेल हो गया',
   ]) {
-    assert.equal(matchFaq(question, 'hi-Latn'), null, `"${question}" must reach the payment/order data`);
+    assert.equal(
+      matchFaq(question, 'hi-Latn'),
+      null,
+      `"${question}" must reach the payment/order data`,
+    );
     assert.ok(needsLiveData(question), `"${question}" must be flagged as needing live data`);
   }
   /* …while the how-to question still gets the free card. */

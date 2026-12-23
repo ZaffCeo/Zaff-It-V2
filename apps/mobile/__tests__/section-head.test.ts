@@ -39,12 +39,23 @@ const sources = walk(HOME).map((path) => ({
 }));
 
 test('the section head is one size, and it is the rung on the ladder', () => {
+  /*
+   * 17/800 -> `TYPOGRAPHY.headlineMd` (20/26, display, 700).
+   *
+   * The old rung was right for a label row and wrong for a page: at 17/800 the six
+   * section heads on Home sat at the same weight and near the same size as the
+   * product names under them, so the feed had a header and then thirty cards with
+   * nothing between. The head is now the page's second level, and it reads the
+   * size from the type scale rather than typing a number — the ratchet's point is
+   * that there is *one* rung, and a token cannot drift by a point.
+   */
+  assert.match(HEAD, /\.\.\.TYPOGRAPHY\.headlineMd/, 'title comes from the type scale');
   assert.match(
     HEAD,
-    /fontSize: 17,\s*\n\s*lineHeight: 22,\s*\n\s*fontWeight: '800'/,
-    'title is 17/800 — the premium TYPE rung, not 16 and not 18',
+    /title: \{\s*\n\s*\.\.\.TYPOGRAPHY\.headlineMd,\s*\n\s*letterSpacing: -0\.2,/,
+    'one title rung, and the tracking belongs to the rung',
   );
-  assert.match(HEAD, /const DISC_SIZE = 28;/, 'one disc size');
+  assert.match(HEAD, /const DISC_SIZE = 24;/, 'one disc size');
   assert.match(
     HEAD,
     /topGap = RHYTHM\.sectionGap/,

@@ -23,6 +23,7 @@ import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
 import { PeekingBannerCarousel } from './banner/PeekingBannerCarousel';
 import { SectionHead } from './SectionHead';
+import { ZaffyPromptRail } from './ZaffyPromptRail';
 import { homeBannerSlides } from './banner/homeBannerSlides';
 import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
@@ -264,6 +265,9 @@ type Props = {
         }}
         onZaffyPress={() => openZaffyWithPrompt('')}
       />
+
+      {/* The four questions Zaffy answers for free, one tap from the field. */}
+      <ZaffyPromptRail t={t} surface={surface} onAsk={openZaffyWithPrompt} />
 
       {/*
         ── The hero carousel ────────────────────────────────────────────────
