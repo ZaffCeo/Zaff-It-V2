@@ -162,6 +162,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [memoryEnabled, setMemoryEnabled] = useState(true);
   const [memories, setMemories] = useState<ZaffyMemory[]>([]);
   const [helpOpen, setHelpOpen] = useState(false);
+  // Per-bubble thumbs feedback, sent to the existing POST /feedback route.
+  const [feedback, setFeedback] = useState<Record<string, 'up' | 'down'>>({});
+  // Standalone-Zaffy waitlist consent — stored only after this real tap.
+  const [waitlistJoined, setWaitlistJoined] = useState(false);
+  const [waitlistBusy, setWaitlistBusy] = useState(false);
   // Tone the server detected for the latest reply. Starts at Shopping because
   // that is what a new chat almost always is; every reply updates it.
   const [personality, setPersonality] = useState<string>('professional');
@@ -456,6 +461,35 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
     setHistoryOpen(false);
   }, []);
 
+  const sendBubbleFeedback = useCallback(
+    async (bubbleId: string, rating: 'up' | 'down') => {
+      setFeedback((prev) => ({ ...prev, [bubbleId]: rating }));
+      try {
+        await zaffyApi.sendFeedback(rating === 'up' ? 5 : 1, conversationId);
+      } catch {
+        // Revert the optimistic mark: an unsent rating must not look saved.
+        setFeedback((prev) => {
+          const next = { ...prev };
+          delete next[bubbleId];
+          return next;
+        });
+      }
+    },
+    [conversationId],
+  );
+
+  const joinWaitlist = useCallback(async () => {
+    setWaitlistBusy(true);
+    try {
+      await zaffyApi.recordWaitlist('joined', 'chat');
+      setWaitlistJoined(true);
+    } catch {
+      /* sign-in or network failed: leave the button so the user can retry */
+    } finally {
+      setWaitlistBusy(false);
+    }
+  }, []);
+
   const personalityHint = personalityLabel(personality, tr);
   const suggestions = [
     tr.zaffySuggestion1,
@@ -532,6 +566,36 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             ) : null}
           </View>
           <Text style={styles.zaffyText}>{item.text}</Text>
+          {feedback[item.id] ? (
+            <View style={styles.feedbackRow}>
+              <Text style={styles.feedbackThanks}>{tr.zaffyFeedbackThanks}</Text>
+            </View>
+          ) : (
+            <View style={styles.feedbackRow}>
+              <Pressable
+                onPress={() => void sendBubbleFeedback(item.id, 'up')}
+                style={styles.feedbackBtn}
+                accessibilityRole="button"
+                accessibilityLabel={tr.zaffyFeedbackHelpful}
+              >
+                <Ionicons name="thumbs-up-outline" size={13} color={BRAND_COLORS.goldSoftStrong} />
+                <Text style={styles.feedbackBtnText}>{tr.zaffyFeedbackHelpful}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void sendBubbleFeedback(item.id, 'down')}
+                style={styles.feedbackBtn}
+                accessibilityRole="button"
+                accessibilityLabel={tr.zaffyFeedbackNotHelpful}
+              >
+                <Ionicons
+                  name="thumbs-down-outline"
+                  size={13}
+                  color={BRAND_COLORS.goldSoftStrong}
+                />
+                <Text style={styles.feedbackBtnText}>{tr.zaffyFeedbackNotHelpful}</Text>
+              </Pressable>
+            </View>
+          )}
           {item.tools ? (
             <View style={styles.toolRow}>
               {item.tools.map((t, i) => (
@@ -800,6 +864,28 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Text style={styles.helpBody}>{body}</Text>
                 </View>
               ))}
+              {mode === 'user' ? (
+                <View style={styles.helpBlock}>
+                  <Text style={styles.helpBody}>
+                    {waitlistJoined ? tr.zaffyWaitlistJoined : tr.zaffyWaitlistPrompt}
+                  </Text>
+                  {!waitlistJoined ? (
+                    <Pressable
+                      onPress={() => void joinWaitlist()}
+                      disabled={waitlistBusy}
+                      style={styles.waitlistBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={tr.zaffyWaitlistBtn}
+                    >
+                      {waitlistBusy ? (
+                        <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+                      ) : (
+                        <Text style={styles.waitlistBtnText}>{tr.zaffyWaitlistBtn}</Text>
+                      )}
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
             </ScrollView>
           </View>
         ) : null}

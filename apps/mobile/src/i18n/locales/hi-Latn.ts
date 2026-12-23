@@ -173,6 +173,12 @@ export const hiLatn: TranslationDictionary = {
   zaffyHelpPrivacyTitle: 'Memory aur privacy',
   zaffyHelpPrivacyBody:
     'Zaffy sirf wahi preferences yaad rakhta hai jo aap approve karte hain. Settings me memory off ya delete karein. Aapke order, wallet aur cart kabhi share nahi hote.',
+  zaffyFeedbackHelpful: 'Helpful tha',
+  zaffyFeedbackNotHelpful: 'Helpful nahi tha',
+  zaffyFeedbackThanks: 'Feedback ke liye shukriya!',
+  zaffyWaitlistPrompt: 'Alag Zaffy app chahiye? Interest save karne ke liye dabayein.',
+  zaffyWaitlistBtn: 'Mujhe batayein',
+  zaffyWaitlistJoined: 'Aapki interest save ho gayi.',
   zaffyActionConfirm: 'Action confirm karein',
   zaffyActionPlaceOnline: 'Order karein (online payment)',
   zaffyActionPlaceCod: 'Order karein (cash on delivery)',

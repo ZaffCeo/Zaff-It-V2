@@ -173,6 +173,12 @@ export const en: TranslationDictionary = {
   zaffyHelpPrivacyTitle: 'Memory & privacy',
   zaffyHelpPrivacyBody:
     'Zaffy saves only preferences you approve. Turn memory off or delete them in Settings. Your orders, wallet and cart are never shared.',
+  zaffyFeedbackHelpful: 'Helpful',
+  zaffyFeedbackNotHelpful: 'Not helpful',
+  zaffyFeedbackThanks: 'Thanks for the feedback!',
+  zaffyWaitlistPrompt: 'Want a standalone Zaffy app? Tap to save your interest.',
+  zaffyWaitlistBtn: 'Notify me',
+  zaffyWaitlistJoined: 'Your interest is saved.',
   zaffyActionConfirm: 'Confirm action',
   zaffyActionPlaceOnline: 'Place order (pay online)',
   zaffyActionPlaceCod: 'Place order (cash on delivery)',

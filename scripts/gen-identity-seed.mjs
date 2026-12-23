@@ -155,7 +155,7 @@ Jin lines ko badalna hai, unka naya text likh kar bhej do. **Jo nahi badalna, ch
 | \`mwr\` (Marwari) \`hi\` ki copy nahi honi chahiye | Warna Marwari "translate" hui dikhegi par hogi nahi. |
 | Company ka credit **dono** ka naam le — ZaffmIND Technologies **aur** Zaff Group | Approved credit joint hai; ek naam chhodna bug hai aur test fail hota hai. |
 | App ka naam **Zaff-It** likha jaye | Spelling product ka naam hai. |
-| Answer me founder ka personal naam / email / number nahi | Canned answer deploy ke bina badal nahi sakta, aur zaroorat bhi nahi. Partnership ke liye draft offer karo. |
+| Founder ka **naam** (Farzand Ali) public hai, par phone / address / family / salary nahi | Naam poochhne par batana hai; private details share nahi hoti. Partnership ke liye draft offer karo. |
 | Har jawab ~1–3 vaakiya | Identity answer ek redirect hai, essay nahi. |
 
 ---

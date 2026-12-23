@@ -172,6 +172,12 @@ export const mwr: TranslationDictionary = {
   zaffyHelpPrivacyTitle: 'मेमोरी अर प्राइवेसी',
   zaffyHelpPrivacyBody:
     'Zaffy सिर्फ़ वई पसंद याद रखतो जको थे मंज़ूर करो। Settings में मेमोरी बंद या डिलीट करो। थारा ऑर्डर, वॉलेट अर कार्ट कदेई शेयर कोनी हुवै।',
+  zaffyFeedbackHelpful: 'मददगार',
+  zaffyFeedbackNotHelpful: 'मददगार कोनी',
+  zaffyFeedbackThanks: 'फीडबैक खातर धन्यवाद!',
+  zaffyWaitlistPrompt: 'अलग Zaffy ऐप चाईजे? दिलचस्पी सेव करण खातर दबावो।',
+  zaffyWaitlistBtn: 'म्हाने बताओ',
+  zaffyWaitlistJoined: 'थारी दिलचस्पी सेव हुई गई।',
   zaffyActionConfirm: 'काम पक्को करो',
   zaffyActionPlaceOnline: 'ऑर्डर करो (ऑनलाइन पैसा)',
   zaffyActionPlaceCod: 'ऑर्डर करो (नकद पैसा)',

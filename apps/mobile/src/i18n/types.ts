@@ -254,6 +254,12 @@ export interface TranslationDictionary {
   zaffyHelpPermissionsBody: string;
   zaffyHelpPrivacyTitle: string;
   zaffyHelpPrivacyBody: string;
+  zaffyFeedbackHelpful: string;
+  zaffyFeedbackNotHelpful: string;
+  zaffyFeedbackThanks: string;
+  zaffyWaitlistPrompt: string;
+  zaffyWaitlistBtn: string;
+  zaffyWaitlistJoined: string;
   zaffyActionConfirm: string;
   zaffyActionPlaceOnline: string;
   zaffyActionPlaceCod: string;
