@@ -347,7 +347,10 @@ function buildCheckoutHtml(opts: {
     rzp.open();
     document.getElementById('status').style.display = 'none';
   } catch (e) {
-    post({ type: 'failed', description: 'Checkout failed to start: ' + e.message });
+    /* The sheet never opened, so the bank was never asked. The classifier needs
+     * the code, not prose: a startup exception used to arrive as an English
+     * sentence that matched none of the bank wordings. */
+    post({ type: 'failed', code: 'CHECKOUT_INIT_ERROR', description: String(e && e.message) });
   }
 </script>
 </body>

@@ -142,7 +142,10 @@ than assuming:
   budgets. A file that grows past its budget fails **even if the code is correct**,
   and a file that shrinks fails too (the budget must be lowered with it).
 - `node scripts/i18n-audit.mjs` — untranslated customer strings; every new UI
-  string needs all four locales (`en`, `hi`, `hi-Latn`, `mwr`).
+  string needs all four locales (`en`, `hi`, `hi-Latn`, `mwr`). The count reached
+  **zero** on 2026-12-23 and the baseline (`i18n-baseline.json`) is `{total: 0}`,
+  so the first new hardcoded string fails the suite. A `label` or `title` next to
+  its `labelKey` / `titleKey` is a deliberate English fallback, not debt.
 - A screen's "could not load" branch renders `<ScreenErrorState>` from
   `@/shared/ui`. Seven screens had drawn it by hand, five different buttons for
   the same button and three English-only bodies; `__tests__/screen-error-state.test.ts`

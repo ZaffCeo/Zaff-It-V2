@@ -94,6 +94,14 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   /* Merchant orders: a merchant reading Hinglish says "Ready / Closed" exactly
    * like that — the Devanagari column carries तैयार / बंद. */
   'moReadyClosed',
+  /* Wallet bazaar: the print-shop service, the VIP pass and the Request-It door
+   * are brand or partner names — a Hinglish speaker says them in Latin script,
+   * and the Devanagari columns carry the transliteration. */
+  'reqItTitle',
+  'wlPerkBwLabel',
+  'wlPerkBwSub',
+  'wlPerkLabelVip',
+  'wlPerkVipTag',
   'freeLabel', // "FREE" is printed on the price tag itself
   'phonePlaceholder', // digits
   'razorpayTitle', // product name

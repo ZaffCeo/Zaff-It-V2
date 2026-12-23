@@ -179,7 +179,7 @@ export const WalletScreen: React.FC = () => {
       setToast('Still loading your coin balance — try again in a moment.');
       return;
     }
-    setToast(redemptionMessage(perk, balance));
+    setToast(redemptionMessage(perk, balance, t));
   };
 
   React.useEffect(() => {
@@ -770,17 +770,17 @@ export const WalletScreen: React.FC = () => {
                       },
                     ]}
                   >
-                    {r.redeemableAtCheckout ? r.tag : `${r.tag} · SOON`}
+                    {r.redeemableAtCheckout ? t[r.tagKey] : `${t[r.tagKey]} · ${t.wlSoon}`}
                   </Text>
                 </View>
                 <Text
                   style={[styles.rewardLabel, { color: surface.textPrimary }]}
                   numberOfLines={1}
                 >
-                  {r.label}
+                  {t[r.labelKey] ?? r.label}
                 </Text>
                 <Text style={[styles.rewardSub, { color: surface.textMuted }]} numberOfLines={1}>
-                  {r.sub}
+                  {t[r.subKey] ?? r.sub}
                 </Text>
                 <View
                   style={[

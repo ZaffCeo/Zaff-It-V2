@@ -95,6 +95,7 @@ export function describePaymentError(input: PaymentErrorInput): PaymentErrorInfo
     code === 'network_error' ||
     code === 'gateway_error' ||
     code === 'server_error' ||
+    code === 'checkout_init_error' ||
     /\bnetwork\b|\btimed? ?out\b|\btimeout\b|\bgateway\b/.test(text)
   ) {
     return UNCONFIRMED;

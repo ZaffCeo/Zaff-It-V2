@@ -13,6 +13,8 @@
 
 import { paiseToCoins } from '@zaff-it/shared/reward';
 
+import type { TranslationDictionary } from '@/i18n/types';
+
 /** One row in the Z-Coins passbook. `coins` is signed: negative on redemption. */
 export type LedgerEntry = {
   id: string;
@@ -38,6 +40,15 @@ export type RewardCat = 'flat' | 'free' | 'vip';
  */
 export type Redemption = {
   id: string;
+  /**
+   * What the card renders. The English `label`/`sub`/`tag` below stay as the
+   * canonical values — the rupee-invariant test reads them, the search index
+   * reads them, and neither may move with the active locale. The bazaar shows
+   * the dictionary's version when it has one.
+   */
+  labelKey: keyof TranslationDictionary;
+  subKey: keyof TranslationDictionary;
+  tagKey: keyof TranslationDictionary;
   label: string;
   sub: string;
   coins: number;
@@ -55,6 +66,7 @@ export type Redemption = {
    */
   redeemableAtCheckout: boolean;
   /** Shown when the perk is not live yet; required when it is not redeemable. */
+  reasonKey?: keyof TranslationDictionary;
   unavailableReason?: string;
   cat: RewardCat;
   tag: string;
@@ -63,17 +75,24 @@ export type Redemption = {
 export const REDEMPTIONS: Redemption[] = [
   {
     id: 'bw',
+    labelKey: 'wlPerkBwLabel',
+    subKey: 'wlPerkBwSub',
+    tagKey: 'wlPerkBwTag',
     label: 'B&W Xerox ×10',
     sub: 'Cyber Hub Xerox service',
     coins: 50,
     valuePaise: null,
     redeemableAtCheckout: false,
+    reasonKey: 'wlPerkBwReason',
     unavailableReason: 'Print-shop perks need a store-side voucher flow — not live yet.',
     cat: 'free',
     tag: 'SERVICE',
   },
   {
     id: 'r10',
+    labelKey: 'wlPerkR10Label',
+    subKey: 'wlPerkR10Sub',
+    tagKey: 'wlPerkR10Tag',
     label: '₹10 OFF',
     sub: 'Any order',
     coins: paiseToCoins(1_000),
@@ -84,28 +103,39 @@ export const REDEMPTIONS: Redemption[] = [
   },
   {
     id: 'fdel',
+    labelKey: 'wlPerkFdelLabel',
+    subKey: 'wlPerkFdelSub',
+    tagKey: 'wlPerkFdelTag',
     label: 'FREE Delivery',
     sub: 'Next 3 orders',
     coins: 150,
     valuePaise: null,
     redeemableAtCheckout: false,
+    reasonKey: 'wlPerkFdelReason',
     unavailableReason: 'Delivery fees are never paid with coins — this needs a coupon.',
     cat: 'free',
     tag: 'FREE ITEM',
   },
   {
     id: 'gday',
+    labelKey: 'wlPerkGdayLabel',
+    subKey: 'wlPerkGdaySub',
+    tagKey: 'wlPerkGdayTag',
     label: 'Free snack pack',
     sub: 'Pick up at a partner store',
     coins: 150,
     valuePaise: null,
     redeemableAtCheckout: false,
+    reasonKey: 'wlPerkGdayReason',
     unavailableReason: 'A free item has to come from the store, not from your balance.',
     cat: 'free',
     tag: 'FREE ITEM',
   },
   {
     id: 'r50',
+    labelKey: 'wlPerkR50Label',
+    subKey: 'wlPerkR50Sub',
+    tagKey: 'wlPerkR50Tag',
     label: '₹50 OFF',
     sub: 'Orders ₹299+',
     coins: paiseToCoins(5_000),
@@ -116,11 +146,15 @@ export const REDEMPTIONS: Redemption[] = [
   },
   {
     id: 'vip',
+    labelKey: 'wlPerkLabelVip',
+    subKey: 'wlPerkVipSub',
+    tagKey: 'wlPerkVipTag',
     label: 'VIP Fast Pass',
     sub: 'Priority runner, 1 day',
     coins: 800,
     valuePaise: null,
     redeemableAtCheckout: false,
+    reasonKey: 'wlPerkVipReason',
     unavailableReason: 'Priority dispatch is not built into the rider queue yet.',
     cat: 'vip',
     tag: 'ZAFF VIP',
@@ -164,14 +198,24 @@ export const HOW_IT_WORKS = [
  * in demo builds the coins simply disappeared. Coins are only spent by the order
  * RPC, so this returns an explanation, never a mutation.
  */
-export function redemptionMessage(perk: Redemption, balance: number | null): string {
+export function redemptionMessage(
+  perk: Redemption,
+  balance: number | null,
+  t?: TranslationDictionary,
+): string {
+  const label = (t && t[perk.labelKey]) || perk.label;
   if (!perk.redeemableAtCheckout) {
-    return perk.unavailableReason ?? 'This perk is not live yet.';
+    const reason = perk.reasonKey ? t?.[perk.reasonKey] : undefined;
+    return reason ?? perk.unavailableReason ?? 'This perk is not live yet.';
   }
   if (balance !== null && !canAfford(balance, perk)) {
-    return `${coinsShort(balance, perk)} more Z-Coins needed for ${perk.label}.`;
+    const template = t?.wlPerkCoinsNeeded ?? '{n} more Z-Coins needed for {perk}.';
+    return template.replace('{n}', String(coinsShort(balance, perk))).replace('{perk}', label);
   }
-  return `Spend ${perk.coins} Z-Coins at checkout — turn on "Use Z-Coins" while placing the order.`;
+  const template =
+    t?.wlPerkSpendAtCheckout ??
+    'Spend {n} Z-Coins at checkout — turn on "Use Z-Coins" while placing the order.';
+  return template.replace('{n}', String(perk.coins));
 }
 
 /** A perk is affordable when the balance covers it exactly — `>=`, not `>`. */
