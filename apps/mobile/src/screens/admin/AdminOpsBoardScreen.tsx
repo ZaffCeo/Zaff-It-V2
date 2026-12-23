@@ -20,6 +20,7 @@ import { useOpsBoard } from '@/features/admin/hooks/useOpsBoard';
 import { useVerticalOrders } from '@/features/admin/hooks/useVerticalOrders';
 import { VerticalOrderQueue } from '@/features/admin/components/VerticalOrderQueue';
 import type { VerticalOrder } from '@/features/admin/verticalOrders';
+import type { TranslationDictionary } from '@/i18n/types';
 
 // Shared with the data layer (features -> screens would be a cycle).
 export type {
@@ -323,15 +324,18 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
           <View style={styles.filterRow}>
             {(['all', 'critical', 'warning'] as const).map((sev) => {
               const selected = severityFilter === sev;
+              const chipLabel = SEVERITY_LABEL[sev](t);
               return (
                 <TouchableOpacity
                   key={sev}
                   style={[styles.filterChip, selected && styles.filterChipActive]}
                   onPress={() => setSeverityFilter(sev)}
                   accessibilityRole="button"
+                  accessibilityLabel={chipLabel}
+                  accessibilityState={{ selected }}
                 >
                   <Text style={[styles.filterChipText, selected && styles.filterChipTextActive]}>
-                    {sev.toUpperCase()}
+                    {chipLabel.toUpperCase()}
                   </Text>
                 </TouchableOpacity>
               );
@@ -383,6 +387,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                       style={styles.excSecondaryBtn}
                       onPress={() => onReassignRider?.(exc.id)}
                       accessibilityRole="button"
+                      accessibilityLabel={`${t.opsReassignRider} — ${exc.summary}`}
                     >
                       <Text style={styles.excSecondaryBtnText}>{t.opsReassignRider}</Text>
                     </TouchableOpacity>
@@ -390,6 +395,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                       style={styles.excResolveBtn}
                       onPress={() => handleResolve(exc.id)}
                       accessibilityRole="button"
+                      accessibilityLabel={`${t.opsMarkResolved} — ${exc.summary}`}
                     >
                       <Text style={styles.excResolveBtnText}>{t.opsMarkResolved}</Text>
                     </TouchableOpacity>
@@ -522,6 +528,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
             style={styles.primaryCta}
             onPress={handleSaveRules}
             accessibilityRole="button"
+            accessibilityLabel={t.opsSaveZoneRules}
           >
             <Text style={styles.primaryCtaText}>{t.opsSaveZoneRules}</Text>
           </TouchableOpacity>
@@ -550,8 +557,9 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                 style={styles.excSecondaryBtn}
                 onPress={() => setDarkStoreConfirmVisible(false)}
                 accessibilityRole="button"
+                accessibilityLabel={t.opsCancel}
               >
-                <Text style={styles.excSecondaryBtnText}>Cancel</Text>
+                <Text style={styles.excSecondaryBtnText}>{t.opsCancel}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.excResolveBtn}
@@ -561,6 +569,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                   setDarkStoreConfirmVisible(false);
                 }}
                 accessibilityRole="button"
+                accessibilityLabel={t.opsEnableFlag}
               >
                 <Text style={styles.excResolveBtnText}>{t.opsEnableFlag}</Text>
               </TouchableOpacity>
@@ -581,6 +590,14 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
  * own incidents trains the operator to ignore the list, which is how a real
  * SLA breach gets missed.
  */
+/** The severity chips, in the merchant's language rather than `sev.toUpperCase()`. */
+const SEVERITY_LABEL: Record<'all' | 'critical' | 'warning', (t: TranslationDictionary) => string> =
+  {
+    all: (t) => t.opsSeverityAll,
+    critical: (t) => t.opsSeverityCritical,
+    warning: (t) => t.opsSeverityWarning,
+  };
+
 export const AdminOpsBoardScreen: React.FC = () => {
   const board = useOpsBoard();
   const verticals = useVerticalOrders();

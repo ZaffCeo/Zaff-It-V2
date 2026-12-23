@@ -32,9 +32,18 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
 
 const UNLABELLED_DEBT: Record<string, number> = {
-  'screens/admin/AdminOpsBoardScreen.tsx': 6,
-  'screens/customer/support/ZaffyChatScreen.tsx': 7,
-  'screens/customer/services/MedicineScreen.tsx': 7,
+  // 6 → 0: the severity chips speak the dictionary and state their selection;
+  // both exception actions name the exception they act on; the confirm modal's
+  // Cancel and Enable now read from keys (2026-12-23).
+  'screens/admin/AdminOpsBoardScreen.tsx': 0,
+  // 7 → 0: suggestions, new chat, history rows (title), language chips
+  // (selected state) and memory approve (memory text); both sheet backdrops
+  // announce a close action for VoiceOver (2026-12-23).
+  'screens/customer/support/ZaffyChatScreen.tsx': 0,
+  // 7 → 0: address row, generic-substitute and Schedule-H checkboxes, add line,
+  // retry, submit and per-order cancel — each with the dictionary's own wording
+  // (2026-12-23).
+  'screens/customer/services/MedicineScreen.tsx': 0,
   'screens/rider/RiderTasksScreen.tsx': 5,
   // 5 → 0: recents, prompts and both modal layers named (2026-12-09).
   'screens/customer/discovery/UniversalSearchScreen.tsx': 0,
@@ -76,7 +85,7 @@ const UNLABELLED_DEBT: Record<string, number> = {
  * the suggestion panel) labels every one of them — including each result row with
  * the row's identity. The ceiling comes down with the debt, never ahead of it.
  */
-const TOTAL_CEILING = 64;
+const TOTAL_CEILING = 44;
 
 const sourceFiles = (): string[] =>
   execFileSync('git', ['ls-files', 'apps/mobile/src'], { cwd: root, encoding: 'utf8' })

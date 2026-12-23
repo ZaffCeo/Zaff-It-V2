@@ -645,6 +645,8 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Pressable
                     key={s}
                     onPress={() => void send(s, null)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${tr.zaffySuggestionChip}: ${s}`}
                     style={styles.suggestionChip}
                   >
                     <Text style={styles.suggestionText}>{s}</Text>
@@ -692,13 +694,23 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         {/* History modal */}
         {historyOpen ? (
           <View style={styles.modalOverlay}>
-            <Pressable style={styles.modalBackdrop} onPress={() => setHistoryOpen(false)} />
+            <Pressable
+              style={styles.modalBackdrop}
+              onPress={() => setHistoryOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel={`${tr.closeLabel} ${tr.zaffyChatHistory}`}
+            />
             <View style={styles.modalSheet}>
               <View style={styles.modalHead}>
                 <Text style={styles.modalTitle}>{tr.zaffyChatHistory}</Text>
-                <Pressable onPress={startNewChat} style={styles.newChatBtn}>
+                <Pressable
+                  onPress={startNewChat}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr.zaffyNewChat}
+                  style={styles.newChatBtn}
+                >
                   <Ionicons name="add" size={16} color={BRAND_COLORS.charcoalBlack} />
-                  <Text style={styles.newChatText}>New chat</Text>
+                  <Text style={styles.newChatText}>{tr.zaffyNewChat}</Text>
                 </Pressable>
               </View>
               <ScrollView style={styles.historyList}>
@@ -710,6 +722,8 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                     <Pressable
                       style={styles.historyMain}
                       onPress={() => void openConversation(c.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${tr.zaffyOpenChat}: ${c.title}`}
                     >
                       <Text style={styles.historyTitle} numberOfLines={1}>
                         {c.title}
@@ -740,7 +754,12 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         {/* Settings modal */}
         {settingsOpen ? (
           <View style={styles.modalOverlay}>
-            <Pressable style={styles.modalBackdrop} onPress={() => setSettingsOpen(false)} />
+            <Pressable
+              style={styles.modalBackdrop}
+              onPress={() => setSettingsOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel={tr.a11yCloseSheet}
+            />
             <ScrollView style={styles.modalSheet}>
               <Text style={styles.modalTitle}>{tr.zaffyChatSettings}</Text>
               <Text style={styles.sectionLabel}>Language</Text>
@@ -749,6 +768,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Pressable
                     key={l}
                     onPress={() => void changeLocale(l)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: locale === l }}
+                    accessibilityLabel={
+                      l === 'hinglish' ? 'Hinglish' : l === 'hi' ? 'हिंदी' : 'English'
+                    }
                     style={[styles.langChip, locale === l && styles.langChipActive]}
                   >
                     <Text style={[styles.langText, locale === l && styles.langTextActive]}>
@@ -771,8 +795,13 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   </Text>
                   <View style={styles.memoryActions}>
                     {!m.user_approved ? (
-                      <Pressable onPress={() => void approveMemory(m)} style={styles.memoryBtn}>
-                        <Text style={styles.memoryBtnText}>Approve</Text>
+                      <Pressable
+                        onPress={() => void approveMemory(m)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${tr.a11yApproveMemory} — ${m}`}
+                        style={styles.memoryBtn}
+                      >
+                        <Text style={styles.memoryBtnText}>{tr.a11yApproveMemory}</Text>
                       </Pressable>
                     ) : null}
                     {/* Icon-only: without a name the reader announces "button" twice

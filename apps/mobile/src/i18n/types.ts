@@ -221,6 +221,10 @@ export interface TranslationDictionary {
   zaffyChatGreeting: string;
   zaffyChatHistory: string;
   zaffyChatHistoryEmpty: string;
+  zaffySuggestionChip: string;
+  zaffyNewChat: string;
+  zaffyOpenChat: string;
+  a11yApproveMemory: string;
   zaffyChatSettings: string;
   zaffyChatRetryA11y: string;
   zaffyChatConfirmA11y: string;
@@ -322,6 +326,10 @@ export interface TranslationDictionary {
   opsCenterLng: string;
   opsSurgeMultiplier: string;
   opsSaveZoneRules: string;
+  opsSeverityAll: string;
+  opsSeverityCritical: string;
+  opsSeverityWarning: string;
+  opsCancel: string;
   opsEnableFlag: string;
   /**
    * Rider SOS. A rider taps this with one hand, in the street, possibly hurt — the four
@@ -807,6 +815,16 @@ export interface TranslationDictionary {
   medHowItWorks: string;
   medYourMedicines: string;
   medAddAnother: string;
+  medChooseAddress: string;
+  medTapToChange: string;
+  medRequiredFirst: string;
+  medGenericSub: string;
+  medScheduleH: string;
+  medSendOrder: string;
+  medSignInToOrder: string;
+  medCancelOrder: string;
+  medNightOrder: string;
+  medRxNeeded: string;
   medPrescription: string;
   medAnythingElse: string;
   medMedicines: string;
