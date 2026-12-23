@@ -231,7 +231,10 @@ const MorningCard: React.FC<{
         x0: item.name,
         x1: formatPaise(item.selling_price_paise, { trimZeros: true }),
       })}
-      style={[styles.card, { backgroundColor: BRAND_COLORS.pureWhite, borderColor: surface.border }]}
+      style={[
+        styles.card,
+        { backgroundColor: BRAND_COLORS.pureWhite, borderColor: surface.border },
+      ]}
     >
       <View style={[styles.cardArt, { backgroundColor: BRAND_COLORS.pureWhite }]}>
         {upload && failedUpload !== upload ? (
@@ -401,7 +404,12 @@ const styles = StyleSheet.create({
     marginTop: 'auto',
     paddingTop: 4,
   },
-  cardPrice: { fontSize: 14, fontWeight: '800', letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
+  cardPrice: {
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    fontVariant: ['tabular-nums'],
+  },
   /*
    * The same control as the grid card's, at rail size: solid brand, a light ring so
    * it separates from the white tile, and the same soft shadow. It used to be a 1dp

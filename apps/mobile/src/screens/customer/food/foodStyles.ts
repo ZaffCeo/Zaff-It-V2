@@ -7,7 +7,14 @@
  */
 import { StyleSheet } from 'react-native';
 
-import { BRAND_FAMILY, BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_FAMILY,
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  SURFACE_CREAM,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 const GOLD_INK = BRAND_COLORS.goldInkDeep;
 

@@ -49,11 +49,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 /* Relative with an explicit extension: `apps/mobile/__tests__` runs these files
  * under node's strip-only loader, which resolves neither the `@/` alias nor an
  * extensionless path. */
-import {
-  SCREEN_LOAD_TIMEOUT_MS,
-  TimeoutError,
-  withTimeout,
-} from '../../core/api/withTimeout.ts';
+import { SCREEN_LOAD_TIMEOUT_MS, TimeoutError, withTimeout } from '../../core/api/withTimeout.ts';
 
 import { humanizeError, OFFLINE_MESSAGE } from '../../core/errors/userFacingErrors.ts';
 

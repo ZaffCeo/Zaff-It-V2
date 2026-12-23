@@ -49,7 +49,6 @@ import { SectionHead } from './SectionHead';
  * sheet uses. Natural ratio 2:1; the art is never cropped. */
 const FOOD_BANNER = require('../../../../assets/food/food-banner.webp');
 
-
 export const FoodEntry: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);

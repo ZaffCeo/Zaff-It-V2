@@ -6,7 +6,8 @@
  * docs/CODE_STRUCTURE.md for why styles live beside the screen they belong to.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_FAMILY,
+import {
+  BRAND_FAMILY,
   BRAND_COLORS,
   RADII,
   STATUS_COLORS,

@@ -38,10 +38,7 @@ export const columnsFor = (rowWidth: number): number =>
  * Subtracts the gaps *before* dividing — the mistake that made an earlier
  * percentage version wrap to three columns at every width.
  */
-export const cardWidthFor = (
-  rowWidth: number,
-  fallback: number = FALLBACK_CARD_WIDTH,
-): number => {
+export const cardWidthFor = (rowWidth: number, fallback: number = FALLBACK_CARD_WIDTH): number => {
   if (!Number.isFinite(rowWidth) || rowWidth <= 0) return fallback;
   const columns = columnsFor(rowWidth);
   return (rowWidth - GRID_GAP * (columns - 1)) / columns;

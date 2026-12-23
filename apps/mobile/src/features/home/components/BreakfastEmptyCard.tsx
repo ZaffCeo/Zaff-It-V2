@@ -27,7 +27,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/LocalizedText';
-import { BRAND_FAMILY,
+import {
+  BRAND_FAMILY,
   BRAND_COLORS,
   RADII,
   SPACING,

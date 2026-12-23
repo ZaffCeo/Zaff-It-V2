@@ -23,7 +23,8 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BRAND_FAMILY,
+import {
+  BRAND_FAMILY,
   BRAND_COLORS,
   RADII,
   SPACING,

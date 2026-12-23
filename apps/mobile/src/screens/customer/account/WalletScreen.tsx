@@ -497,10 +497,7 @@ export const WalletScreen: React.FC = () => {
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
         <View style={styles.headerTitleWrap}>
-          <Text
-            numberOfLines={1}
-            style={[styles.headerKicker, { color: surface.textMuted }]}
-          >
+          <Text numberOfLines={1} style={[styles.headerKicker, { color: surface.textMuted }]}>
             ZAFF-IT WALLET
           </Text>
           {/* "• Wallet" repeated the kicker directly above it and cost the line
@@ -637,10 +634,7 @@ export const WalletScreen: React.FC = () => {
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
           <View style={styles.tierRow}>
             <Ionicons name={tier.current.icon} size={18} color={BRAND_COLORS.goldenYellowPressed} />
-            <Text
-              numberOfLines={1}
-              style={[styles.tierTitle, { color: surface.textPrimary }]}
-            >
+            <Text numberOfLines={1} style={[styles.tierTitle, { color: surface.textPrimary }]}>
               {tier.current.name} Tier
             </Text>
             {tierLoadFailed ? (

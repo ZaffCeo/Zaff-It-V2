@@ -36,7 +36,14 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { brandAlpha, BRAND_COLORS, BRAND_FAMILY, GLOW, RADII, SPACING } from '@zaff-it/shared/tokens';
+import {
+  brandAlpha,
+  BRAND_COLORS,
+  BRAND_FAMILY,
+  GLOW,
+  RADII,
+  SPACING,
+} from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
 import { formatINR, formatPaise } from '@zaff-it/shared/money';
 import { useAppStore } from '@/store/useAppStore';

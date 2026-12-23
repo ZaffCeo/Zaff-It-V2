@@ -105,7 +105,11 @@ export const SectionHead: React.FC<SectionHeadProps> = ({
     {subtitle ? (
       <Text
         numberOfLines={2}
-        style={[styles.subtitle, icon ? styles.subtitleIndented : null, { color: surface.textMuted }]}
+        style={[
+          styles.subtitle,
+          icon ? styles.subtitleIndented : null,
+          { color: surface.textMuted },
+        ]}
       >
         {subtitle}
       </Text>

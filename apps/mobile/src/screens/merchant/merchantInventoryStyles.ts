@@ -4,7 +4,8 @@
  * `productName` style come from.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_FAMILY,
+import {
+  BRAND_FAMILY,
   BRAND_COLORS,
   RADII,
   SPACING,

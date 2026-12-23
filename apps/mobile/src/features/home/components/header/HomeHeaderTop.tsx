@@ -152,8 +152,7 @@ export function HomeHeaderTop({
    * nor an address — it shadowed the default address in the header *and* produced an
    * a11y label that read "Delivery location:" with nothing after the colon. */
   const resolvedAddress =
-    selectedAddressLabel?.trim() ||
-    (defaultAddress ? formatAddressLabel(defaultAddress) : null);
+    selectedAddressLabel?.trim() || (defaultAddress ? formatAddressLabel(defaultAddress) : null);
   /* Only a real address is truncated — the prompt is already written to fit, and
      running `shortAddressLabel` over it produced "Select delivery a…". */
   const barAddress = resolvedAddress

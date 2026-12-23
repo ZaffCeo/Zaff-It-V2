@@ -118,7 +118,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
         </Text>
       </ProductStage>
       {/* Reserved, so every card in the rail starts its name on the same line —
-        * see the note in `ProductCard`. */}
+       * see the note in `ProductCard`. */}
       <View style={styles.rowCardBrandSlot}>
         {brand ? (
           <Text style={[styles.rowCardBrand, { color: surface.textMuted }]} numberOfLines={1}>

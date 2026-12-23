@@ -5,7 +5,13 @@
  * state is read here, so this move cannot change behaviour.
  */
 import { StyleSheet } from 'react-native';
-import { brandAlpha, BRAND_COLORS, BRAND_FAMILY, RADII, STATUS_COLORS } from '@zaff-it/shared/tokens';
+import {
+  brandAlpha,
+  BRAND_COLORS,
+  BRAND_FAMILY,
+  RADII,
+  STATUS_COLORS,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   celeRoot: {

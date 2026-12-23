@@ -61,10 +61,7 @@ export async function fetchDietMap(
   for (let i = 0; i < uuids.length; i += CHUNK) {
     const chunk = uuids.slice(i, i + CHUNK);
     try {
-      const { data, error } = await client
-        .from('products')
-        .select('id, dietary')
-        .in('id', chunk);
+      const { data, error } = await client.from('products').select('id, dietary').in('id', chunk);
       if (error || !Array.isArray(data)) continue;
       for (const row of data as Array<{ id?: unknown; dietary?: unknown }>) {
         if (typeof row.id === 'string') out.set(row.id, parseDietary(row.dietary));
