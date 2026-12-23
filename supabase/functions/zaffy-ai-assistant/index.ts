@@ -1685,11 +1685,18 @@ const MEMORY_PATTERNS: Array<{ re: RegExp; type: string }> = [
   },
 ];
 
+interface PendingMemory {
+  id: string;
+  memory_type: string;
+  memory_content: string;
+}
+
 async function extractMemories(
   admin: SupabaseClient,
   userId: string,
   query: string,
-): Promise<void> {
+): Promise<PendingMemory[]> {
+  const inserted: PendingMemory[] = [];
   for (const p of MEMORY_PATTERNS) {
     const m = query.match(p.re);
     if (!m) continue;
@@ -1706,18 +1713,29 @@ async function extractMemories(
         .eq('memory_content', content)
         .maybeSingle();
       if (dupe) continue;
-      await admin.from('zaffy_user_memories').insert({
-        user_id: userId,
-        memory_type: p.type,
-        memory_content: content,
-        source: 'ai_detected',
-        confidence: 0.75,
-        user_approved: false,
-      });
+      /*
+       * Saved unapproved and returned to the client, so the customer sees the
+       * new preference where it was created and can approve or delete it. A
+       * memory nobody saw is not transparent, even if it never reaches a prompt.
+       */
+      const { data: row } = await admin
+        .from('zaffy_user_memories')
+        .insert({
+          user_id: userId,
+          memory_type: p.type,
+          memory_content: content,
+          source: 'ai_detected',
+          confidence: 0.75,
+          user_approved: false,
+        })
+        .select('id, memory_type, memory_content')
+        .single();
+      if (row) inserted.push(row as PendingMemory);
     } catch {
       /* memory extraction is best-effort */
     }
   }
+  return inserted;
 }
 
 // ---------------------------------------------------------------------------
@@ -1734,6 +1752,8 @@ interface ChatOutcome {
   navigateTo?: string | null;
   /** Screen parameters (e.g. RequestIt's prefill text). */
   navigateParams?: Json | null;
+  /** Newly detected preferences the customer must approve or delete in chat. */
+  pendingMemories?: PendingMemory[];
   proposals: Json[];
   toolTrace: Array<{ tool: string; ok: boolean; write: boolean }>;
   provider: string;
@@ -2283,6 +2303,8 @@ async function runChat(
   let navigateParams: Json | null = null;
   /** True when this reply was permitted to carry an approved brand line. */
   let usedTagline = false;
+  /** New preferences saved this turn, returned for the in-chat approve prompt. */
+  let pendingMemories: PendingMemory[] = [];
   let reply = '';
   let providerUsed = 'none';
   let modelUsed = 'none';
@@ -2692,7 +2714,7 @@ async function runChat(
         .update({ updated_at: new Date().toISOString() })
         .eq('id', convId);
       if (!settings || settings.memory_enabled !== false)
-        await extractMemories(admin, ctx.userId!, query);
+        pendingMemories = await extractMemories(admin, ctx.userId!, query);
     } catch {
       /* persistence best-effort; reply still returned */
     }
@@ -2706,6 +2728,7 @@ async function runChat(
     navigateTo,
     navigateParams,
     personality,
+    ...(pendingMemories.length ? { pendingMemories } : {}),
     provider: providerUsed,
     model: modelUsed,
   };
@@ -3309,6 +3332,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
        * rule in the system prompt. The values still go to `zaffy_messages` and
        * `usage_logs` for our own cost/latency monitoring.
        */
+      /* New preferences travel to the client so the approve/delete prompt is
+       * shown right where the preference is created, not buried in Settings. */
+      ...(outcome.pendingMemories?.length
+        ? { pending_memories: outcome.pendingMemories }
+        : {}),
       mode: accessMode,
       role: actorRole,
       ...(outcome.personality ? { personality: outcome.personality } : {}),

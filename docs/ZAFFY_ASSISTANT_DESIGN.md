@@ -142,6 +142,10 @@ dikhta hai — Shopping, Care, Payments, Merchant ya Chat.
 
 - Zaffy sirf wahi preference yaad rakhta hai jo user **approve** kare
   (jaise "ghar me doodh roz chahiye").
+- Nayi preference save hote hi wahi par — chat me jawab ke neeche — clear
+  prompt aata hai: **"Memory me save karein?"** with **Approve** aur **Delete**
+  button. Approve karne par hi wo aage ke jawabon me use hoti hai; Delete
+  karne par row turant hat jaati hai. Settings me bhi wahi list milti hai.
 - Memory Settings se band ya item-wise delete ho sakti hai.
 - Order, wallet, cart, address kisi aur ke saath share nahi hote; wahi
   sawaal poochhne par cache se nahi, user ke apne data se jawab milta hai.
@@ -217,14 +221,15 @@ me check hota hai, model ke mood par nahi chhoda.
 - Bina LLM ke nipatte sawaal: plain greeting (time-of-day), pehchaan sawaal
   (tum kaun, kaunsa model, founder kaun, kisne banaya, thanks, kaise ho, kya
   kar sakte ho), aur shop FAQ — guest aur signed-in dono ke liye.
-- Naya is round me: feedback button wired, waitlist button wired, Hinglish /
+- Chat me nayi preference ka approve/delete prompt (server `pending_memories`
+  bhejta hai, app usi bubble ke neeche Approve/Delete dikhata hai).
+- Pichhle round me: feedback button wired, waitlist button wired, Hinglish /
   English locale ka sahi canned jawab, founder ka public naam.
 
 ## 10. Agla kaam (priority order)
 
 1. ReUse ke liye Zaffy tools (listings search + "cycle chahiye" jaisa sawaal).
-2. Memory ko user ko dikhane wala clear prompt jab nayi preference mile.
-3. Voice input (jo app pehle se support karta hai, usi flow se).
-4. Real usage ke top 50 sawaalon se FAQ list badhana.
-5. Naye sawaal jo model par ja rahe hain, unme se static wale FAQ/identity me
+2. Voice input (jo app pehle se support karta hai, usi flow se).
+3. Real usage ke top 50 sawaalon se FAQ list badhana.
+4. Naye sawaal jo model par ja rahe hain, unme se static wale FAQ/identity me
    daalna (LLM call aur kam).

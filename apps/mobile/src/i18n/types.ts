@@ -260,6 +260,11 @@ export interface TranslationDictionary {
   zaffyWaitlistPrompt: string;
   zaffyWaitlistBtn: string;
   zaffyWaitlistJoined: string;
+  zaffyMemoryPromptTitle: string;
+  zaffyMemoryApprove: string;
+  zaffyMemoryDelete: string;
+  zaffyMemoryApproved: string;
+  zaffyMemoryDeleted: string;
   zaffyActionConfirm: string;
   zaffyActionPlaceOnline: string;
   zaffyActionPlaceCod: string;

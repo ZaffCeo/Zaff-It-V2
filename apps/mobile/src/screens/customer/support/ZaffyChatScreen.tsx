@@ -24,6 +24,7 @@ import {
   ZaffyApiError,
   type ZaffyLocale,
   type ZaffyMemory,
+  type ZaffyPendingMemory,
   type ZaffyProposal,
   type ZaffyConversation,
 } from '@/integrations/ai/zaffy';
@@ -54,12 +55,15 @@ const NAVIGABLE: Record<string, { screen: keyof CustomerStackParamList; label: s
 
 interface ChatBubble {
   id: string;
-  kind: 'user' | 'assistant' | 'tool' | 'error' | 'system';
+  kind: 'user' | 'assistant' | 'tool' | 'error' | 'system' | 'memory';
   text: string;
   tools?: Array<{ tool: string; ok: boolean; write: boolean }>;
   proposals?: ZaffyProposal[];
   /** Sab AI providers down the — honest "busy" reply (edge v17 ai_degraded). */
   degraded?: boolean;
+  /** New preference saved this turn, shown with approve/delete where it was created. */
+  memory?: ZaffyPendingMemory;
+  memoryResolved?: 'approved' | 'deleted';
 }
 
 /**
@@ -276,6 +280,13 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           proposals: proposals.length > 0 ? proposals : undefined,
           degraded: res.ai_degraded === true,
         });
+        /* Memory transparency lives where the preference is made: the server
+         * returns any new saved preference and we ask approve/delete right here. */
+        if (Array.isArray(res.pending_memories)) {
+          for (const memory of res.pending_memories) {
+            pushBubble({ id: uid(), kind: 'memory', text: memory.memory_content, memory });
+          }
+        }
       } catch (e) {
         /*
          * `ZaffyApiError` is thrown for every HTTP answer the server gave us —
@@ -455,6 +466,21 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   }, []);
 
+  const resolvePendingMemory = useCallback(
+    async (bubbleId: string, memory: ZaffyPendingMemory, action: 'approved' | 'deleted') => {
+      try {
+        if (action === 'approved') await zaffyApi.patchMemory(memory.id, { user_approved: true });
+        else await zaffyApi.deleteMemory(memory.id);
+        setBubbles((prev) =>
+          prev.map((b) => (b.id === bubbleId ? { ...b, memoryResolved: action } : b)),
+        );
+      } catch {
+        /* keep the buttons so the user can try again */
+      }
+    },
+    [],
+  );
+
   const startNewChat = useCallback(() => {
     setConversationId(null);
     setBubbles([]);
@@ -547,6 +573,46 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       return (
         <View style={styles.systemRow}>
           <Text style={styles.systemText}>{item.text}</Text>
+        </View>
+      );
+    }
+    if (item.kind === 'memory' && item.memory) {
+      const memory = item.memory;
+      return (
+        <View style={styles.zaffyRow}>
+          <View style={styles.memoryPromptCard}>
+            <View style={styles.memoryPromptHead}>
+              <Ionicons name="bookmark-outline" size={13} color={BRAND_COLORS.goldSoftStrong} />
+              <Text style={styles.memoryPromptTitle}>{tr.zaffyMemoryPromptTitle}</Text>
+            </View>
+            <Text style={styles.memoryPromptText}>{memory.memory_content}</Text>
+            {item.memoryResolved ? (
+              <Text style={styles.memoryPromptDone}>
+                {item.memoryResolved === 'approved'
+                  ? tr.zaffyMemoryApproved
+                  : tr.zaffyMemoryDeleted}
+              </Text>
+            ) : (
+              <View style={styles.memoryPromptActions}>
+                <Pressable
+                  onPress={() => void resolvePendingMemory(item.id, memory, 'approved')}
+                  style={styles.memoryBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr.zaffyMemoryApprove}
+                >
+                  <Text style={styles.memoryBtnText}>{tr.zaffyMemoryApprove}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void resolvePendingMemory(item.id, memory, 'deleted')}
+                  style={styles.memoryPromptDelete}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr.zaffyMemoryDelete}
+                >
+                  <Text style={styles.memoryPromptDeleteText}>{tr.zaffyMemoryDelete}</Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
         </View>
       );
     }

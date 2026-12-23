@@ -25,6 +25,12 @@ export interface ZaffyProposal {
   [k: string]: unknown;
 }
 
+export interface ZaffyPendingMemory {
+  id: string;
+  memory_type: string;
+  memory_content: string;
+}
+
 export interface ZaffyChatResult {
   reply: string;
   conversation_id: string | null;
@@ -53,6 +59,8 @@ export interface ZaffyChatResult {
   navigate_params?: Record<string, unknown>;
   /** true = sab AI providers down the; reply honest "busy" message hai (v17). */
   ai_degraded?: boolean;
+  /** New preferences saved this turn — show approve/delete right in the chat. */
+  pending_memories?: ZaffyPendingMemory[];
 }
 
 export interface ZaffyConfirmResult {
