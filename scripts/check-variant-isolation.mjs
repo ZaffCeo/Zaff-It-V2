@@ -49,40 +49,10 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { ROLE_MARKERS } from './role-markers.mjs';
 
 const APP_DIR = resolve(process.cwd(), 'apps/mobile');
 const SKIP_BUILD = process.argv.includes('--skip-build');
-
-/**
- * Strings that belong to exactly one role.
- *
- * Each must be a literal the role's screens render or register. `LoginOtpScreen`
- * copy is deliberately absent: it is shared by all three apps, so it would make
- * every bundle look contaminated. Same for anything in `src/components`,
- * `src/core` or `packages/shared`.
- */
-const ROLE_MARKERS = {
-  merchant: [
-    'MerchantDashboardScreen',
-    'MerchantKhataScreen',
-    'MerchantInventoryScreen',
-    'MerchantStoreScreen',
-  ],
-  rider: [
-    'RiderDeliveryOtpScreen',
-    'RiderShiftKycScreen',
-    'RiderTasksScreen',
-    'rider_accepted_partial',
-  ],
-  admin: [
-    'AdminVaultScreen',
-    'AdminOpsBoardScreen',
-    'AdminApprovalsScreen',
-    'Verifications queue',
-    'Rejected via Admin Vault app',
-  ],
-  customer: ['HomeTab', 'ZaffCoins', 'CustomerHomeScreen', 'ShopByCategoryScreen'],
-};
 
 /**
  * Which roles each variant is allowed to contain.

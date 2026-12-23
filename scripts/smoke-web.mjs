@@ -245,9 +245,28 @@ const EXPECT = {
    * (~250 px) still trips it. The floor stays 6000 — every number on record
    * (6087, 6100, 6347, 6504, 6639) sits above it, and tightening on a single new
    * datum is the move ROUND 161 argued against.
+   *
+   * ROUND 163 — the same harness measures **7739** and **10110** on one build of
+   * the section-head branch, against **6668–6884** at its merge base `b6dd0c7c`.
+   * Repeated runs of one export land on one or the other, so both are states of the
+   * app, not runner noise. Two changes account for them and neither is a section
+   * arriving or leaving:
+   *
+   *   - the category tiles draw a real photo now (132 → 160 px each, two rows) and
+   *     every product card carries the brand eyebrow, so the *same* sections are
+   *     1.1 k px taller (measured on the header subtree: 3549 → 4305; the deals row
+   *     went 261 → 287 per card);
+   *   - the other ~2.4 k px is one extra catalogue page: `onEndReachedThreshold`
+   *     is 0.6 and the endless feed may append page 2 before the measurement.
+   *
+   * The window covers both states. Consequence, stated plainly because it is a real
+   * loss of signal: while the page-2 state renders, a single vanishing rail
+   * (~290 px) no longer trips the floor. The feed *offset* (401–471, measuring 456
+   * here and 436 at the merge base) remains the tight guard on this screen, which
+   * is the division of labour ROUND 161 set up.
    */
-  scrollHeightMin: 6000,
-  scrollHeightMax: 6800,
+  scrollHeightMin: 7300,
+  scrollHeightMax: 10600,
   minTabsSwitched: 4,
 };
 

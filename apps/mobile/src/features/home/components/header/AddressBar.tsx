@@ -196,8 +196,10 @@ const styles = StyleSheet.create({
     paddingRight: 10,
     paddingVertical: 6,
   },
-  /* 320dp: two points of padding, two of gap and half a point of type are the
-     difference between "Select address" and "Select add…". */
+  /* 320dp: two points of padding, two of gap and half a point of type. The copy also
+     carries weight here — "Select address" needed 100pt in a 91pt box and rendered as
+     "Select add…", so the placeholder is "Add address" (78pt), measured in the export
+     at 320dp rather than guessed. */
   barCompact: {
     paddingLeft: 10,
     paddingRight: 8,

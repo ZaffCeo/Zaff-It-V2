@@ -414,7 +414,7 @@ const HEX_BUDGET = {
   'screens/customer/account/InviteScreen.tsx': 2,
   'screens/customer/account/VipConciergeScreen.tsx': 6,
   'screens/customer/account/WalletScreen.tsx': 7,
-  'screens/customer/account/walletStyles.ts': 3,
+  'screens/customer/account/walletStyles.ts': 2,
   // round 44: ZaffIdScreen's last literal moved into zaffIdTheme.ts — a zero-
   // literal file drops its line entirely (see the rule's comment above).
   'screens/customer/auth/LoginOtpScreen.tsx': 0,

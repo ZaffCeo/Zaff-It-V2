@@ -148,8 +148,11 @@ export function HomeHeaderTop({
    *      exist.
    */
   const defaultAddress = addresses.addresses.find((address) => address.isDefault);
+  /* `??` is not enough: a stored label can be an empty string, which is neither null
+   * nor an address — it shadowed the default address in the header *and* produced an
+   * a11y label that read "Delivery location:" with nothing after the colon. */
   const resolvedAddress =
-    selectedAddressLabel ?? (defaultAddress ? formatAddressLabel(defaultAddress) : null);
+    selectedAddressLabel?.trim() || (defaultAddress ? formatAddressLabel(defaultAddress) : null);
   /* Only a real address is truncated — the prompt is already written to fit, and
      running `shortAddressLabel` over it produced "Select delivery a…". */
   const barAddress = resolvedAddress
@@ -281,7 +284,7 @@ export function HomeHeaderTop({
           open={menuOpen}
           compact={width < 360}
           onPress={() => setOpenMenu(menuOpen ? null : 'address')}
-          a11yLabel={t.headerAddressA11y.replace('{a}', resolvedAddress ?? t.headerSelectAddress)}
+          a11yLabel={t.headerAddressA11y.replace('{a}', resolvedAddress || t.headerSelectAddress)}
         />
 
         {openMenu ? (

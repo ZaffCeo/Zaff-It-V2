@@ -1,12 +1,15 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useNavigation } from '@react-navigation/native';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { ScreenBackChip } from '@/components/Chrome';
+import { OrdersHeaderTitle } from './OrdersHeaderTitle';
+import { OrdersHelpButton } from './OrdersHelpButton';
 
 import { styles } from './styles';
 /* The invoice pulls in expo-print, a PDF renderer that no one needs to open the
@@ -143,6 +146,9 @@ const ORDERS_PAGE_SIZE = 25;
 
 export const OrdersAndSupportScreen: React.FC = () => {
   const navigation = useNavigation();
+  const narrow = useWindowDimensions().width < 380;
+  /* No back arrow on a tab root: Home is in the dock, and the arrow cost the title 48dp. */
+  const isTabRoot = useRoute().name === 'TrackingTab';
   const t = getTranslation(useAppStore((s) => s.language));
   /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
@@ -485,29 +491,20 @@ export const OrdersAndSupportScreen: React.FC = () => {
     >
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <View style={styles.headerRow}>
-          {navigation.canGoBack() ? (
-            <Pressable
-              onPress={() => navigation.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              style={[styles.iconBtn, { borderColor: surface.border }]}
-            >
-              <Ionicons name="arrow-back" size={20} color={surface.textPrimary} />
-            </Pressable>
-          ) : null}
+          {navigation.canGoBack() && !isTabRoot ? <ScreenBackChip /> : null}
           <View style={styles.headerTextWrap}>
-            <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.ordTitle}</Text>
-            <Text style={[styles.headerSub, { color: surface.textMuted }]}>{t.ordSubtitle}</Text>
+            <OrdersHeaderTitle
+              title={t.ordTitle}
+              subtitle={t.ordSubtitle}
+              titleColor={surface.textPrimary}
+              subtitleColor={surface.textMuted}
+            />
           </View>
-          <Pressable
+          <OrdersHelpButton
             onPress={() => openSupportForOrder(null)}
-            accessibilityRole="button"
-            accessibilityLabel={t.ordCreateTicketA11y}
-            style={styles.supportTopBtn}
-          >
-            <Ionicons name="help-buoy-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
-            <Text style={styles.supportTopText}>Help</Text>
-          </Pressable>
+            a11yLabel={t.ordCreateTicketA11y}
+            narrow={narrow}
+          />
         </View>
       </View>
 

@@ -95,7 +95,7 @@ export const hi: TranslationDictionary = {
   headerBellA11y: 'सूचनाएँ',
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'पता मेन्यू बंद करें',
-  headerSelectAddress: 'पता चुनें',
+  headerSelectAddress: 'पता जोड़ें',
 
   /* Address form (round 156): the Add-Address modal's own copy. */
   addrAddTitle: 'डिलीवरी पता जोड़ें',
@@ -321,7 +321,7 @@ export const hi: TranslationDictionary = {
   promoApplyA11y: 'प्रोमो कोड लागू करें',
   promoPlaceholder: 'ZAFFMAKRANA आज़माएं',
   promoLaunchOffer: '{code} — इस ऑर्डर पर डिलीवरी फ्री। लागू करने के लिए टैप करें।',
-  wlMissionRateTitle: 'ऑर्डर को रेट करें — फोटो रिव्यू बोनस',
+  wlMissionRateTitle: 'ऑर्डर को रेट करें',
   wlMissionRateSub: 'फोटो सबूत के साथ रेटिंग पर +15 Z-Coins',
   wlMissionReferSub: 'WhatsApp पर शेयर करें — दोस्त का पहला ऑर्डर आने पर +100 Z-Coins',
   wlMissionParchiSub: 'सूची से ऑर्डर बनाएं — 20 Z-Coin बोनस',
@@ -644,7 +644,7 @@ export const hi: TranslationDictionary = {
   wlZaffCoin: 'ज़ार्फ़कॉइन',
   wlRedeemCoins: 'कॉइन रिडीम करें',
   wlHowToEarnCoins: 'कॉइन कैसे कमाएँ',
-  wlCardsLater: 'डेबिट व क्रेडिट कार्ड — बाद में',
+  wlCardsLater: 'डेबिट व क्रेडिट कार्ड',
   wlCardsNotInLaunch: 'डेबिट और क्रेडिट कार्ड लॉन्च में शामिल नहीं हैं',
   wlRetryTier: 'टियर सारांश दोबारा लोड करें',
   wlContinue: 'जारी रखें',

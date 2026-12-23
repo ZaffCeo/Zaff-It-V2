@@ -27,7 +27,7 @@
  * `apps/mobile/__tests__/home-catalogue.test.ts`.
  */
 
-import type { CatalogueProduct } from '@zaff-it/shared/types';
+import { parseDietary, type CatalogueProduct } from '@zaff-it/shared/types';
 
 /** The slice of the Supabase client this module needs — keeps it mockable. */
 export interface CatalogueClient {
@@ -564,6 +564,17 @@ export function mapCatalogueRows(
     eta_min_minutes: primaryStore.eta_min_minutes ?? prepEta(primaryStore).min,
     eta_max_minutes: primaryStore.eta_max_minutes ?? prepEta(primaryStore).max,
     image_url: typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
+    /*
+     * Both RPCs have returned `brand` since 007 (store shelf) and 173 (master
+     * shelf) — the client simply never read it, so thirty tiles of Tata, Amul and
+     * Britannia rendered without the word that tells them apart. Empty, padded or
+     * non-string values become `null`; the card draws nothing rather than a blank
+     * eyebrow.
+     */
+    brand: typeof row.brand === 'string' && row.brand.trim() ? row.brand.trim() : null,
+    /* The RPCs do not carry `dietary` yet (see `dietLookup.ts`): read it when a
+     * future revision adds the column, otherwise `null` means "no mark". */
+    dietary: parseDietary(row.dietary),
   }));
 }
 

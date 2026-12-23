@@ -96,7 +96,7 @@ export const mwr: TranslationDictionary = {
   headerBellA11y: 'सूचणां',
   headerBrandA11y: 'Zaff-It',
   headerDismissMenu: 'पतो मेन्यू बंद करो',
-  headerSelectAddress: 'पतो चुणो',
+  headerSelectAddress: 'पतो जोड़ो',
 
   /* Address form (round 156): the Add-Address modal's own copy. */
   addrAddTitle: 'डिलीवरी पतो जोड़ो',
@@ -322,7 +322,7 @@ export const mwr: TranslationDictionary = {
   promoApplyA11y: 'प्रोमो कोड लागू करो',
   promoPlaceholder: 'ZAFFMAKRANA आज़मावो',
   promoLaunchOffer: '{code} — इस ऑर्डर पर डिलीवरी मुफत। लागू करन खातर टैप करो।',
-  wlMissionRateTitle: 'ऑर्डर रेट करो — फोटो रिव्यू बोनस',
+  wlMissionRateTitle: 'ऑर्डर रेट करो',
   wlMissionRateSub: 'फोटो सबूत सांगै रेटिंग पर +15 Z-Coins',
   wlMissionReferSub: 'WhatsApp पर शेयर करो — मीत रो पैलो ऑर्डर आवण पर +100 Z-Coins',
   wlMissionParchiSub: 'सूची सूं ऑर्डर बणावो — 20 Z-Coin बोनस',
@@ -643,7 +643,7 @@ export const mwr: TranslationDictionary = {
   wlZaffCoin: 'ज़ार्फ़कॉइन',
   wlRedeemCoins: 'कॉइन रिडीम करो',
   wlHowToEarnCoins: 'कॉइन कैंसी कमावां',
-  wlCardsLater: 'डेबिट अर क्रेडिट कार्ड — बाद में',
+  wlCardsLater: 'डेबिट अर क्रेडिट कार्ड',
   wlCardsNotInLaunch: 'डेबिट अर क्रेडिट कार्ड लॉन्च में कोनी हैं',
   wlRetryTier: 'टियर सारांश फेर लोड करो',
   wlContinue: 'चालू राखो',

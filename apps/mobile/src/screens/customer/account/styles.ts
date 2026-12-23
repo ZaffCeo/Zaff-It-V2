@@ -453,6 +453,12 @@ export const styles = StyleSheet.create({
   zaffIdRowText: { flex: 1, gap: 1 },
   zaffIdRowTitle: { fontSize: 13.5, fontWeight: '800' },
   zaffIdRowSub: { fontSize: 11 },
+  zaffIdRowTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 1,
+  },
   zaffIdRowPill: {
     paddingHorizontal: 8,
     paddingVertical: 3,

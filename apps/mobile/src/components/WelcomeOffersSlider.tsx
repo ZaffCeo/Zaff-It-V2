@@ -372,9 +372,12 @@ export function WelcomeOffersSlider({
               // control announced as "radio button" with no state. Both props
               // are set — native reads accessibilityState, web reads this.
               {...(Platform.OS === 'web' ? { 'aria-checked': selected } : {})}
-              accessibilityLabel={`${offer.eyebrow}. ${offer.headline}. ${offer.terms}. Code ${offer.code}.${
-                selected ? ' Selected.' : ''
-              }`}
+              /* `terms` already ends in a full stop — appending another one read as
+                 "Delivery charges apply.. Code WELCOME50." to a screen reader. */
+              accessibilityLabel={`${offer.eyebrow}. ${offer.headline}. ${offer.terms.replace(
+                /\.$/,
+                '',
+              )}. Code ${offer.code}.${selected ? ' Selected.' : ''}`}
               style={[styles.card, { width: cardWidth }]}
             >
               <View

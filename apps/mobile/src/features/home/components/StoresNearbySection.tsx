@@ -33,6 +33,7 @@ import { translateTemplate } from '@/i18n/phrases';
 import { BRAND_COLORS, STATUS_COLORS } from '@zaff-it/shared/tokens';
 import type { StoreInfo } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
+import { SectionHead } from './SectionHead';
 
 export interface StoresNearbySectionProps {
   t: TranslationDictionary;
@@ -76,13 +77,12 @@ export function StoresNearbySection({
 
   return (
     <View style={styles.rowSection}>
-      <View style={styles.rowTitleWrap}>
-        <Ionicons name="storefront-outline" size={16} color={BRAND_COLORS.goldenYellowPressed} />
-        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          {t.homeStoresNearYou}
-        </Text>
-      </View>
-      <Text style={[styles.storesCount, { color: surface.textMuted }]}>{countLine}</Text>
+      <SectionHead
+        title={t.homeStoresNearYou}
+        icon="storefront-outline"
+        surface={surface}
+        subtitle={countLine}
+      />
 
       <ScrollView
         horizontal

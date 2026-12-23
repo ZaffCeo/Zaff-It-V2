@@ -65,14 +65,18 @@ export const styles = StyleSheet.create({
   },
   tierTab: {
     flex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 5,
-    paddingVertical: 9,
+    paddingVertical: 7,
     paddingHorizontal: 8,
     borderRadius: RADII.full,
     borderWidth: 1,
+  },
+  /* Icon and name on one row, the promise underneath. See the note in the screen. */
+  tierTabHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   tierTabText: {
     fontSize: 12,
@@ -80,7 +84,9 @@ export const styles = StyleSheet.create({
   },
   tierTabBadge: {
     fontSize: 11,
+    lineHeight: 13,
     fontWeight: '700',
+    marginTop: 1,
   },
 
   /* ── tier panel ───────────────────────────────────────────────────────── */

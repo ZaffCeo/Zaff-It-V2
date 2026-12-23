@@ -28,6 +28,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/LocalizedText';
 import {
+  BRAND_FAMILY,
   BRAND_COLORS,
   RADII,
   SPACING,
@@ -146,6 +147,6 @@ const styles = StyleSheet.create({
   ctaPressed: { opacity: 0.8 },
   ctaText: {
     ...TYPOGRAPHY.labelMd,
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
 });

@@ -11,7 +11,7 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
-import { BRAND_COLORS, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
+import { SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
@@ -19,6 +19,7 @@ import { CompactProductCard } from '@/features/home/components/CompactProductCar
 import { ProductCard, type ProductCardCartLine } from '@/features/home/components/ProductCard';
 import { GRID_COLUMNS } from '@/features/home/feedPlan';
 import { RAIL_CARD_W, RAIL_GAP, styles } from '@/features/home/homeStyles';
+import { SectionHead } from './SectionHead';
 
 /** Resolves the cart line for a product — passed in, so rows have no cart shape. */
 export type CartLineLookup = (productId: string) => ProductCardCartLine | undefined;
@@ -148,47 +149,32 @@ export const ThemedRow: React.FC<ThemedRowProps> = ({
    */
   items.length === 0 ? null : (
     <View style={styles.rowSection}>
-      <View style={styles.sectionHeaderRow}>
-        <View style={styles.rowTitleWrap}>
-          <Ionicons name={icon} size={16} color={BRAND_COLORS.goldenYellowPressed} />
-          {/*
-          `flexShrink: 1` + one line. "Steal Deals — Under ₹99 Store" is long
-          enough to sit on the badge's pixels: the title had no shrink limit, so
-          the badge (which cannot shrink) was pushed past the right edge and the
-          customer saw half a badge with no way to read it.
-        */}
-          <Text
-            style={[styles.sectionTitle, { color: surface.textPrimary, flexShrink: 1 }]}
-            numberOfLines={1}
-          >
-            {title}
-          </Text>
-        </View>
-        {/*
-        Badge and See-all share the right-hand slot. When both exist the button
-        wins: a badge states a fact, a button is the thing the customer can act
-        on, and the fresh row already repeats the fact in its subtitle.
-      */}
-        {onSeeAll && seeAllLabel ? (
-          <Pressable
-            onPress={onSeeAll}
-            accessibilityRole="button"
-            accessibilityLabel={seeAllLabel}
-            style={styles.seeAllBtn}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
-          >
-            <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{seeAllLabel}</Text>
-            <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
-          </Pressable>
-        ) : badge ? (
-          <View style={styles.rowBadge}>
-            <Text style={styles.rowBadgeText}>{badge}</Text>
-          </View>
-        ) : null}
-      </View>
-      {subtitle ? (
-        <Text style={[styles.rowSubtitle, { color: surface.textMuted }]}>{subtitle}</Text>
-      ) : null}
+      <SectionHead
+        title={title}
+        subtitle={subtitle}
+        icon={icon}
+        surface={surface}
+        trailing={
+          onSeeAll && seeAllLabel ? (
+            <Pressable
+              onPress={onSeeAll}
+              accessibilityRole="button"
+              accessibilityLabel={seeAllLabel}
+              style={styles.seeAllBtn}
+              hitSlop={TOUCH_TARGETS.hitSlopDefault}
+            >
+              <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{seeAllLabel}</Text>
+              <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
+            </Pressable>
+          ) : badge ? (
+            /* Badge and See-all share the right-hand slot; the button wins because
+             * it is the thing the customer can act on. */
+            <View style={styles.rowBadge}>
+              <Text style={styles.rowBadgeText}>{badge}</Text>
+            </View>
+          ) : null
+        }
+      />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

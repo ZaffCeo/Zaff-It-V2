@@ -555,12 +555,7 @@ const rows: Row[] = [
   ],
 
   // ── Z-Coins & wallet ────────────────────────────────────────────────────
-  [
-    'Z Coins & Rewards • Wallet',
-    'Z Coins और इनाम • वॉलेट',
-    'Z Coins aur rewards • wallet',
-    'Z Coins अर इनाम • वॉलेट',
-  ],
+  ['Z Coins & Rewards', 'Z Coins और इनाम', 'Z Coins aur rewards', 'Z Coins अर इनाम'],
   [
     'First 500 users — ₹100 bonus',
     'पहले 500 यूज़र्स — ₹100 बोनस',

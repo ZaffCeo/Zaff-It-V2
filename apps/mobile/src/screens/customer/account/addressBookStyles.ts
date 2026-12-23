@@ -7,7 +7,14 @@
  */
 import { StyleSheet } from 'react-native';
 
-import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_FAMILY,
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  TOUCH_TARGETS,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -56,7 +63,7 @@ export const styles = StyleSheet.create({
   addTopBtnText: {
     fontSize: TYPOGRAPHY.labelLg.fontSize,
     fontWeight: '700',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
   scrollContent: {
     padding: SPACING.screenPadding,
