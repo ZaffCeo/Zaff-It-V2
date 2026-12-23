@@ -487,13 +487,15 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                   style={styles.declineBtn56}
                   onPress={handleDecline}
                   accessibilityRole="button"
+                  accessibilityLabel={t.rtDeclineOffer}
                 >
-                  <Text style={styles.declineBtn56Text}>Decline</Text>
+                  <Text style={styles.declineBtn56Text}>{t.rtDeclineOffer}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.acceptBtn56}
                   onPress={handleAccept}
                   accessibilityRole="button"
+                  accessibilityLabel={t.rtAcceptOffer}
                 >
                   <Text style={styles.acceptBtn56Text}>{t.rtAcceptOffer}</Text>
                 </TouchableOpacity>
@@ -504,10 +506,13 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                   style={styles.osmNavBtn56}
                   onPress={handleOpenOsmNavigation}
                   accessibilityRole="button"
+                  accessibilityLabel={`${t.rtNavigate} · ${
+                    assignment.phase === 'pickup_en_route' ? t.rtToStore : t.rtToCustomer
+                  }`}
                 >
                   <Text style={styles.osmNavBtn56Text}>
-                    Navigate via OSM / OSRM (
-                    {assignment.phase === 'pickup_en_route' ? 'To Store' : 'To Customer'})
+                    {t.rtNavigate} ·{' '}
+                    {assignment.phase === 'pickup_en_route' ? t.rtToStore : t.rtToCustomer}
                   </Text>
                 </TouchableOpacity>
 
@@ -516,6 +521,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                     style={styles.acceptBtn56}
                     onPress={handleConfirmPickup}
                     accessibilityRole="button"
+                    accessibilityLabel={t.rtConfirmPickup}
                   >
                     <Text style={styles.acceptBtn56Text}>{t.rtConfirmPickup}</Text>
                   </TouchableOpacity>
@@ -524,8 +530,9 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                     style={styles.ctaPrimary56}
                     onPress={() => onProceedToOtp?.(assignment)}
                     accessibilityRole="button"
+                    accessibilityLabel={t.rtArrivedHandover}
                   >
-                    <Text style={styles.ctaPrimary56Text}>Arrived · Enter Handover OTP</Text>
+                    <Text style={styles.ctaPrimary56Text}>{t.rtArrivedHandover}</Text>
                   </TouchableOpacity>
                 )}
               </View>

@@ -264,6 +264,8 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
             onPress={handleBarcodeLookup}
             disabled={barcodeLoading}
             accessibilityRole="button"
+            accessibilityLabel={t.miAutoFill}
+            accessibilityState={{ disabled: barcodeLoading, busy: barcodeLoading }}
           >
             <Text style={styles.barcodeBtnText}>{barcodeLoading ? '...' : 'Auto-Fill'}</Text>
           </TouchableOpacity>
@@ -286,6 +288,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
                 onPress={() => setActiveFilter(chip.key)}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
+                accessibilityLabel={chip.label}
               >
                 <Text style={[styles.filterChipText, selected && styles.filterChipTextActive]}>
                   {chip.label}

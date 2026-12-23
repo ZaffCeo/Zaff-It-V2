@@ -92,6 +92,9 @@ export const CartPreviewSheet: React.FC<Props> = ({
         <Pressable
           style={[styles.modalSheet, { backgroundColor: surface.canvasLowest }]}
           onPress={(e) => e.stopPropagation()}
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
         >
           <View style={styles.modalGrabber} />
 

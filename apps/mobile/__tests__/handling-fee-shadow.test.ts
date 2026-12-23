@@ -29,13 +29,12 @@ test('the approved numbers are configuration on the zone', () => {
   ];
   for (const [column, value] of expected) {
     const re = new RegExp(`add column if not exists ${column}[^,]*default ${value}`, 'i');
-    assert.match(
-      code.replace(/\s+/g, ' '),
-      re,
-      `${column} must default to ${value} paise`,
-    );
+    assert.match(code.replace(/\s+/g, ' '), re, `${column} must default to ${value} paise`);
   }
-  assert.match(code.replace(/\s+/g, ' '), /handling_waived_for_pro\s+BOOLEAN NOT NULL DEFAULT true/i);
+  assert.match(
+    code.replace(/\s+/g, ' '),
+    /handling_waived_for_pro\s+BOOLEAN NOT NULL DEFAULT true/i,
+  );
 });
 
 test('no rupee of what a customer pays changes in this migration', () => {
@@ -67,7 +66,9 @@ test('the shadow table is admin-read only', () => {
   assert.ok(code.includes('alter table public.order_fee_shadow enable row level security'));
   assert.ok(code.includes('revoke all on table public.order_fee_shadow from anon, authenticated'));
   assert.ok(
-    /create policy order_fee_shadow_admin_read[\s\S]{0,160}using \(public\.is_admin\(\)\)/.test(code),
+    /create policy order_fee_shadow_admin_read[\s\S]{0,160}using \(public\.is_admin\(\)\)/.test(
+      code,
+    ),
     'the only policy must be admin-scoped',
   );
 });
@@ -76,6 +77,9 @@ test('the design decisions the numbers came from are written down with them', ()
   /* The migration is what a future reader opens first; it has to say why 9/15/149
      and that the charge is still the old one. */
   assert.ok(sql.includes('docs/product/handling-fee.md'), 'no pointer to the design');
-  assert.ok(sql.includes('Does **not** change a single rupee'), 'the shadow-only promise is missing');
+  assert.ok(
+    sql.includes('Does **not** change a single rupee'),
+    'the shadow-only promise is missing',
+  );
   assert.ok(sql.includes('drip pricing'), 'the reason the charge cannot flip early is missing');
 });

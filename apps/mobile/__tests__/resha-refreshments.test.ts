@@ -65,7 +65,10 @@ test('the soap exists as both a piece and a pack, not as one row pretending', ()
 test('supari is the Diamond brand and the pack sizes are separate SKUs', () => {
   assert.ok(code.includes("'Diamond'"), 'the supari brand is missing');
   assert.ok(code.includes("'RSH-SUPARI-020'") && code.includes("'RSH-SUPARI-050'"));
-  assert.ok(sql.includes('Diamond Chikni Supari'), 'the listing no longer names the brand to the customer');
+  assert.ok(
+    sql.includes('Diamond Chikni Supari'),
+    'the listing no longer names the brand to the customer',
+  );
 });
 
 test('the refreshments have their own chip', () => {

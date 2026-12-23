@@ -83,8 +83,14 @@ test('borders separate without shouting', () => {
     /* A 1px border is a non-text UI element: 3:1 against its own surface is the
      * bar, and it must not exceed the text contrast or the card looks striped. */
     const separation = contrast(d.surface3, d.background);
-    assert.ok(separation >= 1.15, `${id}: dark steps are indistinguishable (${separation.toFixed(2)})`);
-    assert.ok(separation < AA_NON_TEXT, `${id}: dark steps are too loud (${separation.toFixed(2)})`);
+    assert.ok(
+      separation >= 1.15,
+      `${id}: dark steps are indistinguishable (${separation.toFixed(2)})`,
+    );
+    assert.ok(
+      separation < AA_NON_TEXT,
+      `${id}: dark steps are too loud (${separation.toFixed(2)})`,
+    );
   }
 });
 
@@ -120,7 +126,9 @@ test('no file paints the raw brand as a foreground on dark chrome', () => {
      * are legitimately the raw brand — white ink sits on them, not the brand. */
     const line = source
       .split('\n')
-      .findIndex((text) => /(^|[^a-zA-Z])color:\s*BRAND_(COLORS|FAMILY)\.(goldenYellow|brand)\b/.test(text));
+      .findIndex((text) =>
+        /(^|[^a-zA-Z])color:\s*BRAND_(COLORS|FAMILY)\.(goldenYellow|brand)\b/.test(text),
+      );
     if (line !== -1) offenders.push(`${file.slice(SRC.length + 1)}:${line + 1}`);
   }
   assert.deepEqual(

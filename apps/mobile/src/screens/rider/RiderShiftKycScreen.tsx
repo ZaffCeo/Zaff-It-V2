@@ -523,16 +523,23 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
             disabled={!canGoOnline || goingOnline || profile.isOnline}
             accessibilityRole="button"
             accessibilityState={{ disabled: !canGoOnline }}
+            accessibilityLabel={
+              profile.isOnline
+                ? t.rkOnlineReady
+                : canGoOnline
+                  ? t.rkGoOnlineShift
+                  : t.rkLockedSelfie
+            }
           >
             {goingOnline ? (
               <ActivityIndicator color={SURFACE_DARK.onSuccess} />
             ) : (
               <Text style={styles.goOnlineBtnText}>
                 {profile.isOnline
-                  ? 'ONLINE — READY FOR DISPATCH'
+                  ? t.rkOnlineReady
                   : canGoOnline
-                    ? 'Go Online for Shift'
-                    : 'Locked Until Selfie Verified'}
+                    ? t.rkGoOnlineShift
+                    : t.rkLockedSelfie}
               </Text>
             )}
           </TouchableOpacity>

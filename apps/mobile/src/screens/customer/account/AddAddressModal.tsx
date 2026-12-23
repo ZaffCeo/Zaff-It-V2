@@ -187,6 +187,7 @@ export const AddAddressModal: React.FC<Props> = ({
                     key={`${item.name}-${idx}`}
                     onPress={() => onPickResult(item)}
                     accessibilityRole="button"
+                    accessibilityLabel={item.name}
                     style={[
                       styles.geoRow,
                       {
@@ -265,6 +266,7 @@ export const AddAddressModal: React.FC<Props> = ({
                     onPress={() => form.setLabel(lbl)}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: active }}
+                    accessibilityLabel={lbl}
                     style={[
                       styles.labelChip,
                       {

@@ -37,7 +37,10 @@ test('an unavailable line blocks the order instead of being quietly dropped', ()
 });
 
 test('a zero-quantity line is not a line', () => {
-  const summary = buildCheckoutSummary([line({ qty: 0 }), line({ storeProductId: 'sp-2', qty: 2 })]);
+  const summary = buildCheckoutSummary([
+    line({ qty: 0 }),
+    line({ storeProductId: 'sp-2', qty: 2 }),
+  ]);
   assert.equal(summary.lines.length, 1);
   assert.equal(summary.itemCount, 2);
 });

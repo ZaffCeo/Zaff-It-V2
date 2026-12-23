@@ -107,15 +107,30 @@ test('checkout signature: Razorpay’s documented formula', async () => {
 
   // Missing inputs never pass and never throw.
   assert.equal(
-    await verifyCheckoutSignature({ orderId: null, paymentId: PAYMENT_ID, signature, keySecret: KEY_SECRET }),
+    await verifyCheckoutSignature({
+      orderId: null,
+      paymentId: PAYMENT_ID,
+      signature,
+      keySecret: KEY_SECRET,
+    }),
     false,
   );
   assert.equal(
-    await verifyCheckoutSignature({ orderId: ORDER_ID, paymentId: PAYMENT_ID, signature: null, keySecret: KEY_SECRET }),
+    await verifyCheckoutSignature({
+      orderId: ORDER_ID,
+      paymentId: PAYMENT_ID,
+      signature: null,
+      keySecret: KEY_SECRET,
+    }),
     false,
   );
   assert.equal(
-    await verifyCheckoutSignature({ orderId: ORDER_ID, paymentId: PAYMENT_ID, signature, keySecret: '' }),
+    await verifyCheckoutSignature({
+      orderId: ORDER_ID,
+      paymentId: PAYMENT_ID,
+      signature,
+      keySecret: '',
+    }),
     false,
   );
 });
@@ -150,7 +165,10 @@ test('checkout signature: the order-id swap is refused', async () => {
 });
 
 test('webhook signature: raw body, webhook secret, nothing else', async () => {
-  const raw = JSON.stringify({ event: 'payment.captured', payload: { payment: { entity: { id: PAYMENT_ID } } } });
+  const raw = JSON.stringify({
+    event: 'payment.captured',
+    payload: { payment: { entity: { id: PAYMENT_ID } } },
+  });
   const signature = await hmacSha256Hex(WEBHOOK_SECRET, raw);
 
   assert.equal(await verifyWebhookSignature(raw, signature, WEBHOOK_SECRET), true);
@@ -170,24 +188,42 @@ test('webhook signature: raw body, webhook secret, nothing else', async () => {
 });
 
 test('amountsMatch: exact paise, exact currency', () => {
-  assert.deepEqual(amountsMatch({ amountPaise: 50000, currency: 'INR' }, { amount: 50000, currency: 'INR' }), {
-    ok: true,
-  });
+  assert.deepEqual(
+    amountsMatch({ amountPaise: 50000, currency: 'INR' }, { amount: 50000, currency: 'INR' }),
+    {
+      ok: true,
+    },
+  );
 
-  const onePaisaShort = amountsMatch({ amountPaise: 50000, currency: 'INR' }, { amount: 49999, currency: 'INR' });
+  const onePaisaShort = amountsMatch(
+    { amountPaise: 50000, currency: 'INR' },
+    { amount: 49999, currency: 'INR' },
+  );
   assert.equal(onePaisaShort.ok, false);
   assert.equal(!onePaisaShort.ok && onePaisaShort.reason, 'amount');
 
-  const wrongCurrency = amountsMatch({ amountPaise: 50000, currency: 'INR' }, { amount: 50000, currency: 'USD' });
+  const wrongCurrency = amountsMatch(
+    { amountPaise: 50000, currency: 'INR' },
+    { amount: 50000, currency: 'USD' },
+  );
   assert.equal(wrongCurrency.ok, false);
   assert.equal(!wrongCurrency.ok && wrongCurrency.reason, 'currency');
 
   // Lower-case provider currency is not a mismatch.
-  assert.equal(amountsMatch({ amountPaise: 500, currency: 'INR' }, { amount: 500, currency: 'inr' }).ok, true);
+  assert.equal(
+    amountsMatch({ amountPaise: 500, currency: 'INR' }, { amount: 500, currency: 'inr' }).ok,
+    true,
+  );
 
   // A missing field is "unknown", never "match".
-  assert.equal(amountsMatch({ amountPaise: 500, currency: 'INR' }, { amount: 500, currency: null }).ok, false);
-  assert.equal(amountsMatch({ amountPaise: null, currency: 'INR' }, { amount: 500, currency: 'INR' }).ok, false);
+  assert.equal(
+    amountsMatch({ amountPaise: 500, currency: 'INR' }, { amount: 500, currency: null }).ok,
+    false,
+  );
+  assert.equal(
+    amountsMatch({ amountPaise: null, currency: 'INR' }, { amount: 500, currency: 'INR' }).ok,
+    false,
+  );
 });
 
 test('only `captured` counts as collected', () => {

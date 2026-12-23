@@ -367,6 +367,9 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   // ── Settlements: the trade word, and a plan name ──────────────────────────
   'mStCommission', // "commission" is how a Makrana shopkeeper says it; there is no shorter Hinglish
   'mStPaidPlan', // "Pro · 0%" — a plan name and a number, not a sentence
+  // ── Rating and tip: words Hinglish says in English ────────────────────────
+  'rtPopular', // "Popular" is the badge's printed word, as on every shop poster
+  'rtTipAmount', // "Tip ₹20" — "tip" is the word, and the amount is a number
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {

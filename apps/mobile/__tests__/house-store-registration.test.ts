@@ -31,8 +31,15 @@ test('the phone columns actually allow "we do not have it yet"', () => {
 test('the placeholder is erased and cannot come back', () => {
   const guard = flat.slice(flat.indexOf('do $$ declare v_bad'));
   assert.match(guard, /phone = '\+919999900000'/);
-  assert.match(guard, /phone ~ '\^\\\+91\(\.\)\\1\{9\}\$'/, 'all-same-digit numbers are placeholders too');
-  assert.match(guard, /raise exception '136: % placeholder phone number\(s\) still in the database'/);
+  assert.match(
+    guard,
+    /phone ~ '\^\\\+91\(\.\)\\1\{9\}\$'/,
+    'all-same-digit numbers are placeholders too',
+  );
+  assert.match(
+    guard,
+    /raise exception '136: % placeholder phone number\(s\) still in the database'/,
+  );
 });
 
 test('the house shop is operated by us, after registration', () => {
@@ -56,11 +63,20 @@ test('after the handoff it is an ordinary seller, fee included', () => {
 });
 
 test('the client types say what the database says', () => {
-  const types = readFileSync(new URL('../../../packages/shared/src/types.ts', import.meta.url), 'utf8');
-  const merchant = types.slice(types.indexOf('export interface Merchant'), types.indexOf('export interface Store'));
+  const types = readFileSync(
+    new URL('../../../packages/shared/src/types.ts', import.meta.url),
+    'utf8',
+  );
+  const merchant = types.slice(
+    types.indexOf('export interface Merchant'),
+    types.indexOf('export interface Store'),
+  );
   assert.match(merchant, /phone: string \| null;/);
   assert.match(merchant, /is_house: boolean;/);
   assert.match(merchant, /is_demo: boolean;/);
-  const store = types.slice(types.indexOf('export interface Store'), types.indexOf('export interface Category'));
+  const store = types.slice(
+    types.indexOf('export interface Store'),
+    types.indexOf('export interface Category'),
+  );
   assert.match(store, /phone: string \| null;/);
 });

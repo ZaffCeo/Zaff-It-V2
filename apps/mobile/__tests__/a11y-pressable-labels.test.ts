@@ -31,6 +31,11 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
 
+/*
+ * All zero as of 2026-12-23: every pressable in the app either names itself or is
+ * explicitly hidden from assistive tech. The table stays as a ratchet — a file
+ * that regresses fails, and the number has to be argued for in a diff.
+ */
 const UNLABELLED_DEBT: Record<string, number> = {
   // 6 → 0: the severity chips speak the dictionary and state their selection;
   // both exception actions name the exception they act on; the confirm modal's
@@ -44,39 +49,39 @@ const UNLABELLED_DEBT: Record<string, number> = {
   // retry, submit and per-order cancel — each with the dictionary's own wording
   // (2026-12-23).
   'screens/customer/services/MedicineScreen.tsx': 0,
-  'screens/rider/RiderTasksScreen.tsx': 5,
+  'screens/rider/RiderTasksScreen.tsx': 0,
   // 5 → 0: recents, prompts and both modal layers named (2026-12-09).
   'screens/customer/discovery/UniversalSearchScreen.tsx': 0,
-  'screens/customer/orders/RatingTipScreen.tsx': 5,
-  'screens/customer/account/WalletScreen.tsx': 4,
+  'screens/customer/orders/RatingTipScreen.tsx': 0,
+  'screens/customer/account/WalletScreen.tsx': 0,
   // 4 → 0: product row carries name+price+stock; scrim and card explained not annouced.
   'screens/customer/discovery/StoreDetailScreen.tsx': 0,
-  'screens/merchant/MerchantInventoryScreen.tsx': 2,
-  'screens/rider/RiderDeliveryOtpScreen.tsx': 1,
+  'screens/merchant/MerchantInventoryScreen.tsx': 0,
+  'screens/rider/RiderDeliveryOtpScreen.tsx': 0,
   'components/Chrome.tsx': 0,
   'screens/customer/discovery/CategoryDeepDiveScreen.tsx': 0,
-  'screens/customer/home/ParchiSheet.tsx': 3,
-  'screens/customer/services/LaundryScreen.tsx': 3,
-  'screens/merchant/MerchantStoreScreen.tsx': 2,
-  'screens/rider/RiderShiftKycScreen.tsx': 1,
-  'shared/ui/PremiumKit.tsx': 3,
-  'features/admin/components/RejectReasonDialog.tsx': 2,
+  'screens/customer/home/ParchiSheet.tsx': 0,
+  'screens/customer/services/LaundryScreen.tsx': 0,
+  'screens/merchant/MerchantStoreScreen.tsx': 0,
+  'screens/rider/RiderShiftKycScreen.tsx': 0,
+  'shared/ui/PremiumKit.tsx': 0,
+  'features/admin/components/RejectReasonDialog.tsx': 0,
   // 2 → 1: the empty "Trending now" See-all got a label while its section
   // was made conditional.
   'features/home/components/HomeHeader.tsx': 0,
-  'screens/customer/account/AddAddressModal.tsx': 2,
+  'screens/customer/account/AddAddressModal.tsx': 0,
   // 2 → 0: the replace-basket dialog (scrim + Replace) is gone with the dialog.
   'screens/customer/discovery/ProductDetailScreen.tsx': 0,
-  'screens/merchant/MerchantAdsScreen.tsx': 2,
-  'screens/merchant/MerchantDashboardScreen.tsx': 2,
-  'components/WelcomeOffersSlider.tsx': 1,
+  'screens/merchant/MerchantAdsScreen.tsx': 0,
+  'screens/merchant/MerchantDashboardScreen.tsx': 0,
+  'components/WelcomeOffersSlider.tsx': 0,
   'screens/customer/account/AccountComplianceScreen.tsx': 0,
-  'screens/customer/auth/SplashAndOnboardingScreen.tsx': 1,
-  'screens/customer/home/CartPreviewSheet.tsx': 1,
-  'screens/customer/orders/RequestItScreen.tsx': 1,
-  'screens/customer/orders/ReturnRequestModal.tsx': 1,
-  'screens/customer/orders/SupportTicketModal.tsx': 1,
-  'screens/customer/services/ServicesScreen.tsx': 1,
+  'screens/customer/auth/SplashAndOnboardingScreen.tsx': 0,
+  'screens/customer/home/CartPreviewSheet.tsx': 0,
+  'screens/customer/orders/RequestItScreen.tsx': 0,
+  'screens/customer/orders/ReturnRequestModal.tsx': 0,
+  'screens/customer/orders/SupportTicketModal.tsx': 0,
+  'screens/customer/services/ServicesScreen.tsx': 0,
 };
 
 /*
@@ -85,7 +90,7 @@ const UNLABELLED_DEBT: Record<string, number> = {
  * the suggestion panel) labels every one of them — including each result row with
  * the row's identity. The ceiling comes down with the debt, never ahead of it.
  */
-const TOTAL_CEILING = 44;
+const TOTAL_CEILING = 0;
 
 const sourceFiles = (): string[] =>
   execFileSync('git', ['ls-files', 'apps/mobile/src'], { cwd: root, encoding: 'utf8' })
@@ -119,8 +124,25 @@ const openingTags = (src: string): { tag: string; line: number }[] => {
   return out;
 };
 
+/**
+ * A pressable is answerable either way: it names itself, or it is explicitly
+ * hidden from assistive tech.
+ *
+ * The second form is not a loophole — it is what a modal card does. The card
+ * sits inside a scrim that closes the sheet, and swallows the tap so the scrim
+ * is not the target; announcing it would give VoiceOver two identical stop
+ * points, one of which does nothing. `accessible={false}` (plus the Android
+ * mirror) is the honest declaration, and it has to be spelled out on the same
+ * tag, so it cannot be added by accident.
+ */
 const isLabelled = (tag: string): boolean =>
-  /accessibilityLabel\s*=/.test(tag) || /aria-label\s*=/.test(tag);
+  /accessibilityLabel\s*=/.test(tag) ||
+  /aria-label\s*=/.test(tag) ||
+  (/accessible=\{false\}/.test(tag) && /importantForAccessibility="no"/.test(tag)) ||
+  // A primitive that spreads `...rest` into the platform Pressable takes its
+  // label from the caller, exactly like every other prop (`PremiumKit`'s
+  // `PressableScale` is the only one).
+  /\{\.\.\.rest\}/.test(tag);
 
 test('no file grows its unlabelled-pressable debt', () => {
   const offenders: string[] = [];

@@ -564,6 +564,7 @@ export function WelcomeOffersSlider({
             <Pressable
               onPress={() => setTermsOpen(false)}
               accessibilityRole="button"
+              accessibilityLabel={t.woGotIt}
               style={styles.termsDone}
             >
               <Text style={styles.termsDoneText}>{t.woGotIt}</Text>

@@ -51,7 +51,10 @@ test('every marker is rendered by some screen, so a rename cannot silently disar
   const srcFiles = walk(APP_SRC).map(compiledSource);
   for (const { role, marker } of ALL_MARKERS) {
     const found = srcFiles.some((source) => source.includes(marker));
-    assert.ok(found, `admin/merchant/rider/customer marker "${marker}" (${role}) is in no screen file`);
+    assert.ok(
+      found,
+      `admin/merchant/rider/customer marker "${marker}" (${role}) is in no screen file`,
+    );
   }
 });
 
@@ -61,7 +64,8 @@ test('no marker lives in the shared i18n catalogue — it would ship in every va
   for (const path of i18nFiles) {
     const source = compiledSource(path);
     for (const { role, marker } of ALL_MARKERS) {
-      if (source.includes(marker)) offenders.push(`${role}: "${marker}" in ${path.slice(ROOT.length)}`);
+      if (source.includes(marker))
+        offenders.push(`${role}: "${marker}" in ${path.slice(ROOT.length)}`);
     }
   }
   assert.deepEqual(offenders, [], `markers found in shared copy:\n${offenders.join('\n')}`);
@@ -73,7 +77,8 @@ test('no marker lives in packages/shared — same reason, one level further out'
   for (const path of sharedFiles) {
     const source = compiledSource(path);
     for (const { role, marker } of ALL_MARKERS) {
-      if (source.includes(marker)) offenders.push(`${role}: "${marker}" in ${path.slice(ROOT.length)}`);
+      if (source.includes(marker))
+        offenders.push(`${role}: "${marker}" in ${path.slice(ROOT.length)}`);
     }
   }
   assert.deepEqual(offenders, [], `markers found in packages/shared:\n${offenders.join('\n')}`);

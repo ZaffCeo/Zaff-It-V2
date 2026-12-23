@@ -8,10 +8,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import {
-  parsePlaceOrderError,
-  toPlaceOrderSuccess,
-} from '../src/core/api/placeOrderResult.ts';
+import { parsePlaceOrderError, toPlaceOrderSuccess } from '../src/core/api/placeOrderResult.ts';
 
 const ID = '3f2a9c14-8b01-4f77-9a1e-1c2d3e4f5a6b';
 
@@ -35,7 +32,9 @@ test('every failure prefix maps to its own kind', () => {
 
 test('several failures keep every product, without duplicates', () => {
   const other = '11111111-2222-3333-4444-555555555555';
-  const result = parsePlaceOrderError(`OUT_OF_STOCK:${ID} OUT_OF_STOCK:${other} OUT_OF_STOCK:${ID}`);
+  const result = parsePlaceOrderError(
+    `OUT_OF_STOCK:${ID} OUT_OF_STOCK:${other} OUT_OF_STOCK:${ID}`,
+  );
   assert.equal(result.productIds.length, 2);
 });
 

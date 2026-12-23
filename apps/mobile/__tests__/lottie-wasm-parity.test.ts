@@ -30,7 +30,10 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP = join(HERE, '..');
 const SERVED = join(APP, 'public/wasm/dotlottie-player.wasm');
-const INSTALLED = join(APP, '../../node_modules/@lottiefiles/dotlottie-web/dist/dotlottie-player.wasm');
+const INSTALLED = join(
+  APP,
+  '../../node_modules/@lottiefiles/dotlottie-web/dist/dotlottie-player.wasm',
+);
 
 const sha = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
 

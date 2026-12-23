@@ -423,6 +423,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
                 style={styles.modalCancelBtn}
                 onPress={() => setCloseModalVisible(false)}
                 accessibilityRole="button"
+                accessibilityLabel={t.mdKeepOpen}
               >
                 <Text style={styles.modalCancelText}>{t.mdKeepOpen}</Text>
               </TouchableOpacity>
@@ -430,6 +431,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
                 style={styles.modalConfirmBtn}
                 onPress={() => commitStoreToggle(false)}
                 accessibilityRole="button"
+                accessibilityLabel={t.mdCloseStore}
               >
                 <Text style={styles.modalConfirmText}>{t.mdCloseStore}</Text>
               </TouchableOpacity>

@@ -1021,6 +1021,28 @@ export interface TranslationDictionary {
   rtWaitingBody: string;
   rtRefreshRadar: string;
   rtAcceptOffer: string;
+  rtDeclineOffer: string;
+  rtNavigate: string;
+  rtToStore: string;
+  rtToCustomer: string;
+  rtArrivedHandover: string;
+  rtTipAmount: string;
+  rtPopular: string;
+  rtTagLightning: string;
+  rtTagPolite: string;
+  rtTagPackaging: string;
+  rtTagCommunication: string;
+  rtTagAddress: string;
+  ldCancelOrder: string;
+  ldPieceCount: string;
+  mAdsDraftToggle: string;
+  miAutoFill: string;
+  rkOnlineReady: string;
+  rkGoOnlineShift: string;
+  rkLockedSelfie: string;
+  wlPassAll: string;
+  wlPassEarned: string;
+  wlPassSpent: string;
   rtConfirmPickup: string;
   /** Shown in the rider map box when the order carries no usable coordinates. */
   rtMapUnavailable: string;

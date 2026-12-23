@@ -101,6 +101,9 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
         <Pressable
           style={[styles.modalSheet, { backgroundColor: surface.canvasLowest }]}
           onPress={(e) => e.stopPropagation()}
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
         >
           <View style={styles.modalGrabber} />
 
@@ -129,6 +132,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
               onPress={() => setTab('text')}
               accessibilityRole="button"
               accessibilityState={{ selected: tab === 'text' }}
+              accessibilityLabel={t.homeParchiTabText}
               style={[
                 styles.parchiTabChip,
                 {
@@ -155,6 +159,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
               onPress={() => setTab('photo')}
               accessibilityRole="button"
               accessibilityState={{ selected: tab === 'photo' }}
+              accessibilityLabel={t.homeParchiTabPhoto}
               style={[
                 styles.parchiTabChip,
                 {

@@ -263,7 +263,10 @@ test('garbage degrades to nothing, never to a crash', () => {
 });
 
 test('a numeric-string coordinate is not silently accepted', () => {
-  const track = parseOrderTrack({ ...PAYLOAD, rider: { lat: '27.02', lng: '74.7', age_seconds: 1 } });
+  const track = parseOrderTrack({
+    ...PAYLOAD,
+    rider: { lat: '27.02', lng: '74.7', age_seconds: 1 },
+  });
   assert.equal(track.rider, null);
 });
 
@@ -271,7 +274,10 @@ test('the ends of the delivery become map points in the map vocabulary', () => {
   const track = parseOrderTrack(PAYLOAD);
   const ends = trackEnds(track);
   assert.equal(ends.length, 2);
-  assert.deepEqual(ends.map((e) => e.tone), ['store', 'customer']);
+  assert.deepEqual(
+    ends.map((e) => e.tone),
+    ['store', 'customer'],
+  );
   assert.equal(ends[0].lat, MAKRANA.lat);
 });
 
@@ -313,7 +319,11 @@ test('the page its own script needs is allowed to run', () => {
   assert.match(scriptSrc, /'unsafe-inline'/, `script-src was: ${scriptSrc}`);
   /* Still no blanket allowance: only that one CDN and that one inline block. */
   /* A bare `https:` source would allow any script host; the pinned CDN is a full URL. */
-  assert.equal(/(^|\s)https:(\s|;|$)/.test(scriptSrc), false, `no blanket https: for scripts: ${scriptSrc}`);
+  assert.equal(
+    /(^|\s)https:(\s|;|$)/.test(scriptSrc),
+    false,
+    `no blanket https: for scripts: ${scriptSrc}`,
+  );
   /* And the inline block really is on the page. */
   assert.match(html, /<script>\s*\(function \(\) \{/);
 });

@@ -23,7 +23,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { DELIVERY_RULE, deliveryFeePaise, orderTotal } from '../../../packages/shared/src/pricing/deliveryFee.ts';
+import {
+  DELIVERY_RULE,
+  deliveryFeePaise,
+  orderTotal,
+} from '../../../packages/shared/src/pricing/deliveryFee.ts';
 
 const read = (path: string): string =>
   readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
@@ -48,7 +52,9 @@ test('the ladder is the founder rule, with both boundaries pinned', () => {
 });
 
 test('migration 124 charges the same ladder the app renders', () => {
-  const branch = PLACE_ORDER.match(/CREATE OR REPLACE FUNCTION public\.delivery_fee_for_cart[\s\S]*?\$\$;/);
+  const branch = PLACE_ORDER.match(
+    /CREATE OR REPLACE FUNCTION public\.delivery_fee_for_cart[\s\S]*?\$\$;/,
+  );
   assert.ok(branch, 'delivery_fee_for_cart() is missing from 124');
   const sql = branch[0];
   const at299 = sql.match(/>= 29900 THEN (\d+)/);
@@ -97,10 +103,7 @@ test('the offline bill uses the same ladder as the meter', () => {
   /* `computeLocalCartTotalsPaise` used the zone base fee with its own threshold,
    * so before the preview loaded the bill said ₹20 and free at ₹199 while the
    * meter above it said ₹30 and free at ₹299. One screen, two stories. */
-  const src = readFileSync(
-    new URL('../src/store/useAppStore.ts', import.meta.url),
-    'utf8',
-  );
+  const src = readFileSync(new URL('../src/store/useAppStore.ts', import.meta.url), 'utf8');
   const body = src.slice(src.indexOf('export function computeLocalCartTotalsPaise'));
   /* Comments in the function explain the old rule and name it; only code counts. */
   const fn = body

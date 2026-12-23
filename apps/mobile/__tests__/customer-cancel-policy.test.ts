@@ -30,7 +30,10 @@ const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 
 test('the customer may cancel a subset of what staff may cancel', () => {
   for (const status of CUSTOMER_CANCELLABLE_FROM) {
-    assert.ok(CANCELLABLE_FROM.includes(status), `${status} is customer-cancellable but not staff-cancellable`);
+    assert.ok(
+      CANCELLABLE_FROM.includes(status),
+      `${status} is customer-cancellable but not staff-cancellable`,
+    );
   }
 });
 
@@ -55,7 +58,11 @@ test('every customer-cancellable status actually has a cancel transition', () =>
 
 test('nothing closed is offered to the customer', () => {
   for (const status of CUSTOMER_CANCELLABLE_FROM) {
-    assert.equal(isClosed(status), false, `${status} is closed, but the customer is offered cancel`);
+    assert.equal(
+      isClosed(status),
+      false,
+      `${status} is closed, but the customer is offered cancel`,
+    );
   }
 });
 

@@ -541,6 +541,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
             style={styles.ctaPrimary56}
             onPress={onFinishHandover}
             accessibilityRole="button"
+            accessibilityLabel={t.rdBackToRadar}
           >
             <Text style={styles.ctaPrimary56Text}>{t.rdBackToRadar}</Text>
           </TouchableOpacity>

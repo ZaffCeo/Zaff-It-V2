@@ -757,6 +757,7 @@ export const MerchantAdsScreen: React.FC = () => {
                 style={styles.draftToggle}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: submitNow }}
+                accessibilityLabel={t.mAdsDraftToggle}
               >
                 <Ionicons
                   name={submitNow ? 'checkbox' : 'square-outline'}
@@ -781,8 +782,11 @@ export const MerchantAdsScreen: React.FC = () => {
                   onPress={() => setBookOpen(false)}
                   style={[styles.sheetBtn, { backgroundColor: surface.surface2 }]}
                   accessibilityRole="button"
+                  accessibilityLabel={t.cancelBtn}
                 >
-                  <Text style={[styles.sheetBtnText, { color: surface.textPrimary }]}>Cancel</Text>
+                  <Text style={[styles.sheetBtnText, { color: surface.textPrimary }]}>
+                    {t.cancelBtn}
+                  </Text>
                 </Pressable>
                 <Pressable
                   onPress={handleBook}

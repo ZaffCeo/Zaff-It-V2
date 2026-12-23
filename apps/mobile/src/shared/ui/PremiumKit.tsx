@@ -84,6 +84,8 @@ export function PressableScale({
       : [];
 
   return (
+    // The primitive cannot name itself — the caller owns the action's wording —
+    // so the label arrives through `...rest` like every other Pressable prop.
     <Pressable
       {...rest}
       onPressIn={(e) => {
@@ -575,7 +577,15 @@ export function BentoTile({
     </View>
   );
   if (!onPress) return content;
-  return <PressableScale onPress={onPress}>{content}</PressableScale>;
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
+    >
+      {content}
+    </PressableScale>
+  );
 }
 
 const bentoStyles = StyleSheet.create({
@@ -863,7 +873,12 @@ export function SectionHeading({
     <View style={[secStyles.row, style]}>
       <Text style={[secStyles.title, titleStyle]}>{title}</Text>
       {actionLabel && onAction ? (
-        <PressableScale onPress={onAction} pressScale={0.94}>
+        <PressableScale
+          onPress={onAction}
+          pressScale={0.94}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+        >
           <Text style={secStyles.action}>{actionLabel}</Text>
         </PressableScale>
       ) : null}
