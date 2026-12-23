@@ -26,17 +26,6 @@ export const UI_TEXT_APP_CUSTOMER: Record<string, UiTranslation> = {
     'hi-Latn': '10 Z-Coins = ₹1 · per order 10% tak',
     mwr: '10 Z-कॉइन = ₹1 · ऑर्डर पर 10% तांई',
   },
-  'I can help with shopping, order tracking and support — in Hindi, Hinglish or English.': {
-    hi: 'मैं खरीदारी, ऑर्डर ट्रैकिंग और सहायता में मदद कर सकता हूँ — हिंदी, हिंग्लिश या अंग्रेज़ी में।',
-    'hi-Latn':
-      'Main kharidari, order tracking aur support me madad kar sakta hoon — Hindi, Hinglish ya English me.',
-    mwr: 'मैं खरीदी, ऑर्डर ट्रैकिंग अर सहायता में मदद कर सकूं — हिंदी, हिंग्लिश या अंग्रेज़ी में।',
-  },
-  '{x0} — {x1} Z-Coins': {
-    hi: '{x0} — {x1} Z-कॉइन',
-    'hi-Latn': '{x0} — {x1} Z-Coins',
-    mwr: '{x0} — {x1} Z-कॉइन',
-  },
   'Instant Checkout Cash': {
     hi: 'चेकआउट पर तुरंत कैश',
     'hi-Latn': 'Checkout par turant cash',
