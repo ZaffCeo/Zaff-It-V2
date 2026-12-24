@@ -40,6 +40,8 @@ import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
+import { CrossLinkRow } from '@/components/CrossLinkRow';
+import { crossLinksFor } from '@/features/verticals/crossLinks';
 import { hubStyles, styles } from './reuseStyles';
 import {
   EMPTY_DRAFT,
@@ -756,6 +758,11 @@ export const ReUseScreen: React.FC = () => {
             );
           })}
           <Text style={styles.note}>{t.reuseCashNote}</Text>
+          {/* A fridge for sale means a move and, often, a rented flat. A paperback
+              means neither, and gets no chips at all. */}
+          <CrossLinkRow
+            links={crossLinksFor({ vertical: 'reuse', category: category ?? undefined })}
+          />
         </ScrollView>
       )}
 

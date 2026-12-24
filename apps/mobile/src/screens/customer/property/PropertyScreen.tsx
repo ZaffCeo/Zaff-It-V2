@@ -29,12 +29,13 @@ import { Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-na
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { WARM } from '@zaff-it/shared/warm';
 import { formatINR } from '@zaff-it/shared/money';
 
 import { Text } from '@/components/LocalizedText';
+import { CrossLinkRow } from '@/components/CrossLinkRow';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { getTranslation } from '@/i18n';
 import type { CustomerStackParamList } from '@/navigation/types';
@@ -53,6 +54,7 @@ import {
   type PropertyListing,
 } from '@/features/property/propertyModel';
 import { useProperties } from '@/features/property/useProperties';
+import { crossLinksFor } from '@/features/verticals/crossLinks';
 
 import { PropertyItemSheet } from './PropertyItemSheet';
 import { PropertyServiceSheet } from './PropertyServiceSheet';
@@ -74,8 +76,15 @@ export const PropertyScreen: React.FC = () => {
   const t = getTranslation(language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const { data, loading, error, reload } = useProperties();
+  const route = useRoute<RouteProp<CustomerStackParamList, 'Property'>>();
 
-  const [filters, setFilters] = useState<PropertyFilters>(EMPTY_FILTERS);
+  /* A cross-link from Food ("cloud kitchen ki dukaan") or ReUse ("kiraye ka ghar")
+   * arrives with the tab already chosen; landing on "all" and making the customer
+   * find the chip again is the tap the link existed to save. */
+  const [filters, setFilters] = useState<PropertyFilters>(() => ({
+    ...EMPTY_FILTERS,
+    intent: route.params?.intent ?? EMPTY_FILTERS.intent,
+  }));
   const [selected, setSelected] = useState<PropertyListing | null>(null);
   const [serviceKind, setServiceKind] = useState<PropertyLeadKind | null>(null);
 
@@ -301,6 +310,13 @@ export const PropertyScreen: React.FC = () => {
             </Pressable>
           ))}
         </View>
+
+        <CrossLinkRow
+          links={crossLinksFor({
+            vertical: 'property',
+            intent: filters.intent === 'all' ? undefined : filters.intent,
+          })}
+        />
 
         <Text style={styles.note}>{t.propertyNoMoneyNote}</Text>
       </ScrollView>

@@ -85,7 +85,7 @@ export type CustomerStackParamList = {
    * contract, so the filters and the money lines are different (deposit and
    * brokerage are separate asks, not a price).
    */
-  Property: { listingId?: string } | undefined;
+  Property: { listingId?: string; intent?: 'rent' | 'sale' | 'commercial' } | undefined;
   /**
    * One ReUse conversation. The title travels with the route so the header can name the
    * thing being discussed before a single message has loaded — a chat screen headed

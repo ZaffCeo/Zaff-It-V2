@@ -63,8 +63,6 @@ export interface PropertyFilters {
   minBhk: number | null;
 }
 
-export const PROPERTY_INTENTS: readonly PropertyIntent[] = ['rent', 'sale', 'commercial'];
-
 export const EMPTY_FILTERS: PropertyFilters = {
   intent: 'all',
   query: '',

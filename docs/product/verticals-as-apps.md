@@ -95,3 +95,31 @@ pehle kaun onboard karna hai.
 malik ka, brokerage broker ka — dono listing par alag lines me. Agreement/lease ka
 template aur stamp-duty guidance agla step hai, par paisa tab bhi Zaff ke account me
 nahi jaayega jab tak refund aur dispute ka jawab nahi hai.
+
+---
+
+## 4. Verticals ek doosre se kaise juude hain (2026-12-22)
+
+Research aur decisions: `docs/product/vertical-feature-research-2026-12-22.md`.
+
+Code me teen cheezein:
+
+| File | Kaam |
+|---|---|
+| `features/verticals/registry.ts` | har vertical ka ek sach: route, `tablePrefix`, naam key, icon, `money: 'none' \| 'checkout'` |
+| `features/verticals/crossLinks.ts` | context se links; self-link nahi, "coming soon" nahi, sirf chalti hui screen |
+| `components/CrossLinkRow.tsx` | wahi row teen screens par |
+
+Link ke niyam jo test me pin hain (`__tests__/verticals.test.ts`):
+
+- registry ka `tablePrefix` asli migration me `create table public.<prefix>*` hona chahiye;
+- koi vertical apne aap ko link nahi karta;
+- property (rent/sale) → Move + ReUse; commercial → sirf Move (dukaan me ghar ka saamaan nahi);
+- ReUse heavy item (furniture/appliances/kitchen) → Move + Property rent; halka item (books) → kuch nahi;
+- Food → ReUse (function ke bartan) + Property commercial (cloud kitchen);
+- property route `intent` param leta hai, isliye Food se "cloud kitchen" tap karne par seedha
+  commercial tab khulta hai — link ka matlab ek tap bachana hai, do nahi.
+
+Yeh "deeply linked" ka matlab hai: **ek registry, ek link function, teen entry points** —
+teen jagah hardcoded `navigate` nahi. Standalone app banane ka din aaya to registry se
+vertical nikalta hai, screen ka code wahi rehta hai.

@@ -2123,6 +2123,12 @@ export interface TranslationDictionary {
   propertyNoMoneyNote: string;
   propertyClose: string;
   propertyHomeNote: string;
+  crossLinkTitle: string;
+  crossLinkMove: string;
+  crossLinkReuseFurniture: string;
+  crossLinkPropertyRent: string;
+  crossLinkReuseParty: string;
+  crossLinkPropertyKitchen: string;
   homeFoodTitle: string;
   homeFoodNote: string;
   apFoodPick: string;

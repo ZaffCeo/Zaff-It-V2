@@ -39,6 +39,8 @@ import { dishesForKitchen, kitchenSummaries, listingForStore } from '@/features/
 import { groupByMeal, MEAL_TITLE_KEYS } from '@/features/food/mealSections';
 import { useFoodMenu } from '@/features/food/useFoodMenu';
 import type { FoodDish } from '@/features/food/types';
+import { CrossLinkRow } from '@/components/CrossLinkRow';
+import { crossLinksFor } from '@/features/verticals/crossLinks';
 import { getTranslation } from '@/i18n';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -365,6 +367,10 @@ export const FoodScreen: React.FC = () => {
         )}
 
         {visible.length === 0 && !loading && <Text style={styles.empty}>{t.foodEmptyMenu}</Text>}
+
+        {/* Food is where a family plans a function; the plates and chairs for it are
+            a ReUse rental, and a cloud kitchen needs a shop, not a flat. */}
+        <CrossLinkRow links={crossLinksFor({ vertical: 'food' })} />
 
         {/* Ask 5 §9 — the licence travels with the picture. */}
         <Text style={styles.creditsTitle}>{t.foodPhotoCredits}</Text>
