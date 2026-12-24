@@ -33,7 +33,7 @@ test('the server returns newly saved preferences from the chat reply', () => {
     /\.insert\(\{[\s\S]*?user_approved:\s*false[\s\S]*?\}\)\s*\.select\('id, memory_type, memory_content'\)/,
     'the unapproved row must be selected back so the client gets its id and text',
   );
-  assert.match(fn, /pendingMemories\?:\s*PendingMemory\[\]/, 'ChatOutcome carries the rows');
+  assert.match(fn, /pendingMemories\?\s*:\s*PendingMemory\[\]/, 'ChatOutcome carries the rows');
   assert.match(
     fn,
     /pendingMemories\s*=\s*await extractMemories\(/,
@@ -47,7 +47,7 @@ test('the server returns newly saved preferences from the chat reply', () => {
 });
 
 test('the app shows the prompt in chat with approve and delete wired to the memory API', () => {
-  assert.match(client, /pending_memories\?:\s*ZaffyPendingMemory\[\]/, 'typed client field');
+  assert.match(client, /pending_memories\?\s*:\s*ZaffyPendingMemory\[\]/, 'typed client field');
   assert.match(
     chat,
     /res\.pending_memories[\s\S]{0,200}kind:\s*'memory'/,

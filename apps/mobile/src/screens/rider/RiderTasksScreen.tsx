@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { Text } from '@/components/LocalizedText';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
@@ -57,6 +58,8 @@ export interface RiderTasksScreenProps {
   onDeclineOffer?: (taskId: string) => Promise<void> | void;
   onConfirmPickup?: (taskId: string) => Promise<void> | void;
   onProceedToOtp?: (assignment: RiderAssignment) => void;
+  /** Opens the rider-only Zaffy chat (tasks and payout questions). */
+  onOpenZaffy?: () => void;
   onRefresh?: () => Promise<RiderAssignment | null | void> | void;
   /**
    * The rider's own GPS fix, when the app has one. Optional: a denied permission
@@ -84,6 +87,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
   onDeclineOffer,
   onConfirmPickup,
   onProceedToOtp,
+  onOpenZaffy,
   onRefresh,
 }) => {
   const [loadState, setLoadState] = useState<RiderTasksLoadState>(initialState);
@@ -351,6 +355,17 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         }
       >
         <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
+        {onOpenZaffy ? (
+          <TouchableOpacity
+            style={styles.zaffyEntry}
+            onPress={onOpenZaffy}
+            accessibilityRole="button"
+            accessibilityLabel={t.rzEntryA11y}
+          >
+            <Ionicons name="sparkles-outline" size={16} color={BRAND_COLORS.goldenYellow} />
+            <Text style={styles.zaffyEntryText}>{t.rzEntryLabel}</Text>
+          </TouchableOpacity>
+        ) : null}
         {/* Online / Offline Duty Toggle Bar */}
         <View style={styles.dutyBar}>
           <View style={styles.dutyTextCol}>
@@ -558,9 +573,10 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
  * task (tsk_mkr_701 / MKR-1042) while their duty toggle and SOS button were
  * already talking to the real database — a mock that looked live.
  */
-export const RiderTasksScreen: React.FC<{ onProceedToOtp?: (a: RiderAssignment) => void }> = ({
-  onProceedToOtp,
-}) => {
+export const RiderTasksScreen: React.FC<{
+  onProceedToOtp?: (a: RiderAssignment) => void;
+  onOpenZaffy?: () => void;
+}> = ({ onProceedToOtp, onOpenZaffy }) => {
   const t = getTranslation(useAppStore((st) => st.language));
   const feed = useRiderTask();
   /* One fix per mount — see the hook for why this is not a watcher. */
@@ -582,6 +598,7 @@ export const RiderTasksScreen: React.FC<{ onProceedToOtp?: (a: RiderAssignment) 
       initialState={feed.assignment === null ? 'empty' : 'ready'}
       initialAssignment={feed.assignment}
       onProceedToOtp={onProceedToOtp}
+      onOpenZaffy={onOpenZaffy}
       onAcceptOffer={async (id) => {
         await feed.acceptOffer(id);
       }}

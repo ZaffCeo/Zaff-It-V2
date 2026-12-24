@@ -91,14 +91,14 @@ for (const [q, n] of counts) {
     try {
       if (matchFaq(q, 'hi-Latn')) covered = true;
     } catch {
-      /* A matcher that throws on one row must not hide the rest of the list. */
+      // A normaliser miss is not an error; the question stays uncovered.
     }
   }
   if (!covered && matchIdentity) {
     try {
       if (matchIdentity(q, 'hi-Latn')) covered = true;
     } catch {
-      /* Same rule as above: an unreadable row is not a reason to stop. */
+      // Same here: leave the question for the reviewer to classify.
     }
   }
   if (!covered) uncovered.push({ q, n });
