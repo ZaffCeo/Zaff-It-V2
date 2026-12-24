@@ -35,6 +35,7 @@ import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { DietMark } from '@/features/catalogue/components/DietMark';
 import { addComboToCart } from '@/features/food/addCombo';
 import { buildComboViews } from '@/features/food/comboRail';
+import { groupByMeal, MEAL_TITLE_KEYS } from '@/features/food/mealSections';
 import { useFoodMenu } from '@/features/food/useFoodMenu';
 import type { FoodDish } from '@/features/food/types';
 import { getTranslation } from '@/i18n';
@@ -51,6 +52,8 @@ export const FoodScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const { data, loading, error, reload } = useFoodMenu();
   const [diet, setDiet] = useState<DietFilter>('all');
+  const cartItems = useAppStore((s) => s.cartItems);
+  const addToCart = useAppStore((s) => s.addToCart);
 
   const dishes = useMemo(
     () => (diet === 'all' ? data.dishes : data.dishes.filter((d) => d.dietary === diet)),
@@ -65,6 +68,33 @@ export const FoodScreen: React.FC = () => {
       }),
     [data.combos, data.dishes],
   );
+
+  /**
+   * Grouped by meal, the timely one first. The flat "Full menu" below still shows
+   * every dish including the ones nobody stocks, because the catalogue is the
+   * promise — this section is the menu, and a menu of unavailable things is noise.
+   */
+  const sections = useMemo(
+    () => groupByMeal(dishes, { hour: new Date().getHours(), inStockOnly: true }),
+    [dishes],
+  );
+
+  const inCart = (productId: string) => cartItems.some((item) => item.productId === productId);
+
+  const addDish = (dish: FoodDish) => {
+    const listing = dish.listings[0];
+    if (!listing) return;
+    addToCart({
+      productId: listing.product_id,
+      storeId: listing.store_id,
+      storeName: listing.store_name,
+      name: dish.name,
+      unitLabel: listing.unit_label,
+      unitPricePaise: listing.selling_price_paise,
+      mrpPaise: listing.mrp_paise,
+      imageUrl: listing.image_url ?? dish.image_url,
+    });
+  };
 
   const openDish = (dish: FoodDish) => {
     const listing = dish.listings[0];
@@ -176,6 +206,63 @@ export const FoodScreen: React.FC = () => {
             ))}
           </>
         )}
+
+        {sections.map((section) => (
+          <View key={section.meal}>
+            <Text style={styles.sectionTitle}>
+              {(t as unknown as Record<string, string>)[MEAL_TITLE_KEYS[section.meal]]}
+            </Text>
+            {section.dishes.map((dish) => {
+              const best = dish.listings[0];
+              const added = inCart(best.product_id);
+              return (
+                <Pressable
+                  key={dish.id}
+                  style={styles.dishRow}
+                  onPress={() => openDish(dish)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.foodMenuSection} ${dish.name}`}
+                >
+                  <Image
+                    source={{ uri: dish.image_url }}
+                    style={styles.dishPhoto}
+                    contentFit="cover"
+                    recyclingKey={dish.id}
+                    cachePolicy="memory-disk"
+                    transition={null}
+                  />
+                  <View style={styles.dishTextCol}>
+                    <View style={styles.dishNameRow}>
+                      <Text style={styles.dishName} numberOfLines={1}>
+                        {dish.name}
+                      </Text>
+                      <DietMark dietary={dish.dietary} size={14} />
+                    </View>
+                    <Text style={styles.dishPrice}>
+                      {t.foodFromPrice.replace('{price}', formatINR(best.selling_price_paise))}
+                    </Text>
+                    <Text style={styles.dishStore} numberOfLines={1}>
+                      {best.store_name}
+                    </Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t.foodAddDish.replace('{dish}', dish.name)}
+                    onPress={() => addDish(dish)}
+                    hitSlop={8}
+                    style={[styles.dishAddBtn, added ? styles.dishAddBtnOn : null]}
+                  >
+                    <Ionicons
+                      name={added ? 'checkmark' : 'add'}
+                      size={20}
+                      color={BRAND_COLORS.charcoalBlack}
+                    />
+                  </Pressable>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
 
         <Text style={styles.sectionTitle}>{t.foodMenuSection}</Text>
         {dishes.length === 0 && !loading ? (

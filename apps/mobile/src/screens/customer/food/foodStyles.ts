@@ -212,6 +212,15 @@ export const foodStyles = StyleSheet.create({
     color: SURFACE_CREAM.textSecondary,
     fontStyle: 'italic',
   },
+  dishAddBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
+  dishAddBtnOn: { backgroundColor: BRAND_COLORS.electricGreen },
   chevron: {
     color: SURFACE_CREAM.textSecondary,
   },

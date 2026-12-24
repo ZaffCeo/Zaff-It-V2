@@ -380,6 +380,9 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   // ── Rating and tip: words Hinglish says in English ────────────────────────
   'rtPopular', // "Popular" is the badge's printed word, as on every shop poster
   'rtTipAmount', // "Tip ₹20" — "tip" is the word, and the amount is a number
+  /* Food meal sections: "nashta" is breakfast, so the 4pm window is "snacks" in
+   * Hinglish too — the Devanagari column carries स्नैक्स. */
+  'foodMealSnack',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {

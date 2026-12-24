@@ -2056,6 +2056,13 @@ export interface TranslationDictionary {
   foodComboAdd: string;
   foodComboChip: string;
   foodPhotoCredits: string;
+  foodMealBreakfast: string;
+  foodMealLunch: string;
+  foodMealDinner: string;
+  foodMealSnack: string;
+  foodMealSweet: string;
+  foodMealDrink: string;
+  foodAddDish: string;
   homeFoodTitle: string;
   homeFoodNote: string;
   apFoodPick: string;
