@@ -40,6 +40,14 @@ import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
+import { CrossLinkRow } from '@/components/CrossLinkRow';
+import { crossLinksFor } from '@/features/verticals/crossLinks';
+import {
+  describeFilters,
+  isEmptyFilters,
+  type ReuseSearchFilters,
+} from '@/features/verticals/savedSearch';
+import { useSavedSearches } from '@/features/verticals/useSavedSearches';
 import { hubStyles, styles } from './reuseStyles';
 import {
   EMPTY_DRAFT,
@@ -153,6 +161,8 @@ export const ReUseScreen: React.FC = () => {
   const [errors, setErrors] = useState<ReturnType<typeof validateDraft>>({});
   const [posting, setPosting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const savedSearches = useSavedSearches('reuse');
+  const [saveState, setSaveState] = useState<'idle' | 'saved' | 'login' | 'failed'>('idle');
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
@@ -428,6 +438,36 @@ export const ReUseScreen: React.FC = () => {
 
   /* One way into the sell sheet, so the "+" segment and the empty state cannot
    * drift apart. */
+  /* The customer's current browse, as a saved row: the dock slot is the deal, the
+   * category chip is the category, and the search box is the text. Radius is
+   * deliberately not saved — "500 m from where you stood" is not a place. */
+  const searchFilters: ReuseSearchFilters = {
+    ...(mode === 'rent'
+      ? { deal: 'rent' as const }
+      : mode === 'buy'
+        ? { deal: 'sell' as const }
+        : {}),
+    ...(category ? { category } : {}),
+    ...(search.trim() ? { query: search.trim() } : {}),
+  };
+  const canSaveSearch = browsing && !isEmptyFilters('reuse', searchFilters);
+
+  const saveSearch = async () => {
+    const outcome = await savedSearches.save(
+      searchFilters,
+      describeFilters('reuse', searchFilters, {
+        intentRent: t.reuseTabRent,
+        intentSale: t.reuseTabBuy,
+        intentCommercial: t.reuseTabBuy,
+        dealSell: t.reuseTabBuy,
+        dealRent: t.reuseTabRent,
+        bhk: t.propertyBhkLabel,
+        anywhere: t.reuseTitle,
+      }),
+    );
+    setSaveState(outcome === 'saved' ? 'saved' : outcome === 'login' ? 'login' : 'failed');
+  };
+
   const openComposer = () => {
     setDraft(EMPTY_DRAFT);
     setErrors({});
@@ -710,6 +750,65 @@ export const ReUseScreen: React.FC = () => {
             />
           }
         >
+          {savedSearches.rows.length > 0 && (
+            <View style={hubStyles.savedWrap}>
+              <Text style={hubStyles.savedTitle}>{t.savedSearchesTitle}</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={hubStyles.savedRow}
+              >
+                {savedSearches.rows.map((row) => (
+                  <View key={row.id} style={hubStyles.savedChip}>
+                    <Pressable
+                      onPress={() => {
+                        const f = row.filters as ReuseSearchFilters;
+                        setMode(f.deal === 'rent' ? 'rent' : 'buy');
+                        setCategory(f.category ?? null);
+                        setSearch(f.query ?? '');
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={row.label}
+                    >
+                      <Text style={hubStyles.savedChipText}>{row.label}</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => void savedSearches.remove(row.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t.savedSearchRemove} — ${row.label}`}
+                      hitSlop={8}
+                    >
+                      <Ionicons name="close" size={13} color={WARM.muted} />
+                    </Pressable>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          {canSaveSearch && saveState !== 'saved' && (
+            <Pressable
+              onPress={() => void saveSearch()}
+              accessibilityRole="button"
+              accessibilityLabel={t.saveSearchCta}
+              style={hubStyles.saveCta}
+            >
+              <Ionicons name="notifications-outline" size={15} color={WARM.cta} />
+              <Text style={hubStyles.saveCtaText}>{t.saveSearchCta}</Text>
+            </Pressable>
+          )}
+          {saveState === 'saved' && <Text style={hubStyles.savedNote}>{t.saveSearchSaved}</Text>}
+          {saveState === 'login' && (
+            <Pressable
+              onPress={() => navigation.navigate('LoginOtp')}
+              accessibilityRole="button"
+              accessibilityLabel={t.saveSearchLogin}
+            >
+              <Text style={hubStyles.savedNote}>{t.saveSearchLogin}</Text>
+            </Pressable>
+          )}
+          {saveState === 'failed' && <Text style={hubStyles.savedNote}>{t.saveSearchFailed}</Text>}
+
           {rowsToShow.map((listing) => {
             const price = priceLine(
               listing,
@@ -756,6 +855,11 @@ export const ReUseScreen: React.FC = () => {
             );
           })}
           <Text style={styles.note}>{t.reuseCashNote}</Text>
+          {/* A fridge for sale means a move and, often, a rented flat. A paperback
+              means neither, and gets no chips at all. */}
+          <CrossLinkRow
+            links={crossLinksFor({ vertical: 'reuse', category: category ?? undefined })}
+          />
         </ScrollView>
       )}
 
@@ -805,6 +909,14 @@ export const ReUseScreen: React.FC = () => {
         onChat={() => {
           if (selected) void startThread(selected);
         }}
+        others={
+          selected
+            ? listings.filter(
+                (row) => row.seller_id === selected.seller_id && row.id !== selected.id,
+              )
+            : []
+        }
+        onPick={(next) => setSelected(sortByDistance([next], origin)[0])}
         saveLabels={{ save: t.reuseSaveItem, saved: t.reuseSavedItem }}
         onClose={() => setSelected(null)}
         onDone={(message) => {

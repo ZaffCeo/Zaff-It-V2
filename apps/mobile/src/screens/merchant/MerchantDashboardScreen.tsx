@@ -101,6 +101,13 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
     'Unable to sync store dashboard with server. Check your connection and retry.',
   );
 
+  // The wrapper's feed resolves after mount; follow its later values instead of
+  // freezing the loading placeholder in local state.
+  useEffect(() => {
+    setLoadState(initialState);
+    setMetrics(initialMetrics);
+  }, [initialState, initialMetrics]);
+
   // Live SLA countdown tick
   useEffect(() => {
     if (loadState !== 'ready' || !metrics.isOpen) return;

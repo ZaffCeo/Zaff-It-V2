@@ -212,14 +212,16 @@ export function useAddProduct(): AddProductApi {
        function guards stock and duplicates exactly like the free-form create,
        but the product keeps its link to the dish (and the platform's photo). */
     if (draft.foodDishId !== null) {
+      // Argument names must match 206 exactly: the catalogue function takes
+      // no name/unit (they come from the dish) and spells the price/stock
+      // params p_selling_paise / p_on_hand, like merchant_create_product.
+      // The old names 404'd in PostgREST, so no dish could ever be added.
       const foodRes = await supabase.rpc('merchant_add_food_dish', {
         p_store_id: draft.storeId,
         p_food_dish_id: draft.foodDishId,
-        p_name: name,
         p_mrp_paise: mrpPaise,
-        p_selling_price_paise: pricePaise,
-        p_unit_label: draft.unitLabel.trim() === '' ? '1 piece' : draft.unitLabel.trim(),
-        p_qty_on_hand: onHand,
+        p_selling_paise: pricePaise,
+        p_on_hand: onHand,
       });
       if (foodRes.error) {
         const code = codeFromMessage(foodRes.error.message);

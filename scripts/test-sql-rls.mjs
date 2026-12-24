@@ -152,13 +152,28 @@ const diag = await as('authenticated', alice, () =>
 );
 check('customer cannot run wallet_ledger_breaks', diag.ok, diag.reason);
 
+/* 222 guards seller_payable_paise: admin, service role, or the merchant
+   themselves. This suite used to assert the opposite (callable by any
+   signed-in user) — a characterization of the hole row 27 closed. */
 const payable = await as('authenticated', alice, () =>
-  denied(db.query(`select public.seller_payable_paise(gen_random_uuid())`), ''),
+  denied(db.query(`select public.seller_payable_paise(gen_random_uuid())`), 'Not authorized'),
+);
+check('seller_payable_paise refuses a non-owner (222)', payable.ok, payable.reason);
+
+const aliceMerchant = (
+  await db.query(
+    `insert into public.merchants (owner_user_id, business_name, kyc_status)
+     values ($1, 'Alice Stores', 'verified') returning id`,
+    [alice],
+  )
+).rows[0].id;
+const ownPayable = await as('authenticated', alice, () =>
+  db.query(`select public.seller_payable_paise($1) as v`, [aliceMerchant]),
 );
 check(
-  'seller_payable_paise is callable by an authenticated seller',
-  payable.ok === false,
-  payable.reason,
+  'seller_payable_paise answers its owner',
+  ownPayable.rows.length === 1 && ownPayable.rows[0].v === 0,
+  JSON.stringify(ownPayable.rows),
 );
 
 // ---------------------------------------------------------------------------

@@ -26,8 +26,7 @@
 const encoder = new TextEncoder();
 
 export type AmountCheck =
-  | { ok: true }
-  | { ok: false; reason: 'missing' | 'amount' | 'currency'; detail: string };
+  { ok: true } | { ok: false; reason: 'missing' | 'amount' | 'currency'; detail: string };
 
 /** Lowercase hex → bytes. `null` for anything that is not clean, even-length hex. */
 export function hexToBytes(hex: string | null | undefined): Uint8Array | null {
@@ -57,7 +56,10 @@ export function timingSafeEqual(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 /** Compare a computed signature with the hex string the caller supplied. */
-export function signaturesMatch(expectedHex: string, receivedHex: string | null | undefined): boolean {
+export function signaturesMatch(
+  expectedHex: string,
+  receivedHex: string | null | undefined,
+): boolean {
   const received = hexToBytes(receivedHex);
   if (!received) return false;
   const expected = hexToBytes(expectedHex);
@@ -142,7 +144,8 @@ export function amountsMatch(
   return { ok: true };
 }
 
-export type RazorpayPaymentStatus = 'created' | 'authorized' | 'captured' | 'refunded' | 'failed' | 'unknown';
+export type RazorpayPaymentStatus =
+  'created' | 'authorized' | 'captured' | 'refunded' | 'failed' | 'unknown';
 
 /** Razorpay payment entity status → the five values its API documents. */
 export function normalizePaymentStatus(status: unknown): RazorpayPaymentStatus {
@@ -188,9 +191,4 @@ export function terminalStatusFilter(): string {
  * here to keep the API responses honest and typed.
  */
 export type OrderPaymentState =
-  | 'unpaid'
-  | 'paid'
-  | 'failed'
-  | 'refund_pending'
-  | 'partially_refunded'
-  | 'refunded';
+  'unpaid' | 'paid' | 'failed' | 'refund_pending' | 'partially_refunded' | 'refunded';

@@ -14,7 +14,7 @@
  * exception on this screen is a query over orders the admin can already read.
  *
  *   RIDER_UNASSIGNED   paid/accepted order, older than 6 min, no delivery_task
- *   SLA_BREACH         order still 'pending'/'confirmed' past the 12 min prep
+ *   SLA_BREACH         order still 'placed' (unaccepted) past the 12 min prep
  *                      promise
  *   COD_DISCREPANCY    COD order delivered with no recorded cash
  *
@@ -39,6 +39,7 @@ import type {
   OrderExceptionItem,
 } from '@/features/admin/types';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
+import { buildExceptions, type OpsOrderRow } from '../opsBoardExceptions';
 import { istStartOfDayIso } from '@zaff-it/shared/time';
 
 export type OpsBoardData = {
@@ -69,22 +70,6 @@ const EMPTY_READINESS: DarkStoreReadiness = {
   enableP1Verticals: false,
 };
 
-/** The Kwick promise; an order older than this and still unstarted is an incident. */
-const PREP_PROMISE_MINUTES = 12;
-/** An order with no rider after this long is an incident, not a queue entry. */
-const RIDER_GRACE_MINUTES = 6;
-
-type OrderRow = {
-  id: string;
-  order_number: string | null;
-  status: string;
-  payment_method: string | null;
-  total_paise: number | null;
-  placed_at: string;
-  delivery_address: { line1?: string | null; city?: string | null } | null;
-  delivery_tasks: Array<{ id: string; rider_id: string | null }> | null;
-};
-
 type ZoneRow = {
   id: string;
   name: string | null;
@@ -96,58 +81,6 @@ type ZoneRow = {
   base_delivery_fee_paise: number | null;
   free_delivery_threshold_paise: number | null;
 };
-
-function minutesSince(iso: string): number {
-  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
-}
-
-function localityOf(address: OrderRow['delivery_address']): string {
-  const parts = [address?.line1, address?.city].filter(
-    (p): p is string => typeof p === 'string' && p.length > 0,
-  );
-  return parts.length > 0 ? parts.join(', ') : 'Address on file';
-}
-
-function buildExceptions(rows: OrderRow[]): OrderExceptionItem[] {
-  const out: OrderExceptionItem[] = [];
-  for (const o of rows) {
-    const age = minutesSince(o.placed_at);
-    const rider = o.delivery_tasks?.[0]?.rider_id ?? null;
-    const code = o.order_number ?? '—';
-
-    if (o.status === 'pending' || o.status === 'confirmed') {
-      if (age >= PREP_PROMISE_MINUTES) {
-        out.push({
-          id: `sla_${o.id}`,
-          orderCode: code,
-          type: 'SLA_BREACH',
-          severity: age >= PREP_PROMISE_MINUTES * 2 ? 'critical' : 'warning',
-          locality: localityOf(o.delivery_address),
-          elapsedMinutes: age,
-          summary: `Still unaccepted ${age}m after ordering — prep promise is ${PREP_PROMISE_MINUTES}m.`,
-        });
-      }
-    }
-
-    if (
-      rider === null &&
-      (o.status === 'accepted' || o.status === 'packing' || o.status === 'ready_for_pickup') &&
-      age >= RIDER_GRACE_MINUTES
-    ) {
-      out.push({
-        id: `rider_${o.id}`,
-        orderCode: code,
-        type: 'RIDER_UNASSIGNED',
-        severity: age >= RIDER_GRACE_MINUTES * 3 ? 'critical' : 'warning',
-        locality: localityOf(o.delivery_address),
-        elapsedMinutes: age,
-        summary: 'Prepared but no rider on the task — dispatch has not filled it.',
-      });
-    }
-  }
-  // Most urgent first: the operator's eye should land on the oldest problem.
-  return out.sort((a, b) => b.elapsedMinutes - a.elapsedMinutes);
-}
 
 export type OpsBoardFeed = {
   data: OpsBoardData;
@@ -218,7 +151,7 @@ export function useOpsBoard(): OpsBoardFeed {
       );
 
       return {
-        exceptions: buildExceptions((orders ?? []) as unknown as OrderRow[]),
+        exceptions: buildExceptions((orders ?? []) as unknown as OpsOrderRow[]),
         zoneId: zone?.id ?? null,
         zoneRules:
           zone === undefined

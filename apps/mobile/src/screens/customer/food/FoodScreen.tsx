@@ -27,7 +27,7 @@ import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { formatINR } from '@zaff-it/shared/money';
 
 import { Text } from '@/components/LocalizedText';
@@ -35,8 +35,12 @@ import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { DietMark } from '@/features/catalogue/components/DietMark';
 import { addComboToCart } from '@/features/food/addCombo';
 import { buildComboViews } from '@/features/food/comboRail';
+import { dishesForKitchen, kitchenSummaries, listingForStore } from '@/features/food/kitchens';
+import { groupByMeal, MEAL_TITLE_KEYS } from '@/features/food/mealSections';
 import { useFoodMenu } from '@/features/food/useFoodMenu';
 import type { FoodDish } from '@/features/food/types';
+import { CrossLinkRow } from '@/components/CrossLinkRow';
+import { crossLinksFor } from '@/features/verticals/crossLinks';
 import { getTranslation } from '@/i18n';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -51,23 +55,68 @@ export const FoodScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const { data, loading, error, reload } = useFoodMenu();
   const [diet, setDiet] = useState<DietFilter>('all');
+  /** Null = every kitchen. Set by tapping a kitchen card, cleared by tapping it again. */
+  const [kitchen, setKitchen] = useState<string | null>(null);
+  const cartItems = useAppStore((s) => s.cartItems);
+  const addToCart = useAppStore((s) => s.addToCart);
 
   const dishes = useMemo(
     () => (diet === 'all' ? data.dishes : data.dishes.filter((d) => d.dietary === diet)),
     [data.dishes, diet],
   );
 
-  const comboViews = useMemo(
-    () =>
-      buildComboViews(data.combos, data.dishes, {
-        hour: new Date().getHours(),
-        includeUnfulfillable: false,
-      }),
-    [data.combos, data.dishes],
+  const kitchens = useMemo(() => kitchenSummaries(data.dishes, { limit: 5 }), [data.dishes]);
+
+  const comboViews = useMemo(() => {
+    const views = buildComboViews(data.combos, data.dishes, {
+      hour: new Date().getHours(),
+      includeUnfulfillable: false,
+    });
+    return kitchen === null ? views : views.filter((view) => view.store_id === kitchen);
+  }, [data.combos, data.dishes, kitchen]);
+
+  /** Dishes the chosen kitchen can serve; everything when no kitchen is chosen. */
+  const visible = useMemo(() => dishesForKitchen(dishes, kitchen), [dishes, kitchen]);
+
+  /**
+   * The catalogue's unsold half: dishes no shop stocks right now. They stay on the
+   * screen — greyed, with "Not available yet" — because the catalogue is the promise,
+   * and hiding them would make the promise a lie. A kitchen filter hides them, because
+   * that kitchen's menu is a menu, not a catalogue.
+   */
+  const unstocked = useMemo(
+    () => (kitchen === null ? visible.filter((dish) => dish.listings.length === 0) : []),
+    [visible, kitchen],
   );
 
+  /**
+   * Grouped by meal, the timely one first. Unavailable dishes are not here: a menu of
+   * things nobody sells is noise. They appear once, below, under their own heading.
+   */
+  const sections = useMemo(
+    () => groupByMeal(visible, { hour: new Date().getHours(), inStockOnly: true }),
+    [visible],
+  );
+
+  const inCart = (productId: string) => cartItems.some((item) => item.productId === productId);
+
+  const addDish = (dish: FoodDish) => {
+    const listing = listingForStore(dish, kitchen);
+    if (!listing) return;
+    addToCart({
+      productId: listing.product_id,
+      storeId: listing.store_id,
+      storeName: listing.store_name,
+      name: dish.name,
+      unitLabel: listing.unit_label,
+      unitPricePaise: listing.selling_price_paise,
+      mrpPaise: listing.mrp_paise,
+      imageUrl: listing.image_url ?? dish.image_url,
+    });
+  };
+
   const openDish = (dish: FoodDish) => {
-    const listing = dish.listings[0];
+    const listing = listingForStore(dish, kitchen);
     if (!listing) return;
     navigation.navigate('ProductDetail', {
       product: {
@@ -143,6 +192,61 @@ export const FoodScreen: React.FC = () => {
           })}
         </View>
 
+        {kitchens.length > 1 && (
+          <>
+            <Text style={styles.sectionTitle}>{t.foodKitchensTitle}</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.kitchenRail}
+            >
+              {kitchens.map((summary) => {
+                const active = kitchen === summary.store_id;
+                return (
+                  <Pressable
+                    key={summary.store_id}
+                    onPress={() => setKitchen(active ? null : summary.store_id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={summary.store_name}
+                    accessibilityState={{ selected: active }}
+                    style={[styles.kitchenCard, active && styles.kitchenCardActive]}
+                  >
+                    {summary.image_url ? (
+                      <Image
+                        source={{ uri: summary.image_url }}
+                        style={styles.kitchenPhoto}
+                        contentFit="cover"
+                        recyclingKey={summary.store_id}
+                        cachePolicy="memory-disk"
+                        transition={null}
+                      />
+                    ) : (
+                      <View style={styles.kitchenPhoto} />
+                    )}
+                    <Text style={styles.kitchenName} numberOfLines={1}>
+                      {summary.store_name}
+                    </Text>
+                    <Text style={styles.kitchenMeta} numberOfLines={1}>
+                      {`${t.foodKitchenDishes.replace('{count}', String(summary.dish_count))} · ${t.foodKitchenFrom.replace('{price}', formatINR(summary.from_paise))}`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+            {kitchen !== null && (
+              <Pressable
+                onPress={() => setKitchen(null)}
+                accessibilityRole="button"
+                accessibilityLabel={t.foodKitchenClear}
+                style={styles.kitchenClear}
+              >
+                <Ionicons name="close" size={14} color={BRAND_COLORS.charcoalBlack} />
+                <Text style={styles.kitchenClearText}>{t.foodKitchenClear}</Text>
+              </Pressable>
+            )}
+          </>
+        )}
+
         {comboViews.length > 0 && (
           <>
             <Text style={styles.sectionTitle}>{t.comboRailTitle}</Text>
@@ -177,25 +281,72 @@ export const FoodScreen: React.FC = () => {
           </>
         )}
 
-        <Text style={styles.sectionTitle}>{t.foodMenuSection}</Text>
-        {dishes.length === 0 && !loading ? (
-          <Text style={styles.empty}>{t.foodEmptyMenu}</Text>
-        ) : (
-          dishes.map((dish) => {
-            const best = dish.listings[0] ?? null;
-            return (
-              <Pressable
-                key={dish.id}
-                style={styles.dishRow}
-                onPress={() => openDish(dish)}
-                disabled={best === null}
-                accessibilityRole="button"
-                accessibilityLabel={`${t.foodMenuSection} ${dish.name}`}
-                accessibilityState={{ disabled: best === null }}
-              >
+        {sections.map((section) => (
+          <View key={section.meal}>
+            <Text style={styles.sectionTitle}>
+              {(t as unknown as Record<string, string>)[MEAL_TITLE_KEYS[section.meal]]}
+            </Text>
+            {section.dishes.map((dish) => {
+              const best = listingForStore(dish, kitchen);
+              if (!best) return null;
+              const added = inCart(best.product_id);
+              return (
+                <Pressable
+                  key={dish.id}
+                  style={styles.dishRow}
+                  onPress={() => openDish(dish)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.foodMenuSection} ${dish.name}`}
+                >
+                  <Image
+                    source={{ uri: dish.image_url }}
+                    style={styles.dishPhoto}
+                    contentFit="cover"
+                    recyclingKey={dish.id}
+                    cachePolicy="memory-disk"
+                    transition={null}
+                  />
+                  <View style={styles.dishTextCol}>
+                    <View style={styles.dishNameRow}>
+                      <Text style={styles.dishName} numberOfLines={1}>
+                        {dish.name}
+                      </Text>
+                      <DietMark dietary={dish.dietary} size={14} />
+                    </View>
+                    <Text style={styles.dishPrice}>
+                      {t.foodFromPrice.replace('{price}', formatINR(best.selling_price_paise))}
+                    </Text>
+                    <Text style={styles.dishStore} numberOfLines={1}>
+                      {best.store_name}
+                    </Text>
+                  </View>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t.foodAddDish.replace('{dish}', dish.name)}
+                    onPress={() => addDish(dish)}
+                    hitSlop={8}
+                    style={[styles.dishAddBtn, added ? styles.dishAddBtnOn : null]}
+                  >
+                    <Ionicons
+                      name={added ? 'checkmark' : 'add'}
+                      size={20}
+                      color={BRAND_COLORS.charcoalBlack}
+                    />
+                  </Pressable>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+
+        {unstocked.length > 0 && (
+          <>
+            <Text style={styles.sectionTitle}>{t.foodNotStocked}</Text>
+            {unstocked.map((dish) => (
+              <View key={dish.id} style={styles.dishRow}>
                 <Image
                   source={{ uri: dish.image_url }}
-                  style={[styles.dishPhoto, best === null && styles.dishPhotoOffline]}
+                  style={[styles.dishPhoto, styles.dishPhotoOffline]}
                   contentFit="cover"
                   recyclingKey={dish.id}
                   cachePolicy="memory-disk"
@@ -208,26 +359,18 @@ export const FoodScreen: React.FC = () => {
                     </Text>
                     <DietMark dietary={dish.dietary} size={14} />
                   </View>
-                  {best === null ? (
-                    <Text style={styles.dishUnavailable}>{t.foodNotAvailable}</Text>
-                  ) : (
-                    <>
-                      <Text style={styles.dishPrice}>
-                        {t.foodFromPrice.replace('{price}', formatINR(best.selling_price_paise))}
-                      </Text>
-                      <Text style={styles.dishStore} numberOfLines={1}>
-                        {best.store_name}
-                      </Text>
-                    </>
-                  )}
+                  <Text style={styles.dishUnavailable}>{t.foodNotAvailable}</Text>
                 </View>
-                {best !== null && (
-                  <Ionicons name="chevron-forward" size={18} color={SURFACE_CREAM.textSecondary} />
-                )}
-              </Pressable>
-            );
-          })
+              </View>
+            ))}
+          </>
         )}
+
+        {visible.length === 0 && !loading && <Text style={styles.empty}>{t.foodEmptyMenu}</Text>}
+
+        {/* Food is where a family plans a function; the plates and chairs for it are
+            a ReUse rental, and a cloud kitchen needs a shop, not a flat. */}
+        <CrossLinkRow links={crossLinksFor({ vertical: 'food' })} />
 
         {/* Ask 5 §9 — the licence travels with the picture. */}
         <Text style={styles.creditsTitle}>{t.foodPhotoCredits}</Text>

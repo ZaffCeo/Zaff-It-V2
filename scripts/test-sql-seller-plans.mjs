@@ -171,20 +171,23 @@ check(
   (await one(`select seller_sku_limit($1) as l`, [storeId])).l === 150,
 );
 
-/* The house shop ships with 151 items and no plan. It keeps every one of them —
-   the trigger only gates new rows — but it cannot grow. That is the honest
-   behaviour: a stock sweep must never delete a live catalogue because a price
-   card says 30. */
+/* The house shop ships with more items than the free track's 30 and no plan.
+   Migration 194 settled what that means: `zaff-fresh-godown` is the platform's
+   own shelf (`stores.is_house`), not a subscriber, so `seller_sku_limit`
+   returns the uncapped sentinel and the shelf can keep growing — capping our
+   own catalogue at a billing ceiling was the category error 194 removed
+   (it is what stopped seed 163 applying at all). The trigger still gates
+   every MERCHANT shop; the checks above prove that. */
 const freeStore = (await one(`select id from public.stores where slug = 'zaff-fresh-godown'`)).id;
 const freeBefore = await countItems(freeStore);
 check(
-  'a shop already over its ceiling keeps its catalogue',
-  freeBefore === 151,
+  'the house shelf keeps a catalogue far past the free ceiling',
+  freeBefore > 30,
   `used ${freeBefore}`,
 );
 check(
-  'and is still on the free track',
-  (await one(`select seller_sku_limit($1) as l`, [freeStore])).l === 30,
+  'and reads as uncapped, not free-track (194)',
+  (await one(`select seller_sku_limit($1) as l`, [freeStore])).l === 1000000,
 );
 
 let limitError = null;
@@ -195,8 +198,8 @@ try {
 }
 const freeAfter = await countItems(freeStore);
 check(
-  'the next item is refused by name',
-  (limitError ?? '').includes('plan_sku_limit') && freeAfter === freeBefore,
+  'the next item is admitted — the house shelf is not a subscriber',
+  limitError === null && freeAfter === freeBefore + 1,
   `error ${limitError ?? 'none'}, ${freeBefore} -> ${freeAfter}`,
 );
 

@@ -323,6 +323,67 @@ Deno.serve(async (req: Request): Promise<Response> => {
       continue;
     }
 
+    // A capture that lands after the order expired/cancelled is refund money,
+    // not revenue: move it to refund_pending and claim it, exactly like the
+    // webhook's late-capture branch. Leaving it `captured` on a cancelled
+    // order strands it — claim_order_refund requires refund_pending.
+    const { data: orderBefore } = await admin
+      .from('orders')
+      .select('status')
+      .eq('id', row.order_id)
+      .maybeSingle();
+    const orderStatusBefore = (orderBefore as { status?: string } | null)?.status ?? 'unknown';
+
+    if (orderStatusBefore === 'cancelled') {
+      const { error: latePayErr } = await admin
+        .from('payments')
+        .update({
+          razorpay_payment_id: providerPayment.id ?? null,
+          status: 'refund_pending',
+          verified_at: nowIso,
+          updated_at: nowIso,
+        })
+        .eq('id', row.payment_id)
+        .not('status', 'in', terminalStatusFilter())
+        .neq('status', 'refund_pending');
+      if (latePayErr) {
+        outcomes.provider_error += 1;
+        details.push({ payment_id: row.payment_id, order_id: row.order_id, reason: row.reason, outcome: 'provider_error', note: latePayErr.message });
+        continue;
+      }
+      await admin
+        .from('orders')
+        .update({ status: 'refund_pending', updated_at: nowIso })
+        .eq('id', row.order_id)
+        .eq('status', 'cancelled');
+      const { error: claimErr } = await admin.rpc('claim_order_refund', { p_order_id: row.order_id });
+      if (claimErr) {
+        outcomes.provider_error += 1;
+        details.push({ payment_id: row.payment_id, order_id: row.order_id, reason: row.reason, outcome: 'provider_error', note: claimErr.message });
+        continue;
+      }
+      outcomes.late_captured += 1;
+      details.push({ payment_id: row.payment_id, order_id: row.order_id, reason: row.reason, outcome: 'late_captured', note: 'cancelled order — refund claimed' });
+      await admin.from('audit_logs').insert({
+        actor_id: actor.kind === 'admin' ? actor.id : null,
+        actor_role: actor.kind === 'admin' ? 'admin' : 'system',
+        action: 'payment_reconciled_capture',
+        entity_type: 'payments',
+        entity_id: row.payment_id,
+        old_data: { status: row.status },
+        new_data: {
+          status: 'refund_pending',
+          order_id: row.order_id,
+          razorpay_payment_id: providerPayment.id ?? null,
+          amount_paise: row.amount_paise,
+          currency: row.currency,
+          late_capture: true,
+          request_id: requestId,
+        },
+      });
+      continue;
+    }
+
     /*
      * The same monotonic capture the webhook performs. The guard is what makes
      * a race with a (late) real webhook harmless: whichever lands second is a
@@ -337,7 +398,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
         updated_at: nowIso,
       })
       .eq('id', row.payment_id)
-      .not('status', 'in', terminalStatusFilter());
+      .not('status', 'in', terminalStatusFilter())
+      .neq('status', 'refund_pending');
     if (captureError) {
       outcomes.provider_error += 1;
       details.push({

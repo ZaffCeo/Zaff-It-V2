@@ -34,23 +34,27 @@ const BAR = readFileSync(join(ROOT, 'core', 'navigation', 'docks', 'CustomerDock
 
 test('the dock keeps box-none on every layer that wraps the tab slots', () => {
   /*
-   * Four layers each have to keep `box-none`:
+   * Five layers each have to keep `box-none`:
    *   wrap       — floats over the screens; must not eat taps in its padding
    *   stage      — the bar's height box, mostly transparent above the silhouette
    *   row        — the flex row of slots; the children clause enables the slots
+   *   discSlot   — the disc's own row slot; the disc now renders INSIDE it
+   *                (row 46 gutter anchor), and `none` here would kill the
+   *                disc's touches on native, so it is box-none and passes
+   *                hits to its subtree only
    *   discAnchor — same deal for the raised centre disc
    *
    * Counted rather than regex-matched per layer: the JSX is long and a pattern
    * that spans hundreds of lines is brittle. The invariant that matters is that
-   * all four survive; if someone deletes one, the count drops.
+   * all five survive; if someone deletes one, the count drops.
    */
   const boxNone = BAR.match(/pointerEvents="box-none"/g) ?? [];
   assert.equal(
     boxNone.length,
-    4,
-    `CustomerDock must keep 4 pointerEvents="box-none" layers (wrap, stage, row, ` +
-      `discAnchor) — found ${boxNone.length}. On web box-none is what re-enables ` +
-      `the child slots; deleting one makes the whole dock untappable. ` +
+    5,
+    `CustomerDock must keep 5 pointerEvents="box-none" layers (wrap, stage, row, ` +
+      `discSlot, discAnchor) — found ${boxNone.length}. On web box-none is what ` +
+      `re-enables the child slots; deleting one makes the whole dock untappable. ` +
       `See the header of this test before "fixing" it.`,
   );
 

@@ -45,6 +45,9 @@ type Props = {
   saveLabels: { save: string; saved: string };
   /** Opens (or reopens) the conversation with this seller. */
   onChat: () => void;
+  /** The seller's other live listings, so one tap can cross-sell without a search. */
+  others?: Array<ReuseListing & { km?: number | null }>;
+  onPick?: (listing: ReuseListing & { km?: number | null }) => void;
   onClose: () => void;
   onDone: (message: string) => void;
 };
@@ -55,6 +58,8 @@ export const ReuseItemSheet: React.FC<Props> = ({
   onToggleSave,
   saveLabels,
   onChat,
+  others = [],
+  onPick,
   onClose,
   onDone,
 }) => {
@@ -282,6 +287,49 @@ export const ReuseItemSheet: React.FC<Props> = ({
               <Ionicons name="chatbubble-ellipses-outline" size={18} color={WARM.cta} />
               <Text style={styles.chatButtonText}>{t.reuseChatStart}</Text>
             </Pressable>
+
+            {others.length > 0 && onPick ? (
+              <>
+                <Text style={styles.label}>
+                  {t.reuseSellerOthers.replace('{count}', String(others.length))}
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.sellerRail}
+                >
+                  {others.map((other) => {
+                    const otherPhoto = firstAsset(other.image_paths) ?? other.image_url;
+                    const otherPrice = priceLine(other, rupees, t.reusePerDay, t.reuseDeposit);
+                    return (
+                      <Pressable
+                        key={other.id}
+                        onPress={() => onPick(other)}
+                        accessibilityRole="button"
+                        accessibilityLabel={other.title}
+                        style={styles.sellerCard}
+                      >
+                        {otherPhoto ? (
+                          <Image
+                            source={{ uri: otherPhoto }}
+                            style={styles.sellerPhoto}
+                            contentFit="cover"
+                          />
+                        ) : (
+                          <View style={styles.sellerPhoto} />
+                        )}
+                        <Text style={styles.sellerTitle} numberOfLines={1}>
+                          {other.title}
+                        </Text>
+                        <Text style={styles.sellerPrice} numberOfLines={1}>
+                          {otherPrice?.primary ?? ''}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </>
+            ) : null}
 
             <Text style={styles.note}>{t.reuseCashNote}</Text>
           </ScrollView>

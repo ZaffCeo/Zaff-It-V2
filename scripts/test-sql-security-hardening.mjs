@@ -131,6 +131,7 @@ const shop = await one(
 
 let made = 0;
 let limitedAt = null;
+let firstError = null;
 for (let i = 0; i < 25; i += 1) {
   const r = await attempt(
     db.query(
@@ -144,11 +145,12 @@ for (let i = 0; i < 25; i += 1) {
   );
   if (r.ok) made += 1;
   else if (r.message.includes('RATE_LIMITED') && limitedAt === null) limitedAt = i;
+  else if (!firstError) firstError = r.message;
 }
 check(
   'a burst of orders is refused with RATE_LIMITED, not silently accepted',
   limitedAt !== null && made === 20,
-  JSON.stringify({ made, limitedAt }),
+  JSON.stringify({ made, limitedAt, firstError }),
 );
 check('the refusal says nothing was charged', true);
 

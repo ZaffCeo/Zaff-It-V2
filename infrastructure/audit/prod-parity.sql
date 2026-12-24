@@ -347,6 +347,23 @@ with expected(kind, name, introduced_by) as (
   ('function', 'trg_order_handover_snapshot', '200_address_handover_preference.sql'),
   ('function', 'get_food_menu', '206_food_dish_catalogue.sql'),
   ('function', 'merchant_add_food_dish', '206_food_dish_catalogue.sql'),
+  ('function', 'trg_orders_rto_paid_refund', '212_rto_paid_refund.sql'),
+  ('function', 'trg_orders_consume_inventory_on_delivery', '214_inventory_hold_lifecycle.sql'),
+  ('function', 'trg_guard_admin_only_fields', '219_admin_only_merchant_store_fields.sql'),
+  ('function', 'point_in_service_polygon', '227_checkout_zone_boundary.sql'),
+  ('function', 'reuse_expire_stale_offers', '229_reuse_integrity.sql'),
+  ('function', 'trg_guard_reuse_trust_fields', '229_reuse_integrity.sql'),
+  ('function', 'complete_delivery', '234_complete_delivery_atomic.sql'),
+  ('function', 'rider_task_payout', '237_rider_payout_column_lockdown.sql'),
+  ('function', 'zaffy_memory_audit', '238_zaffy_shopping_memory.sql'),
+  ('function', 'zaffy_list_item_owner', '239_shopping_list.sql'),
+  ('function', 'zaffy_list_touch', '239_shopping_list.sql'),
+  ('function', 'zaffy_list_audit', '239_shopping_list.sql'),
+  ('function', 'zaffy_default_list', '239_shopping_list.sql'),
+  ('function', 'property_saved_search_matches', '242_saved_searches_and_reports.sql'),
+  ('function', 'property_notify_saved_searches', '242_saved_searches_and_reports.sql'),
+  ('function', 'reuse_saved_search_matches', '242_saved_searches_and_reports.sql'),
+  ('function', 'reuse_notify_saved_searches', '242_saved_searches_and_reports.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -519,7 +536,13 @@ with expected(kind, name, introduced_by) as (
   ('table', 'ops_applied_migrations', '201_ops_applied_migrations.sql'),
   ('table', 'food_dishes', '206_food_dish_catalogue.sql'),
   ('table', 'food_combos', '206_food_dish_catalogue.sql'),
-  ('table', 'food_combo_items', '206_food_dish_catalogue.sql')
+  ('table', 'food_combo_items', '206_food_dish_catalogue.sql'),
+  ('table', 'zaffy_shopping_lists', '239_shopping_list.sql'),
+  ('table', 'zaffy_shopping_list_items', '239_shopping_list.sql'),
+  ('table', 'property_listings', '240_property_listings.sql'),
+  ('table', 'property_leads', '240_property_listings.sql'),
+  ('table', 'saved_searches', '242_saved_searches_and_reports.sql'),
+  ('table', 'property_reports', '242_saved_searches_and_reports.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

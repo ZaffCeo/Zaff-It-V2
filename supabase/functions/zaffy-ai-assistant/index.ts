@@ -40,6 +40,46 @@ import {
   normaliseLanguageTag,
 } from '../_shared/answerCache.ts';
 import { matchFaq, mayAnswerMidChat, needsLiveData } from '../_shared/faq.ts';
+import {
+  directPlan,
+  formatOffersAnswer,
+  formatOrderAnswer,
+  formatRepeatAnswer,
+  formatWalletAnswer,
+} from '../_shared/directAnswers.ts';
+import {
+  formatCatalogueAnswer,
+  productQuery,
+  type CatalogueRow,
+} from '../_shared/productAnswers.ts';
+import { dailyCap, quotaKey, QUOTA_WINDOW_SEC } from '../_shared/quotaLedger.ts';
+import {
+  catalogueTerm,
+  clarifyReply,
+  shoppingCharter,
+  shoppingIntent,
+} from '../_shared/shopping.ts';
+import {
+  formatListAdded,
+  emptyListReply,
+  formatListReply,
+  LIST_LIMIT,
+  listFullReply,
+  listIntent,
+  parseListItems,
+} from '../_shared/shoppingList.ts';
+import {
+  formatCartFromListReply,
+  planCartFromList,
+  type CatalogueOffer,
+} from '../_shared/listToCart.ts';
+import {
+  looksLikeLiveFact,
+  memoryEnabled,
+  memoryKeyFor,
+  memoryPromptBlock,
+  type MemoryRow,
+} from '../_shared/memoryPolicy.ts';
 import { ProviderCooldown, modelKey } from '../_shared/providerCooldown.ts';
 import { matchIdentity, identityPrompt, enforceIdentity, TAGLINES } from '../_shared/identity.ts';
 import {
@@ -119,16 +159,18 @@ const OPENROUTER_FALLBACK_MODELS = [
 ];
 /*
  * Cloudflare Workers AI. The `@cf/` prefix is part of the model id on every
- * endpoint. gpt-oss-120b is the strongest free chat model there as of Dec 2026
- * and costs the fewest neurons per output token of the large ones; the 20b is
- * the cheap tier for the same 10,000-neuron pool.
+ * endpoint, and the pool is 10,000 **neurons** a day, not 10,000 requests —
+ * see `_shared/neurons.ts` for the published per-model rates.
+ *
+ * The fallback is gemma-4-26b-a4b-it, which costs 9,091 neurons per M input and
+ * 27,273 per M output. llama-3.3-70b-instruct-fp8-fast used to sit first here
+ * and was removed: at 204,805 neurons per M output, one 300-token answer costs
+ * ~61k neurons — six days of the free pool, on an account the web app shares.
+ * A fallback that can exhaust the account is not a fallback.
  */
 const CLOUDFLARE_MODEL = Deno.env.get('CLOUDFLARE_MODEL') ?? '@cf/openai/gpt-oss-120b';
 const CLOUDFLARE_CHEAP_MODEL = Deno.env.get('CLOUDFLARE_MODEL_CHEAP') ?? '@cf/openai/gpt-oss-20b';
-const CLOUDFLARE_FALLBACK_MODELS = [
-  '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-  '@cf/google/gemma-4-26b-a4b-it',
-];
+const CLOUDFLARE_FALLBACK_MODELS = ['@cf/google/gemma-4-26b-a4b-it'];
 
 // Per-instance sliding-window rate limits (DB check_rate_limit is authoritative).
 const USER_RATE_LIMIT = 10;
@@ -569,6 +611,14 @@ function buildProviders(): AIProvider[] {
 async function generateWithFallback(
   req: AIRequest,
   tier: ModelTier = 'quality',
+  /*
+   * Checked before each model attempt. It answers "is there budget left in this
+   * model's own free pool today", from a DB counter (`quotaLedger.ts`), so an
+   * exhausted pool is skipped in one indexed upsert instead of discovered by a
+   * 429 after a wasted round-trip. Absent means "no guard" — the 429 path below
+   * is unchanged, and this can never be the reason an answer fails.
+   */
+  hasBudget?: (provider: string, model: string) => Promise<boolean>,
 ): Promise<AIResponse> {
   const configured = buildProviders();
   if (configured.length === 0) throw new ProviderError('error', 'no provider configured');
@@ -579,7 +629,17 @@ async function generateWithFallback(
    * `_shared/freeTier.ts`). The configured default provider still goes first.
    */
   const order = [CFG.defaultProvider, ...providerOrder(tier)];
-  const providers = [...configured].sort((a, b) => order.indexOf(a.name) - order.indexOf(b.name));
+  /*
+   * `indexOf` returns -1 for a provider that is configured but absent from the
+   * tier's order — and -1 sorts FIRST, so a newly added provider silently took
+   * the whole traffic class ahead of the default. Rank unknown names last (they
+   * still run; they just do not pre-empt the planned chain).
+   */
+  const rank = (name: string): number => {
+    const i = order.indexOf(name);
+    return i === -1 ? order.length : i;
+  };
+  const providers = [...configured].sort((a, b) => rank(a.name) - rank(b.name));
   let lastErr: Error | null = null;
   for (const p of providers) {
     for (const model of p.models(tier)) {
@@ -587,6 +647,7 @@ async function generateWithFallback(
       /* A model that just said 429 is skipped until its cooldown ends, so the
        * next request does not pay a failed round-trip before the fallback. */
       if (providerCooldown.isCoolingDown(key)) continue;
+      if (hasBudget && !(await hasBudget(p.name, model))) continue;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const res = await p.generate(req, model);
@@ -755,7 +816,18 @@ const customerTools: ToolDef[] = [
     args: z.object({
       query: z.string().trim().min(1).max(80).optional(),
       category: z
-        .enum(['furniture', 'appliances', 'electronics', 'books', 'clothing', 'kitchen', 'kids', 'tools', 'sports', 'other'])
+        .enum([
+          'furniture',
+          'appliances',
+          'electronics',
+          'books',
+          'clothing',
+          'kitchen',
+          'kids',
+          'tools',
+          'sports',
+          'other',
+        ])
         .optional(),
       limit: z.number().int().min(1).max(20).optional(),
     }),
@@ -763,7 +835,9 @@ const customerTools: ToolDef[] = [
       const lim = Math.min(Number(a.limit ?? 10), 20);
       let q = ctx.user
         .from('reuse_listings')
-        .select('id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, created_at')
+        .select(
+          'id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, created_at',
+        )
         .eq('status', 'active')
         .order('created_at', { ascending: false })
         .limit(lim);
@@ -872,6 +946,176 @@ const customerTools: ToolDef[] = [
     },
   },
   {
+    name: 'add_to_shopping_list',
+    description:
+      "Add lines to the customer shopping list. Each line keeps the customer's own words and quantity.",
+    actor: 'customer',
+    write: true,
+    args: z.object({
+      items: z
+        .array(
+          z.object({
+            name: z.string().trim().min(1).max(80),
+            qty: z.number().positive().max(999).optional(),
+            unit: z.string().trim().max(12).optional(),
+          }),
+        )
+        .min(1)
+        .max(20),
+    }),
+    exec: async (ctx, a) => {
+      const { data: listId, error: listError } = await ctx.user.rpc('zaffy_default_list');
+      if (listError || !listId) throw new Error(listError?.message ?? 'list unavailable');
+      const { count } = await ctx.user
+        .from('zaffy_shopping_list_items')
+        .select('id', { count: 'exact', head: true })
+        .eq('list_id', listId);
+      const room = Math.max(0, LIST_LIMIT - (count ?? 0));
+      const requested = (a.items ?? []) as Array<{
+        name: string;
+        qty?: number;
+        unit?: string | null;
+      }>;
+      const take = requested.slice(0, room);
+      if (take.length > 0) {
+        const { error } = await ctx.user.from('zaffy_shopping_list_items').insert(
+          take.map((line, i) => ({
+            list_id: listId,
+            user_id: ctx.userId!,
+            name: line.name,
+            qty: line.qty ?? 1,
+            unit: line.unit ?? null,
+            position: (count ?? 0) + i,
+          })),
+        );
+        if (error) throw new Error(error.message);
+      }
+      return { added: take, skipped: requested.length - take.length };
+    },
+  },
+  {
+    name: 'fill_cart_from_list',
+    description:
+      "Fill the cart from the customer's shopping list: matches each unchecked line to a real product, picks the one store that covers the most lines, and reports what it could not put in and why. Writes.",
+    actor: 'customer',
+    write: true,
+    args: z.object({}),
+    exec: async (ctx) => {
+      const { data: listId } = await ctx.user.rpc('zaffy_default_list');
+      if (!listId) return { ok: false, reason: 'NO_LIST' };
+      const { data: rows, error } = await ctx.user
+        .from('zaffy_shopping_list_items')
+        .select('name, qty, checked, position')
+        .eq('list_id', listId)
+        .eq('checked', false)
+        .order('position', { ascending: true });
+      if (error) throw new Error(error.message);
+      const wants = ((rows ?? []) as Array<Json>).map((row) => ({
+        name: String(row.name),
+        qty: Math.max(1, Number(row.qty ?? 1)),
+      }));
+      if (wants.length === 0) return { ok: false, reason: 'EMPTY_LIST' };
+
+      const offersByLine: CatalogueOffer[][] = [];
+      for (const want of wants) {
+        const { data } = await ctx.user.rpc('search_products', {
+          p_query: want.name,
+          p_store_id: null,
+          p_category_id: null,
+          p_limit: 8,
+        });
+        offersByLine.push((data ?? []) as CatalogueOffer[]);
+      }
+
+      const plan = planCartFromList(wants, offersByLine);
+      const cartTool = ALL_TOOLS.find((candidate) => candidate.name === 'add_to_cart');
+      const added: typeof plan.filled = [];
+      const refused: string[] = [];
+      for (const line of plan.filled) {
+        const result = cartTool
+          ? ((await cartTool.exec(ctx, {
+              product_id: line.productId,
+              qty: line.qty,
+              store_id: plan.storeId ?? undefined,
+            })) as { ok?: boolean })
+          : { ok: false };
+        if (result?.ok) added.push(line);
+        else refused.push(line.name);
+      }
+      /* A line the write refused is not "added": say so with the same three
+       * reasons the plan already speaks, so the reply cannot overstate. */
+      const missing = [
+        ...plan.missing,
+        ...refused.map((name) => ({ name, reason: 'out_of_stock' as const })),
+      ];
+      return {
+        ok: added.length > 0,
+        store: plan.storeName,
+        store_id: plan.storeId,
+        added,
+        missing,
+        cart: await cartSnapshot(ctx),
+      };
+    },
+  },
+  {
+    name: 'get_shopping_list',
+    description: "The customer's shopping list lines (read-only).",
+    actor: 'customer',
+    write: false,
+    args: z.object({}),
+    exec: async (ctx) => {
+      const { data: listId, error: listError } = await ctx.user.rpc('zaffy_default_list');
+      if (listError || !listId) throw new Error(listError?.message ?? 'list unavailable');
+      const { data, error } = await ctx.user
+        .from('zaffy_shopping_list_items')
+        .select('name, qty, unit, checked, position')
+        .eq('list_id', listId)
+        .order('position', { ascending: true })
+        .order('created_at', { ascending: true });
+      if (error) throw new Error(error.message);
+      return clip(data ?? []);
+    },
+  },
+  {
+    name: 'get_last_order_items',
+    description:
+      "The customer's most recent order with its items, for repeating a shop. Read-only.",
+    actor: 'customer',
+    write: false,
+    args: z.object({}),
+    exec: async (ctx) => {
+      const { data: ord, error } = await ctx.user
+        .from('orders')
+        .select(
+          'order_number, status, total_paise, placed_at, created_at, order_items(qty, unit_price_paise, products(name))',
+        )
+        .neq('status', 'cancelled')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!ord) return { items: [] };
+      /* Flatten the nested row here so the formatter never has to know the
+         PostgREST shape, and so a missing product name is dropped rather than
+         printed as "undefined". */
+      const rows = (ord.order_items ?? []) as Array<Json>;
+      return {
+        order_number: ord.order_number,
+        status: ord.status,
+        total_paise: ord.total_paise,
+        placed_at: ord.placed_at ?? ord.created_at,
+        items: rows
+          .map((r) => {
+            const product = r.products as Json | undefined;
+            const name = typeof product?.name === 'string' ? product.name : '';
+            return { name, qty: r.qty, unit_price_paise: r.unit_price_paise };
+          })
+          .filter((r) => r.name !== ''),
+      };
+    },
+  },
+  {
     name: 'get_my_order_details',
     description:
       "Full details of the customer's own order: items, payment, delivery status. Pass order_number (ZAF-…) or order_id.",
@@ -885,7 +1129,7 @@ const customerTools: ToolDef[] = [
       let q = ctx.user
         .from('orders')
         .select(
-          'id, order_number, status, payment_method, payment_status, total_paise, placed_at, delivered_at, store_id, stores(name), order_items(product_id, products(name), qty, unit_price_paise), payments(provider, status, amount_paise, razorpay_order_id), delivery_tasks(status, rider_id, assigned_at, delivered_at)',
+          'id, order_number, status, payment_method, total_paise, placed_at, delivered_at, store_id, stores(name), order_items(product_id, products(name), qty, unit_price_paise), payments(provider, status, amount_paise, razorpay_order_id), delivery_tasks(status, rider_id, assigned_at, delivered_at)',
         );
       if (a.order_number) q = q.eq('order_number', String(a.order_number).toUpperCase());
       else if (a.order_id) q = q.eq('id', a.order_id);
@@ -912,7 +1156,7 @@ const customerTools: ToolDef[] = [
       if (!ord) return { found: false };
       const { data: task } = await ctx.user
         .from('delivery_tasks')
-        .select('status, assigned_at, picked_at, delivered_at')
+        .select('status, assigned_at, picked_up_at, delivered_at')
         .eq('order_id', (ord as Json).id as string)
         .maybeSingle();
       return clip({ found: true, order: ord, delivery_task: task });
@@ -935,6 +1179,9 @@ const customerTools: ToolDef[] = [
     args: z.object({
       product_id: z.string().uuid(),
       qty: z.number().int().min(1).max(20).optional(),
+      /* Pinned by fill_cart_from_list: one cart, one store, so every line has to
+         come from the store the plan chose instead of the cheapest offer. */
+      store_id: z.string().uuid().optional(),
     }),
     exec: async (ctx, a) => {
       const qty = Number(a.qty ?? 1);
@@ -959,13 +1206,16 @@ const customerTools: ToolDef[] = [
         .eq('status', 'active')
         .maybeSingle();
       let chosen: Json | undefined;
-      if (activeCart) chosen = list.find((o) => o.store_id === (activeCart as Json).store_id);
+      if (a.store_id) chosen = list.find((o) => o.store_id === a.store_id);
+      if (!chosen && activeCart)
+        chosen = list.find((o) => o.store_id === (activeCart as Json).store_id);
       if (!chosen)
         chosen = list.find((o) => (o.stores as Json | undefined)?.is_open === true) ?? chosen;
       const cap = Math.min(qty, Number(chosen!.max_qty_per_order ?? 10));
+      const invEmbed = chosen!.inventory as
+        { available_to_sell: number } | Array<{ available_to_sell: number }> | undefined;
       const stock = Number(
-        (chosen!.inventory as Array<{ available_to_sell: number }> | undefined)?.[0]
-          ?.available_to_sell ?? 0,
+        (Array.isArray(invEmbed) ? invEmbed[0] : invEmbed)?.available_to_sell ?? 0,
       );
       if (stock < 1) return { ok: false, reason: 'OUT_OF_STOCK' };
       const finalQty = Math.min(cap, stock);
@@ -1001,13 +1251,11 @@ const customerTools: ToolDef[] = [
           .update({ qty: newQty })
           .eq('id', (existing as Json).id as string);
       } else {
-        await ctx.user
-          .from('cart_items')
-          .insert({
-            cart_id: (cartNow as Json).id as string,
-            store_product_id: chosen!.id as string,
-            qty: finalQty,
-          });
+        await ctx.user.from('cart_items').insert({
+          cart_id: (cartNow as Json).id as string,
+          store_product_id: chosen!.id as string,
+          qty: finalQty,
+        });
       }
       return { ok: true, ...((await cartSnapshot(ctx)) as Json) };
     },
@@ -1047,16 +1295,14 @@ const customerTools: ToolDef[] = [
           .eq('store_product_id', (sp as Json).id as string);
       } else {
         const cap = Math.min(Number(a.qty), Number((sp as Json).max_qty_per_order ?? 10));
-        await ctx.user
-          .from('cart_items')
-          .upsert(
-            {
-              cart_id: (cart as Json).id as string,
-              store_product_id: (sp as Json).id as string,
-              qty: cap,
-            },
-            { onConflict: 'cart_id,store_product_id' },
-          );
+        await ctx.user.from('cart_items').upsert(
+          {
+            cart_id: (cart as Json).id as string,
+            store_product_id: (sp as Json).id as string,
+            qty: cap,
+          },
+          { onConflict: 'cart_id,store_product_id' },
+        );
       }
       return { ok: true, ...((await cartSnapshot(ctx)) as Json) };
     },
@@ -1449,7 +1695,7 @@ const merchantTools: ToolDef[] = [
   {
     name: 'explain_policy',
     description:
-      'Explain a published policy — delivery fees, free-delivery threshold, COD, service hours, returns, cancellation. Answers from the same written facts the FAQ uses, never generated.',
+      'Explain a published policy — delivery fees, free-delivery threshold, COD, service hours, returns, cancellation, and the ReUse/Food/Property/list rules. Answers from the same written facts the FAQ uses, never generated.',
     actor: 'customer',
     write: false,
     args: z.object({
@@ -1461,6 +1707,20 @@ const merchantTools: ToolDef[] = [
         'returns',
         'cancel',
         'medicine',
+        /* The verticals: ReUse's four routine questions, and where the food
+         * menu lives. Same written facts the FAQ serves, so the tool cannot
+         * drift from the cheap path. */
+        'reuse_sell',
+        'reuse_rent',
+        'reuse_payment',
+        'reuse_safety',
+        'food_menu',
+        'list_cart',
+        /* Property: finding a rental, the paperwork asks, and the deposit/brokerage
+         * split. Same entries the FAQ matches, so the two paths cannot disagree. */
+        'property_rent',
+        'property_services',
+        'property_money',
       ]),
     }),
     exec: async (_ctx, a) => {
@@ -1703,9 +1963,9 @@ async function cartSnapshot(ctx: ToolCtx): Promise<Json> {
 async function prepareCheckout(ctx: ToolCtx): Promise<Json> {
   const snap = (await cartSnapshot(ctx)) as Json;
   if (!snap.cart) return snap;
-  const { data: addresses } = await ctx.user
+  const { data: addresses, error: addrError } = await ctx.user
     .from('addresses')
-    .select('id, label, address_line1, city, pincode')
+    .select('id, label, line1, city, pincode')
     .order('created_at', { ascending: false })
     .limit(5);
   const minOrder = Number(((snap.cart as Json).store as Json | null)?.min_order_paise ?? 4900);
@@ -1713,6 +1973,7 @@ async function prepareCheckout(ctx: ToolCtx): Promise<Json> {
   return {
     ...snap,
     addresses: addresses ?? [],
+    ...(addrError ? { addresses_error: addrError.message } : {}),
     meets_min_order: itemsTotal >= minOrder,
     to_place_order:
       'Create a place_order proposal with {address_id, payment_method: cod|razorpay, coupon_code?}; customer must confirm it in the UI.',
@@ -2043,18 +2304,30 @@ async function runChat(
     }
   }
 
-  // 2. Memories (approved only, memory_enabled respected)
+  /*
+   * 2. Memories — only with consent, and only through `memoryPolicy`.
+   *
+   * Consent is OFF unless the customer turned it on (`memoryEnabled` is
+   * fail-closed: no settings row, a null, a string — all OFF). The policy then
+   * decides what may be *stated* (confirmed rows) and what may only be *asked*
+   * (inferred patterns), and refuses anything that reads like a price or a
+   * stock claim, because memory must never outrank a tool result.
+   */
   let memoryBlock = '';
-  if (ctx.accessMode === 'user' && (!settings || settings.memory_enabled !== false)) {
+  if (
+    ctx.accessMode === 'user' &&
+    memoryEnabled(settings?.memory_enabled as boolean | null | undefined)
+  ) {
     const { data: mems } = await ctx.user
       .from('zaffy_user_memories')
-      .select('memory_content')
-      .eq('user_approved', true)
-      .order('updated_at', { ascending: false })
-      .limit(8);
-    if (mems && mems.length > 0) {
-      memoryBlock = `<user_memories>\n${mems.map((m: Json) => `- ${escapeXml(String(m.memory_content))}`).join('\n')}\n</user_memories>\n`;
-    }
+      .select(
+        'id, memory_type, memory_content, source, status, confidence, user_approved, expires_at, last_seen_at, evidence_count',
+      )
+      .in('status', ['confirmed', 'pending'])
+      .order('last_seen_at', { ascending: false })
+      .limit(20);
+    const block = memoryPromptBlock((mems ?? []) as MemoryRow[], new Date(), contentLang(locale));
+    if (block) memoryBlock = `${block}\n`;
   }
 
   // 3. Personality
@@ -2180,6 +2453,7 @@ async function runChat(
      * canned answers cannot drift apart — see the note there. */
     identityPrompt(),
     PERSONALITY_PROMPTS[personality] ?? PERSONALITY_PROMPTS.friendly,
+    shoppingCharter(),
     /* Charter §3: adapt to the active screen. null when the client did not say. */
     screenHint(ctx.screen ?? null),
     /* Charter §7: only present when the database says an invite is permitted. */
@@ -2275,11 +2549,17 @@ async function runChat(
    * is the worst place to spend one (a base model answers "which model are
    * you" with its own vendor name). The founder's rule: simple things are
    * finished here, with no LLM call.
+   *
+   * The first-turn-only version of this ran on turn 1 and broke on every turn
+   * after it, so one guard keeps "every turn" from swallowing a real task:
+   * `needsLiveData(query)` bails out first, so "order kahan hai aur tum kaun ho"
+   * is answered by the order tools, not by an introduction. Greetings are
+   * answered earlier (4.35), and only on the first message.
    */
-  {
+  if (!needsLiveData(query)) {
     const identity = matchIdentity(query, contentLang(locale));
     if (identity) {
-      if (convId) {
+      if (ctx.accessMode === 'user' && ctx.userId && convId) {
         try {
           await admin.from('zaffy_messages').insert([
             {
@@ -2294,6 +2574,14 @@ async function runChat(
               user_id: ctx.userId!,
               role: 'assistant',
               content: identity.answer,
+              /*
+               * `provider`/`model` are what make the savings measurable. These
+               * rows used to leave both columns null while the model path filled
+               * them, so a query like "what share of answers cost nothing?"
+               * answered "0%" no matter how many were free.
+               */
+              provider: 'identity',
+              model: `identity:${identity.entry.topic}`,
               message_metadata: { locale, identity: identity.entry.topic },
             },
           ]);
@@ -2330,6 +2618,14 @@ async function runChat(
    * looks canned. Guests get the same static answers: nothing in them is
    * personal.
    */
+  /* Shop facts — customer, nothing personal in play.
+   *
+   * `cacheableRole` is the only gate that matters: it is customer-only, so a
+   * merchant or rider never gets a customer's shop copy. Anonymous visitors are
+   * ordinary customers with no row to read, and "delivery charge kitna hai" is
+   * the question that decides whether they trust the app — it is answered from
+   * the same published copy rather than from a paid model round. The DB cache
+   * below stays signed-in-only on purpose (see its comment). */
   if (
     cacheableRole(ctx.actorRole) &&
     !needsLiveData(query) &&
@@ -2337,7 +2633,7 @@ async function runChat(
   ) {
     const faq = matchFaq(query, contentLang(locale));
     if (faq) {
-      if (convId) {
+      if (ctx.accessMode === 'user' && ctx.userId && convId) {
         try {
           await admin.from('zaffy_messages').insert([
             {
@@ -2352,6 +2648,10 @@ async function runChat(
               user_id: ctx.userId!,
               role: 'assistant',
               content: faq.answer,
+              /* Recorded so "how much of Zaffy costs nothing" is answerable
+               * from `zaffy_messages` — see the note in the identity path. */
+              provider: 'faq',
+              model: faq.entry.id,
               message_metadata: { locale, faq: faq.entry.id },
             },
           ]);
@@ -2372,14 +2672,166 @@ async function runChat(
   }
 
   /*
+   * 4.47 Catalogue probe — "tata salt ka price kya hai" answered from a row.
+   *
+   * A price or stock question has its answer in `products`; the model's only
+   * contribution was putting "₹" in front of a number it had just been handed.
+   * Two calls (decide to search, then phrase the rows) become one indexed RPC
+   * and a formatter, and `routeTier` classified these as `quality` — the
+   * scarcest pool we have (Gemini Flash, 20 requests a day).
+   *
+   * Guests are served too: a price is public, and "delivery charge kitna hai" is
+   * the question that decides whether a first-time visitor trusts the app. No
+   * personal data is read, so the anon role is not a reason to spend a call.
+   *
+   * Empty results fall through on purpose: "nahi mila" deserves a suggestion
+   * ("aata try karo"), which is model work, not formatter work.
+   */
+  if (cacheableRole(ctx.actorRole) && !needsLiveData(query)) {
+    /* A budget turns a discovery request into a searchable one: "₹100 ke andar
+       snacks dikhao" has no price marker, so `productQuery` finds no term and
+       the intent supplies the noun plus the ceiling. */
+    const intent = shoppingIntent(query);
+    const term = productQuery(query) ?? (intent?.budgetPaise ? catalogueTerm(intent) : null);
+    if (term) {
+      let rows: CatalogueRow[] = [];
+      try {
+        const { data } = await ctx.user.rpc('search_products', {
+          p_query: term,
+          p_store_id: null,
+          p_category_id: null,
+          p_limit: 6,
+        });
+        rows = (data ?? []) as CatalogueRow[];
+      } catch {
+        /* transient search failure: the model path below still answers */
+      }
+      const answer =
+        rows.length > 0
+          ? formatCatalogueAnswer(rows, contentLang(locale), 3, intent?.budgetPaise ?? null)
+          : null;
+      if (answer) {
+        if (ctx.accessMode === 'user' && ctx.userId && convId) {
+          try {
+            await admin.from('zaffy_messages').insert([
+              {
+                conversation_id: convId,
+                user_id: ctx.userId,
+                role: 'user',
+                content: query.slice(0, CFG.maxMessageChars),
+                message_metadata: { locale },
+              },
+              {
+                conversation_id: convId,
+                user_id: ctx.userId,
+                role: 'assistant',
+                content: answer,
+                provider: 'catalogue',
+                model: `search_products:${term}`,
+                message_metadata: { locale, catalogue: term },
+              },
+            ]);
+          } catch {
+            /* persistence is best-effort */
+          }
+        }
+        return {
+          reply: answer,
+          conversationId: convId,
+          proposals: [],
+          toolTrace: [],
+          personality,
+          provider: 'catalogue',
+          model: `search_products:${term}`,
+        };
+      }
+    }
+  }
+
+  /*
+   * 4.45 Clarify probe — the one question that makes the next turn answerable.
+   *
+   * "Mujhe bread chahiye" is not a search term; it is a request that needs
+   * "white, brown ya milk bread?" first. The copy lives in `_shared/shopping.ts`
+   * in all four languages, so this costs no model round, and it only fires when
+   * the request is broad *and* carries no budget — a budgeted request is already
+   * answerable by the probe above, and asking a question there wastes the turn.
+   *
+   * Skipped mid-chat when the message is not a question (the same guard the FAQ
+   * and cache probes use): a bare "bread" answering Zaffy's own question must
+   * not be answered with another question.
+   */
+  if (cacheableRole(ctx.actorRole) && !needsLiveData(query)) {
+    const intent = shoppingIntent(query);
+    const clarify = intent ? clarifyReply(intent, contentLang(locale)) : null;
+    if (clarify) {
+      if (ctx.accessMode === 'user' && ctx.userId && convId) {
+        try {
+          await admin.from('zaffy_messages').insert([
+            {
+              conversation_id: convId,
+              user_id: ctx.userId,
+              role: 'user',
+              content: query.slice(0, CFG.maxMessageChars),
+              message_metadata: { locale },
+            },
+            {
+              conversation_id: convId,
+              user_id: ctx.userId,
+              role: 'assistant',
+              content: clarify,
+              provider: 'shopping-intent',
+              model: `clarify:${intent!.discovery}`,
+              message_metadata: { locale, clarify: intent!.discovery },
+            },
+          ]);
+        } catch {
+          /* persistence is best-effort */
+        }
+      }
+      return {
+        reply: clarify,
+        conversationId: convId,
+        proposals: [],
+        toolTrace: [],
+        personality,
+        provider: 'shopping-intent',
+        model: `clarify:${intent!.discovery}`,
+      };
+    }
+  }
+
+  /*
    * 4.5 Cache probe.
    *
-   * Only worth trying when there is nothing personal in play: a signed-in
-   * customer, the first message of the conversation (no history), and no
-   * settings that change the answer's shape. Anything else is a fresh model
-   * call — see the comment on the cache helpers for why the rule is this narrow.
+   * Worth trying when there is nothing personal in play: a signed-in customer,
+   * and no settings that change the answer's shape. Anything else is a fresh
+   * model call — see the comment on the cache helpers for why the role rule is
+   * this narrow.
+   *
+   * ── WHY THIS IS NO LONGER FIRST-TURN ONLY ──────────────────────────────────
+   * It used to run only when `history.length === 0`, which quietly made turn 1
+   * the only free turn of a conversation: a customer who asked "delivery charge
+   * kitna hai", then "aur COD hai kya", then "kitna time lagega" paid for the
+   * second and third model rounds even when those exact questions were already
+   * in the cache. Pilot chats are short and sequential, so that is most of the
+   * traffic.
+   *
+   * The guard is the same question the FAQ path uses (`mayAnswerMidChat`): only
+   * a message that reads as a *question* is looked up, so a bare "haan" or "cod"
+   * answering the assistant is never replaced by a canned sentence. Rows are
+   * still only stored for tool-free, proposal-free replies — a cached row cannot
+   * contain anyone's order, wallet or address.
+   *
+   * `needsLiveData` is checked first: "mera order kahan hai" can never hit, and
+   * the round-trip is not worth making.
    */
-  if (ctx.accessMode === 'user' && cacheableRole(ctx.actorRole) && history.length === 0) {
+  if (
+    ctx.accessMode === 'user' &&
+    cacheableRole(ctx.actorRole) &&
+    !needsLiveData(query) &&
+    (history.length === 0 || mayAnswerMidChat(query))
+  ) {
     const hit = await readAnswerCache(admin, query, normaliseLanguageTag(locale), ctx.actorRole);
     if (hit) {
       /* The conversation still gets its rows, so the thread reads correctly in
@@ -2399,6 +2851,8 @@ async function runChat(
               user_id: ctx.userId!,
               role: 'assistant',
               content: hit.answer,
+              provider: hit.provider || 'cache',
+              model: hit.model || 'cache',
               message_metadata: { locale, cached: true },
             },
           ]);
@@ -2415,6 +2869,258 @@ async function runChat(
         provider: 'cache',
         model: hit.model,
       };
+    }
+  }
+
+  /*
+   * 4.6 Direct answers — the questions whose tool needs no decision.
+   *
+   * "mera wallet kitna hai" and "aaj kya offer hai" are one read each, and the
+   * only thing the model was doing was picking the tool and re-typing the row.
+   * `directAnswers.ts` knows that mapping, so these skip the model entirely: the
+   * number is printed as received, in ~50ms, and no quota is spent.
+   *
+   * Everything else — which order, which shop, which pack — stays with the
+   * model, because a deterministic path that guesses is worse than a slow one.
+   * Any error, empty row or shape we do not recognise falls through to the tool
+   * loop below: a slower answer beats a wrong one.
+   */
+  {
+    const plan = directPlan(query, ctx.actorRole, ctx.accessMode);
+    if (plan) {
+      const tool = ALL_TOOLS.find((t) => t.name === plan);
+      const answerLanguage = contentLang(locale);
+      try {
+        const result = tool ? await tool.exec(ctx, {}) : null;
+        const text =
+          plan === 'get_my_wallet'
+            ? formatWalletAnswer(result, answerLanguage)
+            : plan === 'get_my_orders'
+              ? formatOrderAnswer(result, answerLanguage)
+              : plan === 'get_last_order_items'
+                ? formatRepeatAnswer(result, answerLanguage)
+                : plan === 'get_shopping_list'
+                  ? formatListReply(result, answerLanguage)
+                  : formatOffersAnswer(result, answerLanguage);
+        if (text) {
+          await logTool(admin, ctx.userId, ctx.actorRole, plan, 'read', null, null, {}, 'success');
+          if (ctx.accessMode === 'user' && ctx.userId && convId) {
+            try {
+              await admin.from('zaffy_messages').insert([
+                {
+                  conversation_id: convId,
+                  user_id: ctx.userId,
+                  role: 'user',
+                  content: query.slice(0, CFG.maxMessageChars),
+                  message_metadata: { locale },
+                },
+                {
+                  conversation_id: convId,
+                  user_id: ctx.userId,
+                  role: 'assistant',
+                  content: text,
+                  provider: 'direct',
+                  model: plan,
+                  message_metadata: { locale, direct: plan },
+                },
+              ]);
+            } catch {
+              /* persistence is best-effort */
+            }
+          }
+          return {
+            reply: text,
+            conversationId: convId,
+            proposals: [],
+            toolTrace: [{ tool: plan, ok: true, write: false }],
+            personality,
+            provider: 'direct',
+            model: plan,
+          };
+        }
+      } catch {
+        /* fall through to the tool loop */
+      }
+    }
+  }
+
+  /*
+   * 4.7 "list me 2 litre doodh daal do" — a write, but a deterministic one.
+   *
+   * The quantities are the whole request and they are already in the sentence;
+   * a model round here would only re-type them, and re-typing is where a "2"
+   * becomes a "1". The parse is pinned by zaffy-shopping-list.test.ts, the cap is
+   * checked against the real row count, and the reply names exactly what was
+   * written. Anything the parser cannot read falls through to the tool loop, so
+   * an odd sentence still gets an answer.
+   */
+  if (ctx.actorRole === 'customer' && ctx.accessMode === 'user' && listIntent(query) === 'add') {
+    const lines = parseListItems(query);
+    const tool = ALL_TOOLS.find((candidate) => candidate.name === 'add_to_shopping_list');
+    if (lines.length > 0 && tool) {
+      try {
+        const written = (await tool.exec(ctx, { items: lines })) as {
+          added: Array<{ name: string; qty?: number; unit?: string }>;
+          skipped: number;
+        };
+        if (written.added.length > 0 || written.skipped > 0) {
+          const answerLanguage = contentLang(locale);
+          const { data: listId } = await ctx.user.rpc('zaffy_default_list');
+          const { data: rows } = listId
+            ? await ctx.user
+                .from('zaffy_shopping_list_items')
+                .select('name, qty, unit, checked, position')
+                .eq('list_id', listId)
+                .order('position', { ascending: true })
+            : { data: null };
+          const text =
+            formatListAdded(
+              written.added.map((line) => ({
+                name: line.name,
+                qty: Number(line.qty ?? 1),
+                unit: line.unit ?? null,
+              })),
+              rows,
+              answerLanguage,
+            ) ?? listFullReply(answerLanguage);
+
+          await logTool(
+            admin,
+            ctx.userId,
+            ctx.actorRole,
+            'add_to_shopping_list',
+            'write',
+            null,
+            null,
+            { items: lines },
+            'success',
+          );
+          if (convId) {
+            try {
+              await admin.from('zaffy_messages').insert([
+                {
+                  conversation_id: convId,
+                  user_id: ctx.userId,
+                  role: 'user',
+                  content: query.slice(0, CFG.maxMessageChars),
+                  message_metadata: { locale },
+                },
+                {
+                  conversation_id: convId,
+                  user_id: ctx.userId,
+                  role: 'assistant',
+                  content: text,
+                  provider: 'direct',
+                  model: 'add_to_shopping_list',
+                  message_metadata: { locale, direct: 'add_to_shopping_list' },
+                },
+              ]);
+            } catch {
+              /* persistence is best-effort */
+            }
+          }
+          return {
+            reply: text,
+            conversationId: convId,
+            proposals: [],
+            toolTrace: [{ tool: 'add_to_shopping_list', ok: true, write: true }],
+            personality,
+            provider: 'direct',
+            model: 'add_to_shopping_list',
+          };
+        }
+      } catch {
+        /* fall through to the tool loop */
+      }
+    }
+  }
+
+  /*
+   * 4.8 "list se cart banao" — the list's whole point, and it needs no model.
+   *
+   * The work is matching (which shop, which product, what is missing), and that
+   * is arithmetic on the catalogue, not prose. The planner is pinned by
+   * zaffy-list-to-cart.test.ts. A list that matches nothing still answers here
+   * with the three reasons, because sending it to the model would produce a
+   * confident sentence about a cart that never changed.
+   */
+  if (ctx.actorRole === 'customer' && ctx.accessMode === 'user' && listIntent(query) === 'cart') {
+    const tool = ALL_TOOLS.find((candidate) => candidate.name === 'fill_cart_from_list');
+    if (tool) {
+      try {
+        const result = (await tool.exec(ctx, {})) as {
+          ok: boolean;
+          reason?: string;
+          store?: string | null;
+          added?: Array<{
+            name: string;
+            productId: string;
+            qty: number;
+            pricePaise: number | null;
+          }>;
+          missing?: Array<{ name: string; reason: 'not_found' | 'out_of_stock' | 'other_store' }>;
+        };
+        const answerLanguage = contentLang(locale);
+        const text =
+          result.reason === 'EMPTY_LIST'
+            ? emptyListReply(answerLanguage)
+            : formatCartFromListReply(
+                {
+                  storeId: null,
+                  storeName: result.store ?? null,
+                  filled: result.added ?? [],
+                  missing: result.missing ?? [],
+                },
+                answerLanguage,
+              );
+
+        await logTool(
+          admin,
+          ctx.userId,
+          ctx.actorRole,
+          'fill_cart_from_list',
+          'write',
+          null,
+          null,
+          {},
+          result.ok ? 'success' : 'error',
+        );
+        if (convId) {
+          try {
+            await admin.from('zaffy_messages').insert([
+              {
+                conversation_id: convId,
+                user_id: ctx.userId,
+                role: 'user',
+                content: query.slice(0, CFG.maxMessageChars),
+                message_metadata: { locale },
+              },
+              {
+                conversation_id: convId,
+                user_id: ctx.userId,
+                role: 'assistant',
+                content: text,
+                provider: 'direct',
+                model: 'fill_cart_from_list',
+                message_metadata: { locale, direct: 'fill_cart_from_list' },
+              },
+            ]);
+          } catch {
+            /* persistence is best-effort */
+          }
+        }
+        return {
+          reply: text,
+          conversationId: convId,
+          proposals: [],
+          toolTrace: [{ tool: 'fill_cart_from_list', ok: result.ok, write: true }],
+          personality,
+          provider: 'direct',
+          model: 'fill_cart_from_list',
+        };
+      } catch {
+        /* fall through to the tool loop */
+      }
     }
   }
 
@@ -2442,7 +3148,28 @@ async function runChat(
      */
     const tier = routeTier(query, toolTrace.length > 0);
     try {
-      resp = await generateWithFallback({ system, messages: turns }, tier);
+      resp = await generateWithFallback(
+        { system, messages: turns },
+        tier,
+        async (provider, model) => {
+          /*
+           * Daily budget per provider+model, in `rate_limit_events`. Fail-open:
+           * a counter that cannot be read must never silence the assistant.
+           */
+          try {
+            const { cap } = dailyCap(provider, model);
+            const { data, error } = await admin.rpc('check_rate_limit', {
+              p_key: quotaKey(provider, model),
+              p_max: cap,
+              p_window_sec: QUOTA_WINDOW_SEC,
+            });
+            if (error) return true;
+            return data !== false;
+          } catch {
+            return true;
+          }
+        },
+      );
     } catch (e) {
       const kind = e instanceof ProviderError ? e.kind : 'error';
       const errText = String(e instanceof Error ? e.message : e).slice(0, 120);
@@ -2837,7 +3564,9 @@ async function runChat(
         .from('zaffy_conversations')
         .update({ updated_at: new Date().toISOString() })
         .eq('id', convId);
-      if (!settings || settings.memory_enabled !== false)
+      /* Extraction obeys the same switch as injection: a customer who never
+         opted in must not have rows written about them at all. */
+      if (memoryEnabled(settings?.memory_enabled as boolean | null | undefined))
         pendingMemories = await extractMemories(admin, ctx.userId!, query);
     } catch {
       /* persistence best-effort; reply still returned */
@@ -3083,10 +3812,12 @@ async function executeProposal(
     if (!sp) return fail(404, 'NOT_FOUND', 'Product not listed in this store');
     if (p.selling_price_paise > Number((sp as Json).mrp_paise))
       return fail(400, 'VALIDATION_ERROR', 'Selling price cannot exceed MRP');
-    await admin
+    const { error: priceErr } = await admin
       .from('store_products')
       .update({ selling_price_paise: p.selling_price_paise })
       .eq('id', (sp as Json).id as string);
+    if (priceErr)
+      return fail(502, 'WRITE_FAILED', `Price change was not saved: ${priceErr.message}`);
     await markProposal(admin, pid, {
       status: 'completed',
       result: { updated: 'selling_price_paise', value: p.selling_price_paise },
@@ -3126,12 +3857,14 @@ async function executeProposal(
       const reserved = Number((inv as Json).reserved_qty ?? 0);
       if (p.on_hand_qty < reserved)
         return fail(400, 'VALIDATION_ERROR', `on_hand_qty below reserved (${reserved})`);
-      await admin
+      const { error: stockErr } = await admin
         .from('inventory')
         .update({ on_hand_qty: p.on_hand_qty })
         .eq('id', (inv as Json).id as string);
+      if (stockErr)
+        return fail(502, 'WRITE_FAILED', `Stock change was not saved: ${stockErr.message}`);
     } else {
-      await admin
+      const { error: insErr } = await admin
         .from('inventory')
         .insert({
           store_product_id: (sp as Json).id as string,
@@ -3139,6 +3872,7 @@ async function executeProposal(
           on_hand_qty: p.on_hand_qty,
           reserved_qty: 0,
         });
+      if (insErr) return fail(502, 'WRITE_FAILED', `Stock row was not created: ${insErr.message}`);
     }
     await markProposal(admin, pid, {
       status: 'completed',
@@ -3163,7 +3897,12 @@ async function executeProposal(
     if (!parsed.success) return fail(400, 'VALIDATION_ERROR', 'Invalid availability payload');
     const p = parsed.data;
     if (!ownsStore(p.store_id)) return fail(403, 'FORBIDDEN', 'Not your store');
-    await admin.from('stores').update({ is_open: p.is_open }).eq('id', p.store_id);
+    const { error: availErr } = await admin
+      .from('stores')
+      .update({ is_open: p.is_open })
+      .eq('id', p.store_id);
+    if (availErr)
+      return fail(502, 'WRITE_FAILED', `Availability change was not saved: ${availErr.message}`);
     await markProposal(admin, pid, {
       status: 'completed',
       result: { updated: 'is_open', value: p.is_open },
@@ -3208,20 +3947,28 @@ async function executeProposal(
         results.push({ product_id: item.product_id, ok: false, reason: 'BELOW_RESERVED' });
         continue;
       }
-      if (inv)
-        await admin
-          .from('inventory')
-          .update({ on_hand_qty: item.on_hand_qty })
-          .eq('id', (inv as Json).id as string);
-      else
-        await admin
-          .from('inventory')
-          .insert({
-            store_product_id: (sp as Json).id as string,
-            store_id: p.store_id,
-            on_hand_qty: item.on_hand_qty,
-            reserved_qty: 0,
-          });
+      const { error: bulkErr } = inv
+        ? await admin
+            .from('inventory')
+            .update({ on_hand_qty: item.on_hand_qty })
+            .eq('id', (inv as Json).id as string)
+        : await admin
+            .from('inventory')
+            .insert({
+              store_product_id: (sp as Json).id as string,
+              store_id: p.store_id,
+              on_hand_qty: item.on_hand_qty,
+              reserved_qty: 0,
+            });
+      if (bulkErr) {
+        results.push({
+          product_id: item.product_id,
+          ok: false,
+          reason: 'WRITE_FAILED',
+          error: bulkErr.message,
+        });
+        continue;
+      }
       results.push({ product_id: item.product_id, ok: true });
     }
     await markProposal(admin, pid, { status: 'completed', result: { results } });
@@ -3458,9 +4205,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
        */
       /* New preferences travel to the client so the approve/delete prompt is
        * shown right where the preference is created, not buried in Settings. */
-      ...(outcome.pendingMemories?.length
-        ? { pending_memories: outcome.pendingMemories }
-        : {}),
+      ...(outcome.pendingMemories?.length ? { pending_memories: outcome.pendingMemories } : {}),
       mode: accessMode,
       role: actorRole,
       ...(outcome.personality ? { personality: outcome.personality } : {}),
@@ -3509,13 +4254,67 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   // ------------------------- /memory -------------------------
+  /*
+   * Consent is a first-class part of the memory API, not a client-side flag.
+   *
+   *   GET    /memory            rows + whether memory is enabled
+   *   POST   /memory            add one (this is itself an opt-in act)
+   *   PATCH  /memory/:id        approve / reject / edit one
+   *   DELETE /memory/:id        forget one
+   *   DELETE /memory            forget everything
+   *   PUT    /memory/settings   { enabled: boolean }
+   *
+   * Every write goes through `userClient`, so RLS (`auth.uid() = user_id`) is
+   * the last line of defence even if a handler is wrong; the audit trigger on
+   * the table records each change without the handler having to remember.
+   */
+  if (route === 'memory/settings') {
+    if (req.method === 'GET') {
+      const { data } = await userClient
+        .from('zaffy_user_settings')
+        .select('memory_enabled')
+        .maybeSingle();
+      return jsonOk({ enabled: memoryEnabled(data?.memory_enabled) });
+    }
+    if (req.method === 'PUT') {
+      const parsed = z
+        .object({ enabled: z.boolean() })
+        .safeParse(await req.json().catch(() => null));
+      if (!parsed.success)
+        return jsonError(400, 'VALIDATION_ERROR', 'enabled must be a boolean', requestId);
+      const { error } = await userClient.from('zaffy_user_settings').upsert(
+        {
+          user_id: userId!,
+          memory_enabled: parsed.data.enabled,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' },
+      );
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ enabled: parsed.data.enabled });
+    }
+    return jsonError(405, 'VALIDATION_ERROR', 'Method not allowed', requestId);
+  }
   if (route === 'memory' && req.method === 'GET') {
+    const { data: settings } = await userClient
+      .from('zaffy_user_settings')
+      .select('memory_enabled')
+      .maybeSingle();
     const { data } = await userClient
       .from('zaffy_user_memories')
       .select('*')
       .order('updated_at', { ascending: false })
       .limit(50);
-    return jsonOk({ memories: data ?? [] });
+    return jsonOk({
+      enabled: memoryEnabled(settings?.memory_enabled as boolean | null | undefined),
+      memories: data ?? [],
+    });
+  }
+  if (route === 'memory' && req.method === 'DELETE') {
+    /* "Clear shopping memories" — scoped by RLS to this user, never a truncate. */
+    const { error } = await userClient.from('zaffy_user_memories').delete().eq('user_id', userId!);
+    if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+    return jsonOk({ cleared: true });
   }
   if (route === 'memory' && req.method === 'POST') {
     const parsed = z
@@ -3526,18 +4325,38 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .safeParse(await req.json().catch(() => null));
     if (!parsed.success)
       return jsonError(400, 'VALIDATION_ERROR', 'Invalid memory payload', requestId);
+    const content = parsed.data.memory_content;
+    /* A remembered price is a wrong price tomorrow, so the API refuses it at the
+       door rather than filtering it out of the prompt later. */
+    if (looksLikeLiveFact(content))
+      return jsonError(
+        400,
+        'VALIDATION_ERROR',
+        'Memory cannot store prices, stock or delivery times',
+        requestId,
+      );
     const { data, error } = await userClient
       .from('zaffy_user_memories')
       .insert({
         user_id: userId!,
         memory_type: parsed.data.memory_type,
-        memory_content: parsed.data.memory_content,
-        source: 'user_added',
+        memory_content: content,
+        source: 'customer_confirmed',
+        status: 'confirmed',
         user_approved: true,
+        memory_key: memoryKeyFor(parsed.data.memory_type, content),
       })
       .select('id')
       .single();
     if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+    /* Adding a memory by hand is the customer opting in; leaving the switch off
+       would silently discard what they just asked to remember. */
+    await userClient
+      .from('zaffy_user_settings')
+      .upsert(
+        { user_id: userId!, memory_enabled: true, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id' },
+      );
     return jsonOk({ memory: data }, 201);
   }
   const memMatch = route.match(/^memory\/([0-9a-f-]{36})$/i);
@@ -3547,20 +4366,189 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const parsed = z
         .object({
           user_approved: z.boolean().optional(),
+          status: z.enum(['confirmed', 'rejected']).optional(),
           memory_content: z.string().trim().min(3).max(200).optional(),
         })
         .safeParse(await req.json().catch(() => null));
       if (!parsed.success)
         return jsonError(400, 'VALIDATION_ERROR', 'Invalid memory patch', requestId);
-      const { error } = await userClient
-        .from('zaffy_user_memories')
-        .update({ ...parsed.data, updated_at: new Date().toISOString() })
-        .eq('id', mid);
+      if (parsed.data.memory_content && looksLikeLiveFact(parsed.data.memory_content))
+        return jsonError(
+          400,
+          'VALIDATION_ERROR',
+          'Memory cannot store prices, stock or delivery times',
+          requestId,
+        );
+
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (parsed.data.memory_content !== undefined)
+        patch.memory_content = parsed.data.memory_content;
+
+      /*
+       * Approving an inferred row is the promotion the brief describes: the
+       * source becomes `customer_confirmed` because the customer, not the
+       * system, is now the reason we believe it. Rejecting is final — the row
+       * stays as a tombstone so the extractor does not re-learn it.
+       */
+      if (parsed.data.status === 'confirmed' || parsed.data.user_approved === true) {
+        patch.status = 'confirmed';
+        patch.user_approved = true;
+        patch.source = 'customer_confirmed';
+      } else if (parsed.data.status === 'rejected' || parsed.data.user_approved === false) {
+        patch.status = 'rejected';
+        patch.user_approved = false;
+      }
+      const { error } = await userClient.from('zaffy_user_memories').update(patch).eq('id', mid);
       if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
       return jsonOk({ updated: true });
     }
     if (req.method === 'DELETE') {
       const { error } = await userClient.from('zaffy_user_memories').delete().eq('id', mid);
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ deleted: true });
+    }
+    return jsonError(405, 'VALIDATION_ERROR', 'Method not allowed', requestId);
+  }
+
+  // ------------------------- /shopping-list -------------------------
+  /*
+   * One default list per customer (211). Items are lines, not products: a line
+   * keeps the customer's own words and quantity, and `product_id` is filled only
+   * when a real catalogue match exists. No price is stored here — the catalogue
+   * owns prices, and a copied price is wrong the moment a shop changes its rate.
+   *
+   *   GET    /shopping-list        default list + items
+   *   POST   /shopping-list        add a line
+   *   PATCH  /shopping-list/:id    tick, rename, change quantity
+   *   DELETE /shopping-list/:id    remove one line
+   *   DELETE /shopping-list        clear the list
+   */
+  if (route === 'shopping-list') {
+    const { data: listId, error: listError } = await userClient.rpc('zaffy_default_list');
+    if (listError || !listId)
+      return jsonError(
+        400,
+        'VALIDATION_ERROR',
+        listError?.message ?? 'list unavailable',
+        requestId,
+      );
+
+    if (req.method === 'GET') {
+      const { data: items, error } = await userClient
+        .from('zaffy_shopping_list_items')
+        .select('id, name, qty, unit, product_id, checked, position, created_at')
+        .eq('list_id', listId)
+        .order('position', { ascending: true })
+        .order('created_at', { ascending: true });
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ list_id: listId, items: items ?? [] });
+    }
+
+    if (req.method === 'POST') {
+      const parsed = z
+        .object({
+          name: z.string().trim().min(1).max(80),
+          qty: z.number().positive().max(999).optional(),
+          unit: z.string().trim().max(12).optional(),
+          product_id: z.string().uuid().optional(),
+        })
+        .safeParse(await req.json().catch(() => null));
+      if (!parsed.success)
+        return jsonError(400, 'VALIDATION_ERROR', 'Invalid list item', requestId);
+
+      /* The cap is checked against the real count, not a client number: a list
+         nobody can finish reading is not a list. */
+      const { count } = await userClient
+        .from('zaffy_shopping_list_items')
+        .select('id', { count: 'exact', head: true })
+        .eq('list_id', listId);
+      if ((count ?? 0) >= LIST_LIMIT)
+        return jsonError(409, 'LIST_FULL', listFullReply('en'), requestId);
+
+      const { data, error } = await userClient
+        .from('zaffy_shopping_list_items')
+        .insert({
+          list_id: listId,
+          user_id: userId!,
+          name: parsed.data.name,
+          qty: parsed.data.qty ?? 1,
+          unit: parsed.data.unit ?? null,
+          product_id: parsed.data.product_id ?? null,
+          position: count ?? 0,
+        })
+        .select('id, name, qty, unit, checked')
+        .single();
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ item: data }, 201);
+    }
+
+    if (req.method === 'DELETE') {
+      const { error } = await userClient
+        .from('zaffy_shopping_list_items')
+        .delete()
+        .eq('list_id', listId);
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ cleared: true });
+    }
+    return jsonError(405, 'VALIDATION_ERROR', 'Method not allowed', requestId);
+  }
+
+  /*
+   * POST /shopping-list/fill-cart — the same planner the chat path uses, exposed
+   * so the list screen can offer one button instead of asking the customer to
+   * type a sentence. One code path, so the screen and the chat can never disagree
+   * about which shop was chosen or what was left out.
+   */
+  if (route === 'shopping-list/fill-cart' && req.method === 'POST') {
+    const tool = ALL_TOOLS.find((candidate) => candidate.name === 'fill_cart_from_list');
+    if (!tool) return jsonError(500, 'VALIDATION_ERROR', 'fill unavailable', requestId);
+    const result = (await tool.exec(ctx, {})) as {
+      ok: boolean;
+      reason?: string;
+      store?: string | null;
+      added?: Array<{ name: string; qty: number; pricePaise: number | null }>;
+      missing?: Array<{ name: string; reason: string }>;
+    };
+    if (result.reason === 'EMPTY_LIST')
+      return jsonError(409, 'EMPTY_LIST', emptyListReply('en'), requestId);
+    return jsonOk({
+      ok: result.ok,
+      store: result.store ?? null,
+      added: (result.added ?? []).map((line) => ({
+        name: line.name,
+        qty: line.qty,
+        price_paise: line.pricePaise,
+      })),
+      missing: result.missing ?? [],
+    });
+  }
+
+  const listItemMatch = route.match(/^shopping-list\/([0-9a-f-]{36})$/i);
+  if (listItemMatch) {
+    const itemId = listItemMatch[1];
+    if (req.method === 'PATCH') {
+      const parsed = z
+        .object({
+          checked: z.boolean().optional(),
+          name: z.string().trim().min(1).max(80).optional(),
+          qty: z.number().positive().max(999).optional(),
+          unit: z.string().trim().max(12).nullable().optional(),
+        })
+        .safeParse(await req.json().catch(() => null));
+      if (!parsed.success)
+        return jsonError(400, 'VALIDATION_ERROR', 'Invalid item patch', requestId);
+      const { error } = await userClient
+        .from('zaffy_shopping_list_items')
+        .update(parsed.data)
+        .eq('id', itemId);
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ updated: true });
+    }
+    if (req.method === 'DELETE') {
+      const { error } = await userClient
+        .from('zaffy_shopping_list_items')
+        .delete()
+        .eq('id', itemId);
       if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
       return jsonOk({ deleted: true });
     }

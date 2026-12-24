@@ -33,6 +33,50 @@ import { ALL_FLAGS, type FlagMap } from './flagNames';
 export { ALL_FLAGS, FLAGS, FLAGS_ON, isOn } from './flagNames';
 export type { FeatureFlag, FlagMap } from './flagNames';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * `zone.id` in the app is a DISPLAY key (`zone_makrana_central` from the
+ * default Makrana zone, or a zone code like `MKN-CENTRAL` from the services
+ * flow) — but `is_feature_enabled(p_zone_id)` takes a UUID. Sending the
+ * display key made PostgREST 400 every flag read, and because a failed read
+ * means "on", every switch (COD included) read as on forever (row 23).
+ *
+ * Resolve display key → uuid against service_zones: exact code first, then a
+ * name match on the human phrase (`zone_makrana_central` → "makrana central"
+ * matches "Makrana Central & Railway Station"). Anything unresolvable falls
+ * back to NULL — platform-scope flags still apply, instead of a 400 that
+ * discards even those.
+ */
+async function resolveZoneUuid(zoneId: string): Promise<string | null> {
+  if (UUID_RE.test(zoneId)) return zoneId;
+  try {
+    const byCode = await supabase
+      .from('service_zones')
+      .select('id')
+      .eq('code', zoneId)
+      .limit(1)
+      .maybeSingle();
+    if (byCode.data?.id) return byCode.data.id as string;
+    const phrase = zoneId
+      .replace(/^zone_/i, '')
+      .replace(/_/g, ' ')
+      .trim();
+    if (phrase !== '') {
+      const byName = await supabase
+        .from('service_zones')
+        .select('id')
+        .ilike('name', `%${phrase}%`)
+        .limit(1)
+        .maybeSingle();
+      if (byName.data?.id) return byName.data.id as string;
+    }
+  } catch {
+    /* fall through to platform flags */
+  }
+  return null;
+}
+
 /**
  * Reads every known flag for a zone, in parallel.
  *
@@ -41,12 +85,13 @@ export type { FeatureFlag, FlagMap } from './flagNames';
  */
 export async function fetchFlags(zoneId: string | null): Promise<FlagMap> {
   if (!isSupabaseConfigured()) return {};
+  const zoneUuid = zoneId === null ? null : await resolveZoneUuid(zoneId);
   const results = await Promise.all(
     ALL_FLAGS.map(async (flag) => {
       try {
         const { data, error } = await supabase.rpc('is_feature_enabled', {
           p_flag: flag,
-          p_zone_id: zoneId,
+          p_zone_id: zoneUuid,
         });
         if (error) return null;
         return [flag, data === true] as const;

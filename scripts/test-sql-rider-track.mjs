@@ -101,8 +101,13 @@ await q(
   [RIDER, MERCHANT_USER],
 );
 await q(
-  `insert into public.service_zones (id, code, name, city, center_lat, center_lng, radius_meters)
-   values ($1, 'makrana-157', 'Makrana', 'Makrana', 27.025, 74.72, 6000)
+  /* Always-open: the order insert below must pass 024's service-hours guard at
+   * any hour of the day this suite runs (the 06:00-21:00 default made it fail
+   * after 21:00 IST in CI, and only then). */
+  `insert into public.service_zones
+     (id, code, name, city, center_lat, center_lng, radius_meters,
+      service_open_time, service_close_time)
+   values ($1, 'makrana-157', 'Makrana', 'Makrana', 27.025, 74.72, 6000, '00:00', '23:59:59')
    on conflict (id) do nothing`,
   [ZONE],
 );
@@ -153,7 +158,12 @@ const first = (await report(27.02, 74.71, { heading: 90, speed: 6.5, accuracy: 1
 check('a rider reports a position', first?.ok === true, JSON.stringify(first));
 check('the first ping also writes history', first?.history === true, JSON.stringify(first));
 
+await db.exec('reset role');
+/* 180 revoked SELECT on rider_live_position from authenticated — reads this
+   suite does for assertion run as the owner; the writer RPC remains the
+   only client door (proven in section 2). */
 const live = await one(`select * from public.rider_live_position where rider_id = $1`, [RIDER]);
+await asUser(RIDER);
 check('one live row exists for the rider', Boolean(live));
 check('the live row carries the task', live?.task_id === TASK);
 const historyAfterFirst = await one(
@@ -173,10 +183,12 @@ const stillOne = await one(
   [RIDER],
 );
 check('a throttled ping writes no history', stillOne.n === 1, String(stillOne.n));
+await db.exec('reset role');
 const liveUnchanged = await one(
   `select recorded_at from public.rider_live_position where rider_id = $1`,
   [RIDER],
 );
+await asUser(RIDER);
 check(
   'a throttled ping does not move recorded_at',
   new Date(liveUnchanged.recorded_at).getTime() === new Date(live.recorded_at).getTime(),
@@ -195,9 +207,11 @@ check(
   JSON.stringify(moved),
 );
 
+await db.exec('reset role');
 const liveMoved = await one(`select lat from public.rider_live_position where rider_id = $1`, [
   RIDER,
 ]);
+await asUser(RIDER);
 check('the live row follows the rider', Number(liveMoved.lat) > 27.0205, String(liveMoved.lat));
 
 /* Age the two timestamps instead of sleeping two minutes. */
@@ -292,6 +306,7 @@ check(
 const directUpdate = await attempt(() =>
   db.query(`update public.rider_live_position set lat = 27.9 where rider_id = $1`, [RIDER]),
 );
+await db.exec('reset role');
 const touched = await one(
   `select count(*)::int n from public.rider_live_position where rider_id = $1 and lat = 27.9`,
   [RIDER],

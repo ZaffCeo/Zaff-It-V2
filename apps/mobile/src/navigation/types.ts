@@ -50,6 +50,7 @@ export type CustomerStackParamList = {
    * from the tab bar, where there is no specific context worth claiming.
    */
   ZaffyChat: { initialQuery?: string; fromScreen?: ZaffyScreen } | undefined;
+  ShoppingList: undefined;
   RazorpayCheckout:
     | {
         razorpayOrderId: string;
@@ -77,6 +78,14 @@ export type CustomerStackParamList = {
    * front of the customer, not drop them at the top of a grid to hunt for it again.
    */
   ReUse: { listingId?: string } | undefined;
+  /**
+   * Zaff Property — the third vertical, with its own tables and its own route.
+   *
+   * Not a tab inside ReUse: a rental is a months-long relationship and a sale is a
+   * contract, so the filters and the money lines are different (deposit and
+   * brokerage are separate asks, not a price).
+   */
+  Property: { listingId?: string; intent?: 'rent' | 'sale' | 'commercial' } | undefined;
   /**
    * One ReUse conversation. The title travels with the route so the header can name the
    * thing being discussed before a single message has loaded — a chat screen headed

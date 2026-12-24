@@ -248,6 +248,13 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
   const [capturingSelfie, setCapturingSelfie] = useState(false);
   const [goingOnline, setGoingOnline] = useState(false);
 
+  // Follow the KYC feed when it resolves after mount instead of freezing the
+  // initial loading profile in local state.
+  useEffect(() => {
+    setLoadState(initialState);
+    setProfile(initialProfile);
+  }, [initialState, initialProfile]);
+
   const allDocsVerified = useMemo(
     () => profile.documents.length > 0 && profile.documents.every((d) => d.status === 'verified'),
     [profile.documents],

@@ -40,6 +40,12 @@
 export interface FreeTier {
   /** Requests per day, per project/organisation/account. */
   requestsPerDay: number;
+  /**
+   * Present when the plan meters compute rather than requests — Cloudflare bills
+   * neurons, so its `requestsPerDay` is a *derived* turn count (see
+   * `_shared/neurons.ts`), and this is the real ceiling.
+   */
+  neuronsPerDay?: number;
   /** Present when the plan meters output tokens as well. */
   tokensPerDay?: number;
   /** True when the provider's own terms forbid production use. */
@@ -55,7 +61,13 @@ export const FREE_TIERS: Record<string, FreeTier> = {
   gemini: { requestsPerDay: 500 },
   groq: { requestsPerDay: 100, tokensPerDay: 200_000 },
   openrouter: { requestsPerDay: 50 },
-  cloudflare: { requestsPerDay: 10_000 },
+  /*
+   * 10,000 neurons/day, not 10,000 requests. `requestsPerDay` is what that pool
+   * buys at the quality model's published rate: 78 neurons for a 2,000-in /
+   * 200-out turn, so ~128 turns — and ~238 on the cheap 20b. Writing 10_000 here
+   * would have claimed 78× the capacity the account has.
+   */
+  cloudflare: { requestsPerDay: 128, neuronsPerDay: 10_000 },
   // Evaluated and deliberately not wired. Present so a review of "should we add
   // X?" starts from a recorded answer instead of a web search.
   sambanova: { requestsPerDay: 20, tokensPerDay: 200_000, evaluationOnly: true },
@@ -189,7 +201,7 @@ export const PROVIDER_REVIEWS: ProviderReview[] = [
     renewable: true,
     productionAllowed: true,
     wired: true,
-    reason: `Already the host for the web app; 10k neurons/day (~147k output tokens) and 300 RPM.`,
+    reason: `Already the host for the web app; 10k neurons/day ≈ 128 quality turns or 238 cheap turns, 300 RPM.`,
   },
   {
     name: 'sambanova',
@@ -197,7 +209,8 @@ export const PROVIDER_REVIEWS: ProviderReview[] = [
     renewable: true,
     productionAllowed: false,
     wired: false,
-    reason: '20 requests/day is a test budget, and every SambaCloud model is Preview (evaluation-only).',
+    reason:
+      '20 requests/day is a test budget, and every SambaCloud model is Preview (evaluation-only).',
   },
   {
     name: 'nvidia',
@@ -205,7 +218,8 @@ export const PROVIDER_REVIEWS: ProviderReview[] = [
     renewable: false,
     productionAllowed: false,
     wired: false,
-    reason: 'NIM free endpoints are prototyping/evaluation only; production needs NVIDIA AI Enterprise.',
+    reason:
+      'NIM free endpoints are prototyping/evaluation only; production needs NVIDIA AI Enterprise.',
   },
   {
     name: 'cohere',
@@ -213,7 +227,8 @@ export const PROVIDER_REVIEWS: ProviderReview[] = [
     renewable: false,
     productionAllowed: false,
     wired: false,
-    reason: 'Trial key is 1,000 calls/month and its terms forbid production; useful for embeddings, which we do not use.',
+    reason:
+      'Trial key is 1,000 calls/month and its terms forbid production; useful for embeddings, which we do not use.',
   },
   {
     name: 'zhipu',
@@ -221,7 +236,8 @@ export const PROVIDER_REVIEWS: ProviderReview[] = [
     renewable: true,
     productionAllowed: false,
     wired: false,
-    reason: 'GLM Flash models are priced at $0 but the terms and regional availability are unstated; no SLA to build on.',
+    reason:
+      'GLM Flash models are priced at $0 but the terms and regional availability are unstated; no SLA to build on.',
   },
   {
     name: 'huggingface',
@@ -237,6 +253,7 @@ export const PROVIDER_REVIEWS: ProviderReview[] = [
     renewable: true,
     productionAllowed: true,
     wired: false,
-    reason: 'Costs zero per token but needs owned hardware; the right answer for a single-city deployment later, not for an edge function.',
+    reason:
+      'Costs zero per token but needs owned hardware; the right answer for a single-city deployment later, not for an edge function.',
   },
 ];

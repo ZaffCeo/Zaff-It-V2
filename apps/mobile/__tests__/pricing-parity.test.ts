@@ -61,10 +61,14 @@ const RULES = {
 };
 
 test('both implementations encode the same handling fee', () => {
+  /* Row 28: Pro members pay no handling fee (154's v_is_pro branch in
+   * compute_checkout_pricing zeroes both fees), so the preview's ternary now
+   * carries an `isPro ? 0 :` prefix. The ₹5 / ₹10-at-₹199 rule underneath is
+   * unchanged and still asserted. */
   assert.match(
     cartPreview,
-    /handlingFeePaise\s*=\s*subtotalPaise\s*<\s*19900\s*\?\s*500\s*:\s*1000/,
-    'cart-preview handling fee no longer matches ₹5 / ₹10 at ₹199',
+    /handlingFeePaise\s*=\s*(?:isPro \? 0 : )?subtotalPaise\s*<\s*19900\s*\?\s*500\s*:\s*1000/,
+    'cart-preview handling fee no longer matches ₹5 / ₹10 at ₹199 (Pro exempt)',
   );
   assert.match(
     checkoutRpc,

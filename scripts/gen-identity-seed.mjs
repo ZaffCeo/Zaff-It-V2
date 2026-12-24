@@ -38,7 +38,13 @@ const { cacheHash } = await import(join(ROOT, 'supabase/functions/_shared/answer
 const LANGUAGES = ['en', 'hi', 'mwr', 'hi-Latn'];
 const sqlString = (s) => `'${s.replace(/'/g, "''")}'`;
 
-/** One row per (topic, language). The seeded question is the topic's first pattern. */
+/**
+ * One row per (topic, language). The seeded question is the topic's first pattern.
+ *
+ * Every identity entry is context-free, so every one is safe to serve on any
+ * turn. Greetings are not in this table: they are time-of-day dependent and are
+ * answered by `greetingFor()` in `content.ts` on the first message only.
+ */
 const rows = [];
 for (const entry of IDENTITY_ENTRIES) {
   for (const language of LANGUAGES) {

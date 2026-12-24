@@ -27,9 +27,11 @@
  * Business tab was selected would read as a different app.
  */
 import React from 'react';
+import { View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
 import { StaffDock } from '@/core/navigation/docks/StaffDock';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 
 import { MerchantDashboardScreen } from '@/screens/merchant/MerchantDashboardScreen';
 import { MerchantOrdersScreen } from '@/screens/merchant/MerchantOrdersScreen';
@@ -47,30 +49,41 @@ const MerchantTab = createBottomTabNavigator<MerchantTabParamList>();
  * morning wants one question answered — what is today doing, and is anything
  * late? — before a list of individual orders.
  */
-export const BusinessTabs: React.FC = () => (
-  <MerchantTab.Navigator
-    tabBar={(props) => <StaffDock {...props} />}
-    screenOptions={{ headerShown: false }}
-  >
-    <MerchantTab.Screen name="MerchantDashboard" options={{ title: 'Today' }}>
-      {() => <MerchantDashboardScreen />}
-    </MerchantTab.Screen>
-    <MerchantTab.Screen name="MerchantOrders" options={{ title: 'Orders' }}>
-      {() => <MerchantOrdersScreen />}
-    </MerchantTab.Screen>
-    <MerchantTab.Screen name="MerchantCatalog" options={{ title: 'Inventory' }}>
-      {() => <MerchantInventoryScreen />}
-    </MerchantTab.Screen>
-    <MerchantTab.Screen name="MerchantKhata" options={{ title: 'Khata' }}>
-      {() => <MerchantKhataScreen />}
-    </MerchantTab.Screen>
-    <MerchantTab.Screen name="MerchantAds" options={{ title: 'Ads' }}>
-      {() => <MerchantAdsScreen />}
-    </MerchantTab.Screen>
-    <MerchantTab.Screen name="MerchantStore" options={{ title: 'Store' }}>
-      {() => <MerchantStoreScreen />}
-    </MerchantTab.Screen>
-  </MerchantTab.Navigator>
-);
+export const BusinessTabs: React.FC = () => {
+  /*
+   * The outer CustomerDock is absolutely positioned over this tab. Reserve its
+   * footprint here so StaffDock sits above it; without the reservation the two
+   * docks occupy the same strip and the outer dock steals the console taps.
+   */
+  const customerDockClearance = useBottomBarHeight();
+
+  return (
+    <View style={{ flex: 1, paddingBottom: customerDockClearance + 8 }}>
+      <MerchantTab.Navigator
+        tabBar={(props) => <StaffDock {...props} />}
+        screenOptions={{ headerShown: false }}
+      >
+        <MerchantTab.Screen name="MerchantDashboard" options={{ title: 'Today' }}>
+          {() => <MerchantDashboardScreen />}
+        </MerchantTab.Screen>
+        <MerchantTab.Screen name="MerchantOrders" options={{ title: 'Orders' }}>
+          {() => <MerchantOrdersScreen />}
+        </MerchantTab.Screen>
+        <MerchantTab.Screen name="MerchantCatalog" options={{ title: 'Inventory' }}>
+          {() => <MerchantInventoryScreen />}
+        </MerchantTab.Screen>
+        <MerchantTab.Screen name="MerchantKhata" options={{ title: 'Khata' }}>
+          {() => <MerchantKhataScreen />}
+        </MerchantTab.Screen>
+        <MerchantTab.Screen name="MerchantAds" options={{ title: 'Ads' }}>
+          {() => <MerchantAdsScreen />}
+        </MerchantTab.Screen>
+        <MerchantTab.Screen name="MerchantStore" options={{ title: 'Store' }}>
+          {() => <MerchantStoreScreen />}
+        </MerchantTab.Screen>
+      </MerchantTab.Navigator>
+    </View>
+  );
+};
 
 export default BusinessTabs;
