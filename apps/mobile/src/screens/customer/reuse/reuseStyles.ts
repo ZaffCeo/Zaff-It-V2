@@ -128,6 +128,35 @@ export const styles = StyleSheet.create({
  * background.
  * ------------------------------------------------------------------------- */
 export const hubStyles = StyleSheet.create({
+  /* Saved searches sit above the grid: a chip re-applies a filter set in one tap,
+   * which is the whole reason the row exists. */
+  savedWrap: { gap: 2, marginBottom: SPACING.xs },
+  savedTitle: { ...TYPOGRAPHY.captionMin, color: WARM.muted },
+  savedRow: { gap: SPACING.xs },
+  savedChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 6,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.sandTint,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+  },
+  savedChipText: { ...TYPOGRAPHY.labelMd, color: WARM.ink },
+  saveCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.ctaSoft,
+    marginBottom: SPACING.xs,
+  },
+  saveCtaText: { ...TYPOGRAPHY.labelMd, color: WARM.cta },
+  savedNote: { ...TYPOGRAPHY.captionMin, color: WARM.cta, marginBottom: SPACING.xs },
   /* ── the thin header ──────────────────────────────────────────────────────
    * One row: back, the founder's banner at 44 dp, and the distance chip. The
    * banner used to own two rows and ~170 dp; this is the whole header now.

@@ -142,6 +142,33 @@ export const propertyStyles = StyleSheet.create({
   emptyTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink, textAlign: 'center' },
   emptyBody: { ...TYPOGRAPHY.bodySm, color: WARM.muted, textAlign: 'center' },
 
+  savedWrap: { gap: 2 },
+  savedTitle: { ...TYPOGRAPHY.captionMin, color: WARM.muted },
+  savedChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 6,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.sandTint,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+  },
+  savedChipText: { ...TYPOGRAPHY.labelMd, color: WARM.ink },
+  saveCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.ctaSoft,
+  },
+  saveCtaText: { ...TYPOGRAPHY.labelMd, color: WARM.cta },
+  savedNote: { ...TYPOGRAPHY.captionMin, color: WARM.cta },
+  errorNote: { ...TYPOGRAPHY.captionMin, color: WARM.offer },
+
   sectionTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink, marginTop: SPACING.md },
   sectionSub: { ...TYPOGRAPHY.bodySm, color: WARM.muted },
   servicesGrid: {
@@ -170,6 +197,18 @@ export const propertyStyles = StyleSheet.create({
     backgroundColor: WARM.sandTint,
   },
   serviceLabel: { ...TYPOGRAPHY.labelMd, color: WARM.ink, flex: 1 },
+
+  reportLink: { ...TYPOGRAPHY.captionMin, color: WARM.muted, marginTop: SPACING.sm },
+  reportRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: SPACING.sm },
+  reportChip: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 6,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.sandTint,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+  },
+  reportChipText: { ...TYPOGRAPHY.captionMin, color: WARM.ink },
 
   note: { ...TYPOGRAPHY.captionMin, color: WARM.muted, marginTop: SPACING.sm },
 

@@ -55,6 +55,13 @@ import {
 } from '@/features/property/propertyModel';
 import { useProperties } from '@/features/property/useProperties';
 import { crossLinksFor } from '@/features/verticals/crossLinks';
+import {
+  describeFilters,
+  isEmptyFilters,
+  toPropertyFilters,
+  type PropertySearchFilters,
+} from '@/features/verticals/savedSearch';
+import { useSavedSearches } from '@/features/verticals/useSavedSearches';
 
 import { PropertyItemSheet } from './PropertyItemSheet';
 import { PropertyServiceSheet } from './PropertyServiceSheet';
@@ -86,6 +93,10 @@ export const PropertyScreen: React.FC = () => {
     intent: route.params?.intent ?? EMPTY_FILTERS.intent,
   }));
   const [selected, setSelected] = useState<PropertyListing | null>(null);
+  const saved = useSavedSearches('property');
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'login' | 'failed'>(
+    'idle',
+  );
   const [serviceKind, setServiceKind] = useState<PropertyLeadKind | null>(null);
 
   const counts = useMemo(() => countByIntent(data), [data]);
@@ -120,6 +131,35 @@ export const PropertyScreen: React.FC = () => {
     unfurnished: t.propertyFurnishUnfurnished,
     semi: t.propertyFurnishSemi,
     furnished: t.propertyFurnishFurnished,
+  };
+
+  /* Only the keys the customer actually chose; a saved row full of nulls would be a
+   * search that matches the whole market, and an alert for everything is noise. */
+  const searchFilters: PropertySearchFilters = {
+    ...(filters.intent !== 'all' ? { intent: filters.intent } : {}),
+    ...(filters.query.trim() ? { query: filters.query.trim() } : {}),
+    ...(filters.minBhk !== null ? { minBhk: filters.minBhk } : {}),
+  };
+  const canSave = !isEmptyFilters('property', searchFilters);
+
+  const saveSearch = async () => {
+    if (saveState === 'saving') return;
+    setSaveState('saving');
+    const outcome = await saved.save(
+      searchFilters,
+      describeFilters('property', searchFilters, {
+        intentRent: t.propertyIntentRent,
+        intentSale: t.propertyIntentSale,
+        intentCommercial: t.propertyIntentCommercial,
+        /* Property never offers a deal, so these two labels are unreachable; the
+         * param exists because one describer serves both verticals. */
+        dealSell: t.propertyIntentSale,
+        dealRent: t.propertyIntentRent,
+        bhk: t.propertyBhkLabel,
+        anywhere: t.propertyIntentAll,
+      }),
+    );
+    setSaveState(outcome === 'saved' ? 'saved' : outcome === 'login' ? 'login' : 'failed');
   };
 
   return (
@@ -222,6 +262,63 @@ export const PropertyScreen: React.FC = () => {
             );
           })}
         </View>
+
+        {saved.rows.length > 0 && (
+          <View style={styles.savedWrap}>
+            <Text style={styles.savedTitle}>{t.savedSearchesTitle}</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipRow}
+            >
+              {saved.rows.map((row) => (
+                <View key={row.id} style={styles.savedChip}>
+                  <Pressable
+                    onPress={() =>
+                      setFilters(toPropertyFilters(row.filters as PropertySearchFilters))
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={row.label}
+                  >
+                    <Text style={styles.savedChipText}>{row.label}</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => void saved.remove(row.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t.savedSearchRemove} — ${row.label}`}
+                    hitSlop={8}
+                  >
+                    <Ionicons name="close" size={13} color={WARM.muted} />
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {canSave && saveState !== 'saved' && (
+          <Pressable
+            onPress={() => void saveSearch()}
+            disabled={saveState === 'saving'}
+            accessibilityRole="button"
+            accessibilityLabel={t.saveSearchCta}
+            style={styles.saveCta}
+          >
+            <Ionicons name="notifications-outline" size={15} color={WARM.cta} />
+            <Text style={styles.saveCtaText}>{t.saveSearchCta}</Text>
+          </Pressable>
+        )}
+        {saveState === 'saved' && <Text style={styles.savedNote}>{t.saveSearchSaved}</Text>}
+        {saveState === 'login' && (
+          <Pressable
+            onPress={() => navigation.navigate('LoginOtp')}
+            accessibilityRole="button"
+            accessibilityLabel={t.saveSearchLogin}
+          >
+            <Text style={styles.savedNote}>{t.saveSearchLogin}</Text>
+          </Pressable>
+        )}
+        {saveState === 'failed' && <Text style={styles.errorNote}>{t.saveSearchFailed}</Text>}
 
         {visible.length === 0 && !loading ? (
           <View style={styles.emptyBox}>

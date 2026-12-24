@@ -149,3 +149,38 @@ screens** — teen jagah hardcoded navigate nahi.
 4. **Map/radius** property me (PostGIS hai), ReUse ka radius sheet reuse karke.
 5. **Standalone split, jab numbers bolein:** registry se app nikalna = naya entry + apna
    auth audience; tab tak ek app.
+
+---
+
+## 7. Doosra slice — saved search + report (ship ho gaya)
+
+Research ke §6 ka step 1 aur 2, ek hi din:
+
+**`saved_searches`** (migration 214) — ek table, do verticals. `vertical` batata hai ki
+`filters` me kis app ki bhasha hai; SQL matcher per-vertical hai kyunki columns alag hain,
+par Promise ek hi: "jo filter tumne lagaya, wahi match hoga".
+
+- Property matcher (`property_saved_search_matches`) aur app ka matcher ek hi niyam par
+  hain, aur wahi ajeeb case dono me likhe hain: **monthly budget sale ko kabhi nahi chhupata**
+  (₹10,000 cap ₹35 lakh ke ghar ko nahi hataata), aur **BHK floor plot/dukaan ko drop karta
+  hai**, unhe 0 nahi maanta.
+- **30-minute cooldown** (`last_notified_at`): broker ek minute me 12 flat daale to 12 alert
+  nahi — ek alert. In-app count listings se banta hai, isliye cooldown se kuch "kho" nahi.
+- Ek hi filter dobara save karna galti hai, do search nahi → `md5(filters::text)` par unique
+  index; app 23505 ko success maanta hai.
+- ReUse matcher: `deal = 'both'` listing "sell" search me bhi aati hai (seller dono offer
+  sunega), aur max price sirf un listings par lagta hai jinka price hai.
+
+**`property_reports`** — "kiraye pe chala gaya / photo galat / phone nahi lagta". Ek tap,
+free-text box nahi: report ek signal hai, support ticket nahi. Ek hi aadmi ek hi reason
+dobara bheje to ek hi row.
+
+UI: Property screen par "Ye search save karo" + saved chips (tap = filter wapas), ReUse grid
+par bhi wahi strip (radius **save nahi hota** — "500 m jahan tum khade the" koi jagah nahi
+hai). Property sheet me report chips.
+
+Tests: `__tests__/saved-search.test.ts` (10) — dono matchers ke kinare, count-since-mark,
+chip label, aur `toPropertyFilters` ka gap-fill.
+
+**Baaki (isi order me):** owner listing compose + photo quality score; property map/radius;
+food ka prep-time ETA aur delivered-order-only rating; Zaffy ke property FAQ.

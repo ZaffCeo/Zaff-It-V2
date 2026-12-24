@@ -2129,6 +2129,18 @@ export interface TranslationDictionary {
   crossLinkPropertyRent: string;
   crossLinkReuseParty: string;
   crossLinkPropertyKitchen: string;
+  saveSearchCta: string;
+  saveSearchSaved: string;
+  saveSearchFailed: string;
+  saveSearchLogin: string;
+  savedSearchesTitle: string;
+  savedSearchRemove: string;
+  reportListing: string;
+  reportRented: string;
+  reportWrongPhoto: string;
+  reportNoAnswer: string;
+  reportSent: string;
+  reportFailed: string;
   homeFoodTitle: string;
   homeFoodNote: string;
   apFoodPick: string;

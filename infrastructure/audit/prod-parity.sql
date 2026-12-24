@@ -352,6 +352,10 @@ with expected(kind, name, introduced_by) as (
   ('function', 'zaffy_list_touch', '211_shopping_list.sql'),
   ('function', 'zaffy_list_audit', '211_shopping_list.sql'),
   ('function', 'zaffy_default_list', '211_shopping_list.sql'),
+  ('function', 'property_saved_search_matches', '214_saved_searches_and_reports.sql'),
+  ('function', 'property_notify_saved_searches', '214_saved_searches_and_reports.sql'),
+  ('function', 'reuse_saved_search_matches', '214_saved_searches_and_reports.sql'),
+  ('function', 'reuse_notify_saved_searches', '214_saved_searches_and_reports.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -528,7 +532,9 @@ with expected(kind, name, introduced_by) as (
   ('table', 'zaffy_shopping_lists', '211_shopping_list.sql'),
   ('table', 'zaffy_shopping_list_items', '211_shopping_list.sql'),
   ('table', 'property_listings', '212_property_listings.sql'),
-  ('table', 'property_leads', '212_property_listings.sql')
+  ('table', 'property_leads', '212_property_listings.sql'),
+  ('table', 'saved_searches', '214_saved_searches_and_reports.sql'),
+  ('table', 'property_reports', '214_saved_searches_and_reports.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

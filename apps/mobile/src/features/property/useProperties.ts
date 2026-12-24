@@ -80,3 +80,27 @@ export async function raiseLead(input: {
   if (error && error.code !== '23505') return { ok: false, reason: 'failed' };
   return { ok: true };
 }
+
+export type PropertyReportReason = 'rented' | 'wrong_photo' | 'no_answer' | 'wrong_price' | 'other';
+
+/**
+ * "This listing is wrong." Write-only from the app: the customer sees their own report
+ * in no screen, and an admin closes it with the service role. Returns the outcome instead
+ * of throwing so the sheet can say whether it actually went.
+ */
+export async function reportProperty(input: {
+  listingId: string;
+  reason: PropertyReportReason;
+}): Promise<{ ok: true } | { ok: false; reason: 'login' | 'failed' }> {
+  if (!isSupabaseConfigured()) return { ok: false, reason: 'failed' };
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { ok: false, reason: 'login' };
+  const { error } = await supabase.from('property_reports').insert({
+    listing_id: input.listingId,
+    reporter_id: auth.user.id,
+    reason: input.reason,
+  });
+  /* 23505: this person already reported this listing for this reason. One complaint. */
+  if (error && error.code !== '23505') return { ok: false, reason: 'failed' };
+  return { ok: true };
+}

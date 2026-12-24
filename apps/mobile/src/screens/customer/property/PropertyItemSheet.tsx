@@ -29,7 +29,11 @@ import {
   specLine,
   type PropertyListing,
 } from '@/features/property/propertyModel';
-import { raiseLead } from '@/features/property/useProperties';
+import {
+  raiseLead,
+  reportProperty,
+  type PropertyReportReason,
+} from '@/features/property/useProperties';
 
 import { propertyStyles as styles } from './propertyStyles';
 
@@ -42,6 +46,8 @@ export const PropertyItemSheet: React.FC<Props> = ({ listing, onClose }) => {
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);
   const [visitState, setVisitState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportState, setReportState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
 
   const lines = useMemo(
     () => (listing ? moneyLines(listing, formatINR, t.propertyRentSuffix) : null),
@@ -182,6 +188,53 @@ export const PropertyItemSheet: React.FC<Props> = ({ listing, onClose }) => {
             )}
             {visitState === 'failed' ? (
               <Text style={styles.errorText}>{t.propertyVisitFailed}</Text>
+            ) : null}
+
+            {/*
+              The three complaints portals actually receive. One tap, no free-text box:
+              a report is a signal, not a support ticket, and asking somebody to type
+              means most of them close the sheet instead. "Rented / photo wrong / phone
+              does not ring" covers almost every stale listing in a small city.
+            */}
+            {reportState === 'sent' ? (
+              <Text style={styles.savedNote}>{t.reportSent}</Text>
+            ) : reportOpen ? (
+              <View style={styles.reportRow}>
+                {(
+                  [
+                    ['rented', t.reportRented],
+                    ['wrong_photo', t.reportWrongPhoto],
+                    ['no_answer', t.reportNoAnswer],
+                  ] as Array<[PropertyReportReason, string]>
+                ).map(([reason, label]) => (
+                  <Pressable
+                    key={reason}
+                    disabled={reportState === 'sending'}
+                    onPress={async () => {
+                      setReportState('sending');
+                      const result = await reportProperty({ listingId: listing.id, reason });
+                      setReportState(result.ok ? 'sent' : 'failed');
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={label}
+                    style={styles.reportChip}
+                  >
+                    <Text style={styles.reportChipText}>{label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+              <Pressable
+                onPress={() => setReportOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t.reportListing}
+                hitSlop={8}
+              >
+                <Text style={styles.reportLink}>{t.reportListing}</Text>
+              </Pressable>
+            )}
+            {reportState === 'failed' ? (
+              <Text style={styles.errorText}>{t.reportFailed}</Text>
             ) : null}
 
             <Text style={styles.note}>{t.propertyNoMoneyNote}</Text>
