@@ -216,6 +216,7 @@ export const hiLatn: TranslationDictionary = {
   searchRecent: 'Haal ki khojein',
   searchPrompt: 'Aaj kya chahiye?',
   searchVoiceA11y: 'Bolkar khojein',
+  voiceKeyboardHint: 'Bolne ke liye keyboard ki mic dabayein',
   searchNeedIt: 'Chahiye? Zaff-It. Kuch bhi khojein…',
   closeLabel: 'Band karein',
   updateReadyTitle: 'Update taiyaar hai',

@@ -214,6 +214,7 @@ export const hi: TranslationDictionary = {
   searchRecent: 'हाल की खोजें',
   searchPrompt: 'आज क्या चाहिए?',
   searchVoiceA11y: 'बोलकर खोजें',
+  voiceKeyboardHint: 'बोलने के लिए कीबोर्ड की माइक दबाएँ',
   searchNeedIt: 'चाहिए? Zaff-It. कुछ भी खोजें…',
   closeLabel: 'बंद करें',
   updateReadyTitle: 'अपडेट तैयार है',

@@ -33,7 +33,8 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { CartItem } from '@/store/useAppStore';
 import type { TranslationDictionary } from '@/i18n';
-import type { ParchiMatch, ParchiRow, SpeechRecognitionLike } from '@/features/home/homeData';
+import type { ParchiMatch, ParchiRow } from '@/features/home/homeData';
+import { getSpeechRecognition } from '@/core/voice/speechRecognition';
 import { splitParchiTokens, PARCHI_MAX_ITEMS } from '@/features/home/parchiTokens';
 
 /** One pasted line, resolved to a catalogue row (or left unmatched). */
@@ -101,11 +102,7 @@ export function useParchi({ t, products, addToCart, toast }: UseParchiOptions): 
     setVoiceListening(false);
   };
   const startVoice = (onText: (value: string) => void, onFail?: (message: string) => void) => {
-    const W = globalThis as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionLike;
-      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-    };
-    const SR = W.SpeechRecognition ?? W.webkitSpeechRecognition;
+    const SR = getSpeechRecognition();
     if (!SR) {
       onFail?.('Voice typing is not available in this browser — try Chrome.');
       return;

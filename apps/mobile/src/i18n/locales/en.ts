@@ -216,6 +216,7 @@ export const en: TranslationDictionary = {
   searchRecent: 'Recent searches',
   searchPrompt: 'What would you like today?',
   searchVoiceA11y: 'Voice search',
+  voiceKeyboardHint: 'Use the mic on your keyboard to speak',
   searchNeedIt: 'Need it? Zaff-It. Search anything…',
   closeLabel: 'Close',
   updateReadyTitle: 'Update ready',

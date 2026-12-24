@@ -215,6 +215,7 @@ export const mwr: TranslationDictionary = {
   searchRecent: 'हाल री खोज',
   searchPrompt: 'आज काई चाइजे?',
   searchVoiceA11y: 'बोलकर खोजो',
+  voiceKeyboardHint: 'बोलण खातर कीबोर्ड री माइक दबाओ',
   searchNeedIt: 'चाइजे? Zaff-It. कुछ भी खोजो…',
   closeLabel: 'बंद करो',
   updateReadyTitle: 'अपडेट तैयार है',

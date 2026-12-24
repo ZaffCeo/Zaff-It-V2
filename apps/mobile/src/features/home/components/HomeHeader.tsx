@@ -30,6 +30,7 @@ import { BreakfastEmptyCard } from './BreakfastEmptyCard';
 import type { BreakfastRailState } from '../hooks/useBreakfastRail';
 
 import type { TranslationDictionary } from '@/i18n';
+import { getSpeechRecognition } from '@/core/voice/speechRecognition';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 
 type Props = {
@@ -246,12 +247,18 @@ type Props = {
           }
           navigation.navigate('UniversalSearch', { initialQuery: item.title });
         }}
-        onVoicePress={() =>
+        onVoicePress={() => {
+          // Native has no SpeechRecognition: open search with its auto-focused input
+          // so the phone keyboard's own mic handles the voice typing.
+          if (!getSpeechRecognition()) {
+            navigation.navigate('UniversalSearch');
+            return;
+          }
           startVoice(
             (t) => navigation.navigate('UniversalSearch', { initialQuery: t }),
             (m) => setHomeToast(m),
-          )
-        }
+          );
+        }}
         onParchiPress={() => {
           setParchiTab('photo');
           setParchiOpen(true);
