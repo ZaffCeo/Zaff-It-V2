@@ -90,18 +90,27 @@ test('the audit skips a title that has a sibling titleKey', () => {
   );
 });
 
-test('the fallback is not counted, but a title without a titleKey still is', () => {
+test('the fallback is not counted, but an untranslated field still is', () => {
   /*
-   * The rule has to stay narrow. `REQUEST_IT_TILE` has a `title` with no
-   * `titleKey` (it maps to no catalogue category), and the audit still reports it
-   * — that one *is* a real string in a real tile definition, even though the tile
-   * is currently dormant. Widening the exception to "any title" would hide it.
+   * The rule has to stay narrow. `REQUEST_IT_TILE` used to carry a `title` with
+   * no `titleKey`, and the audit reported it on purpose. It now carries both —
+   * the grid renders `t.reqItTitle` — so the tile is *legitimately* skipped, and
+   * what this test guards is that the exception stays per-field: the wallet's
+   * `labelKey` rule skips `label`, and nothing lets a bare `title`, `body` or
+   * `cta` through.
    */
   const at = meta.indexOf('export const REQUEST_IT_TILE');
-  const requestIt = [meta.slice(at, at + 400)];
-  assert.ok(requestIt, 'REQUEST_IT_TILE is gone — update this test');
+  const requestIt = meta.slice(at, at + 400);
   assert.ok(
-    !requestIt[0].includes('titleKey:'),
-    'REQUEST_IT_TILE gained a titleKey — then it *should* be skipped, and this test is stale',
+    requestIt.includes('titleKey:'),
+    'the Request-It tile lost its key — the grid renders English',
+  );
+  assert.ok(requestIt.includes("title: '"), 'the tile lost its English fallback');
+
+  assert.ok(audit.includes('LABEL_KEYED'), 'the labelKey exception was removed from the audit');
+  const labelRule = audit.slice(audit.indexOf('LABEL_KEYED'), audit.indexOf('LABEL_KEYED') + 400);
+  assert.ok(
+    labelRule.includes('/^label:/'),
+    'the labelKey exception must only apply to a `label:` field, not to any copy field',
   );
 });

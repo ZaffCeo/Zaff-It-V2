@@ -74,7 +74,10 @@ test('the endpoint can only write flags the app can honour', () => {
     new URL('../../../supabase/functions/admin-set-feature-flag/index.ts', import.meta.url),
     'utf8',
   );
-  const block = endpoint.slice(endpoint.indexOf('const KNOWN_FLAGS'), endpoint.indexOf('] as const;'));
+  const block = endpoint.slice(
+    endpoint.indexOf('const KNOWN_FLAGS'),
+    endpoint.indexOf('] as const;'),
+  );
   const names = [...block.matchAll(/'([a-z]+\.[a-z_]+)'/g)].map((m) => m[1]!);
   assert.deepEqual([...names].sort(), [...ALL_FLAGS].sort());
 });

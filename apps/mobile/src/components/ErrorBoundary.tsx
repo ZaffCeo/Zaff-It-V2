@@ -27,7 +27,7 @@ import { log } from '../core/logging/logger.ts';
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, SPACING } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING } from '@zaff-it/shared/tokens';
 import { Text } from '@/components/LocalizedText';
 
 /**
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
   buttonLabel: { fontSize: 15, fontWeight: '700', color: BRAND_COLORS.charcoalBlack },

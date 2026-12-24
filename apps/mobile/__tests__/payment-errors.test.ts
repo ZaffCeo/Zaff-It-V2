@@ -99,6 +99,12 @@ const CASES: Array<{
     primary: 'status',
   },
   {
+    why: 'a checkout that never opened cannot be called a decline',
+    input: { stage: 'failed', code: 'CHECKOUT_INIT_ERROR', description: 'checkout.js blocked' },
+    kind: 'unconfirmed',
+    primary: 'status',
+  },
+  {
     why: 'the gateway timed out before the bank answered',
     input: { stage: 'failed', description: 'The payment gateway did not respond in time.' },
     kind: 'unconfirmed',

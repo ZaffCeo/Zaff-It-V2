@@ -85,7 +85,8 @@ function sourceFiles(dir: URL): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const child = new URL(`${entry.name}${entry.isDirectory() ? '/' : ''}`, dir);
     if (entry.isDirectory()) out.push(...sourceFiles(child));
-    else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.endsWith('.test.ts')) out.push(fileURLToPath(child));
+    else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.endsWith('.test.ts'))
+      out.push(fileURLToPath(child));
   }
   return out;
 }
@@ -97,7 +98,9 @@ test('no screen converts coins to rupees twice', () => {
     for (const line of text.split('\n')) {
       /* A coin count divided by ten (or by the per-coin rate) and then handed to a
        * paise conversion is the bug, whichever constant spelled it. */
-      const divided = /(coins?[A-Za-z_]*)\s*\/\s*(10\b|PAISE_PER_COIN|COIN_VALUE_PAISE)/i.test(line);
+      const divided = /(coins?[A-Za-z_]*)\s*\/\s*(10\b|PAISE_PER_COIN|COIN_VALUE_PAISE)/i.test(
+        line,
+      );
       if (divided && /coinsToPaise|formatINR/.test(line)) offenders.push(`${file}: ${line.trim()}`);
     }
   }

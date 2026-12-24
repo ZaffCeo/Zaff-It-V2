@@ -62,6 +62,11 @@ export interface SectionHeadProps {
    */
   topGap?: number;
   /**
+   * Horizontal inset. Defaults to `SPACING.screenPadding` — the page gutter. A head
+   * that lives inside a card body already has that padding and passes 0.
+   */
+  padHorizontal?: number;
+  /**
    * Colour source — the head owns no palette of its own. Only the two text roles
    * it actually paints, so a caller with a narrower surface object still fits.
    */
@@ -75,9 +80,10 @@ export const SectionHead: React.FC<SectionHeadProps> = ({
   trailing,
   accent,
   topGap = RHYTHM.sectionGap,
+  padHorizontal = SPACING.screenPadding,
   surface,
 }) => (
-  <View style={[styles.wrap, { marginTop: topGap }]}>
+  <View style={[styles.wrap, { marginTop: topGap, paddingHorizontal: padHorizontal }]}>
     <View style={styles.row}>
       {/*
        * Disc and title are one unit. As siblings of the trailing control they could
@@ -118,10 +124,7 @@ export const SectionHead: React.FC<SectionHeadProps> = ({
 );
 
 const styles = StyleSheet.create({
-  wrap: {
-    paddingHorizontal: SPACING.screenPadding,
-    marginBottom: RHYTHM.insideSection,
-  },
+  wrap: { marginBottom: RHYTHM.insideSection },
   /*
    * Wrap, don't squeeze.
    *

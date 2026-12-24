@@ -4,7 +4,13 @@ import { translateTemplate } from '@/i18n/phrases';
 import { Image, Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, RADII, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  BRAND_FAMILY,
+  RADII,
+  SURFACE_CREAM,
+  SURFACE_DARK,
+} from '@zaff-it/shared/tokens';
 import { styles } from './styles';
 import { initialsFor } from './accountUtils';
 import { getTranslation } from '@/i18n';
@@ -87,14 +93,14 @@ export const IdentityHero: React.FC<IdentityHeroProps> = ({
           styles.identityHero,
           styles.guestHero,
           {
-            backgroundColor: BRAND_COLORS.charcoalBlack,
-            borderColor: BRAND_COLORS.goldBorder,
+            backgroundColor: SURFACE_DARK.surface1,
+            borderColor: SURFACE_DARK.borderStrong,
             opacity: pressed ? 0.94 : 1,
           },
         ]}
       >
         <View style={[styles.heroMonogram, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-          <Text style={[styles.heroMonogramText, { color: BRAND_COLORS.charcoalBlack }]}>Z</Text>
+          <Text style={[styles.heroMonogramText, { color: BRAND_FAMILY.onBrand }]}>Z</Text>
         </View>
         <View style={styles.heroTextWrap}>
           <Text style={[styles.heroGuestTitle, { color: BRAND_COLORS.softWhite }]}>
@@ -104,10 +110,10 @@ export const IdentityHero: React.FC<IdentityHeroProps> = ({
             {t.guestSignInSubtitle}
           </Text>
           <View style={[styles.heroCta, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
-            <Text style={[styles.heroCtaText, { color: BRAND_COLORS.charcoalBlack }]}>
+            <Text style={[styles.heroCtaText, { color: BRAND_FAMILY.onBrand }]}>
               {t.guestSignInCta}
             </Text>
-            <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.charcoalBlack} />
+            <Ionicons name="arrow-forward" size={14} color={BRAND_FAMILY.onBrand} />
           </View>
         </View>
       </Pressable>
@@ -132,7 +138,7 @@ export const IdentityHero: React.FC<IdentityHeroProps> = ({
         </View>
       ) : (
         <View style={[styles.heroMonogram, { backgroundColor: BRAND_COLORS.charcoalBlack }]}>
-          <Text style={[styles.heroMonogramText, { color: BRAND_COLORS.goldenYellow }]}>
+          <Text style={[styles.heroMonogramText, { color: SURFACE_DARK.brandOnDark }]}>
             {initials}
           </Text>
         </View>
@@ -200,7 +206,7 @@ const HeroAvatarImage: React.FC<{ uri: string; initials: string }> = ({ uri, ini
   if (failed) {
     return (
       <View style={[styles.heroMonogram, { backgroundColor: BRAND_COLORS.charcoalBlack }]}>
-        <Text style={[styles.heroMonogramText, { color: BRAND_COLORS.goldenYellow }]}>
+        <Text style={[styles.heroMonogramText, { color: SURFACE_DARK.brandOnDark }]}>
           {initials}
         </Text>
       </View>

@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { translateTemplate } from '@/i18n/phrases';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -10,7 +9,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { BRAND_COLORS, pickProductArt, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
+import { TabHeader } from '@/components/customer/TabHeader';
 import { styles } from './styles';
+import { BasketEmptyView } from './BasketEmptyView';
 import { computePriceDrift, type PriceDrift } from './priceDrift';
 import { PriceDriftLineMeta } from './PriceDriftBanner';
 import { PromoCodeCard } from './PromoCodeCard';
@@ -33,11 +34,10 @@ import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { UnserviceableState } from '@/components/EdgeStates';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
-import { EmptyCartPremium } from '@/components/EdgeStates';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
-import { SavingsChip } from '@/shared/ui';
+import { SavingsChip, ScreenShell } from '@/shared/ui';
 import { FreeDeliveryMeter } from '@/features/cart/components/FreeDeliveryMeter';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { FLAGS } from '@/core/flags/flagNames';
@@ -565,35 +565,30 @@ export const CartCheckoutScreen: React.FC = () => {
   const hasSelectedAddress = selectedAddressId !== null && selectedAddressLabel.trim().length > 0;
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: surface.background }]}
-      edges={['top', 'left', 'right']}
-    >
-      <View style={[styles.header, { borderBottomColor: surface.border }]}>
-        <View style={styles.headerTextCol}>
-          <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.cartTitle}</Text>
-        </View>
-        <Pressable
-          onPress={() => navigation.navigate('HomeTab')}
-          accessibilityRole="button"
-          accessibilityLabel={t.ccCloseBasketA11y}
-          style={[
-            styles.cartCloseBtn,
-            { backgroundColor: surface.surface2, borderColor: surface.border },
-          ]}
-        >
-          <Ionicons name="close" size={20} color={surface.textPrimary} />
-        </Pressable>
-      </View>
+    <ScreenShell>
+      <TabHeader
+        title={t.cartTitle}
+        right={
+          cartItems.length > 0 ? (
+            /* Count, not a total: the total is the sum in the body, and a header
+             * that repeats it competes with the pay button for the same decision. */
+            <View style={[styles.headerCountChip, { backgroundColor: surface.surface2 }]}>
+              <Ionicons name="basket-outline" size={14} color={surface.textPrimary} />
+              <Text style={[styles.headerCountText, { color: surface.textPrimary }]}>
+                {String(cartItems.length)}
+              </Text>
+            </View>
+          ) : null
+        }
+      />
 
       {cartItems.length === 0 ? (
-        <View style={styles.emptyWrap}>
-          <EmptyCartPremium
-            onBrowse={() => navigation.navigate('HomeTab')}
-            onExplore={() => navigation.navigate('CategoryDeepDive')}
-            mode="light"
-          />
-        </View>
+        <BasketEmptyView
+          onBrowse={() => navigation.navigate('HomeTab')}
+          onExplore={() => navigation.navigate('CategoryDeepDive')}
+          onOrders={() => navigation.navigate('TrackingTab', {})}
+          onDiscover={() => navigation.navigate('ExploreTab')}
+        />
       ) : (
         <View style={styles.contentWrap}>
           {outsideZone ? (
@@ -945,6 +940,6 @@ export const CartCheckoutScreen: React.FC = () => {
           }}
         />
       ) : null}
-    </SafeAreaView>
+    </ScreenShell>
   );
 };

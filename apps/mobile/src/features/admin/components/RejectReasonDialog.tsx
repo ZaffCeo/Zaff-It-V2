@@ -64,13 +64,23 @@ export const RejectReasonDialog: React.FC<RejectReasonDialogProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.modalBackdrop} onPress={onClose}>
+      <Pressable
+        style={styles.modalBackdrop}
+        onPress={onClose}
+        accessibilityRole="button"
+        accessibilityLabel={t.cancelBtn}
+      >
+        {/* The card swallows taps so the scrim below it is not the target; it has
+         * no action of its own, so it must not announce one. */}
         <Pressable
           style={[
             styles.modalCard,
             { backgroundColor: surface.surface1, borderColor: surface.border },
           ]}
           onPress={(e) => e.stopPropagation()}
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
         >
           <View style={styles.modalHeader}>
             <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>{title}</Text>

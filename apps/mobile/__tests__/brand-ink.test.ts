@@ -67,21 +67,35 @@ function styleBlocks(src: string): Map<string, string> {
 }
 
 function sourceFiles(): string[] {
-  const out = execSync(`cd "${REPO}" && git ls-files 'apps/mobile/src/**/*.ts' 'apps/mobile/src/**/*.tsx'`, {
-    encoding: 'utf8',
-    maxBuffer: 32 * 1024 * 1024,
-  });
+  const out = execSync(
+    `cd "${REPO}" && git ls-files 'apps/mobile/src/**/*.ts' 'apps/mobile/src/**/*.tsx'`,
+    {
+      encoding: 'utf8',
+      maxBuffer: 32 * 1024 * 1024,
+    },
+  );
   return out
     .split('\n')
     .filter((line) => line.trim().length > 0)
-    .concat(execSync(`cd "${REPO}" && git ls-files --others --exclude-standard 'apps/mobile/src/**/*.ts' 'apps/mobile/src/**/*.tsx'`, { encoding: 'utf8' })
-      .split('\n')
-      .filter((line) => line.trim().length > 0));
+    .concat(
+      execSync(
+        `cd "${REPO}" && git ls-files --others --exclude-standard 'apps/mobile/src/**/*.ts' 'apps/mobile/src/**/*.tsx'`,
+        { encoding: 'utf8' },
+      )
+        .split('\n')
+        .filter((line) => line.trim().length > 0),
+    );
 }
 
 test('the pair this rule exists for really does fail AA', () => {
-  assert.ok(contrast(BRAND_FAMILY.onBrand, BRAND_FAMILY.brand) >= 4.5, 'onBrand must clear AA on the brand fill');
-  assert.ok(contrast(BRAND_COLORS.charcoalBlack, BRAND_FAMILY.brand) < 4.5, 'charcoal on brand is the failing pair');
+  assert.ok(
+    contrast(BRAND_FAMILY.onBrand, BRAND_FAMILY.brand) >= 4.5,
+    'onBrand must clear AA on the brand fill',
+  );
+  assert.ok(
+    contrast(BRAND_COLORS.charcoalBlack, BRAND_FAMILY.brand) < 4.5,
+    'charcoal on brand is the failing pair',
+  );
 });
 
 test('no style fills with the brand and inks with charcoal', () => {
@@ -93,11 +107,16 @@ test('no style fills with the brand and inks with charcoal', () => {
       if (CHARCOAL_INK.test(body)) offenders.push(`${file}: ${key} (same object)`);
       for (const suffix of INK_SUFFIXES) {
         const sibling = blocks.get(key + suffix);
-        if (sibling && CHARCOAL_INK.test(sibling)) offenders.push(`${file}: ${key + suffix} (ink for ${key})`);
+        if (sibling && CHARCOAL_INK.test(sibling))
+          offenders.push(`${file}: ${key + suffix} (ink for ${key})`);
       }
     }
   }
-  assert.deepEqual(offenders, [], `charcoal on a brand fill measures 3.84:1 — use BRAND_FAMILY.onBrand:\n${offenders.join('\n')}`);
+  assert.deepEqual(
+    offenders,
+    [],
+    `charcoal on a brand fill measures 3.84:1 — use BRAND_FAMILY.onBrand:\n${offenders.join('\n')}`,
+  );
 });
 
 test('the scan can see a violation it is given', () => {

@@ -520,8 +520,15 @@ export const ServicesScreen: React.FC = () => {
           <View style={[styles.emptyCard, { borderColor: surface.border }]}>
             <Ionicons name="cloud-offline-outline" size={30} color={surface.textMuted} />
             <Text style={[styles.emptyText, { color: surface.textPrimary }]}>{err}</Text>
-            <Pressable onPress={load} style={[styles.retryBtn, { borderColor: surface.border }]}>
-              <Text style={{ color: BRAND_COLORS.goldenYellow, fontWeight: '700' }}>Retry</Text>
+            <Pressable
+              onPress={load}
+              accessibilityRole="button"
+              accessibilityLabel={t.retryBtn}
+              style={[styles.retryBtn, { borderColor: surface.border }]}
+            >
+              <Text style={{ color: BRAND_COLORS.goldenYellow, fontWeight: '700' }}>
+                {t.retryBtn}
+              </Text>
             </Pressable>
           </View>
         ) : requests.length === 0 ? (

@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, BRAND_FAMILY, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
 import { getTranslation } from '@/i18n';
 
@@ -62,7 +62,7 @@ export const ZaffIdRow: React.FC<ZaffIdRowProps> = ({ zaffPublicId, zaffStatus, 
         }
       : {
           label: t.zaffidStatusComingSoon,
-          fg: BRAND_COLORS.charcoalBlack,
+          fg: BRAND_FAMILY.onBrand,
           bg: BRAND_COLORS.goldenYellow,
         };
 

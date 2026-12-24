@@ -64,7 +64,9 @@ test('the add pill is translated, never a typed "ADD"', () => {
 test('no product card announces its whole tile as a button', () => {
   const offenders = cards
     .filter(({ text }) =>
-      /accessibilityRole="button"\s*\n\s*accessibilityLabel=\{translateTemplate\('\{x0\}, \{x1\}'/.test(text),
+      /accessibilityRole="button"\s*\n\s*accessibilityLabel=\{translateTemplate\('\{x0\}, \{x1\}'/.test(
+        text,
+      ),
     )
     .map(({ path }) => rel(path));
   assert.deepEqual(offenders, [], 'the tile opens the product; its controls are the buttons');

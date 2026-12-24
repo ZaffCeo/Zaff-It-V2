@@ -291,6 +291,7 @@ export const AddressBookScreen: React.FC = () => {
         <View style={styles.headerRow}>
           {navigation.canGoBack() ? (
             <Pressable
+              hitSlop={3}
               onPress={() => navigation.goBack()}
               accessibilityRole="button"
               accessibilityLabel="Go back"

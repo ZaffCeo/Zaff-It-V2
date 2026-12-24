@@ -16,6 +16,7 @@ import { openLabel } from './exploreLogic.ts';
 import type { ExploreZone } from './exploreTypes.ts';
 import { ON_GOLD, styles, surface } from './exploreStyles';
 
+import { RADII } from '@zaff-it/shared/tokens';
 /**
  * A verification signal, never a score.
  *
@@ -66,7 +67,7 @@ export const OpenStateLine: React.FC<{
         style={{
           width: 6,
           height: 6,
-          borderRadius: 999,
+          borderRadius: RADII.full,
           backgroundColor: open ? surface.greenChipText : surface.textMuted,
         }}
       />

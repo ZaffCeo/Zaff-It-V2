@@ -41,13 +41,17 @@ export const styles = StyleSheet.create({
   headerTextCol: {
     flex: 1,
   },
-  cartCloseBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: RADII.md,
-    borderWidth: 1,
+  headerCountChip: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: SPACING.xs,
+    minHeight: 32,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.full,
+  },
+  headerCountText: {
+    fontSize: TYPOGRAPHY.labelLg.fontSize,
+    fontWeight: '700',
   },
   headerTitle: {
     fontSize: TYPOGRAPHY.headlineMd.fontSize,
@@ -78,7 +82,7 @@ export const styles = StyleSheet.create({
   promiseIconWrap: {
     width: 30,
     height: 30,
-    borderRadius: 9999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_FAMILY.brandSoft,
     alignItems: 'center',
     justifyContent: 'center',
@@ -374,7 +378,7 @@ export const styles = StyleSheet.create({
     gap: 10,
     minHeight: 56,
     paddingHorizontal: 20,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     borderWidth: 1.5,
     borderColor: BRAND_COLORS.goldenYellow,
     backgroundColor: BRAND_COLORS.charcoalBlack,
@@ -488,7 +492,7 @@ export const styles = StyleSheet.create({
     backgroundColor: brandAlpha(0.12),
     borderColor: brandAlpha(0.4),
     borderWidth: 1,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },

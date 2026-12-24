@@ -280,56 +280,6 @@ export const styles = StyleSheet.create({
     ...TYPOGRAPHY.labelLg,
     color: SURFACE_DARK.textPrimary,
   },
-  stateContainer: {
-    flex: 1,
-    padding: SPACING.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.md,
-  },
-  stateBadge: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-    borderRadius: RADII.full,
-  },
-  stateBadgeText: {
-    ...TYPOGRAPHY.captionMin,
-  },
-  stateTitle: {
-    ...TYPOGRAPHY.headlineMd,
-    color: SURFACE_DARK.textPrimary,
-    textAlign: 'center',
-  },
-  stateBody: {
-    ...TYPOGRAPHY.bodyMd,
-    color: SURFACE_DARK.textSecondary,
-    textAlign: 'center',
-  },
-  skeletonHeader: {
-    height: 84,
-    borderRadius: RADII.lg,
-    backgroundColor: SURFACE_DARK.surface2,
-  },
-  skeletonCardLg: {
-    height: 150,
-    borderRadius: RADII.lg,
-    backgroundColor: SURFACE_DARK.surface2,
-  },
-  skeletonRow: {
-    flexDirection: 'row',
-    gap: SPACING.md,
-  },
-  skeletonCardSm: {
-    flex: 1,
-    height: 96,
-    borderRadius: RADII.lg,
-    backgroundColor: SURFACE_DARK.surface2,
-  },
-  skeletonCardMd: {
-    height: 120,
-    borderRadius: RADII.lg,
-    backgroundColor: SURFACE_DARK.surface2,
-  },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.72)',

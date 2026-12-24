@@ -22,7 +22,13 @@ import { Text } from '@/components/LocalizedText';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
-import { brandAlpha, BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import {
+  brandAlpha,
+  BRAND_COLORS,
+  BRAND_FAMILY,
+  STATUS_COLORS,
+  SURFACE_CREAM,
+} from '@zaff-it/shared/tokens';
 import { styles } from './styles';
 import { getStatusPillStyle, RETURN_WINDOW_MS, type OrderRecord } from './orderStatus';
 
@@ -108,16 +114,17 @@ export const OrderCard: React.FC<OrderCardProps> = ({
           accessibilityLabel={translateTemplate('Order again from {x0}', language, {
             x0: order.order_number,
           })}
-          style={[
+          style={({ pressed }) => [
             styles.secondaryBtn,
             {
               backgroundColor: BRAND_COLORS.goldenYellow,
               borderColor: BRAND_COLORS.goldenYellow,
+              opacity: pressed ? 0.9 : 1,
             },
           ]}
         >
-          <Ionicons name="repeat" size={16} color={BRAND_COLORS.charcoalBlack} />
-          <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
+          <Ionicons name="repeat" size={16} color={BRAND_FAMILY.onBrand} />
+          <Text style={[styles.secondaryBtnText, { color: BRAND_FAMILY.onBrand }]}>
             {t.ocOrderAgain}
           </Text>
         </Pressable>

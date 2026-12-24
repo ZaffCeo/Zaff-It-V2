@@ -34,14 +34,23 @@ const answerFor = (match: RegExp): string => {
 };
 
 /** Claims no migration backs, in any wording that would mislead. */
-const UNBUILT_CLAIMS = [/free delivery hamesha/i, /priority runner/i, /concierge/i, /priority dispatch/i];
+const UNBUILT_CLAIMS = [
+  /free delivery hamesha/i,
+  /priority runner/i,
+  /concierge/i,
+  /priority dispatch/i,
+];
 
 test('the expiry the app quotes is the expiry the ledger applies', () => {
   const sqlDays = WALLET_SQL.match(/R3 Bonus\/earn credits expire after (\d+) days/);
   assert.ok(sqlDays, '025 no longer states the R3 expiry — update this test with the new rule');
   const answer = answerFor(/expire/i);
   assert.match(answer, new RegExp(`${sqlDays[1]} days`), `FAQ says "${answer}"`);
-  assert.doesNotMatch(answer, /12 months|18 months|year/i, 'the ledger does not keep coins that long');
+  assert.doesNotMatch(
+    answer,
+    /12 months|18 months|year/i,
+    'the ledger does not keep coins that long',
+  );
   assert.match(answer, /180 days/, 'refund credits have their own, longer expiry');
 });
 
@@ -79,5 +88,8 @@ test('tiers still say what they are worth today', () => {
   for (const tier of ZCOIN_TIERS) {
     assert.match(tier.perk, /badge|coin/i, `${tier.name}: "${tier.perk}" describes nothing`);
   }
-  assert.deepEqual(ZCOIN_TIERS.map((t) => t.min), [0, 500, 2000]);
+  assert.deepEqual(
+    ZCOIN_TIERS.map((t) => t.min),
+    [0, 500, 2000],
+  );
 });

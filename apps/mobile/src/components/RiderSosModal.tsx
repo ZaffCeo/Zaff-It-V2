@@ -101,6 +101,7 @@ export const RiderSosModal: React.FC<{
               </Text>
             </View>
             <Pressable
+              hitSlop={4}
               accessibilityRole="button"
               accessibilityLabel={t.sosCloseA11y}
               onPress={() => {

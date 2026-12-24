@@ -26,11 +26,11 @@ type Props = NativeStackScreenProps<CustomerStackParamList, 'RatingTip'>;
  */
 
 const TAGS = [
-  { key: 'lightning_fast', label: '⚡ Lightning Fast' },
-  { key: 'polite', label: '🤝 Polite & Courteous' },
-  { key: 'packaging', label: '📦 Perfect Packaging' },
-  { key: 'communication', label: '📞 Great Communication' },
-  { key: 'address', label: '📍 Found Address Easily' },
+  { key: 'lightning_fast', emoji: '⚡', labelKey: 'rtTagLightning' as const },
+  { key: 'polite', emoji: '🤝', labelKey: 'rtTagPolite' as const },
+  { key: 'packaging', emoji: '📦', labelKey: 'rtTagPackaging' as const },
+  { key: 'communication', emoji: '📞', labelKey: 'rtTagCommunication' as const },
+  { key: 'address', emoji: '📍', labelKey: 'rtTagAddress' as const },
 ];
 
 const QUICK_LABEL: Record<number, string> = {
@@ -216,6 +216,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
     >
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <Pressable
+          hitSlop={4}
           onPress={() => navigation.goBack()}
           style={styles.backBtn}
           accessibilityLabel="Back"
@@ -244,6 +245,8 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           <Text style={[styles.errorText, { color: surface.textSecondary }]}>{error}</Text>
           <Pressable
             onPress={() => void fetchInfo()}
+            accessibilityRole="button"
+            accessibilityLabel={t.rtTryAgain}
             style={[styles.retryBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
           >
             <Text style={styles.submitText}>{t.rtTryAgain}</Text>
@@ -263,6 +266,8 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           </Text>
           <Pressable
             onPress={goHome}
+            accessibilityRole="button"
+            accessibilityLabel={t.rtGoHome}
             style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
           >
             <Text style={styles.submitText}>{t.rtGoHome}</Text>
@@ -278,6 +283,8 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           </Text>
           <Pressable
             onPress={goHome}
+            accessibilityRole="button"
+            accessibilityLabel={t.rtGoHome}
             style={[styles.submitBtn, { backgroundColor: BRAND_COLORS.goldenYellow }]}
           >
             <Text style={styles.submitText}>{t.rtGoHome}</Text>
@@ -372,11 +379,13 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Pressable
                     key={tag.key}
                     onPress={() => toggleTag(tag.key)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={`${tag.emoji} ${t[tag.labelKey]}`}
                     style={[
                       styles.tagChip,
                       { backgroundColor: active ? BRAND_COLORS.charcoalBlack : surface.surface2 },
                     ]}
-                    accessibilityRole="button"
                   >
                     <Text
                       style={[
@@ -384,7 +393,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
                         { color: active ? BRAND_COLORS.pureWhite : surface.textSecondary },
                       ]}
                     >
-                      {tag.label} {active ? '✓' : ''}
+                      {tag.emoji} {t[tag.labelKey]} {active ? '✓' : ''}
                     </Text>
                   </Pressable>
                 );
@@ -444,10 +453,14 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
                       },
                     ]}
                     accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={translateTemplate(t.rtTipAmount, language, {
+                      amount: formatPaise(preset.paise),
+                    })}
                   >
                     {preset.popular ? (
                       <View style={styles.popularBadge}>
-                        <Text style={styles.popularText}>POPULAR</Text>
+                        <Text style={styles.popularText}>{t.rtPopular}</Text>
                       </View>
                     ) : null}
                     <Text
@@ -514,6 +527,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               </Text>
             </View>
             <Pressable
+              hitSlop={3}
               onPress={() => setThumbsUp(true)}
               style={[styles.thumbBtn, thumbsUp === true && styles.thumbActive]}
               accessibilityLabel={t.rtStoreLiked}
@@ -525,6 +539,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               />
             </Pressable>
             <Pressable
+              hitSlop={3}
               onPress={() => setThumbsUp(false)}
               style={[styles.thumbBtn, thumbsUp === false && styles.thumbActive]}
               accessibilityLabel={t.rtStoreDisliked}

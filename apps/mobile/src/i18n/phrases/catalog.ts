@@ -255,6 +255,17 @@ export const PHRASE_TEMPLATES: Record<string, UiTranslation> = {
     'hi-Latn': '{count} item • {pay} • {total}',
     mwr: '{count} चीजां • {pay} • {total}',
   },
+  'I can help with shopping, order tracking and support — in Hindi, Hinglish or English.': {
+    hi: 'मैं खरीदारी, ऑर्डर ट्रैकिंग और सहायता में मदद कर सकता हूँ — हिंदी, हिंग्लिश या अंग्रेज़ी में।',
+    'hi-Latn':
+      'Main kharidari, order tracking aur support me madad kar sakta hoon — Hindi, Hinglish ya English me.',
+    mwr: 'मैं खरीदी, ऑर्डर ट्रैकिंग अर सहायता में मदद कर सकूं — हिंदी, हिंग्लिश या अंग्रेज़ी में।',
+  },
+  '{x0} — {x1} Z-Coins': {
+    hi: '{x0} — {x1} Z-कॉइन',
+    'hi-Latn': '{x0} — {x1} Z-Coins',
+    mwr: '{x0} — {x1} Z-कॉइन',
+  },
   'You save {x0} on delivery': {
     hi: 'डिलीवरी पर {x0} की बचत',
     'hi-Latn': 'Delivery par {x0} bachat',

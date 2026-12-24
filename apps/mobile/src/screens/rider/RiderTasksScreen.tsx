@@ -44,6 +44,7 @@ export type { RiderTasksLoadState, TaskPhase, RiderAssignment } from '@/features
 import type { RiderAssignment, RiderTasksLoadState } from '@/features/rider/types';
 import { styles } from './riderTasksStyles';
 import { formatPaise } from '@zaff-it/shared/money';
+import { InlineEmptyCard, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface RiderTasksScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -313,35 +314,17 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
   );
 
   if (loadState === 'loading') {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.skeletonWrap}>
-          <View style={styles.skeletonBar} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
-    );
+    return <ScreenSkeleton rows={2} rowHeight={180} />;
   }
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.rtRadarOffline}</Text>
-          <Text style={styles.stateBody}>
-            Could not reach dispatch server. Retry to receive Makrana delivery tasks.
-          </Text>
-          <TouchableOpacity
-            style={styles.ctaPrimary56}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.ctaPrimary56Text}>{t.rtRetryDispatch}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.rtRadarOffline}
+        body={t.rtRadarOfflineBody}
+        retryLabel={t.rtRetryDispatch}
+        onRetry={handleRefresh}
+      />
     );
   }
 
@@ -393,24 +376,15 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         </View>
 
         {!isOnline ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.stateTitle}>{t.rtYouAreOffline}</Text>
-            <Text style={styles.stateBody}>
-              Switch your duty status to Online to start receiving delivery offers in Makrana.
-            </Text>
-          </View>
+          <InlineEmptyCard icon="moon-outline" title={t.rtYouAreOffline} body={t.rtOfflineBody} />
         ) : loadState === 'empty' || !assignment ? (
-          <View style={styles.emptyCard}>
-            <Text style={styles.stateTitle}>{t.rtWaitingNextOrder}</Text>
-            <Text style={styles.stateBody}>{t.rtWaitingBody}</Text>
-            <TouchableOpacity
-              style={styles.ctaSecondary56}
-              onPress={handleRefresh}
-              accessibilityRole="button"
-            >
-              <Text style={styles.ctaSecondary56Text}>{t.rtRefreshRadar}</Text>
-            </TouchableOpacity>
-          </View>
+          <InlineEmptyCard
+            icon="radio-outline"
+            title={t.rtWaitingNextOrder}
+            body={t.rtWaitingBody}
+            ctaLabel={t.rtRefreshRadar}
+            onCtaPress={handleRefresh}
+          />
         ) : (
           <View style={styles.taskCard}>
             {/* Offer / Active Header */}
@@ -513,13 +487,15 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                   style={styles.declineBtn56}
                   onPress={handleDecline}
                   accessibilityRole="button"
+                  accessibilityLabel={t.rtDeclineOffer}
                 >
-                  <Text style={styles.declineBtn56Text}>Decline</Text>
+                  <Text style={styles.declineBtn56Text}>{t.rtDeclineOffer}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.acceptBtn56}
                   onPress={handleAccept}
                   accessibilityRole="button"
+                  accessibilityLabel={t.rtAcceptOffer}
                 >
                   <Text style={styles.acceptBtn56Text}>{t.rtAcceptOffer}</Text>
                 </TouchableOpacity>
@@ -530,10 +506,13 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                   style={styles.osmNavBtn56}
                   onPress={handleOpenOsmNavigation}
                   accessibilityRole="button"
+                  accessibilityLabel={`${t.rtNavigate} · ${
+                    assignment.phase === 'pickup_en_route' ? t.rtToStore : t.rtToCustomer
+                  }`}
                 >
                   <Text style={styles.osmNavBtn56Text}>
-                    Navigate via OSM / OSRM (
-                    {assignment.phase === 'pickup_en_route' ? 'To Store' : 'To Customer'})
+                    {t.rtNavigate} ·{' '}
+                    {assignment.phase === 'pickup_en_route' ? t.rtToStore : t.rtToCustomer}
                   </Text>
                 </TouchableOpacity>
 
@@ -542,6 +521,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                     style={styles.acceptBtn56}
                     onPress={handleConfirmPickup}
                     accessibilityRole="button"
+                    accessibilityLabel={t.rtConfirmPickup}
                   >
                     <Text style={styles.acceptBtn56Text}>{t.rtConfirmPickup}</Text>
                   </TouchableOpacity>
@@ -550,8 +530,9 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
                     style={styles.ctaPrimary56}
                     onPress={() => onProceedToOtp?.(assignment)}
                     accessibilityRole="button"
+                    accessibilityLabel={t.rtArrivedHandover}
                   >
-                    <Text style={styles.ctaPrimary56Text}>Arrived · Enter Handover OTP</Text>
+                    <Text style={styles.ctaPrimary56Text}>{t.rtArrivedHandover}</Text>
                   </TouchableOpacity>
                 )}
               </View>

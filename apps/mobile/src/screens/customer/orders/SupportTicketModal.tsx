@@ -100,6 +100,7 @@ export const SupportTicketModal: React.FC<SupportTicketModalProps> = ({ state })
                     onPress={() => supportTicket.setCategory(cat.id)}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: selected }}
+                    accessibilityLabel={t[cat.labelKey]}
                     style={[
                       styles.catChip,
                       {

@@ -320,6 +320,8 @@ export const MerchantStoreScreen: React.FC = () => {
         {load === 'error' ? (
           <Pressable
             onPress={() => void loadData()}
+            accessibilityRole="button"
+            accessibilityLabel={t.retryBtn}
             style={[
               styles.retryBox,
               { backgroundColor: surface.surface1, borderColor: surface.border },
@@ -447,14 +449,19 @@ export const MerchantStoreScreen: React.FC = () => {
           accessibilityRole="button"
           accessibilityLabel={t.a11yCloseSheet}
         >
+          {/* Swallow the tap so a press inside the sheet does not reach the scrim.
+              Written as `stopPropagation` rather than `() => undefined` so the next
+              reader can tell a deliberate no-op from a handler nobody finished.
+              The card holds no action of its own, so it is hidden from assistive
+              tech instead of being given a label it would have to invent. */}
           <Pressable
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
             style={[
               styles.editSheet,
               { backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFFFFF' },
             ]}
-            /* Swallow the tap so a press inside the sheet does not reach the scrim.
-               Written as `stopPropagation` rather than `() => undefined` so the next
-               reader can tell a deliberate no-op from a handler nobody finished. */
             onPress={(e) => e.stopPropagation()}
           >
             <Text style={[styles.editTitle, { color: surface.textPrimary }]}>

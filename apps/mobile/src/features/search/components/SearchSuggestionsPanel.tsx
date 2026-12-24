@@ -38,6 +38,7 @@ import {
   SEARCH_TYPE,
 } from '../searchTheme';
 
+import { RADII } from '@zaff-it/shared/tokens';
 export interface SearchSuggestionsPanelLabels {
   suggestions: string;
   searching: string;
@@ -248,7 +249,7 @@ const styles = StyleSheet.create({
   rowIcon: {
     width: 30,
     height: 30,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(15,23,42,0.04)',

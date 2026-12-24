@@ -48,6 +48,7 @@ export type InventoryLoadState = 'ready' | 'loading' | 'empty' | 'error';
 export type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 import type { StockFilter, StoreProductItem } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
+import { InlineEmptyCard, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface MerchantInventoryScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -202,38 +203,20 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
     });
   }, [activeFilter, products, searchQuery]);
 
+  const filtersActive = searchQuery.length > 0 || activeFilter !== 'all';
+
   if (loadState === 'loading') {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.container}>
-          <View style={styles.skeletonBar} />
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
-    );
+    return <ScreenSkeleton rows={3} rowHeight={118} />;
   }
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.miSyncFailed}</Text>
-          <Text style={styles.stateBody}>
-            Could not load store_products catalog. Please check network connectivity and retry.
-          </Text>
-          <TouchableOpacity
-            style={styles.retryBtn}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.retryBtnText}>{t.miRetryCatalog}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.miSyncFailed}
+        body={t.miSyncFailedBody}
+        retryLabel={t.miRetryCatalog}
+        onRetry={handleRefresh}
+      />
     );
   }
 
@@ -281,6 +264,8 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
             onPress={handleBarcodeLookup}
             disabled={barcodeLoading}
             accessibilityRole="button"
+            accessibilityLabel={t.miAutoFill}
+            accessibilityState={{ disabled: barcodeLoading, busy: barcodeLoading }}
           >
             <Text style={styles.barcodeBtnText}>{barcodeLoading ? '...' : 'Auto-Fill'}</Text>
           </TouchableOpacity>
@@ -303,6 +288,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
                 onPress={() => setActiveFilter(chip.key)}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
+                accessibilityLabel={chip.label}
               >
                 <Text style={[styles.filterChipText, selected && styles.filterChipTextActive]}>
                   {chip.label}
@@ -314,26 +300,20 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
       </View>
 
       {loadState === 'empty' || filteredProducts.length === 0 ? (
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.miNoProducts}</Text>
-          <Text style={styles.stateBody}>
-            {searchQuery || activeFilter !== 'all'
-              ? 'Try clearing your search or stock filter.'
-              : 'No store_products are mapped to your store yet.'}
-          </Text>
-          {(searchQuery.length > 0 || activeFilter !== 'all') && (
-            <TouchableOpacity
-              style={styles.retryBtn}
-              onPress={() => {
-                setSearchQuery('');
-                setActiveFilter('all');
-              }}
-              accessibilityRole="button"
-            >
-              <Text style={styles.retryBtnText}>{t.miResetFilters}</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        <InlineEmptyCard
+          icon="cube-outline"
+          title={t.miNoProducts}
+          body={filtersActive ? t.miNoMatchBody : t.miNoProductsBody}
+          ctaLabel={filtersActive ? t.miResetFilters : undefined}
+          onCtaPress={
+            filtersActive
+              ? () => {
+                  setSearchQuery('');
+                  setActiveFilter('all');
+                }
+              : undefined
+          }
+        />
       ) : (
         <FlatList
           data={filteredProducts}

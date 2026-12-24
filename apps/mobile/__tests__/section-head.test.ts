@@ -110,7 +110,10 @@ test('every block that starts a section goes through the head', () => {
    * this list, and a future round that adds one back has to add it here. */
   const missing = expected.filter((path) => {
     const file = sources.find((candidate) => candidate.path === path);
-    return file === undefined || !/from '\.\/SectionHead'|from '\.\.\/home\/components\/SectionHead'/.test(file.text);
+    return (
+      file === undefined ||
+      !/from '\.\/SectionHead'|from '\.\.\/home\/components\/SectionHead'/.test(file.text)
+    );
   });
 
   assert.deepEqual(missing, [], 'these sections stopped using the shared head');

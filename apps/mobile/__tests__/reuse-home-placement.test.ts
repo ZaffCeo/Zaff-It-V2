@@ -130,7 +130,11 @@ test('the band is thinner, keeps the art whole, and carries an Explore door besi
   assert.match(band, /height: REUSE_BAND_HEIGHT/, 'the band takes its height from the theme');
   assert.match(band, /flexDirection: 'row'/, 'art and door share one row');
   assert.match(band, /marginHorizontal: SPACING\.sm/, 'it sits inside the page gutter');
-  assert.match(band, /borderWidth: StyleSheet\.hairlineWidth/, 'a thin hairline separates the banner from the page');
+  assert.match(
+    band,
+    /borderWidth: StyleSheet\.hairlineWidth/,
+    'a thin hairline separates the banner from the page',
+  );
   assert.match(band, /borderColor: WARM\.sandBorder/);
 
   /* The art keeps its own ratio and is never cropped: `contain`, not `cover`. */

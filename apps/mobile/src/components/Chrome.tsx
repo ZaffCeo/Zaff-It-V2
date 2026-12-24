@@ -11,8 +11,10 @@ import {
   brandAlpha,
   BRAND_COLORS,
   BRAND_FAMILY,
+  CARD,
   DEPTH,
   RADII,
+  RADIUS_ROLE,
   SEMANTIC_RAMPS,
   SPACING,
   SURFACE_DARK,
@@ -154,6 +156,17 @@ export const StatTile: React.FC<{
   onPress?: () => void;
 }> = ({ mode, icon, value, label, accent = false, onPress }) => {
   const surface = surfaceFor(mode);
+  const iconDiscBg = accent
+    ? brandAlpha(mode === 'dark' ? 0.16 : 0.1)
+    : mode === 'dark'
+      ? surface.surface3
+      : WARM.sandTint;
+  const iconColor = accent
+    ? mode === 'dark'
+      ? BRAND_FAMILY.brandOnDark
+      : BRAND_FAMILY.brandInk
+    : surface.textMuted;
+
   return (
     <Pressable
       onPress={onPress}
@@ -162,23 +175,28 @@ export const StatTile: React.FC<{
       /* A stat is a number *and* what it counts; a screen reader given only the
          number reads "42" and nothing else. Both already arrive translated. */
       accessibilityLabel={`${label}: ${value}`}
-      style={[
+      style={({ pressed }) => [
         styles.statTile,
         {
           backgroundColor: accent
             ? mode === 'dark'
-              ? brandAlpha(0.1)
-              : BRAND_COLORS.goldSoft
-            : surface.surface2,
-          borderColor: accent ? BRAND_COLORS.goldBorder : surface.border,
+              ? brandAlpha(0.08)
+              : WARM.surface
+            : mode === 'dark'
+              ? surface.surface2
+              : WARM.surface,
+          borderColor: accent
+            ? brandAlpha(mode === 'dark' ? 0.4 : 0.28)
+            : mode === 'dark'
+              ? surface.border
+              : WARM.sandBorder,
         },
+        pressed && onPress ? { opacity: 0.9, transform: [{ scale: 0.985 }] } : null,
       ]}
     >
-      <Ionicons
-        name={icon}
-        size={16}
-        color={accent ? BRAND_COLORS.goldenYellow : surface.textMuted}
-      />
+      <View style={[styles.statIconDisc, { backgroundColor: iconDiscBg }]}>
+        <Ionicons name={icon} size={15} color={iconColor} />
+      </View>
       <Text numberOfLines={1} style={[styles.statValue, { color: surface.textPrimary }]}>
         {value}
       </Text>
@@ -291,7 +309,7 @@ export const ComingSoonCard: React.FC<{
   width?: number;
   /** 'live' when the tap opens a working screen; defaults to the honest placeholder. */
   status?: 'coming-soon' | 'live';
-}> = ({ mode, icon, title, subtitle, note, onPress, width = 210, status = 'coming-soon' }) => {
+}> = ({ mode, icon, title, subtitle, note, onPress, width = 188, status = 'coming-soon' }) => {
   const surface = surfaceFor(mode);
   const chipFg = mode === 'dark' ? BRAND_COLORS.goldenYellow : BRAND_COLORS.goldInkDeep;
   const isLive = status === 'live';
@@ -302,7 +320,7 @@ export const ComingSoonCard: React.FC<{
       /* The note carries the honesty ("opens soon"), so it is part of the name —
          a control announced only as its title would sound available. */
       accessibilityLabel={note ? `${title}, ${subtitle}, ${note}` : `${title}, ${subtitle}`}
-      style={[
+      style={({ pressed }) => [
         styles.comingCard,
         {
           width,
@@ -316,6 +334,7 @@ export const ComingSoonCard: React.FC<{
           backgroundColor: mode === 'dark' ? brandAlpha(0.08) : WARM.surface,
           borderColor: mode === 'dark' ? BRAND_COLORS.goldBorder : WARM.sandBorder,
         },
+        pressed && onPress ? { opacity: 0.92, transform: [{ scale: 0.985 }] } : null,
       ]}
     >
       <View style={styles.comingTopRow}>
@@ -335,9 +354,7 @@ export const ComingSoonCard: React.FC<{
               : null,
           ]}
         >
-          <Text
-            style={[styles.comingChipText, { color: isLive ? BRAND_COLORS.charcoalBlack : chipFg }]}
-          >
+          <Text style={[styles.comingChipText, { color: isLive ? BRAND_FAMILY.onBrand : chipFg }]}>
             {isLive ? 'LIVE' : 'COMING SOON'}
           </Text>
         </View>
@@ -416,12 +433,21 @@ const styles = StyleSheet.create({
   },
   statTile: {
     flex: 1,
-    borderRadius: RADII.md,
+    borderRadius: RADIUS_ROLE.card,
     borderWidth: 1,
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.sm,
     alignItems: 'center',
-    gap: 2,
+    gap: 4,
+    ...CARD.flat.layers.ambient,
+  },
+  statIconDisc: {
+    width: 28,
+    height: 28,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
   },
   statValue: {
     ...TYPOGRAPHY.titleMd,
@@ -429,6 +455,7 @@ const styles = StyleSheet.create({
   },
   statLabel: {
     ...TYPOGRAPHY.captionMin,
+    textAlign: 'center',
   },
   linkRow: {
     flexDirection: 'row',
@@ -470,11 +497,12 @@ const styles = StyleSheet.create({
    * enough to finish it.
    */
   comingCard: {
-    borderRadius: RADII.lg,
+    borderRadius: RADIUS_ROLE.card,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 14,
-    gap: 3,
-    minHeight: 186,
+    gap: 4,
+    minHeight: 162,
+    ...CARD.flat.layers.ambient,
   },
   comingTopRow: {
     flexDirection: 'row',
@@ -504,15 +532,15 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   comingTitle: {
-    fontSize: 16,
-    lineHeight: 21,
+    fontSize: 15,
+    lineHeight: 20,
     fontWeight: '700',
     letterSpacing: -0.1,
     marginTop: 4,
   },
   comingSub: {
-    fontSize: 12.5,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
     fontWeight: '400',
   },
   comingNote: {

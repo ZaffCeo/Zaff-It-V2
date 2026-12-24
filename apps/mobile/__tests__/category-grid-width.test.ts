@@ -11,11 +11,7 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  GRID_GAP,
-  cardWidthFor,
-  columnsFor,
-} from '../src/features/catalogue/gridMath.ts';
+import { GRID_GAP, cardWidthFor, columnsFor } from '../src/features/catalogue/gridMath.ts';
 
 /** 360dp phone minus the 12pt screen padding on each side. */
 const NARROW_ROW = 360 - 24;

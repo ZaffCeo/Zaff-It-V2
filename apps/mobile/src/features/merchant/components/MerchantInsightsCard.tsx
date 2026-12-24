@@ -11,7 +11,7 @@ import { getTranslation } from '@/i18n';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, SURFACE_DARK, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SURFACE_DARK, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { PressableScale } from '@/shared/ui';
 import { useAppStore } from '@/store/useAppStore';
@@ -198,7 +198,7 @@ const styles = StyleSheet.create({
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: 14, fontWeight: '800', flex: 1 },
-  liveDot: { width: 7, height: 7, borderRadius: 999 },
+  liveDot: { width: 7, height: 7, borderRadius: RADII.full },
   liveLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
   metricsRow: { flexDirection: 'row', marginTop: 12 },
   metric: { flex: 1, alignItems: 'flex-start', gap: 2 },

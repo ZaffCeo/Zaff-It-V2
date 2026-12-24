@@ -216,8 +216,10 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
  */
 export const REQUEST_IT_TILE = {
   id: 'request-it',
+  titleKey: 'reqItTitle',
   title: 'Request-It',
   icon: 'flash',
+  chipKey: 'reqItChip',
   special: true,
 } as const;
 

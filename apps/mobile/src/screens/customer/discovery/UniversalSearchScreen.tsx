@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { brandAlpha, BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SURFACE_CREAM, TYPOGRAPHY, brandAlpha } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { getSpeechRecognition } from '@/core/voice/speechRecognition';
@@ -713,7 +713,7 @@ export const UniversalSearchScreen: React.FC = () => {
                             marginTop: 3,
                             paddingHorizontal: 6,
                             paddingVertical: 2,
-                            borderRadius: 999,
+                            borderRadius: RADII.full,
                             backgroundColor: BRAND_COLORS.goldenYellow,
                           }}
                         >

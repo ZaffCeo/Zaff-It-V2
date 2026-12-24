@@ -58,6 +58,7 @@ import { WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
   NUMERIC,
+  RADII,
   RADIUS_ROLE,
   STATUS_COLORS,
   SURFACE_CREAM,
@@ -268,6 +269,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <PopInView key="stepper">
               <View style={styles.stepper}>
                 <Pressable
+                  hitSlop={10}
                   ref={cartFlight.refFor(item.product_id)}
                   onPress={() => {
                     /* At one, `-` is not a decrement — it is a removal, so it says so. */
@@ -288,7 +290,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     x0: item.name,
                   })}
                   style={styles.stepperBtn}
-                  hitSlop={TOUCH_TARGETS.hitSlopDefault}
                 >
                   <Ionicons
                     name={inCart.quantity === 1 ? 'trash-outline' : 'remove'}
@@ -300,6 +301,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   {inCart.quantity}
                 </Text>
                 <Pressable
+                  hitSlop={10}
                   onPress={() => {
                     tapHaptic();
                     onChangeQuantity(item.product_id, 1);
@@ -309,7 +311,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     x0: item.name,
                   })}
                   style={styles.stepperBtn}
-                  hitSlop={TOUCH_TARGETS.hitSlopDefault}
                 >
                   <Ionicons name="add" size={14} color={ADD_INK} />
                 </Pressable>
@@ -499,7 +500,7 @@ const styles = StyleSheet.create({
   heartDisc: {
     width: 22,
     height: 22,
-    borderRadius: 9999,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.86)',
@@ -547,7 +548,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     height: 32,
     minWidth: 32,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: ADD_GOLD,
     alignItems: 'center',
     justifyContent: 'center',

@@ -306,7 +306,7 @@ export const StepRow: React.FC<{
       style={{
         width: 26,
         height: 26,
-        borderRadius: 999,
+        borderRadius: RADII.full,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: palette.goldWash,

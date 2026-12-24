@@ -93,6 +93,7 @@ export const ReturnRequestModal: React.FC<ReturnRequestModalProps> = ({ state })
                     onPress={() => orderReturn.setReason(r.id)}
                     accessibilityRole="radio"
                     accessibilityState={{ checked: selected }}
+                    accessibilityLabel={returnReasonLabel(r.id, t)}
                     style={[
                       styles.catChip,
                       {

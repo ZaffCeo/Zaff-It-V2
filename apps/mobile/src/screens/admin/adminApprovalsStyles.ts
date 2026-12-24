@@ -103,7 +103,7 @@ export const styles = StyleSheet.create({
   avatar: {
     width: 42,
     height: 42,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -162,7 +162,7 @@ export const styles = StyleSheet.create({
     gap: 10,
   },
   skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  skelAvatar: { width: 42, height: 42, borderRadius: 999 },
+  skelAvatar: { width: 42, height: 42, borderRadius: RADII.full },
   skelLine: { height: 10, borderRadius: 4 },
   emptyCard: {
     borderWidth: 1,

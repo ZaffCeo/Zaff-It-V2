@@ -33,7 +33,18 @@ await build({
    * there, so the suite died before a single assertion ran.
    */
   bundle: true,
-  alias: { '@zaff-it/shared/types': join(import.meta.dirname, '..', '..', '..', 'packages', 'shared', 'src', 'types.ts') },
+  alias: {
+    '@zaff-it/shared/types': join(
+      import.meta.dirname,
+      '..',
+      '..',
+      '..',
+      'packages',
+      'shared',
+      'src',
+      'types.ts',
+    ),
+  },
 });
 
 const { loadCatalogue, mapCatalogueRows, wasAborted, beats, offerScore } = (await import(

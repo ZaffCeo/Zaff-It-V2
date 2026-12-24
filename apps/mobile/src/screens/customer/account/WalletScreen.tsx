@@ -43,6 +43,7 @@ import { StreakTracker } from './StreakTracker';
 import { WalletCardsSoonCard } from './WalletCardsSoonCard';
 import { BoosterMissions, type MissionId, type MissionSpec } from './BoosterMissions';
 import { getTranslation } from '@/i18n';
+import { translateTemplate } from '@/i18n/phrases';
 import { expiryNotice } from '@/features/customer/walletExpiry';
 import { CoinsExpiryCard } from '@/features/customer/components/CoinsExpiryCard';
 import { useAppStore } from '@/store/useAppStore';
@@ -68,7 +69,8 @@ export const WalletScreen: React.FC = () => {
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
   const setParchiRequestTick = useAppStore((s) => s.setParchiRequestTick);
   const userId = useAppStore((s) => s.userId);
-  const t = getTranslation(useAppStore((s) => s.language));
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   /* The chips are chrome — "Free Items" has to read as Hindi — while the perk
    * cards below them are a catalogue, and those keep their own names. */
   const BAZAAR_FILTER_LABELS: Record<'all' | 'free' | 'flat' | 'vip', string> = {
@@ -179,7 +181,7 @@ export const WalletScreen: React.FC = () => {
       setToast('Still loading your coin balance — try again in a moment.');
       return;
     }
-    setToast(redemptionMessage(perk, balance));
+    setToast(redemptionMessage(perk, balance, t));
   };
 
   React.useEffect(() => {
@@ -723,6 +725,7 @@ export const WalletScreen: React.FC = () => {
                   onPress={() => setBazaarFilter(f.id)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
+                  accessibilityLabel={BAZAAR_FILTER_LABELS[f.id]}
                   style={[
                     styles.bazaarChip,
                     {
@@ -752,6 +755,13 @@ export const WalletScreen: React.FC = () => {
               <PressableScale
                 key={r.id}
                 onPress={() => redeem(r)}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !affordable }}
+                accessibilityLabel={translateTemplate('{x0} — {x1} Z-Coins', language, {
+                  x0: t[r.labelKey],
+                  x1: r.coins,
+                })}
+                accessibilityHint={t[r.reasonKey ?? 'wlPerkCoinsNeeded'] ?? undefined}
                 style={[
                   styles.rewardCard,
                   {
@@ -770,17 +780,17 @@ export const WalletScreen: React.FC = () => {
                       },
                     ]}
                   >
-                    {r.redeemableAtCheckout ? r.tag : `${r.tag} · SOON`}
+                    {r.redeemableAtCheckout ? t[r.tagKey] : `${t[r.tagKey]} · ${t.wlSoon}`}
                   </Text>
                 </View>
                 <Text
                   style={[styles.rewardLabel, { color: surface.textPrimary }]}
                   numberOfLines={1}
                 >
-                  {r.label}
+                  {t[r.labelKey] ?? r.label}
                 </Text>
                 <Text style={[styles.rewardSub, { color: surface.textMuted }]} numberOfLines={1}>
-                  {r.sub}
+                  {t[r.subKey] ?? r.sub}
                 </Text>
                 <View
                   style={[
@@ -828,9 +838,9 @@ export const WalletScreen: React.FC = () => {
           contentContainerStyle={styles.bazaarChips}
         >
           {[
-            { id: 'all' as const, label: 'All' },
-            { id: 'earn' as const, label: 'Earned' },
-            { id: 'spent' as const, label: 'Spent' },
+            { id: 'all' as const, labelKey: 'wlPassAll' as const },
+            { id: 'earn' as const, labelKey: 'wlPassEarned' as const },
+            { id: 'spent' as const, labelKey: 'wlPassSpent' as const },
           ].map((f) => {
             const active = passbookFilter === f.id;
             return (
@@ -839,6 +849,7 @@ export const WalletScreen: React.FC = () => {
                 onPress={() => setPassbookFilter(f.id)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
+                accessibilityLabel={t[f.labelKey]}
                 style={[
                   styles.bazaarChip,
                   { backgroundColor: active ? BRAND_COLORS.charcoalBlack : surface.surface2 },
@@ -850,7 +861,7 @@ export const WalletScreen: React.FC = () => {
                     { color: active ? BRAND_COLORS.goldenYellow : surface.textSecondary },
                   ]}
                 >
-                  {f.label}
+                  {t[f.labelKey]}
                 </Text>
               </Pressable>
             );
@@ -897,7 +908,13 @@ export const WalletScreen: React.FC = () => {
                   : null
               }
             >
-              <PressableScale onPress={() => setOpenFaq(openFaq === i ? null : i)} haptic={false}>
+              <PressableScale
+                onPress={() => setOpenFaq(openFaq === i ? null : i)}
+                haptic={false}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: openFaq === i }}
+                accessibilityLabel={f.q}
+              >
                 <View style={styles.faqRow}>
                   <Text style={[styles.faqQ, { color: surface.textPrimary }]}>{f.q}</Text>
                   <Ionicons

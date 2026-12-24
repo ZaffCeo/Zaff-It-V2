@@ -1,8 +1,4 @@
 {
-  "total": 6,
-  "files": {
-    "features/catalogue/categoryMeta.ts": 1,
-    "screens/customer/account/walletRewards.ts": 4,
-    "screens/customer/cart/RazorpayCheckoutScreen.tsx": 1
-  }
+  "total": 0,
+  "files": {}
 }

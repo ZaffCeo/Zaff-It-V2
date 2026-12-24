@@ -40,6 +40,7 @@ import {
   brandAlpha,
   BRAND_COLORS,
   BRAND_FAMILY,
+  CARD,
   GLOW,
   RADII,
   SPACING,
@@ -84,6 +85,8 @@ export function PressableScale({
       : [];
 
   return (
+    // The primitive cannot name itself — the caller owns the action's wording —
+    // so the label arrives through `...rest` like every other Pressable prop.
     <Pressable
       {...rest}
       onPressIn={(e) => {
@@ -186,10 +189,17 @@ export function GlowButton({
                 <Ionicons
                   name={icon as React.ComponentProps<typeof Ionicons>['name']}
                   size={18}
-                  color={BRAND_COLORS.charcoalBlack}
+                  color={variant === 'dark' ? BRAND_COLORS.pureWhite : BRAND_FAMILY.onBrand}
                 />
               ) : null}
-              <Text style={glowBtnStyles.label}>{label}</Text>
+              <Text
+                style={[
+                  glowBtnStyles.label,
+                  { color: variant === 'dark' ? BRAND_COLORS.pureWhite : BRAND_FAMILY.onBrand },
+                ]}
+              >
+                {label}
+              </Text>
             </>
           )}
         </LinearGradient>
@@ -201,10 +211,7 @@ export function GlowButton({
 const glowBtnStyles = StyleSheet.create({
   btn: {
     borderRadius: RADII.lg,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.45,
-    shadowRadius: 14,
-    elevation: 6,
+    ...CARD.floating.layers.key,
     overflow: 'hidden',
   },
   gradient: {
@@ -217,7 +224,7 @@ const glowBtnStyles = StyleSheet.create({
     minHeight: 48,
   },
   label: {
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.2,
@@ -312,10 +319,7 @@ export function GlassCard({
           borderColor: border,
           borderWidth: StyleSheet.hairlineWidth,
           borderRadius: RADII.xl,
-          shadowColor: '#000',
-          shadowOpacity: 0.35,
-          shadowRadius: 18,
-          shadowOffset: { width: 0, height: 8 },
+          ...CARD.floating.layers.key,
         },
         ...wrap,
       ]}
@@ -393,7 +397,7 @@ export function GradientBanner({
           >
             <View style={bannerStyles.cta}>
               <Text style={bannerStyles.ctaText}>{slide.cta}</Text>
-              <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.charcoalBlack} />
+              <Ionicons name="arrow-forward" size={14} color={BRAND_FAMILY.onBrand} />
             </View>
           </PressableScale>
         </View>
@@ -460,7 +464,7 @@ const bannerStyles = StyleSheet.create({
   sponsoredPill: {
     alignSelf: 'flex-start',
     backgroundColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 8,
     paddingVertical: 3,
     marginBottom: 2,
@@ -491,14 +495,10 @@ const bannerStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 14,
     paddingVertical: 8,
-    shadowColor: GLOW.gold.shadowColor,
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    ...CARD.raised.layers.ambient,
   },
   ctaText: {
     color: BRAND_FAMILY.onBrand,
@@ -575,7 +575,15 @@ export function BentoTile({
     </View>
   );
   if (!onPress) return content;
-  return <PressableScale onPress={onPress}>{content}</PressableScale>;
+  return (
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${value}`}
+    >
+      {content}
+    </PressableScale>
+  );
 }
 
 const bentoStyles = StyleSheet.create({
@@ -658,10 +666,7 @@ const freeDelStyles = StyleSheet.create({
   fill: {
     backgroundColor: BRAND_COLORS.goldenYellow,
     borderRadius: 4,
-    shadowColor: GLOW.gold.shadowColor,
-    shadowOpacity: 0.6,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
+    ...CARD.flat.layers.ambient,
   },
   label: {
     color: BRAND_COLORS.goldenYellow,
@@ -699,7 +704,7 @@ const saveStyles = StyleSheet.create({
     backgroundColor: 'rgba(12,131,31,0.14)',
     borderColor: 'rgba(12,131,31,0.45)',
     borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
@@ -758,7 +763,7 @@ const assureStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 5,
     backgroundColor: 'rgba(255,255,255,0.05)',
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderWidth: StyleSheet.hairlineWidth,
@@ -779,7 +784,7 @@ const assureStyles = StyleSheet.create({
   },
   labelLight: {
     color: WARM.ink,
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '600',
     letterSpacing: 0,
   },
@@ -863,7 +868,12 @@ export function SectionHeading({
     <View style={[secStyles.row, style]}>
       <Text style={[secStyles.title, titleStyle]}>{title}</Text>
       {actionLabel && onAction ? (
-        <PressableScale onPress={onAction} pressScale={0.94}>
+        <PressableScale
+          onPress={onAction}
+          pressScale={0.94}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel}
+        >
           <Text style={secStyles.action}>{actionLabel}</Text>
         </PressableScale>
       ) : null}

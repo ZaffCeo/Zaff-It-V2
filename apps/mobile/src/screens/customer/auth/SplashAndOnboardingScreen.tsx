@@ -135,6 +135,7 @@ export const SplashAndOnboardingScreen: React.FC = () => {
                   }}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
+                  accessibilityLabel={LANGUAGE_LABELS[code].native}
                   style={({ pressed }) => [
                     styles.langChip,
                     {

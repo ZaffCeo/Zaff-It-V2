@@ -4,7 +4,13 @@ import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BRAND_COLORS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import {
+  brandAlpha,
+  BRAND_COLORS,
+  BRAND_FAMILY,
+  SPACING,
+  SURFACE_CREAM,
+} from '@zaff-it/shared/tokens';
 import { formatINR } from '@zaff-it/shared/money';
 
 import { FoodEntry } from './FoodEntry';
@@ -186,8 +192,8 @@ type Props = {
       homeBannerSlides({
         t,
         city: zone.city,
-        accentSoft: BRAND_COLORS.goldSoft,
-        artInk: BRAND_COLORS.goldenYellowPressed,
+        accentSoft: brandAlpha(0.1),
+        artInk: BRAND_FAMILY.brandInk,
       }),
     [t, zone.city],
   );

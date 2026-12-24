@@ -54,6 +54,14 @@ test('both copies of seller_sku_limit() are the same function', () => {
 test('the house shop is exempt and a merchant is not', () => {
   const body = sellerSkuLimitBody(read('137_seller_plans_trial.sql'), '137');
   assert.match(body, /if public\.store_is_house\(p_store_id\) then\s+return 1000000;/s);
-  assert.match(body, /return public\.seller_free_sku_limit\(\)/, 'the merchant free tier must survive');
-  assert.match(body, /coalesce\(v_limit, 1000000\)/, "Elite's NULL limit must still mean unlimited");
+  assert.match(
+    body,
+    /return public\.seller_free_sku_limit\(\)/,
+    'the merchant free tier must survive',
+  );
+  assert.match(
+    body,
+    /coalesce\(v_limit, 1000000\)/,
+    "Elite's NULL limit must still mean unlimited",
+  );
 });

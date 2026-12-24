@@ -18,12 +18,20 @@ test('the kill switch beats a server that says cash is fine', () => {
 });
 
 test('a switched-off zone shows no Shield prose', () => {
-  const verdict = codAvailabilityFor(true, { ...status, codAvailable: false, explanation: 'Too many unpaid orders.' });
+  const verdict = codAvailabilityFor(true, {
+    ...status,
+    codAvailable: false,
+    explanation: 'Too many unpaid orders.',
+  });
   assert.equal(verdict?.reason, null, 'the customer did nothing wrong here, so no accusation');
 });
 
 test('a failed status probe does not remove a payment method', () => {
-  assert.equal(codAvailabilityFor(false, null), undefined, 'undefined = selector default (available)');
+  assert.equal(
+    codAvailabilityFor(false, null),
+    undefined,
+    'undefined = selector default (available)',
+  );
 });
 
 test('a server verdict is passed through with its own sentence', () => {

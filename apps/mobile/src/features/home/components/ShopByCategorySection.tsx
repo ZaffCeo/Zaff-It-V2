@@ -255,8 +255,11 @@ const local = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.xs,
-    marginTop: SPACING.sm,
-    marginBottom: 10,
+    /* The head above already ends with `RHYTHM.insideSection` (12) — a tier label
+     * is part of that section, not a new one, so it adds no gap of its own. Measured
+     * at 390dp the two headings sat 50dp apart, which read as two sections. */
+    marginTop: 0,
+    marginBottom: SPACING.sm,
     /* 28dp, not the 44dp touch minimum: this row is a label, not a control. The
        44dp was pushing the heading past its own text and left a hole between
        "Shop By Category" and "Zaff Kwick". */
@@ -265,7 +268,7 @@ const local = StyleSheet.create({
   disc: {
     width: 24,
     height: 24,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

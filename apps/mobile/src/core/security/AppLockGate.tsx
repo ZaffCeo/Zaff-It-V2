@@ -30,7 +30,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, View, type AppStateStatus } from 'react-native';
 
 import { Text } from '@/components/LocalizedText';
-import { BRAND_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     marginTop: 28,
     paddingHorizontal: 32,
     paddingVertical: 14,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
   buttonPressed: {

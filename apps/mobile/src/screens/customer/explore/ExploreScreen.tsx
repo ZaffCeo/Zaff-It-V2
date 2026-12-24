@@ -29,20 +29,29 @@ import React, { useMemo, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import { Text } from '@/components/LocalizedText';
 import { Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 
 import type { CustomerStackParamList } from '@/navigation/types';
-import { SectionReveal } from '@/shared/ui';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { ScreenShell, SectionReveal } from '@/shared/ui';
+import {
+  BRAND_COLORS,
+  BRAND_FAMILY,
+  CARD,
+  RADII,
+  RADIUS_ROLE,
+  SPACING,
+  SURFACE_DARK,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 import { formatINR } from '@zaff-it/shared/money';
 
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { ExploreHero } from '@/features/explore/ExploreHero';
+import { SectionHead } from '@/features/home/components/SectionHead';
 import {
   MascotScene,
   OpenStateLine,
@@ -64,7 +73,7 @@ import {
   zoneLabel,
 } from '@/features/explore/exploreSeed';
 import type { ExploreZone, EcosystemCard } from '@/features/explore/exploreTypes';
-import { ON_GOLD, ON_PHOTO, styles, surface } from '@/features/explore/exploreStyles';
+import { ON_PHOTO, styles, surface } from '@/features/explore/exploreStyles';
 
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
 
@@ -140,7 +149,7 @@ export const ExploreScreen: React.FC = () => {
   const go = (route: EcosystemCard['route']) => navigation.navigate(route);
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top']}>
+    <ScreenShell>
       {/*
         The floating dock overlaps whatever scrolls under it. The shared `scroll`
         style stays dock-agnostic because pushed screens have no dock; this tab
@@ -148,7 +157,10 @@ export const ExploreScreen: React.FC = () => {
         of ending underneath it.
       */}
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: SPACING.xxxl + bottomBarHeight }]}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: SPACING.xxxl + bottomBarHeight + SPACING.md },
+        ]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -170,9 +182,13 @@ export const ExploreScreen: React.FC = () => {
         />
         {/* ── Ecosystem: three doors, all open ─────────────────────────────── */}
         <SectionReveal index={0} style={styles.section}>
-          <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>{t.explore2Ecosystem}</Text>
-          </View>
+          <SectionHead
+            title={t.explore2Ecosystem}
+            icon="compass-outline"
+            surface={surface}
+            topGap={0}
+            padHorizontal={0}
+          />
           <View style={{ gap: SPACING.sm }}>
             {seed.ecosystem.map((card) => (
               <Pressable
@@ -224,48 +240,66 @@ export const ExploreScreen: React.FC = () => {
 
         {/* ── Quick utilities: the errands that are actually live ──────────── */}
         <SectionReveal index={1} style={styles.section}>
-          <Text style={styles.sectionTitle}>{t.explore2Utilities}</Text>
+          <SectionHead
+            title={t.explore2Utilities}
+            icon="flash-outline"
+            surface={surface}
+            topGap={0}
+            padHorizontal={0}
+          />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: SPACING.sm }}
+            style={{ marginHorizontal: -SPACING.screenPadding }}
+            contentContainerStyle={{
+              gap: SPACING.sm,
+              paddingHorizontal: SPACING.screenPadding,
+              paddingVertical: 2,
+            }}
           >
-            {seed.quickUtilities.map((u) => (
-              <Pressable
-                key={u.id}
-                onPress={() => navigation.navigate(u.route, {} as never)}
-                accessibilityRole="button"
-                accessibilityLabel={translateTemplate('{x0}. {x1}', language, {
-                  x0: u.title,
-                  x1: u.subtitle,
-                })}
-                style={({ pressed }) => [
-                  styles.chip,
-                  { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
-                  pressed && styles.btnPressed,
-                ]}
-              >
-                <View
-                  style={{
-                    width: 7,
-                    height: 7,
-                    borderRadius: 4,
-                    backgroundColor: BRAND_COLORS.goldenYellow,
-                  }}
-                />
-                <Text style={styles.chipText} numberOfLines={1}>
-                  {u.title}
-                </Text>
-              </Pressable>
-            ))}
+            {seed.quickUtilities.map((u) => {
+              const iconName: keyof typeof Ionicons.glyphMap =
+                u.id === 'send_parcel'
+                  ? 'cube-outline'
+                  : u.id === 'print_xerox'
+                    ? 'print-outline'
+                    : u.id === 'request_parchi'
+                      ? 'document-text-outline'
+                      : 'flash-outline';
+              return (
+                <Pressable
+                  key={u.id}
+                  onPress={() => navigation.navigate(u.route, {} as never)}
+                  accessibilityRole="button"
+                  accessibilityLabel={translateTemplate('{x0}. {x1}', language, {
+                    x0: u.title,
+                    x1: u.subtitle,
+                  })}
+                  style={({ pressed }) => [
+                    styles.chip,
+                    CARD.flat.layers.ambient,
+                    { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
+                    pressed && styles.btnPressed,
+                  ]}
+                >
+                  <Ionicons name={iconName} size={15} color={BRAND_FAMILY.brandInk} />
+                  <Text style={styles.chipText} numberOfLines={1}>
+                    {u.title}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </ScrollView>
         </SectionReveal>
 
         {/* ── Zone filter — one control, shared by every section below ─────── */}
         <SectionReveal index={2} style={{ gap: SPACING.sm }}>
-          <Text style={[styles.sectionTitle, { paddingHorizontal: SPACING.screenPadding }]}>
-            {t.explore2Services}
-          </Text>
+          <SectionHead
+            title={t.explore2Services}
+            icon="location-outline"
+            surface={surface}
+            topGap={0}
+          />
           <ZoneStrip selected={zone} onSelect={setZone} t={t} />
           <Text style={[styles.sectionSub, { paddingHorizontal: SPACING.screenPadding }]}>
             {zone === 'all'
@@ -276,17 +310,23 @@ export const ExploreScreen: React.FC = () => {
 
         {/* ── Available near you: real people, real state ──────────────────── */}
         <SectionReveal index={3} style={styles.section}>
-          <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>{t.explore2NearYou}</Text>
-            <Pressable
-              onPress={() => navigation.navigate('ZaffPros', {})}
-              accessibilityRole="button"
-              accessibilityLabel={t.explore2A11ySeeAllKarigars}
-              hitSlop={8}
-            >
-              <Text style={styles.sectionLink}>{t.explore2SeeAll}</Text>
-            </Pressable>
-          </View>
+          <SectionHead
+            title={t.explore2NearYou}
+            icon="construct-outline"
+            surface={surface}
+            topGap={0}
+            padHorizontal={0}
+            trailing={
+              <Pressable
+                onPress={() => navigation.navigate('ZaffPros', {})}
+                accessibilityRole="button"
+                accessibilityLabel={t.explore2A11ySeeAllKarigars}
+                hitSlop={8}
+              >
+                <Text style={styles.sectionLink}>{t.explore2SeeAll}</Text>
+              </Pressable>
+            }
+          />
           {karigars.length === 0 ? (
             <Text style={styles.empty}>{t.explore2NoKarigar}</Text>
           ) : (
@@ -336,17 +376,23 @@ export const ExploreScreen: React.FC = () => {
 
         {/* ── Meds: one store, honest licence line ─────────────────────────── */}
         <SectionReveal index={4} style={styles.section}>
-          <View style={styles.sectionHead}>
-            <Text style={styles.sectionTitle}>{t.explore2Meds}</Text>
-            <Pressable
-              onPress={() => navigation.navigate('ZaffMeds')}
-              accessibilityRole="button"
-              accessibilityLabel={t.explore2A11yOpenMeds}
-              hitSlop={8}
-            >
-              <Text style={styles.sectionLink}>{t.explore2RxUpload}</Text>
-            </Pressable>
-          </View>
+          <SectionHead
+            title={t.explore2Meds}
+            icon="medkit-outline"
+            surface={surface}
+            topGap={0}
+            padHorizontal={0}
+            trailing={
+              <Pressable
+                onPress={() => navigation.navigate('ZaffMeds')}
+                accessibilityRole="button"
+                accessibilityLabel={t.explore2A11yOpenMeds}
+                hitSlop={8}
+              >
+                <Text style={styles.sectionLink}>{t.explore2RxUpload}</Text>
+              </Pressable>
+            }
+          />
           {pharmacies.map((p) => (
             <Pressable
               key={p.id}
@@ -398,7 +444,13 @@ export const ExploreScreen: React.FC = () => {
 
         {/* ── Local directory: shops, not SKUs ─────────────────────────────── */}
         <SectionReveal index={5} style={styles.section}>
-          <Text style={styles.sectionTitle}>{t.explore2Businesses}</Text>
+          <SectionHead
+            title={t.explore2Businesses}
+            icon="storefront-outline"
+            surface={surface}
+            topGap={0}
+            padHorizontal={0}
+          />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm }}>
             {businesses.map((b) => (
               <Pressable
@@ -445,7 +497,7 @@ export const ExploreScreen: React.FC = () => {
                 style={({ pressed }) => [styles.cta, pressed && styles.btnPressed]}
               >
                 <Text style={styles.ctaText}>{t.explore2RequestService}</Text>
-                <Ionicons name="arrow-forward" size={14} color={ON_GOLD} />
+                <Ionicons name="arrow-forward" size={14} color={BRAND_FAMILY.onBrand} />
               </Pressable>
             </View>
           ) : null}
@@ -469,7 +521,7 @@ export const ExploreScreen: React.FC = () => {
             style={({ pressed }) => [
               {
                 backgroundColor: SURFACE_DARK.background,
-                borderRadius: RADII.lg,
+                borderRadius: RADIUS_ROLE.card,
                 padding: SPACING.lg,
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -497,14 +549,14 @@ export const ExploreScreen: React.FC = () => {
                 minHeight: 36,
               }}
             >
-              <Text style={{ ...TYPOGRAPHY.labelMd, color: ON_GOLD }}>
+              <Text style={{ ...TYPOGRAPHY.labelMd, color: BRAND_FAMILY.onBrand }}>
                 {t.explore2RequestService}
               </Text>
-              <Ionicons name="arrow-forward" size={13} color={ON_GOLD} />
+              <Ionicons name="arrow-forward" size={13} color={BRAND_FAMILY.onBrand} />
             </View>
           </Pressable>
         </SectionReveal>
       </ScrollView>
-    </SafeAreaView>
+    </ScreenShell>
   );
 };

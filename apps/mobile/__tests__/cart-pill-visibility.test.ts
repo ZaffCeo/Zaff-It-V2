@@ -441,7 +441,12 @@ test('offline and sold-out baskets keep saying the more urgent thing', () => {
 });
 
 test('a zone with no threshold says nothing about delivery', () => {
-  const plain = copy.buildPillLabels({ copy: T, itemCount: 1, totalLabel: '₹99', status: 'verified' });
+  const plain = copy.buildPillLabels({
+    copy: T,
+    itemCount: 1,
+    totalLabel: '₹99',
+    status: 'verified',
+  });
   assert.equal(plain.statusLabel, 'Prices checked');
 });
 

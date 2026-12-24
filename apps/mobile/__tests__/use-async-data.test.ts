@@ -143,6 +143,12 @@ test('a timeout is reported as "check your connection", never as "no answer in 8
 
   const never = new Promise<never>(() => {});
   const started = Date.now();
-  await assert.rejects(() => withTimeout(never, 25), (thrown: unknown) => thrown instanceof TimeoutError);
-  assert.ok(Date.now() - started < 500, 'the deadline has to fire near 25 ms, not near the default');
+  await assert.rejects(
+    () => withTimeout(never, 25),
+    (thrown: unknown) => thrown instanceof TimeoutError,
+  );
+  assert.ok(
+    Date.now() - started < 500,
+    'the deadline has to fire near 25 ms, not near the default',
+  );
 });

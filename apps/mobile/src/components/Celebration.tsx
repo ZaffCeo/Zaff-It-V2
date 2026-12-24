@@ -9,7 +9,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
   checkCircle: {
     width: 92,
     height: 92,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.electricGreen,
     alignItems: 'center',
     justifyContent: 'center',

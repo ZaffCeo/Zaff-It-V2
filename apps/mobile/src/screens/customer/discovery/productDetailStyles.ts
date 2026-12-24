@@ -7,7 +7,7 @@
  * how the same 18 px radius ends up as 18 here and 16 there.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
@@ -36,7 +36,7 @@ export const styles = StyleSheet.create({
     right: SPACING.lg,
     width: 36,
     height: 36,
-    borderRadius: 9999,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: SURFACE_DARK.borderStrong,

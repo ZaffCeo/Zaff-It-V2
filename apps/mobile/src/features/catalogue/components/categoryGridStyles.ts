@@ -146,10 +146,14 @@ export const styles = StyleSheet.create({
   cardFooterCompact: {
     flexDirection: 'column',
     alignItems: 'center',
-    justifyContent: 'center',
+    /* Top, not centre. Centred, a one-line name ("Dairy & Milk") sat lower than the
+     * first line of a two-line one ("Fresh Fruits & / Veg"), so the row of labels
+     * had three different baselines — the 2026-12-23 screenshot shows it plainly.
+     * Reserved height plus top alignment keeps every first line on one line. */
+    justifyContent: 'flex-start',
     paddingHorizontal: 6,
     paddingBottom: 8,
-    paddingTop: 0,
+    paddingTop: 6,
     /* Three lines reserved whether the label needs one, two or three: equal card
      * heights are the difference between a grid and a jumble, and a 4-across row is
      * where that shows first. "Fresh / Fruits & / Veg" is the tallest label at this

@@ -47,7 +47,10 @@ test('a rate change is announced before it is charged', () => {
 });
 
 test('the commission is taken from the item subtotal only', () => {
-  const fn = fnBody('compute_seller_commission', 'revoke all on function public.seller_commission_live');
+  const fn = fnBody(
+    'compute_seller_commission',
+    'revoke all on function public.seller_commission_live',
+  );
   assert.match(fn, /v_base INTEGER := greatest\(coalesce\(p_base_paise, 0\), 0\)/);
   assert.ok(
     !/delivery_fee_paise|handling_fee_paise|tax_paise|tip_paise/.test(fn),
@@ -60,30 +63,57 @@ test('the commission is taken from the item subtotal only', () => {
 });
 
 test('one function decides whether a store pays anything', () => {
-  const fn = fnBody('store_has_paid_plan', 'create or replace function public.seller_commission_rate_bps');
-  assert.ok(fn.includes("if to_regclass('public.seller_subscriptions') is null then return false;"));
+  const fn = fnBody(
+    'store_has_paid_plan',
+    'create or replace function public.seller_commission_rate_bps',
+  );
+  assert.ok(
+    fn.includes("if to_regclass('public.seller_subscriptions') is null then return false;"),
+  );
   assert.match(fn, /ss\.status = 'active'/);
-  const rate = fnBody('seller_commission_rate_bps', 'create or replace function public.compute_seller_commission');
-  assert.match(rate, /if public\.store_has_paid_plan\(p_store_id\) then return v_cfg\.paid_plan_rate_bps;/);
+  const rate = fnBody(
+    'seller_commission_rate_bps',
+    'create or replace function public.compute_seller_commission',
+  );
+  assert.match(
+    rate,
+    /if public\.store_has_paid_plan\(p_store_id\) then return v_cfg\.paid_plan_rate_bps;/,
+  );
   /* The per-merchant override is null-means-default, so an unset column can
      never read as 0% and give a shop free selling. */
   assert.match(rate, /return coalesce\(v_override, v_cfg\.rate_bps\)/);
 });
 
 test('the ledger stays the single source of payout truth', () => {
-  const trig = fnBody('trg_seller_earnings_on_delivered', 'drop trigger if exists trg_seller_earnings');
-  assert.match(trig, /if NEW\.status = 'delivered' and OLD\.status is distinct from 'delivered' then/);
-  assert.match(trig, /where order_id = NEW\.id and entry_type = 'order_credit'/, 'no idempotency guard');
+  const trig = fnBody(
+    'trg_seller_earnings_on_delivered',
+    'drop trigger if exists trg_seller_earnings',
+  );
+  assert.match(
+    trig,
+    /if NEW\.status = 'delivered' and OLD\.status is distinct from 'delivered' then/,
+  );
+  assert.match(
+    trig,
+    /where order_id = NEW\.id and entry_type = 'order_credit'/,
+    'no idempotency guard',
+  );
   assert.match(
     trig,
     /coalesce\(NEW\.subtotal_paise, 0\), v_fee, coalesce\(NEW\.subtotal_paise, 0\) - v_fee, 'pending'/,
     'gross - commission must equal net, or reconcile_settlements will scream',
   );
-  assert.ok(trig.includes('on conflict (order_id) do nothing'), 'the invoice row must be idempotent too');
+  assert.ok(
+    trig.includes('on conflict (order_id) do nothing'),
+    'the invoice row must be idempotent too',
+  );
 });
 
 test('a refund reduces the invoice line without moving money twice', () => {
-  const fn = fnBody('trg_seller_commission_refund', 'revoke all on function public.trg_seller_commission_refund');
+  const fn = fnBody(
+    'trg_seller_commission_refund',
+    'revoke all on function public.trg_seller_commission_refund',
+  );
   /* 093 already reverses the seller's net, which is net of commission. This
      trigger must therefore only adjust reporting — no ledger row. */
   assert.ok(!fn.includes('settlement_ledger'), 'the refund mirror must not write the ledger');
@@ -92,10 +122,26 @@ test('a refund reduces the invoice line without moving money twice', () => {
 });
 
 test('the merchant and the admin can read it, nobody else can write it', () => {
-  assert.ok(flat.includes('alter table public.seller_commission_charges enable row level security'));
-  assert.ok(flat.includes('revoke all on table public.seller_commission_charges from anon, authenticated'));
-  assert.match(flat, /create policy seller_commission_charges_owner_read[\s\S]{0,400}m\.owner_user_id = auth\.uid\(\)/);
-  assert.match(flat, /create policy seller_commission_charges_owner_read[\s\S]{0,500}or public\.is_admin\(\)/);
-  assert.ok(flat.includes('if not public.is_admin() then raise exception'), 'the config RPC has no gate');
-  assert.ok(flat.includes("'seller_commission_config_updated'"), 'the rate change must be auditable');
+  assert.ok(
+    flat.includes('alter table public.seller_commission_charges enable row level security'),
+  );
+  assert.ok(
+    flat.includes('revoke all on table public.seller_commission_charges from anon, authenticated'),
+  );
+  assert.match(
+    flat,
+    /create policy seller_commission_charges_owner_read[\s\S]{0,400}m\.owner_user_id = auth\.uid\(\)/,
+  );
+  assert.match(
+    flat,
+    /create policy seller_commission_charges_owner_read[\s\S]{0,500}or public\.is_admin\(\)/,
+  );
+  assert.ok(
+    flat.includes('if not public.is_admin() then raise exception'),
+    'the config RPC has no gate',
+  );
+  assert.ok(
+    flat.includes("'seller_commission_config_updated'"),
+    'the rate change must be auditable',
+  );
 });

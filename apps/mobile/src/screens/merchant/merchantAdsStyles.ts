@@ -44,7 +44,7 @@ export const styles = StyleSheet.create({
   perfValue: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
   perfLabel: { fontSize: 11, fontWeight: '700', marginTop: 2 },
   campaignHeadline: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', marginTop: 8 },
-  statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: RADII.full },
   statusChipText: { fontSize: 11, fontWeight: '900' },
   actionBtn: {
     paddingHorizontal: 12,

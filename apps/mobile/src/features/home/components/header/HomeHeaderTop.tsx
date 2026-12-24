@@ -41,7 +41,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { TranslationDictionary } from '@/i18n';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
-import { BRAND_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { formatAddressLabel, shortAddressLabel } from '@/features/address/addressLabel';
 import { useSavedAddresses, type SavedAddressSummary } from '@/features/address/useSavedAddresses';
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
     minWidth: 16,
     height: 16,
     paddingHorizontal: 3,
-    borderRadius: 9999,
+    borderRadius: RADII.full,
     /* Gold, not red: the palette has no red fill and does not need one — a badge is the
      * brand colour at badge size, and ink on gold is the same pair every chip uses. */
     backgroundColor: BRAND_COLORS.goldenYellow,
@@ -409,7 +409,7 @@ const styles = StyleSheet.create({
     top: -120,
     width: 280,
     height: 280,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     opacity: 0.26,
   },
   row: {

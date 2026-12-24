@@ -62,23 +62,32 @@ test('product creation is a definer function, not an open INSERT policy', () => 
     fn.includes('public.is_merchant_owner_of_store(p_store_id) or public.is_admin()'),
     'the ownership check is gone — any signed-in user could stock any shop',
   );
-  assert.ok(!/policy[^\n]*products[^\n]*merchant/i.test(sql), 'an INSERT policy was added to products');
+  assert.ok(
+    !/policy[^\n]*products[^\n]*merchant/i.test(sql),
+    'an INSERT policy was added to products',
+  );
   assert.ok(
     fn.includes('revoke all on function public.merchant_create_product')
       ? true
       : code.includes('revoke all on function public.merchant_create_product'),
     'the function is callable by anon',
   );
-  assert.ok(!code.includes('grant execute on function public.merchant_create_product') ||
-    code.includes('to authenticated'), 'the grant is not limited to authenticated');
+  assert.ok(
+    !code.includes('grant execute on function public.merchant_create_product') ||
+      code.includes('to authenticated'),
+    'the grant is not limited to authenticated',
+  );
 });
 
 test('the shelf write reuses a shared product and refuses duplicate names', () => {
   const fn = code.slice(code.indexOf('create or replace function public.merchant_create_product'));
-  assert.ok(fn.includes("where lower(btrim(p.name)) = lower(v_name)"), 'find-or-create is gone');
+  assert.ok(fn.includes('where lower(btrim(p.name)) = lower(v_name)'), 'find-or-create is gone');
   assert.ok(fn.includes("'name_already_on_shelf'"), 'a shop can create two products with one name');
   assert.ok(fn.includes('insert into public.inventory'), 'the shelf row would have no stock');
-  assert.ok(fn.includes("'price_above_mrp'"), 'a price above MRP is no longer refused with an explanation');
+  assert.ok(
+    fn.includes("'price_above_mrp'"),
+    'a price above MRP is no longer refused with an explanation',
+  );
 });
 
 test('rupees become paise, and never a tenth of one', () => {

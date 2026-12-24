@@ -235,6 +235,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           <Pressable
             onPress={() => navigation.goBack()}
             accessibilityRole="button"
+            accessibilityLabel={t.reqContinueShopping}
             style={({ pressed }) => [styles.doneBtn, { opacity: pressed ? 0.9 : 1 }]}
           >
             <LinearGradient

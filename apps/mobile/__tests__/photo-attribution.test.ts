@@ -27,8 +27,14 @@ test('an imported photo keeps its credit', () => {
 });
 
 test('a later scan elsewhere does not disturb the credit', () => {
-  const first = photosAfterScan(EMPTY_PHOTOS, 'sp_off_a', { imageUrl: 'https://x/a.jpg', credit: CREDIT });
-  const second = photosAfterScan(first, 'sp_off_b', { imageUrl: 'https://x/b.jpg', credit: CREDIT });
+  const first = photosAfterScan(EMPTY_PHOTOS, 'sp_off_a', {
+    imageUrl: 'https://x/a.jpg',
+    credit: CREDIT,
+  });
+  const second = photosAfterScan(first, 'sp_off_b', {
+    imageUrl: 'https://x/b.jpg',
+    credit: CREDIT,
+  });
   assert.equal(second.credits['sp_off_a'], CREDIT, 'the first row lost its credit');
   assert.equal(second.credits['sp_off_b'], CREDIT);
 
@@ -38,14 +44,20 @@ test('a later scan elsewhere does not disturb the credit', () => {
 });
 
 test('our own master row needs no credit, and clears a stale one', () => {
-  const imported = photosAfterScan(EMPTY_PHOTOS, 'p1', { imageUrl: 'https://x/off.jpg', credit: CREDIT });
+  const imported = photosAfterScan(EMPTY_PHOTOS, 'p1', {
+    imageUrl: 'https://x/off.jpg',
+    credit: CREDIT,
+  });
   const curated = photosAfterScan(imported, 'p1', { imageUrl: 'https://x/ours.jpg', credit: null });
   assert.equal(curated.urls.p1, 'https://x/ours.jpg');
   assert.equal(curated.credits.p1, undefined, 'a curated photo must not be credited to OFF');
 });
 
 test("the merchant's own upload clears the credit it replaced", () => {
-  const imported = photosAfterScan(EMPTY_PHOTOS, 'p1', { imageUrl: 'https://x/off.jpg', credit: CREDIT });
+  const imported = photosAfterScan(EMPTY_PHOTOS, 'p1', {
+    imageUrl: 'https://x/off.jpg',
+    credit: CREDIT,
+  });
   const own = photosAfterUpload(imported, 'p1', 'https://zise/p1.jpg');
   assert.equal(own.urls.p1, 'https://zise/p1.jpg');
   assert.equal(own.credits.p1, undefined);
@@ -58,7 +70,10 @@ test('a hit with no photo changes nothing', () => {
 });
 
 test('the previous state is never mutated', () => {
-  const before = photosAfterScan(EMPTY_PHOTOS, 'p1', { imageUrl: 'https://x/a.jpg', credit: CREDIT });
+  const before = photosAfterScan(EMPTY_PHOTOS, 'p1', {
+    imageUrl: 'https://x/a.jpg',
+    credit: CREDIT,
+  });
   const snapshot = JSON.stringify(before);
   photosAfterScan(before, 'p2', { imageUrl: 'https://x/b.jpg', credit: CREDIT });
   photosAfterUpload(before, 'p1', 'https://zise/p1.jpg');

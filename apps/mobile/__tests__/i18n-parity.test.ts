@@ -91,6 +91,17 @@ test('the non-English locales are actually translated', async () => {
  */
 const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'appName', // brand
+  /* Merchant orders: a merchant reading Hinglish says "Ready / Closed" exactly
+   * like that — the Devanagari column carries तैयार / बंद. */
+  'moReadyClosed',
+  /* Wallet bazaar: the print-shop service, the VIP pass and the Request-It door
+   * are brand or partner names — a Hinglish speaker says them in Latin script,
+   * and the Devanagari columns carry the transliteration. */
+  'reqItTitle',
+  'wlPerkBwLabel',
+  'wlPerkBwSub',
+  'wlPerkLabelVip',
+  'wlPerkVipTag',
   'freeLabel', // "FREE" is printed on the price tag itself
   'phonePlaceholder', // digits
   'razorpayTitle', // product name
@@ -366,6 +377,9 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   // ── Settlements: the trade word, and a plan name ──────────────────────────
   'mStCommission', // "commission" is how a Makrana shopkeeper says it; there is no shorter Hinglish
   'mStPaidPlan', // "Pro · 0%" — a plan name and a number, not a sentence
+  // ── Rating and tip: words Hinglish says in English ────────────────────────
+  'rtPopular', // "Popular" is the badge's printed word, as on every shop poster
+  'rtTipAmount', // "Tip ₹20" — "tip" is the word, and the amount is a number
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {
