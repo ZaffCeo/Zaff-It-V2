@@ -26,20 +26,27 @@ import { RiderTasksScreen } from '@/screens/rider/RiderTasksScreen';
 import { RiderDeliveryOtpScreen } from '@/screens/rider/RiderDeliveryOtpScreen';
 import { RiderShiftKycScreen } from '@/screens/rider/RiderShiftKycScreen';
 import { RiderEarningsScreen } from '@/screens/rider/RiderEarningsScreen';
+import { RiderZaffyScreen } from '@/screens/rider/RiderZaffyScreen';
 
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RiderStackParamList, RiderTabParamList } from './types';
 
 const RiderTab = createBottomTabNavigator<RiderTabParamList>();
 const RiderStackNav = createNativeStackNavigator<RiderStackParamList>();
 
-export const RiderTabs: React.FC = () => (
+type RiderTabsProps = NativeStackScreenProps<RiderStackParamList, 'RiderTabs'>;
+
+export const RiderTabs: React.FC<RiderTabsProps> = ({ navigation: stackNavigation }) => (
   <RiderTab.Navigator
     tabBar={(props) => <StaffDock {...props} />}
     screenOptions={{ headerShown: false }}
   >
     <RiderTab.Screen name="RiderDuty" options={{ title: 'Duty' }}>
       {({ navigation }) => (
-        <RiderTasksScreen onProceedToOtp={() => navigation.navigate('RiderHandover')} />
+        <RiderTasksScreen
+          onProceedToOtp={() => navigation.navigate('RiderHandover')}
+          onOpenZaffy={() => stackNavigation.navigate('RiderZaffy')}
+        />
       )}
     </RiderTab.Screen>
     <RiderTab.Screen name="RiderHandover" options={{ title: 'Handover' }}>
@@ -80,7 +87,10 @@ export const RiderApp: React.FC = () => {
       {!hasCompletedOnboarding || userId === null ? (
         <RiderStackNav.Screen name="LoginOtp" component={LoginOtpScreen} />
       ) : isRider ? (
-        <RiderStackNav.Screen name="RiderTabs" component={RiderTabs} />
+        <>
+          <RiderStackNav.Screen name="RiderTabs" component={RiderTabs} />
+          <RiderStackNav.Screen name="RiderZaffy" component={RiderZaffyScreen} />
+        </>
       ) : (
         /* Signed in without the role: apply, check status, or sign out. */
         <RiderStackNav.Screen name="RiderApplication" component={RiderApplicationScreen} />

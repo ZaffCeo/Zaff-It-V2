@@ -135,6 +135,8 @@ export type RiderStackParamList = {
    * not been approved yet.
    */
   RiderApplication: undefined;
+  /** Rider-only Zaffy chat: read-only tasks and payout questions. */
+  RiderZaffy: undefined;
 };
 
 export type MerchantTabParamList = {

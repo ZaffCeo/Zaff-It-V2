@@ -275,6 +275,22 @@ export interface TranslationDictionary {
   zaffyActionStock: string;
   zaffyActionShopOpen: string;
   zaffyActionStockBulk: string;
+  /* Rider-only Zaffy entry (`RiderZaffyScreen`): its own small transcript. */
+  rzTitle: string;
+  rzSubtitle: string;
+  rzGreeting: string;
+  rzHint: string;
+  rzPlaceholder: string;
+  rzSendA11y: string;
+  rzBackA11y: string;
+  rzEntryLabel: string;
+  rzEntryA11y: string;
+  rzSuggestionTasks: string;
+  rzSuggestionPayout: string;
+  rzErrorNetwork: string;
+  rzErrorBusy: string;
+  rzErrorGeneric: string;
+  rzErrorSignIn: string;
   inviteTitle: string;
   inviteCoinsEarned: string;
   inviteYourCode: string;
