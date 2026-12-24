@@ -48,7 +48,8 @@ export function normaliseLanguageTag(tag: string | null | undefined): string {
   if (!tag) return 'en';
   const t = tag.trim();
   if (t === 'hi' || t === 'hi-IN' || t === 'hindi') return 'hi';
-  if (t === 'hi-Latn' || t === 'hinglish' || t === 'hi-Latn-IN' || t === 'hinglish-IN') return 'hi-Latn';
+  if (t === 'hi-Latn' || t === 'hinglish' || t === 'hi-Latn-IN' || t === 'hinglish-IN')
+    return 'hi-Latn';
   if (t === 'mr' || t === 'mr-IN' || t === 'marwari' || t === 'mwr-IN') return 'mwr';
   // `en` first, then every English variant the app or an older client may send.
   if (t === 'en' || t.startsWith('en-') || t.startsWith('en_')) return 'en';

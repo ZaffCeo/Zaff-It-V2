@@ -286,6 +286,19 @@ export const zaffyApi = {
 
   clearShoppingList: () => call<{ cleared: boolean }>('/shopping-list', { method: 'DELETE' }),
 
+  /**
+   * Fill the cart from the list. The server picks one store (a cart belongs to
+   * one store) and answers with what went in and what did not, so the screen
+   * never has to guess which shop was chosen.
+   */
+  fillCartFromList: () =>
+    call<{
+      ok: boolean;
+      store: string | null;
+      added: Array<{ name: string; qty: number; price_paise: number | null }>;
+      missing: Array<{ name: string; reason: 'not_found' | 'out_of_stock' | 'other_store' }>;
+    }>('/shopping-list/fill-cart', { method: 'POST' }),
+
   getSettings: () => call<{ settings: ZaffySettings }>('/settings'),
 
   saveSettings: (patch: Partial<ZaffySettings>) =>

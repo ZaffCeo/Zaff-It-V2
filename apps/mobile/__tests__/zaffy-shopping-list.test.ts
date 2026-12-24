@@ -9,7 +9,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { directPlan } from '../../../supabase/functions/_shared/directAnswers.ts';
+import { readFileSync } from 'node:fs';
 import {
+  emptyListReply,
   formatListAdded,
   formatListReply,
   LIST_LIMIT,
@@ -164,4 +166,43 @@ test('nothing to confirm or unreadable rows return null', () => {
 test('the full-list message carries the limit that produced it', () => {
   assert.match(listFullReply('en'), new RegExp(String(LIST_LIMIT)));
   assert.match(listFullReply('hi'), new RegExp(String(LIST_LIMIT)));
+});
+
+test('"list se cart banao" is a cart fill, not a list add', () => {
+  /* The words for it ("daal do", "banao") are already claimed by add and show,
+   * so the cart word has to win or the customer gets a duplicate line instead of
+   * a cart. */
+  assert.equal(listIntent('list se cart banao'), 'cart');
+  assert.equal(listIntent('meri list ka cart bana do'), 'cart');
+  assert.equal(listIntent('poori list cart me daal do'), 'cart');
+  assert.equal(listIntent('लिस्ट से कार्ट बनाओ'), 'cart');
+  /* Without the list word this is an ordinary cart request for the model. */
+  assert.equal(listIntent('doodh cart me daal do'), null);
+  /* The old intents still resolve. */
+  assert.equal(listIntent('list me 2 litre doodh daal do'), 'add');
+  assert.equal(listIntent('meri list dikhao'), 'show');
+  assert.equal(listIntent('list clear kar do'), 'clear');
+});
+
+test('the cart-from-list path answers without a model round', () => {
+  const fn = readFileSync(
+    new URL('../../../supabase/functions/zaffy-ai-assistant/index.ts', import.meta.url),
+    'utf8',
+  );
+  assert.match(
+    fn,
+    /listIntent\(query\) === 'cart'/,
+    'the cart intent must be handled before the tool loop',
+  );
+  assert.match(
+    fn,
+    /name: 'fill_cart_from_list'/,
+    'and it must exist as a tool for the model to reach',
+  );
+  assert.match(fn, /formatCartFromListReply\(/, 'the reply is formatted, not generated');
+});
+
+test('an empty list is told to write one first, not given an empty cart', () => {
+  assert.match(emptyListReply('en'), /list is empty/i);
+  assert.match(emptyListReply('hi'), /लिस्ट खाली है/);
 });

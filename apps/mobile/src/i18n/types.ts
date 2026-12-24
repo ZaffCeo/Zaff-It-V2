@@ -238,6 +238,15 @@ export interface TranslationDictionary {
   shoppingListClear: string;
   shoppingListLeft: string;
   shoppingListError: string;
+  shoppingListMakeCart: string;
+  shoppingListFilling: string;
+  shoppingListCartDone: string;
+  shoppingListNothingAdded: string;
+  shoppingListSeeCart: string;
+  shoppingListDismiss: string;
+  shoppingListReasonNotFound: string;
+  shoppingListReasonOutOfStock: string;
+  shoppingListReasonOtherStore: string;
   zaffyChatSettings: string;
   zaffyChatRetryA11y: string;
   zaffyChatConfirmA11y: string;

@@ -117,10 +117,7 @@ test('a row we cannot read returns null, so the model answers instead', () => {
 
 test('a missing price is omitted rather than printed as zero', () => {
   const text = String(
-    formatRepeatAnswer(
-      { order_number: 'ZAF-2', items: [{ name: 'Curd 400g', qty: 1 }] },
-      'en',
-    ),
+    formatRepeatAnswer({ order_number: 'ZAF-2', items: [{ name: 'Curd 400g', qty: 1 }] }, 'en'),
   );
   assert.match(text, /1 × Curd 400g/);
   assert.doesNotMatch(text, /₹0/);

@@ -20,6 +20,7 @@ import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { zaffyApi } from '@/integrations/ai/zaffy';
 import type { ZaffyListItem } from '@/integrations/ai/zaffy';
 import { log } from '@/core/logging/logger';
+import { ShoppingListCartResult, type FillResult } from './ShoppingListCartResult';
 import { shoppingListStyles as s } from './shoppingListStyles';
 
 /**
@@ -43,6 +44,8 @@ export const ShoppingListScreen: React.FC = () => {
   const t = getTranslation(language);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  const [filling, setFilling] = useState(false);
+  const [fill, setFill] = useState<FillResult | null>(null);
 
   const load = useCallback(async () => (await zaffyApi.getShoppingList()).items, []);
   const { data, loading, error, reload, setData } = useAsyncData<ZaffyListItem[]>({
@@ -51,6 +54,24 @@ export const ShoppingListScreen: React.FC = () => {
   });
 
   const remaining = data.filter((item) => !item.checked).length;
+
+  /**
+   * The list becomes a cart in one call. The server decides which shop (a cart
+   * belongs to one store) and answers with what went in and what did not, so
+   * this screen never guesses and never claims more than was written.
+   */
+  const makeCart = useCallback(async () => {
+    if (filling) return;
+    setFilling(true);
+    try {
+      setFill(await zaffyApi.fillCartFromList());
+    } catch (err) {
+      log.warn('shopping list: cart fill failed', { err: String(err) });
+      Alert.alert(t.shoppingListTitle, t.shoppingListError);
+    } finally {
+      setFilling(false);
+    }
+  }, [filling, t.shoppingListError, t.shoppingListTitle]);
 
   const add = useCallback(async () => {
     const name = draft.trim();
@@ -226,6 +247,27 @@ export const ShoppingListScreen: React.FC = () => {
                   <Text style={s.count}>
                     {remaining} / {data.length} {t.shoppingListLeft}
                   </Text>
+                  {fill ? (
+                    <ShoppingListCartResult
+                      result={fill}
+                      t={t}
+                      onSeeCart={() => navigation.navigate('CartTab' as never)}
+                      onDismiss={() => setFill(null)}
+                    />
+                  ) : remaining > 0 ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={t.shoppingListMakeCart}
+                      onPress={() => void makeCart()}
+                      disabled={filling}
+                      style={[s.cartButton, filling ? s.cartButtonOff : null]}
+                    >
+                      <Ionicons name="cart-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
+                      <Text style={s.cartButtonText}>
+                        {filling ? t.shoppingListFilling : t.shoppingListMakeCart}
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </View>
               ) : undefined
             }

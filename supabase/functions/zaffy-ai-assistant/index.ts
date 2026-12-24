@@ -60,7 +60,11 @@ import {
   shoppingIntent,
 } from '../_shared/shopping.ts';
 import {
+  formatCartFromListReply,
+  planCartFromList,
+  type CatalogueOffer,
   formatListAdded,
+  emptyListReply,
   formatListReply,
   LIST_LIMIT,
   listFullReply,
@@ -983,6 +987,71 @@ const customerTools: ToolDef[] = [
     },
   },
   {
+    name: 'fill_cart_from_list',
+    description:
+      "Fill the cart from the customer's shopping list: matches each unchecked line to a real product, picks the one store that covers the most lines, and reports what it could not put in and why. Writes.",
+    actor: 'customer',
+    write: true,
+    args: z.object({}),
+    exec: async (ctx) => {
+      const { data: listId } = await ctx.user.rpc('zaffy_default_list');
+      if (!listId) return { ok: false, reason: 'NO_LIST' };
+      const { data: rows, error } = await ctx.user
+        .from('zaffy_shopping_list_items')
+        .select('name, qty, checked, position')
+        .eq('list_id', listId)
+        .eq('checked', false)
+        .order('position', { ascending: true });
+      if (error) throw new Error(error.message);
+      const wants = ((rows ?? []) as Array<Json>).map((row) => ({
+        name: String(row.name),
+        qty: Math.max(1, Number(row.qty ?? 1)),
+      }));
+      if (wants.length === 0) return { ok: false, reason: 'EMPTY_LIST' };
+
+      const offersByLine: CatalogueOffer[][] = [];
+      for (const want of wants) {
+        const { data } = await ctx.user.rpc('search_products', {
+          p_query: want.name,
+          p_store_id: null,
+          p_category_id: null,
+          p_limit: 8,
+        });
+        offersByLine.push((data ?? []) as CatalogueOffer[]);
+      }
+
+      const plan = planCartFromList(wants, offersByLine);
+      const cartTool = ALL_TOOLS.find((candidate) => candidate.name === 'add_to_cart');
+      const added: typeof plan.filled = [];
+      const refused: string[] = [];
+      for (const line of plan.filled) {
+        const result = cartTool
+          ? ((await cartTool.exec(ctx, {
+              product_id: line.productId,
+              qty: line.qty,
+              store_id: plan.storeId ?? undefined,
+            })) as { ok?: boolean })
+          : { ok: false };
+        if (result?.ok) added.push(line);
+        else refused.push(line.name);
+      }
+      /* A line the write refused is not "added": say so with the same three
+       * reasons the plan already speaks, so the reply cannot overstate. */
+      const missing = [
+        ...plan.missing,
+        ...refused.map((name) => ({ name, reason: 'out_of_stock' as const })),
+      ];
+      return {
+        ok: added.length > 0,
+        store: plan.storeName,
+        store_id: plan.storeId,
+        added,
+        missing,
+        cart: await cartSnapshot(ctx),
+      };
+    },
+  },
+  {
     name: 'get_shopping_list',
     description: "The customer's shopping list lines (read-only).",
     actor: 'customer',
@@ -1103,6 +1172,9 @@ const customerTools: ToolDef[] = [
     args: z.object({
       product_id: z.string().uuid(),
       qty: z.number().int().min(1).max(20).optional(),
+      /* Pinned by fill_cart_from_list: one cart, one store, so every line has to
+         come from the store the plan chose instead of the cheapest offer. */
+      store_id: z.string().uuid().optional(),
     }),
     exec: async (ctx, a) => {
       const qty = Number(a.qty ?? 1);
@@ -1127,7 +1199,9 @@ const customerTools: ToolDef[] = [
         .eq('status', 'active')
         .maybeSingle();
       let chosen: Json | undefined;
-      if (activeCart) chosen = list.find((o) => o.store_id === (activeCart as Json).store_id);
+      if (a.store_id) chosen = list.find((o) => o.store_id === a.store_id);
+      if (!chosen && activeCart)
+        chosen = list.find((o) => o.store_id === (activeCart as Json).store_id);
       if (!chosen)
         chosen = list.find((o) => (o.stores as Json | undefined)?.is_open === true) ?? chosen;
       const cap = Math.min(qty, Number(chosen!.max_qty_per_order ?? 10));
@@ -2935,6 +3009,90 @@ async function runChat(
     }
   }
 
+  /*
+   * 4.8 "list se cart banao" — the list's whole point, and it needs no model.
+   *
+   * The work is matching (which shop, which product, what is missing), and that
+   * is arithmetic on the catalogue, not prose. The planner is pinned by
+   * zaffy-list-to-cart.test.ts. A list that matches nothing still answers here
+   * with the three reasons, because sending it to the model would produce a
+   * confident sentence about a cart that never changed.
+   */
+  if (ctx.actorRole === 'customer' && ctx.accessMode === 'user' && listIntent(query) === 'cart') {
+    const tool = ALL_TOOLS.find((candidate) => candidate.name === 'fill_cart_from_list');
+    if (tool) {
+      try {
+        const result = (await tool.exec(ctx, {})) as {
+          ok: boolean;
+          reason?: string;
+          store?: string | null;
+          added?: Array<{ name: string; qty: number; pricePaise: number | null }>;
+          missing?: Array<{ name: string; reason: 'not_found' | 'out_of_stock' | 'other_store' }>;
+        };
+        const answerLanguage = contentLang(locale);
+        const text =
+          result.reason === 'EMPTY_LIST'
+            ? emptyListReply(answerLanguage)
+            : formatCartFromListReply(
+                {
+                  storeId: null,
+                  storeName: result.store ?? null,
+                  filled: result.added ?? [],
+                  missing: result.missing ?? [],
+                },
+                answerLanguage,
+              );
+
+        await logTool(
+          admin,
+          ctx.userId,
+          ctx.actorRole,
+          'fill_cart_from_list',
+          'write',
+          null,
+          null,
+          {},
+          result.ok ? 'success' : 'empty',
+        );
+        if (convId) {
+          try {
+            await admin.from('zaffy_messages').insert([
+              {
+                conversation_id: convId,
+                user_id: ctx.userId,
+                role: 'user',
+                content: query.slice(0, CFG.maxMessageChars),
+                message_metadata: { locale },
+              },
+              {
+                conversation_id: convId,
+                user_id: ctx.userId,
+                role: 'assistant',
+                content: text,
+                provider: 'direct',
+                model: 'fill_cart_from_list',
+                message_metadata: { locale, direct: 'fill_cart_from_list' },
+              },
+            ]);
+          } catch {
+            /* persistence is best-effort */
+          }
+        }
+        return {
+          reply: text,
+          conversationId: convId,
+          proposals: [],
+          toolTrace: [{ tool: 'fill_cart_from_list', ok: result.ok, write: true }],
+          personality,
+          provider: 'direct',
+          model: 'fill_cart_from_list',
+        };
+      } catch {
+        /* fall through to the tool loop */
+      }
+    }
+  }
+
   // 5. Tool loop
   const turns: ChatTurn[] = [...history, { role: 'user', content: query }];
   const proposals: Json[] = [];
@@ -4277,6 +4435,36 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonOk({ cleared: true });
     }
     return jsonError(405, 'VALIDATION_ERROR', 'Method not allowed', requestId);
+  }
+
+  /*
+   * POST /shopping-list/fill-cart — the same planner the chat path uses, exposed
+   * so the list screen can offer one button instead of asking the customer to
+   * type a sentence. One code path, so the screen and the chat can never disagree
+   * about which shop was chosen or what was left out.
+   */
+  if (route === 'shopping-list/fill-cart' && req.method === 'POST') {
+    const tool = ALL_TOOLS.find((candidate) => candidate.name === 'fill_cart_from_list');
+    if (!tool) return jsonError(500, 'VALIDATION_ERROR', 'fill unavailable', requestId);
+    const result = (await tool.exec(ctx, {})) as {
+      ok: boolean;
+      reason?: string;
+      store?: string | null;
+      added?: Array<{ name: string; qty: number; pricePaise: number | null }>;
+      missing?: Array<{ name: string; reason: string }>;
+    };
+    if (result.reason === 'EMPTY_LIST')
+      return jsonError(409, 'EMPTY_LIST', emptyListReply('en'), requestId);
+    return jsonOk({
+      ok: result.ok,
+      store: result.store ?? null,
+      added: (result.added ?? []).map((line) => ({
+        name: line.name,
+        qty: line.qty,
+        price_paise: line.pricePaise,
+      })),
+      missing: result.missing ?? [],
+    });
   }
 
   const listItemMatch = route.match(/^shopping-list\/([0-9a-f-]{36})$/i);

@@ -26,7 +26,7 @@ export const LIST_LIMIT = 40;
 /** More than this many lines in one message is a shopping trip, not a sentence. */
 export const LIST_PARSE_LIMIT = 20;
 
-export type ListIntent = 'add' | 'show' | 'clear';
+export type ListIntent = 'add' | 'show' | 'clear' | 'cart';
 
 /** Units we recognise, with the Hindi/Hinglish spellings people actually type. */
 const UNITS: Record<string, string> = {
@@ -95,6 +95,11 @@ const LIST_WORD = /\blist\b|\blist\s*me\b|\bsuchi\b|\bसूची\b|लिस�
 const ADD_WORD = /\badd\b|\bdaal\b|\bdaalo\b|डाल|\bजोड़ो\b|\bjodo\b|\blagao\b|\bलगाओ\b/i;
 const SHOW_WORD = /\bdikha\b|\bdikhao\b|\bbatao\b|\bshow\b|\bदिखा\b|\bबता\b|\bkya\s+hai\b/i;
 const CLEAR_WORD = /\bclear\b|\bkhali\b|\bkhali\s*karo\b|\bhata\s*do\b|\bसाफ\b|\bखाली\b|\bहटा\b/i;
+/* "list se cart banao" is a cart fill, not a list add: the customer is asking
+ * the list to *become* a cart, and the words for it ("daal do", "banao") are the
+ * same words the add and show paths already claim. So the cart word is checked
+ * first and wins. */
+const CART_WORD = /\bcart\b|\bbasket\b|कार्ट|बास्केट|\btrolley\b/i;
 
 /** What the customer is asking the list to do, or null. */
 export function listIntent(question: string): ListIntent | null {
@@ -104,6 +109,7 @@ export function listIntent(question: string): ListIntent | null {
        second is the safe side of that ambiguity. */
     return null;
   }
+  if (CART_WORD.test(question)) return 'cart';
   if (CLEAR_WORD.test(question)) return 'clear';
   if (ADD_WORD.test(question)) return 'add';
   if (SHOW_WORD.test(question)) return 'show';
@@ -233,6 +239,7 @@ const LIST_COPY: Record<
     more: (n: number) => string;
     cta: string;
     full: string;
+    cartEmpty: string;
   }
 > = {
   en: {
@@ -241,6 +248,8 @@ const LIST_COPY: Record<
     more: (n) => `…and ${n} more.`,
     cta: 'Say "list se cart banao" when you want to shop it.',
     full: `A list stops at ${LIST_LIMIT} items — remove something before adding more.`,
+    cartEmpty:
+      'Your list is empty, so there is nothing to put in the cart yet. Say "list me 2 litre doodh daal do" and then ask me to make the cart.',
     added: (names) => `Added: ${names}.`,
   },
   hi: {
@@ -249,6 +258,8 @@ const LIST_COPY: Record<
     more: (n) => `…और ${n} और।`,
     cta: 'खरीदना हो तो कहिए "लिस्ट से कार्ट बनाओ"।',
     full: `लिस्ट ${LIST_LIMIT} चीज़ों पर रुक जाती है — पहले कुछ हटाइए।`,
+    cartEmpty:
+      'आपकी लिस्ट खाली है, कार्ट में डालने को कुछ नहीं है। पहले कहिए "लिस्ट में 2 लीटर दूध डाल दो", फिर कार्ट बनवाइए।',
     added: (names) => `जोड़ दिया: ${names}।`,
   },
   'hi-Latn': {
@@ -258,6 +269,8 @@ const LIST_COPY: Record<
     more: (n) => `…aur ${n} aur.`,
     cta: 'Kharidna ho to boliye "list se cart banao".',
     full: `List ${LIST_LIMIT} cheezon par ruk jaati hai — pehle kuch hataiye.`,
+    cartEmpty:
+      'Aapki list khali hai, cart me daalne ko kuch nahi. Pehle kahiye "list me 2 litre doodh daal do", phir cart banwaiye.',
     added: (names) => `Jod diya: ${names}.`,
   },
   mwr: {
@@ -266,6 +279,8 @@ const LIST_COPY: Record<
     more: (n) => `…अर ${n} और।`,
     cta: 'खरीदणो हो तो कहो "लिस्ट सूं कार्ट बणाओ"।',
     full: `लिस्ट ${LIST_LIMIT} चीज़ां पर रुक जावे — पैलां कुछ हटावो।`,
+    cartEmpty:
+      'थारी लिस्ट खाली है, कार्ट में घालण खातर कुछ कोनी। पैली कहो "लिस्ट में 2 लीटर दूध घाल दो", फेर कार्ट बणवाओ।',
     added: (names) => `घाल दिया: ${names}।`,
   },
 };
@@ -319,6 +334,11 @@ export function formatListReply(rows: unknown, language: FaqLanguage): string | 
   if (hidden > 0) out.push(copy.more(hidden));
   out.push(copy.cta);
   return out.join('\n');
+}
+
+/** The line the customer sees when they ask for a cart from an empty list. */
+export function emptyListReply(language: FaqLanguage): string {
+  return (LIST_COPY[language] ?? LIST_COPY.en).cartEmpty;
 }
 
 /** The line the customer sees when the list is already at `LIST_LIMIT`. */

@@ -366,6 +366,9 @@ export function isGreetingOnly(message: string): boolean {
   /* "hi zaffy" is the same act as "hi": addressing the assistant by name does
    * not make a greeting less of a greeting, and the alternative is 20 more
    * lines in the set. Stripped as a whole word so "zafran" survives. */
-  const bare = q.replace(/\bzaffy\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const bare = q
+    .replace(/\bzaffy\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   return bare.length > 0 && GREETING_ONLY.has(bare);
 }
