@@ -189,6 +189,22 @@ export async function applyMigrations(db, { files = migrationFiles() } = {}) {
     }
   }
 
+  // Fixtures insert zones with the production window (06:00-21:00 IST) and the
+  // service-hours guard reads the clock, so after 21:00 every direct order
+  // insert is refused as if a constraint were missing. Open it for the test
+  // database, both for seeded rows and for zones a fixture creates later; a
+  // suite that tests the guard sets its own hours.
+  await db
+    .exec(
+      `alter table public.service_zones
+         alter column service_open_time set default '00:00:00',
+         alter column service_close_time set default '23:59:59';
+       update public.service_zones
+          set service_open_time = '00:00:00', service_close_time = '23:59:59',
+              night_close_time = null;`,
+    )
+    .catch(() => undefined);
+
   return { applied, failed };
 }
 

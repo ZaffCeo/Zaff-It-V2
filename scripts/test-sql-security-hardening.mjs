@@ -129,17 +129,6 @@ const shop = await one(
   `select s.id store_id, s.service_zone_id zone_id from public.stores s limit 1`,
 );
 
-/* The seed zone closes at 21:00 IST. Without this the run after 21:00 inserts
-   zero orders and reports the rate limiter as missing; the other suites widen
-   the window for the same reason. */
-await db.query(
-  `update public.service_zones
-      set service_open_time = '00:00:00', service_close_time = '23:59:59',
-          night_close_time = null
-    where id = $1`,
-  [shop.zone_id],
-);
-
 let made = 0;
 let limitedAt = null;
 let firstError = null;
