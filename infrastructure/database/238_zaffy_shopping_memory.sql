@@ -136,3 +136,8 @@ create trigger trg_zaffy_memory_audit
  * only. A customer must not be able to read or forge another user's trail, so
  * there is no customer policy on audit_logs here — 001 owns that table's policy.
  */
+
+/* A trigger function is not an endpoint (236's rule, restated for this file):
+ * the security-hardening suite requires zero trigger functions executable by
+ * anon, and triggers run as the table owner regardless of the caller's grant. */
+revoke all on function public.zaffy_memory_audit() from public, anon, authenticated;

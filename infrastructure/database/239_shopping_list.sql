@@ -253,3 +253,8 @@ $$;
 
 revoke all on function public.zaffy_default_list() from public;
 grant execute on function public.zaffy_default_list() to authenticated;
+
+/* Same rule as 236/238 for the list triggers: none of these is callable. */
+revoke all on function public.zaffy_list_item_owner() from public, anon, authenticated;
+revoke all on function public.zaffy_list_touch() from public, anon, authenticated;
+revoke all on function public.zaffy_list_audit() from public, anon, authenticated;

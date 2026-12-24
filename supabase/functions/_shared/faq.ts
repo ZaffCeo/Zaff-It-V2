@@ -107,6 +107,9 @@ export interface FaqEntry {
   answers: Record<FaqLanguage, string>;
 }
 
+/** The topic union, named so callers can say "one of these" without restating it. */
+export type FaqTopic = FaqEntry['topic'];
+
 /**
  * The answers below are the shop's published facts, not a paraphrase of them.
  * Where a number appears, the source column/file is named inline so the next

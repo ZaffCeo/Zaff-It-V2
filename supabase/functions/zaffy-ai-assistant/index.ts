@@ -60,9 +60,6 @@ import {
   shoppingIntent,
 } from '../_shared/shopping.ts';
 import {
-  formatCartFromListReply,
-  planCartFromList,
-  type CatalogueOffer,
   formatListAdded,
   emptyListReply,
   formatListReply,
@@ -71,6 +68,11 @@ import {
   listIntent,
   parseListItems,
 } from '../_shared/shoppingList.ts';
+import {
+  formatCartFromListReply,
+  planCartFromList,
+  type CatalogueOffer,
+} from '../_shared/listToCart.ts';
 import {
   looksLikeLiveFact,
   memoryEnabled,
@@ -969,7 +971,12 @@ const customerTools: ToolDef[] = [
         .select('id', { count: 'exact', head: true })
         .eq('list_id', listId);
       const room = Math.max(0, LIST_LIMIT - (count ?? 0));
-      const take = a.items.slice(0, room);
+      const requested = (a.items ?? []) as Array<{
+        name: string;
+        qty?: number;
+        unit?: string | null;
+      }>;
+      const take = requested.slice(0, room);
       if (take.length > 0) {
         const { error } = await ctx.user.from('zaffy_shopping_list_items').insert(
           take.map((line, i) => ({
@@ -983,7 +990,7 @@ const customerTools: ToolDef[] = [
         );
         if (error) throw new Error(error.message);
       }
-      return { added: take, skipped: a.items.length - take.length };
+      return { added: take, skipped: requested.length - take.length };
     },
   },
   {
@@ -1119,7 +1126,11 @@ const customerTools: ToolDef[] = [
       order_id: z.string().uuid().optional(),
     }),
     exec: async (ctx, a) => {
-      let q = ctx.user.from('orders').select('id, order_number, status, payment_method, total_paise, placed_at, delivered_at, store_id, stores(name), order_items(product_id, products(name), qty, unit_price_paise), payments(provider, status, amount_paise, razorpay_order_id), delivery_tasks(status, rider_id, assigned_at, delivered_at)');
+      let q = ctx.user
+        .from('orders')
+        .select(
+          'id, order_number, status, payment_method, total_paise, placed_at, delivered_at, store_id, stores(name), order_items(product_id, products(name), qty, unit_price_paise), payments(provider, status, amount_paise, razorpay_order_id), delivery_tasks(status, rider_id, assigned_at, delivered_at)',
+        );
       if (a.order_number) q = q.eq('order_number', String(a.order_number).toUpperCase());
       else if (a.order_id) q = q.eq('id', a.order_id);
       else return { error: 'order_number or order_id required' };
@@ -1201,8 +1212,11 @@ const customerTools: ToolDef[] = [
       if (!chosen)
         chosen = list.find((o) => (o.stores as Json | undefined)?.is_open === true) ?? chosen;
       const cap = Math.min(qty, Number(chosen!.max_qty_per_order ?? 10));
-      const invEmbed = chosen!.inventory as { available_to_sell: number } | Array<{ available_to_sell: number }> | undefined;
-      const stock = Number((Array.isArray(invEmbed) ? invEmbed[0] : invEmbed)?.available_to_sell ?? 0);
+      const invEmbed = chosen!.inventory as
+        { available_to_sell: number } | Array<{ available_to_sell: number }> | undefined;
+      const stock = Number(
+        (Array.isArray(invEmbed) ? invEmbed[0] : invEmbed)?.available_to_sell ?? 0,
+      );
       if (stock < 1) return { ok: false, reason: 'OUT_OF_STOCK' };
       const finalQty = Math.min(cap, stock);
       if (activeCart && (activeCart as Json).store_id !== chosen!.store_id) {
@@ -2300,7 +2314,10 @@ async function runChat(
    * stock claim, because memory must never outrank a tool result.
    */
   let memoryBlock = '';
-  if (ctx.accessMode === 'user' && memoryEnabled(settings?.memory_enabled)) {
+  if (
+    ctx.accessMode === 'user' &&
+    memoryEnabled(settings?.memory_enabled as boolean | null | undefined)
+  ) {
     const { data: mems } = await ctx.user
       .from('zaffy_user_memories')
       .select(
@@ -3035,7 +3052,12 @@ async function runChat(
           ok: boolean;
           reason?: string;
           store?: string | null;
-          added?: Array<{ name: string; qty: number; pricePaise: number | null }>;
+          added?: Array<{
+            name: string;
+            productId: string;
+            qty: number;
+            pricePaise: number | null;
+          }>;
           missing?: Array<{ name: string; reason: 'not_found' | 'out_of_stock' | 'other_store' }>;
         };
         const answerLanguage = contentLang(locale);
@@ -3061,7 +3083,7 @@ async function runChat(
           null,
           null,
           {},
-          result.ok ? 'success' : 'empty',
+          result.ok ? 'success' : 'error',
         );
         if (convId) {
           try {
@@ -3136,7 +3158,7 @@ async function runChat(
            */
           try {
             const { cap } = dailyCap(provider, model);
-            const { data, error } = await adminClient.rpc('check_rate_limit', {
+            const { data, error } = await admin.rpc('check_rate_limit', {
               p_key: quotaKey(provider, model),
               p_max: cap,
               p_window_sec: QUOTA_WINDOW_SEC,
@@ -3544,7 +3566,7 @@ async function runChat(
         .eq('id', convId);
       /* Extraction obeys the same switch as injection: a customer who never
          opted in must not have rows written about them at all. */
-      if (memoryEnabled(settings?.memory_enabled))
+      if (memoryEnabled(settings?.memory_enabled as boolean | null | undefined))
         pendingMemories = await extractMemories(admin, ctx.userId!, query);
     } catch {
       /* persistence best-effort; reply still returned */
@@ -3788,11 +3810,29 @@ async function executeProposal(
       .eq('product_id', p.product_id)
       .maybeSingle();
     if (!sp) return fail(404, 'NOT_FOUND', 'Product not listed in this store');
-    if (p.selling_price_paise > Number((sp as Json).mrp_paise)) return fail(400, 'VALIDATION_ERROR', 'Selling price cannot exceed MRP');
-    const { error: priceErr } = await admin.from('store_products').update({ selling_price_paise: p.selling_price_paise }).eq('id', (sp as Json).id as string);
-    if (priceErr) return fail(502, 'WRITE_FAILED', `Price change was not saved: ${priceErr.message}`);
-    await markProposal(admin, pid, { status: 'completed', result: { updated: 'selling_price_paise', value: p.selling_price_paise } });
-    await logTool(admin, ctx.userId, ctx.actorRole, 'execute_update_product_price', 'write', 'store_products', String((sp as Json).id), payload, 'success');
+    if (p.selling_price_paise > Number((sp as Json).mrp_paise))
+      return fail(400, 'VALIDATION_ERROR', 'Selling price cannot exceed MRP');
+    const { error: priceErr } = await admin
+      .from('store_products')
+      .update({ selling_price_paise: p.selling_price_paise })
+      .eq('id', (sp as Json).id as string);
+    if (priceErr)
+      return fail(502, 'WRITE_FAILED', `Price change was not saved: ${priceErr.message}`);
+    await markProposal(admin, pid, {
+      status: 'completed',
+      result: { updated: 'selling_price_paise', value: p.selling_price_paise },
+    });
+    await logTool(
+      admin,
+      ctx.userId,
+      ctx.actorRole,
+      'execute_update_product_price',
+      'write',
+      'store_products',
+      String((sp as Json).id),
+      payload,
+      'success',
+    );
     return { status: 200, body: { confirmed: true, action: type, result: { ok: true } } };
   }
 
@@ -3815,11 +3855,23 @@ async function executeProposal(
       .maybeSingle();
     if (inv) {
       const reserved = Number((inv as Json).reserved_qty ?? 0);
-      if (p.on_hand_qty < reserved) return fail(400, 'VALIDATION_ERROR', `on_hand_qty below reserved (${reserved})`);
-      const { error: stockErr } = await admin.from('inventory').update({ on_hand_qty: p.on_hand_qty }).eq('id', (inv as Json).id as string);
-      if (stockErr) return fail(502, 'WRITE_FAILED', `Stock change was not saved: ${stockErr.message}`);
+      if (p.on_hand_qty < reserved)
+        return fail(400, 'VALIDATION_ERROR', `on_hand_qty below reserved (${reserved})`);
+      const { error: stockErr } = await admin
+        .from('inventory')
+        .update({ on_hand_qty: p.on_hand_qty })
+        .eq('id', (inv as Json).id as string);
+      if (stockErr)
+        return fail(502, 'WRITE_FAILED', `Stock change was not saved: ${stockErr.message}`);
     } else {
-      const { error: insErr } = await admin.from('inventory').insert({ store_product_id: (sp as Json).id as string, store_id: p.store_id, on_hand_qty: p.on_hand_qty, reserved_qty: 0 });
+      const { error: insErr } = await admin
+        .from('inventory')
+        .insert({
+          store_product_id: (sp as Json).id as string,
+          store_id: p.store_id,
+          on_hand_qty: p.on_hand_qty,
+          reserved_qty: 0,
+        });
       if (insErr) return fail(502, 'WRITE_FAILED', `Stock row was not created: ${insErr.message}`);
     }
     await markProposal(admin, pid, {
@@ -3845,10 +3897,27 @@ async function executeProposal(
     if (!parsed.success) return fail(400, 'VALIDATION_ERROR', 'Invalid availability payload');
     const p = parsed.data;
     if (!ownsStore(p.store_id)) return fail(403, 'FORBIDDEN', 'Not your store');
-    const { error: availErr } = await admin.from('stores').update({ is_open: p.is_open }).eq('id', p.store_id);
-    if (availErr) return fail(502, 'WRITE_FAILED', `Availability change was not saved: ${availErr.message}`);
-    await markProposal(admin, pid, { status: 'completed', result: { updated: 'is_open', value: p.is_open } });
-    await logTool(admin, ctx.userId, ctx.actorRole, 'execute_update_shop_availability', 'write', 'stores', p.store_id, payload, 'success');
+    const { error: availErr } = await admin
+      .from('stores')
+      .update({ is_open: p.is_open })
+      .eq('id', p.store_id);
+    if (availErr)
+      return fail(502, 'WRITE_FAILED', `Availability change was not saved: ${availErr.message}`);
+    await markProposal(admin, pid, {
+      status: 'completed',
+      result: { updated: 'is_open', value: p.is_open },
+    });
+    await logTool(
+      admin,
+      ctx.userId,
+      ctx.actorRole,
+      'execute_update_shop_availability',
+      'write',
+      'stores',
+      p.store_id,
+      payload,
+      'success',
+    );
     return { status: 200, body: { confirmed: true, action: type, result: { ok: true } } };
   }
 
@@ -3879,10 +3948,25 @@ async function executeProposal(
         continue;
       }
       const { error: bulkErr } = inv
-        ? await admin.from('inventory').update({ on_hand_qty: item.on_hand_qty }).eq('id', (inv as Json).id as string)
-        : await admin.from('inventory').insert({ store_product_id: (sp as Json).id as string, store_id: p.store_id, on_hand_qty: item.on_hand_qty, reserved_qty: 0 });
+        ? await admin
+            .from('inventory')
+            .update({ on_hand_qty: item.on_hand_qty })
+            .eq('id', (inv as Json).id as string)
+        : await admin
+            .from('inventory')
+            .insert({
+              store_product_id: (sp as Json).id as string,
+              store_id: p.store_id,
+              on_hand_qty: item.on_hand_qty,
+              reserved_qty: 0,
+            });
       if (bulkErr) {
-        results.push({ product_id: item.product_id, ok: false, reason: 'WRITE_FAILED', error: bulkErr.message });
+        results.push({
+          product_id: item.product_id,
+          ok: false,
+          reason: 'WRITE_FAILED',
+          error: bulkErr.message,
+        });
         continue;
       }
       results.push({ product_id: item.product_id, ok: true });
@@ -4221,7 +4305,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .select('*')
       .order('updated_at', { ascending: false })
       .limit(50);
-    return jsonOk({ enabled: memoryEnabled(settings?.memory_enabled), memories: data ?? [] });
+    return jsonOk({
+      enabled: memoryEnabled(settings?.memory_enabled as boolean | null | undefined),
+      memories: data ?? [],
+    });
   }
   if (route === 'memory' && req.method === 'DELETE') {
     /* "Clear shopping memories" — scoped by RLS to this user, never a truncate. */

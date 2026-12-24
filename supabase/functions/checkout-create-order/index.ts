@@ -201,7 +201,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   /* S-5/H-6: per-user DB rate limit before any heavy work. check_rate_limit
      is authoritative; a transient error fails open (mirrors zaffy-ai-assistant). */
   const { data: rlAllowed, error: rlError } = await adminClient.rpc('check_rate_limit', {
-    p_key: 'checkout:${customerId}',
+    p_key: `checkout:${customerId}`,
     p_max: 12,
     p_window_sec: 60,
   });

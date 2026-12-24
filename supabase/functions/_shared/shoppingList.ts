@@ -240,6 +240,7 @@ const LIST_COPY: Record<
     cta: string;
     full: string;
     cartEmpty: string;
+    added: (names: string) => string;
   }
 > = {
   en: {
