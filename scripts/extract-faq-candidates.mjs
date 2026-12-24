@@ -90,12 +90,16 @@ for (const [q, n] of counts) {
   if (matchFaq) {
     try {
       if (matchFaq(q, 'hi-Latn')) covered = true;
-    } catch {}
+    } catch {
+      // A normaliser miss is not an error; the question stays uncovered.
+    }
   }
   if (!covered && matchIdentity) {
     try {
       if (matchIdentity(q, 'hi-Latn')) covered = true;
-    } catch {}
+    } catch {
+      // Same here: leave the question for the reviewer to classify.
+    }
   }
   if (!covered) uncovered.push({ q, n });
 }
