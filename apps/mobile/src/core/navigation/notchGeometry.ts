@@ -54,7 +54,7 @@ export const DISC_SIZE = 62;
  * Counting the rim again when sizing the cradle is what leaves the disc
  * floating inside an oversized hole with a 5dp moat instead of a 2dp hairline.
  */
-export const DISC_RIM = 2;
+export const DISC_RIM = 3;
 
 /**
  * How much of the disc protrudes above the bar's top edge, as a fraction of the

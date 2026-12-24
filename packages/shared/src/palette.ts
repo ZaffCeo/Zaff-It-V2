@@ -194,6 +194,15 @@ export const PALETTES = {
     spec: { brand: '#1F2937', canvas: '#FAFAF8' },
     why: 'white on brand 14.68:1 · ΔE 39.5 from the nearest competitor · zero warmth',
   },
+
+  /** Warm Amber Gold on Warm Cream (#FDFBF7) with high-contrast Obsidian (#181A20) ink. */
+  amberGold: {
+    id: 'amberGold',
+    name: 'Amber Gold',
+    character: 'amber gold brand, warm cream page, obsidian ink',
+    spec: { brand: '#F5A623', canvas: '#FDFBF7' },
+    why: 'obsidian ink on amber gold 8.58:1 · ΔE 8.53 from rival yellow · light warm cream #FDFBF7 canvas',
+  },
 } as const satisfies Record<string, PaletteEntry>;
 
 export type PaletteId = keyof typeof PALETTES;
@@ -205,7 +214,7 @@ export type PaletteId = keyof typeof PALETTES;
  *
  * Change the id, rebuild. `makrana` is the one-line rollback to the gold app.
  */
-export const ACTIVE_PALETTE_ID: PaletteId = 'leaf';
+export const ACTIVE_PALETTE_ID: PaletteId = 'amberGold';
 
 export const PALETTE: PaletteSpec = { ...PALETTES[ACTIVE_PALETTE_ID].spec };
 
@@ -221,6 +230,7 @@ export const PALETTE_PRESETS = {
   teal: PALETTES.teal.spec,
   plum: PALETTES.plum.spec,
   ink: PALETTES.ink.spec,
+  amberGold: PALETTES.amberGold.spec,
 } as const satisfies Record<string, PaletteSpec>;
 
 /**
@@ -244,15 +254,11 @@ export type SemanticSpec = {
 
 export const SEMANTIC: SemanticSpec = {
   /*
-   * Delivered · verified · approve · in stock.
-   *
-   * A **forest** green, not the brand's leaf. Measured in OKLCH: the leaf CTA
-   * `#4C7F27` sits at hue 134.6°, the old success `#0C831F` at 144.3° — a 9.6°
-   * gap, which `palette.test.ts` rejects because "Delivered" then reads as
-   * marketing. This is 156.2° (21.6° away): still unmistakably green, and no
-   * longer mistakable for the call to action. White on it is 5.25:1.
+   * Delivered · verified · approve · in stock (v2.0 Mint Green).
+   * White on #137333 is 5.97:1; #137333 on #E6F4EA Mint surface is 5.24:1;
+   * OKLCH hue is 148.95°, >14° away from leaf (134.6°).
    */
-  success: '#0F7C4A',
+  success: '#137333',
   warning: '#B45309', // pending · low stock · action needed
   danger: '#C81E1E', // failed · destructive · blocked
   info: '#1D4ED8', // neutral information
@@ -260,9 +266,8 @@ export const SEMANTIC: SemanticSpec = {
 };
 
 /**
- * ── DARK SURFACE BASE ──────────────────────────────────────────────────────
+ * ── DARK SURFACE BASE (OBSIDIAN) ────────────────────────────────────────────
  * Merchant and rider surfaces are dark by deliberate product decision (the
- * customer app is light cream, staff apps are charcoal). The base is here so
- * the ramp is generated from one anchor rather than three parallel greys.
+ * customer app is light cream, staff apps and primary high-contrast pills are Obsidian).
  */
-export const DARK_BASE = '#121416';
+export const DARK_BASE = '#181A20';

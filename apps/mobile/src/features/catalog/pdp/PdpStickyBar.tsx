@@ -1,87 +1,127 @@
 /**
- * The bar that never scrolls away: what you are buying, for how much, and the one
- * action that matters.
- *
- * Out of stock is a *different action*, not a greyed-out one. A disabled button
- * tells a customer "no" and then leaves them on a page with nothing to do; the
- * bell at least records the interest, and the page tells them when it can be
- * honoured (see `restockAlert.ts` — it is a device-local reminder, honestly
- * labelled as one, not a push notification this app cannot send).
+ * Sticky Elevated White Bottom Action Bar (v2.0 Screen 3):
+ * Left rounded `− qty +` stepper, right wide Obsidian button with Gold text
+ * `"Add to Basket • ₹215"` (or `"View Basket • ₹215"` once added).
  */
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
-import { QuantityStepper } from '@/shared/ui';
+import { BRAND_COLORS, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
 import { styles } from './pdpStyles';
 
 type Props = {
-  unitLabel: string;
-  priceLabel: string;
+  qty: number;
   inCartQty: number;
+  priceLabel: string;
   outOfStock: boolean;
   alerted: boolean;
   addLabel: string;
+  viewBasketLabel: string;
   addA11y: string;
   notifyLabel: string;
   alertOnLabel: string;
+  decA11y: string;
+  incA11y: string;
   onAdd: () => void;
+  onViewBasket: () => void;
   onIncrement: () => void;
   onDecrement: () => void;
   onToggleAlert: () => void;
 };
 
 export const PdpStickyBar: React.FC<Props> = ({
-  unitLabel,
-  priceLabel,
+  qty,
   inCartQty,
+  priceLabel,
   outOfStock,
   alerted,
   addLabel,
+  viewBasketLabel,
   addA11y,
   notifyLabel,
   alertOnLabel,
+  decA11y,
+  incA11y,
   onAdd,
+  onViewBasket,
   onIncrement,
   onDecrement,
   onToggleAlert,
-}) => (
-  <View style={styles.bar}>
-    <View style={styles.barLeft}>
-      <Text style={styles.barUnit}>{unitLabel}</Text>
-      <Text style={styles.barPrice}>{priceLabel}</Text>
-    </View>
+}) => {
+  if (outOfStock) {
+    return (
+      <View style={styles.bar}>
+        <Pressable
+          onPress={onToggleAlert}
+          accessibilityRole="button"
+          accessibilityLabel={alerted ? alertOnLabel : notifyLabel}
+          accessibilityState={{ selected: alerted }}
+          style={styles.barNotify}
+        >
+          <Ionicons
+            name={alerted ? 'notifications' : 'notifications-outline'}
+            size={18}
+            color={alerted ? WARM.cta : WARM.ink}
+          />
+          <Text style={[styles.barNotifyText, alerted && { color: WARM.cta }]}>
+            {alerted ? alertOnLabel : notifyLabel}
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
 
-    {outOfStock ? (
-      <Pressable
-        onPress={onToggleAlert}
-        accessibilityRole="button"
-        accessibilityLabel={alerted ? alertOnLabel : notifyLabel}
-        accessibilityState={{ selected: alerted }}
-        style={styles.barNotify}
-      >
-        <Ionicons
-          name={alerted ? 'notifications' : 'notifications-outline'}
-          size={18}
-          color={alerted ? WARM.cta : WARM.ink}
-        />
-        <Text style={[styles.barNotifyText, alerted && { color: WARM.cta }]}>
-          {alerted ? alertOnLabel : notifyLabel}
+  const displayQty = inCartQty > 0 ? inCartQty : qty;
+  const ctaLabel =
+    inCartQty > 0 ? `${viewBasketLabel} • ${priceLabel}` : `${addLabel} • ${priceLabel}`;
+
+  return (
+    <View style={styles.bar}>
+      <View style={styles.barStepper}>
+        <Pressable
+          onPress={onDecrement}
+          hitSlop={TOUCH_TARGETS.hitSlopDefault}
+          accessibilityRole="button"
+          accessibilityLabel={decA11y}
+          style={styles.barStepBtn}
+        >
+          <Ionicons
+            name={inCartQty === 1 ? 'trash-outline' : 'remove'}
+            size={16}
+            color={WARM.ink}
+          />
+        </Pressable>
+        <Text style={styles.barStepQty} allowFontScaling={false}>
+          {displayQty}
         </Text>
-      </Pressable>
-    ) : inCartQty > 0 ? (
-      <QuantityStepper qty={inCartQty} onIncrement={onIncrement} onDecrement={onDecrement} />
-    ) : (
+        <Pressable
+          onPress={onIncrement}
+          hitSlop={TOUCH_TARGETS.hitSlopDefault}
+          accessibilityRole="button"
+          accessibilityLabel={incA11y}
+          style={styles.barStepBtn}
+        >
+          <Ionicons name="add" size={16} color={WARM.ink} />
+        </Pressable>
+      </View>
+
       <Pressable
-        onPress={onAdd}
+        onPress={inCartQty > 0 ? onViewBasket : onAdd}
         accessibilityRole="button"
         accessibilityLabel={addA11y}
         style={styles.barCta}
       >
-        <Ionicons name="add" size={20} color={WARM.surface} />
-        <Text style={styles.barCtaText}>{addLabel}</Text>
+        <Ionicons
+          name={inCartQty > 0 ? 'bag-check-outline' : 'bag-add-outline'}
+          size={18}
+          color={BRAND_COLORS.goldenYellow}
+        />
+        <Text style={styles.barCtaText} numberOfLines={1}>
+          {ctaLabel}
+        </Text>
       </Pressable>
-    )}
-  </View>
-);
+    </View>
+  );
+};

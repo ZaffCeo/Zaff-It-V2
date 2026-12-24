@@ -62,6 +62,7 @@ import {
   pillCtaHeight,
   saddleGeometry,
 } from '@/core/navigation/docks/saddleGeometry';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { MOTION } from '@zaff-it/shared/tokens';
 import type { ViewInstance } from 'react-native';
 import type { ThumbnailEntry } from '../cartThumbnails';
@@ -71,7 +72,7 @@ import { PillThumbnails } from '../pill/PillThumbnails';
 import { PillSummary } from '../pill/PillSummary';
 import { PillTotals } from '../pill/PillTotals';
 import { PillCta } from '../pill/PillCta';
-import { PILL_HEIGHT, PILL_CTA_HEIGHT } from '../pill/pillTheme';
+import { PILL_ACCENT_INK, PILL_CTA_HEIGHT, PILL_HEIGHT, PILL_STATUS_INK } from '../pill/pillTheme';
 
 export interface StickyCartPillProps {
   /** Sum of quantities. Drives the count *and* the entrance/exit slide. */
@@ -303,15 +304,27 @@ export function StickyCartPill({
   const content = (
     <View style={[styles.content, { transform: [{ scale: pulse }] }]}>
       <View style={styles.left}>
-        {hideDiscs ? null : (
-          <PillThumbnails
-            thumbnails={visibleThumbnails}
-            overflow={overflowCount + hiddenThumbnails}
-            puffs={puffs}
-            onPuffDone={clearPuff}
-            reduceMotion={reduceMotion}
+        <View
+          style={[
+            styles.statusDot,
+            labels.status === 'blocked' && styles.statusDotBlocked,
+            labels.status === 'offline' && styles.statusDotWarn,
+          ]}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+        >
+          <Ionicons
+            name={
+              labels.status === 'blocked'
+                ? 'alert'
+                : labels.status === 'offline'
+                  ? 'cloud-offline-outline'
+                  : 'checkmark'
+            }
+            size={12}
+            color={PILL_ACCENT_INK}
           />
-        )}
+        </View>
         <PillSummary
           countLabel={labels.countLabel}
           statusLabel={labels.statusLabel}
@@ -321,6 +334,15 @@ export function StickyCartPill({
       </View>
 
       <View style={styles.right}>
+        {hideDiscs ? null : (
+          <PillThumbnails
+            thumbnails={visibleThumbnails}
+            overflow={overflowCount + hiddenThumbnails}
+            puffs={puffs}
+            onPuffDone={clearPuff}
+            reduceMotion={reduceMotion}
+          />
+        )}
         <PillTotals totalLabel={totalLabel} verified={verifiedTotal} compact={narrow} />
         <PillCta
           label={labels.ctaLabel}
@@ -347,8 +369,6 @@ export function StickyCartPill({
           ],
         },
       ]}
-      /* Full-width layer, but only the capsule is touchable — otherwise the band
-         above the dock is a dead strip that swallows taps meant for cards. */
       pointerEvents="box-none"
     >
       {onPress ? (
@@ -356,9 +376,6 @@ export function StickyCartPill({
           onPress={onPress}
           accessibilityRole="summary"
           accessibilityLabel={labels.a11yLabel}
-          /* The capsule is 60dp; the CTA inside it is 40dp with its own hitSlop.
-             The outer target gets the same 4dp so a thumb at the capsule's edge
-             still lands on the basket rather than on the card behind it. */
           hitSlop={{ top: 4, bottom: 4, left: 0, right: 0 }}
           style={styles.capsule}
         >
@@ -380,14 +397,10 @@ export function StickyCartPill({
 const styles = StyleSheet.create({
   layer: {
     position: 'absolute',
-    /* Shared with the dock, so the pill and the bar line up edge to edge. */
     left: SADDLE_MARGIN,
     right: SADDLE_MARGIN,
-    /* Below the ZAFF disc in stacking order: the disc overlaps the pill, never the
-       other way round. */
     zIndex: 5,
   },
-  /** The pressable box. Carries no fill — the SVG path *is* the surface. */
   capsule: {
     height: PILL_HEIGHT,
     justifyContent: 'center',
@@ -408,12 +421,25 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
   },
+  statusDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 12,
+    backgroundColor: PILL_STATUS_INK.verified,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  statusDotBlocked: {
+    backgroundColor: PILL_STATUS_INK.blocked,
+  },
+  statusDotWarn: {
+    backgroundColor: PILL_STATUS_INK.offline,
+  },
   right: {
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
-    /* A hard gap: `space-between` only separates by whatever is left over, which
-       on a narrow phone is nothing — and "3 Items₹202" reads as one number. */
     marginLeft: 10,
     gap: 8,
     height: PILL_CTA_HEIGHT,

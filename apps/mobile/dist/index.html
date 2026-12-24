@@ -19,7 +19,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="ZAFF-IT" />
-    <meta name="theme-color" content="#FFC703" />
+    <meta name="theme-color" content="#FDFBF7" />
     <meta name="format-detection" content="telephone=no" />
 
     <!-- Installable: Android/Chrome uses the manifest, iOS uses the touch icon. -->
@@ -34,6 +34,9 @@
       html,
       body {
         height: 100%;
+        font-family: 'PlusJakartaSans', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system,
+          sans-serif;
+        background-color: #FDFBF7;
       }
       /* These styles disable body scrolling if you are using <ScrollView> */
       body {
@@ -46,6 +49,20 @@
         flex: 1;
       }
     </style>
+    <link
+      rel="preload"
+      href="/fonts/plus-jakarta-sans-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/fonts/inter-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <!--
       Indic (Devanagari) webfont — Hindi + Marwari + Hinglish text.
       Download/preconnect starts here (before the JS bundle) so the font is
@@ -53,10 +70,50 @@
       unicode-range keeps it zero-cost for English-only sessions: the browser
       only fetches the file when Devanagari codepoints actually appear.
       Same file is shipped to native (expo-font) from assets/fonts.
-      License: SIL OFL 1.1 — see /fonts/OFL.txt
+      License: SIL OFL 1.1 — see /fonts/OFL.txt & /fonts/PLUS_JAKARTA_OFL.txt
     -->
     <link rel="preload" href="/fonts/noto-sans-devanagari-wght.woff2" as="font" type="font/woff2" crossorigin />
     <style id="zaff-indic-font">
+      @font-face {
+        font-family: 'PlusJakartaSans';
+        font-style: normal;
+        font-weight: 200 800;
+        font-display: swap;
+        src: url('/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+          U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'PlusJakartaSans';
+        font-style: normal;
+        font-weight: 200 800;
+        font-display: swap;
+        src: url('/fonts/plus-jakarta-sans-latin-ext-wght-normal.woff2') format('woff2-variations');
+        unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304,
+          U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0,
+          U+2113, U+2C60-2C7F, U+A720-A7FF;
+      }
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        font-style: normal;
+        font-weight: 200 800;
+        font-display: swap;
+        src: url('/fonts/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2-variations');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+          U+FEFF, U+FFFD;
+      }
+      @font-face {
+        font-family: 'Inter';
+        font-style: normal;
+        font-weight: 100 900;
+        font-display: swap;
+        src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2-variations');
+        unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+          U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215,
+          U+FEFF, U+FFFD;
+      }
       @font-face {
         font-family: 'Noto Sans Devanagari';
         font-style: normal;
@@ -87,6 +144,6 @@
     </noscript>
     <!-- The root element for your Expo app. -->
     <div id="root"></div>
-  <script src="/_expo/static/js/web/__expo-metro-runtime-6e3724ee93cf01d4fc4eda69f1d718fc.js" defer></script><script src="/_expo/static/js/web/__common-937d50884cb7d8c564bfe6d31ded77fa.js" defer></script><script src="/_expo/static/js/web/index-b96517f94b8d17eb133640ec24526a79.js" defer></script>
+  <script src="/_expo/static/js/web/__expo-metro-runtime-6e3724ee93cf01d4fc4eda69f1d718fc.js" defer></script><script src="/_expo/static/js/web/__common-9651868c7898f82aee662bd0ced2e23e.js" defer></script><script src="/_expo/static/js/web/index-1bd269af77d7899ff6c852c484cab486.js" defer></script>
 </body>
 </html>

@@ -49,12 +49,10 @@ export function ZaffCoinPill({
       style={({ pressed }) => [
         styles.pill,
         {
-          backgroundColor: pressed ? palette.pressed : palette.glass,
+          backgroundColor: palette.coinBg,
           borderColor: palette.hairline,
-          /* With no digits to hold, the pill becomes a perfect disc around the
-             token — an asymmetric capsule with nothing in its right half looked
-             like a loading state. */
-          paddingRight: balance === null ? 4 : 10,
+          opacity: pressed ? 0.88 : 1,
+          paddingRight: balance === null ? 4 : 11,
         },
       ]}
     >
@@ -65,7 +63,7 @@ export function ZaffCoinPill({
         accessibilityIgnoresInvertColors
       />
       {balance !== null ? (
-        <Text style={[styles.balance, { color: palette.ink }]} numberOfLines={1}>
+        <Text style={[styles.balance, { color: palette.coinInk }]} numberOfLines={1}>
           {formatCoinBalance(balance)}
         </Text>
       ) : null}

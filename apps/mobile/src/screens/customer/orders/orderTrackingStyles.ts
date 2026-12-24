@@ -1,59 +1,20 @@
 /**
- * Layout for OrderTrackingScreen.
+ * Layout styles for OrderTrackingScreen (ZAFF-IT v2.0).
  *
- * Extracted from the screen: this file was carrying both the layout and a
- * StyleSheet, so the reader had to skip hundreds of lines of padding to reach
- * the logic. Style objects hold no state, which is why this move is provable by
- * tsc and the export build rather than by testing.
- * See docs/CODE_STRUCTURE.md.
+ * Keeps Screen 5 styling separate from state/telemetry logic so the screen stays
+ * scannable and every card matches the shared Warm Cream tokens.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_FAMILY, BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   safe: {
     flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.screenPadding,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 4,
-  },
-  headerTitle: {
-    fontSize: TYPOGRAPHY.headlineMd.fontSize,
-    fontWeight: '700',
-  },
-  livePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: BRAND_COLORS.electricGreenSurface,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-    borderRadius: RADII.full,
-  },
-  liveDot: {
-    width: 8,
-    height: 8,
-    borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.electricGreen,
-  },
-  liveText: {
-    color: BRAND_COLORS.electricGreen,
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '800',
+    backgroundColor: WARM.canvas,
   },
   pad: {
+    flex: 1,
     padding: SPACING.screenPadding,
   },
   emptyWrap: {
@@ -63,102 +24,144 @@ export const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: SPACING.screenPadding,
+    paddingBottom: SPACING.xxxl,
     gap: SPACING.md,
   },
-  card: {
-    padding: SPACING.lg,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    gap: SPACING.md,
-  },
-  summaryTopRow: {
+  noticePill: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: SPACING.md,
-  },
-  orderNumLabel: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '600',
-  },
-  statusHeadline: {
-    fontSize: TYPOGRAPHY.headlineMd.fontSize,
-    fontWeight: '700',
-    marginTop: 4,
-  },
-  etaBox: {
-    backgroundColor: BRAND_COLORS.charcoalBlack,
+    gap: SPACING.sm,
+    backgroundColor: WARM.mintBg,
+    borderRadius: CARD_RADIUS,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
-    borderRadius: RADII.md,
-    alignItems: 'flex-end',
   },
-  etaLabelRow: {
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 6,
-  },
-  otpHint: {
-    marginTop: 10,
-    fontSize: 12,
+  noticeText: {
+    flex: 1,
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '600',
+    color: WARM.mintInk,
   },
-  etaBoxLabel: {
-    color: BRAND_COLORS.goldenYellow,
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '700',
-  },
-  etaBoxValue: {
-    color: BRAND_COLORS.pureWhite,
-    fontSize: TYPOGRAPHY.titleMd.fontSize,
-    fontWeight: '800',
-  },
-  metaRow: {
+  errorStrip: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  metaText: {
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
-    fontWeight: '600',
-  },
-  otpBadge: {
-    backgroundColor: BRAND_COLORS.goldenYellow,
+    gap: SPACING.sm,
+    backgroundColor: WARM.surface,
+    borderRadius: CARD_RADIUS,
+    borderWidth: 1,
+    borderColor: BRAND_COLORS.goldenYellow,
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-    borderRadius: RADII.sm,
+    paddingVertical: SPACING.sm,
   },
-  otpBadgeText: {
-    color: BRAND_FAMILY.onBrand,
-    fontSize: TYPOGRAPHY.labelMd.fontSize,
-    fontWeight: '800',
-  },
-  stepRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+  card: {
+    backgroundColor: WARM.surface,
+    borderRadius: CARD_RADIUS,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    padding: SPACING.lg,
     gap: SPACING.md,
+    ...CARD_SHADOW,
   },
-  stepIndicatorCol: {
+  escalationCard: {
+    borderColor: BRAND_COLORS.goldenYellow,
+  },
+  cardRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: SPACING.sm + 2,
   },
-  stepCircle: {
-    width: 24,
-    height: 24,
+  goldBadgeCircle: {
+    width: 38,
+    height: 38,
     borderRadius: RADII.full,
+    backgroundColor: WARM.goldStart,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepLine: {
-    width: 2,
-    height: 28,
-    marginVertical: 2,
-  },
-  stepTextCol: {
+  cardTitleWrap: {
     flex: 1,
-    paddingTop: 2,
-    paddingBottom: SPACING.md,
+    minWidth: 0,
   },
-  stepTitle: {
+  cardTitle: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '800',
+    color: WARM.ink,
+  },
+  cardSubtitle: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    color: WARM.muted,
+    marginTop: 2,
+  },
+  escalationNotice: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    color: WARM.ink,
+    fontWeight: '500',
+  },
+  escalationActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  escPrimaryBtn: {
+    flex: 1,
+    minWidth: 100,
+    minHeight: TOUCH_TARGETS.minSize,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  escPrimaryText: {
+    color: WARM.surface,
+    fontWeight: '800',
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+  },
+  escSecondaryBtn: {
+    flex: 1,
+    minWidth: 100,
+    minHeight: TOUCH_TARGETS.minSize,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.canvas,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  escSecondaryText: {
+    color: WARM.ink,
+    fontWeight: '700',
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+  },
+  escCancelBtn: {
+    flex: 1,
+    minWidth: 100,
+    minHeight: TOUCH_TARGETS.minSize,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.sm,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.surface,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  escCancelText: {
+    color: WARM.muted,
+    fontWeight: '700',
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+  },
+  btnDisabled: {
+    opacity: 0.6,
+  },
+  pressed: {
+    opacity: 0.8,
   },
 });

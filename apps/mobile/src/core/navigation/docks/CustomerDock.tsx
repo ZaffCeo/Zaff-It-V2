@@ -607,8 +607,7 @@ export function CustomerDock({
             <View style={[styles.discAnchor, { top: -discRise }]} pointerEvents="box-none">
               <ZaffDisc
                 focused={discFocused}
-                /* customer chrome: dark button, gold ring (the consoles keep gold) */
-                tone="ink"
+                tone="gold"
                 reduceMotion={reduced}
                 onPress={discHandlers.onPress}
                 onLongPress={discHandlers.onLongPress}
@@ -627,17 +626,6 @@ export function CustomerDock({
 
 /**
  * The bar's surface, and its rim.
- *
- * The approved spec is a **pearlescent warm-white dock**: a vertical fall from
- * `#FFFDF8` to `#FAF3E6`, trimmed with a horizontal metallic gold gradient.
- * Both are declared in SVG space so they fill the *path* rather than the path's
- * bounding box — which is what keeps the notch and the corners shaded correctly.
- *
- * The dock was a flat, page-coloured sheet before this; it is now a floating
- * object with 12dp gutters, so it has to hold its own surface. `tone` still
- * exists for the dark home hero: a pearl dock over a near-black page would glow
- * like a lamp, so that tone keeps the page's own dark ground and the rim alone
- * carries the edge.
  */
 function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElement {
   const pearlTop = PEARL_TOP;
@@ -651,8 +639,8 @@ function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElemen
         </SvgLinearGradient>
       ) : (
         <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
-          <SvgStop offset="0" stopColor={pearlTop} stopOpacity={1} />
-          <SvgStop offset="1" stopColor={pearlBottom} stopOpacity={1} />
+          <SvgStop offset="0" stopColor={pearlTop} stopOpacity={0.94} />
+          <SvgStop offset="1" stopColor={pearlBottom} stopOpacity={0.96} />
         </SvgLinearGradient>
       )}
       {/*

@@ -43,31 +43,22 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
-import { MOTION, RADII } from '@zaff-it/shared/tokens';
-import { INK_ON_DARK, PEARL_RING } from '@/core/navigation/docks/dockTheme';
+import { MOTION } from '@zaff-it/shared/tokens';
+import { INK_MUTED, PEARL_RING } from '@/core/navigation/docks/dockTheme';
 import { WARM } from '@zaff-it/shared/warm';
 
 /**
  * Active tab colours, per the approved dock spec.
- *
- * The selected tab is a **deep espresso pillow** carrying a white filled icon.
- * That inversion is the whole point: on a pearlescent cream dock, a cream
- * capsule behind a dark glyph is a whisper, while a near-black pill with a white
- * glyph is the one high-contrast object on the bar — and the bar already has a
- * gold disc competing for attention, so the selected tab must win by *value*
- * rather than by colour.
  */
-const PILL_ACTIVE = WARM.cta;
-/** The glyph inside the espresso pill. Pure white, not cream: it must not read gold-tinted. */
-const INK_ON_PILL = INK_ON_DARK;
-/** The active *label* sits on the pearl dock, under the pill. */
-const INK_ACTIVE_LABEL = WARM.cta;
-/** Inactive label + icon ink: warm grey, per spec. */
-const INK_INACTIVE = WARM.muted;
-/** The small selection dot under the active label. */
-const DOT = WARM.leaf;
-/** Badge shell. Red is the shopping convention; the spec allows red/dark. */
-const BADGE_BG = WARM.leaf;
+const INK_ON_PILL = WARM.ink;
+/** Active tab label sits on the warm cream dock in bold Obsidian. */
+const INK_ACTIVE_LABEL = WARM.ink;
+/** Inactive tab outline icon ink (imported from dockTheme.ts). */
+const INK_INACTIVE = INK_MUTED;
+/** Amber gold top indicator bar above the active tab. */
+const DOT = WARM.gold;
+/** Basket count badge fill. */
+const BADGE_BG = WARM.gold;
 
 export interface TabVisual {
   icon: keyof typeof Ionicons.glyphMap;
@@ -221,28 +212,16 @@ export function TabBarItem({
       style={styles.slot}
     >
       <Animated.View style={[styles.inner, { transform: [{ scale: press }] }]}>
-        {/*
-          The active capsule sits behind the ICON only — not behind icon and label.
-          
-          That is the reference's treatment and it is also the better read: a
-          lozenge around the icon says "this pictogram is selected" while the
-          label keeps its own baseline grid with the other three tabs, so the row
-          of labels stays a single line of type rather than four boxes at
-          different heights. Wrapping both (an earlier attempt) made the active
-          item taller than its neighbours and knocked the row out of alignment.
-        */}
-        <View style={styles.iconStack}>
-          <Animated.View
-            pointerEvents="none"
-            style={[
-              styles.capsule,
-              {
-                opacity: glowOpacity,
-                transform: [{ scale: glowScale }],
-              },
-            ]}
-          />
+        {/* Top amber indicator pill marks the active tab without cluttering the cream dock. */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.activeTopIndicator,
+            { opacity: glowOpacity, transform: [{ scaleX: glowScale }] },
+          ]}
+        />
 
+        <View style={styles.iconStack}>
           <Animated.View style={{ transform: [{ translateY: lift }] }}>
             <Ionicons
               name={focused ? visual.iconActive : visual.icon}
@@ -278,17 +257,7 @@ export function TabBarItem({
           {label}
         </Text>
 
-        {/*
-          The selection dot under the active label.
-          
-          It is a second, quieter confirmation of the same state — the capsule
-          highlights *what* is selected, the dot marks *where* in the row. Reserve
-          its height in both states so switching tabs never changes the item's
-          box and the label row cannot jump by 4dp on a press.
-        */}
-        <View style={styles.dotSlot} pointerEvents="none">
-          {focused ? <Animated.View style={[styles.dot, { opacity: glowOpacity }]} /> : null}
-        </View>
+        <View style={styles.dotSlot} pointerEvents="none" />
       </Animated.View>
     </Pressable>
   );
@@ -297,7 +266,6 @@ export function TabBarItem({
 const styles = StyleSheet.create({
   slot: {
     flex: 1,
-    // 44dp minimum target; the bar's 68dp height gives it comfortably.
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
@@ -305,31 +273,16 @@ const styles = StyleSheet.create({
   inner: {
     alignItems: 'center',
     justifyContent: 'center',
+    width: '100%',
+    height: '100%',
   },
-  /**
-   * The espresso pillow: 6dp of vertical and 18dp of horizontal padding around
-   * the glyph, per the spec (`padding: 6px 18px`, `border-radius: 999px`).
-   *
-   * It is drawn as an absolutely-positioned shape rather than as real padding
-   * because it must sit *behind* the icon and the badge without moving either —
-   * and because its width has to stay put when the icon swaps outline → filled
-   * (the two glyphs are not the same width).
-   */
-  capsule: {
+  activeTopIndicator: {
     position: 'absolute',
-    width: 56,
-    height: 32,
-    borderRadius: RADII.full,
-    backgroundColor: PILL_ACTIVE,
-    // The pill is the selected state; it needs to sit *on* the dock, so it casts
-    // a tight neutral shadow rather than a coloured one (gold belongs to the disc).
-    shadowColor: WARM.cta,
-    shadowOffset: { width: 0, height: 3 },
-    // 0.18 -> 0.10 (2026-11-26): the selected tab's shadow bled under the adjacent
-    // label as the selection moved, which read as overlapping text rather than depth.
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 2,
+    top: 0,
+    width: 28,
+    height: 3,
+    borderRadius: 4,
+    backgroundColor: DOT,
   },
   iconStack: {
     width: 40,
@@ -339,16 +292,7 @@ const styles = StyleSheet.create({
   },
   /** Always-present spacer so the label row never shifts between states. */
   dotSlot: {
-    height: 9,
-    marginTop: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dot: {
-    width: 4,
     height: 4,
-    borderRadius: RADII.full,
-    backgroundColor: DOT,
   },
   label: {
     marginTop: 2,
@@ -356,32 +300,22 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
-    // Sits on the icon's optical top-right corner, not the box's.
     top: -5,
     right: 4,
-    // No fixed height: a height smaller than the text's line box clips the
-    // glyph on web (the "2" showed as a white sliver). Padding sizes it instead.
     minWidth: 17,
     height: 17,
     paddingHorizontal: 4.5,
-    borderRadius: 8.5,
+    borderRadius: 12,
     backgroundColor: BADGE_BG,
     alignItems: 'center',
     justifyContent: 'center',
-    // A white ring separates the badge from the icon it overlaps; without it a
-    // red dot on a dark icon reads as part of the icon.
     borderWidth: 1.5,
     borderColor: PEARL_RING,
   },
   badgeText: {
-    color: INK_ON_DARK,
-    // 10px bold with tabular figures, per spec: the count changes width by a
-    // digit's worth as the basket grows, and a proportional font makes the badge
-    // (and the icon under it) visibly jitter on every add.
+    color: WARM.ink,
     fontSize: 11,
     fontVariant: ['tabular-nums'],
-    // `lineHeight` must be >= the font size or the descender box clips; 12 gives
-    // the glyph room inside a 17dp pill with 1.5dp of ring on each side.
     lineHeight: 14,
     fontWeight: '800',
   },

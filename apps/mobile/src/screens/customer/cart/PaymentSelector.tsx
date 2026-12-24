@@ -15,10 +15,11 @@
  * UPI_LITE_LIMIT_PAISE so it can be tested and changed once.
  */
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
+import { CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 import { styles } from './styles';
 import { getTranslation } from '@/i18n';
 
@@ -26,28 +27,8 @@ type ProcT = ReturnType<typeof getTranslation>;
 
 export type PaymentMethod = 'razorpay' | 'cod';
 
-/**
- * RBI's UPI-Lite PIN-free ceiling: ₹1,000.
- *
- * Paise, so it compares cleanly against the server-validated totals — this screen
- * never does arithmetic on rupees.
- */
 export const UPI_LITE_LIMIT_PAISE = 100_000;
 
-/**
- * What the server says about Cash on Delivery for this customer, from the
- * `my_cod_status()` RPC.
- *
- * ── WHY THE CLIENT DOES NOT DECIDE THIS ─────────────────────────────────────────
- * COD availability depends on risk band, active-order count and admin
- * restrictions — all of which live in the database and change while the app is
- * open. Before this, COD was always offered and refused at `create_checkout_order`,
- * so a restricted customer filled in a whole checkout before being told no.
- *
- * `reason` is deliberately a friendly sentence written by the database, not a score
- * or a signal list: the brief forbids exposing detection internals, and a cashier
- * does not need them either.
- */
 export interface CodAvailability {
   available: boolean;
   reason?: string | null;
@@ -63,36 +44,23 @@ export interface PaymentSelectorProps {
   /** Subtotal minus discount, from the server-validated summary. */
   payablePaise: number;
   t: ProcT;
-  /**
-   * Server verdict on COD. Defaults to available so an older caller, or a failed
-   * status fetch, does not silently remove a payment method — the order RPC still
-   * refuses at the final gate.
-   */
   codAvailability?: CodAvailability;
-  /** True when the order is high-value and COD needs an extra confirmation. */
   codNeedsConfirmation?: boolean;
-  /**
-   * Opens the appeal flow. Shown only when COD is blocked, because that is the
-   * only moment the customer needs it — an always-visible "appeal" button would
-   * invite people to contest a restriction they have not hit.
-   */
   onAppealCod?: () => void;
+  onMoreOptions?: () => void;
 }
 
 export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
   selected,
   onSelect,
-  /* `payablePaise` stays in the props: the caller still passes it, and the next payment
-     feature that needs the amount should not have to thread it back through two files.
-     Prefixed rather than dropped so the intent is visible where it is unused. */
   payablePaise: _payablePaise,
   t,
   codAvailability,
   codNeedsConfirmation = false,
   onAppealCod,
+  onMoreOptions,
 }) => {
   const surface = SURFACE_CREAM;
-
   const codAvailable = codAvailability?.available ?? true;
 
   const options = [
@@ -100,27 +68,13 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
       id: 'razorpay' as PaymentMethod,
       title: t.razorpayTitle,
       subtitle: t.razorpaySubtitle,
-      icon: 'card-outline' as const,
-      /*
-       * No UPI Lite badge.
-       *
-       * It said "UPI Lite · PIN-free ≤ ₹1,000" under the limit, and there is no UPI Lite
-       * flow behind it — Razorpay's standard checkout still asks for the UPI PIN. A badge
-       * that promises PIN-free is a promise the customer discovers is false at the exact
-       * moment they are paying, which is the worst place in the app to be wrong. The
-       * subtitle already says what this is ("Any UPI app, or a debit/credit card").
-       */
-      badge: 'UPI · Cards',
+      icon: 'flash-outline' as const,
+      badge: t.cartRecommended,
       disabled: false,
     },
     {
       id: 'cod' as PaymentMethod,
       title: t.codTitle,
-      /*
-       * The subtitle carries the server's explanation when COD is blocked, and a
-       * confirmation hint when the order is high-value. Both come from the server;
-       * neither is computed here.
-       */
       subtitle: codAvailable
         ? codNeedsConfirmation
           ? `${t.codSubtitle}${t.ccaConfirmationHint}`
@@ -133,12 +87,7 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
   ] as const;
 
   return (
-    <View
-      style={[
-        styles.sectionCard,
-        { backgroundColor: surface.surface1, borderColor: surface.border },
-      ]}
-    >
+    <View style={[styles.sectionCard, localStyles.card]}>
       <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
         {t.paymentMethodTitle}
       </Text>
@@ -150,11 +99,6 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
           <Pressable
             key={option.id}
             onPress={() => {
-              /*
-               * A disabled option stays visible and explains itself. Hiding COD
-               * would make a restricted customer think the app is broken; the
-               * subtitle carries the server's own wording.
-               */
               if (isDisabled) return;
               onSelect(option.id);
             }}
@@ -165,42 +109,61 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
             accessibilityHint={isDisabled ? option.subtitle : undefined}
             style={[
               styles.paymentOption,
+              localStyles.optionRow,
               isDisabled ? styles.paymentOptionDisabled : null,
               {
-                backgroundColor: isSelected ? BRAND_COLORS.goldenYellowGlow : surface.surface2,
-                borderColor: isSelected ? BRAND_COLORS.goldenYellow : surface.border,
+                backgroundColor: isSelected ? WARM.sandTint : WARM.canvas,
+                borderColor: isSelected ? WARM.gold : WARM.sandBorder,
               },
             ]}
           >
-            <Ionicons name={option.icon} size={22} color={surface.textPrimary} />
+            <View
+              style={[
+                localStyles.iconCircle,
+                { backgroundColor: isSelected ? BRAND_COLORS.goldenYellowGlow : WARM.surface },
+              ]}
+            >
+              <Ionicons name={option.icon} size={20} color={WARM.ink} />
+            </View>
             <View style={styles.paymentTextWrap}>
-              <Text style={[styles.paymentTitle, { color: surface.textPrimary }]}>
-                {option.title}
-              </Text>
+              <View style={localStyles.titleRow}>
+                <Text style={[styles.paymentTitle, { color: surface.textPrimary }]}>
+                  {option.title}
+                </Text>
+                {option.badge ? (
+                  <View style={[styles.upiBadge, localStyles.recommendedBadge]}>
+                    <Text style={[styles.upiBadgeText, localStyles.recommendedText]}>
+                      {option.badge}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
               <Text style={[styles.paymentSub, { color: surface.textMuted }]}>
                 {option.subtitle}
               </Text>
-              {option.badge ? (
-                <View style={styles.upiBadge}>
-                  <Text style={styles.upiBadgeText}>{option.badge}</Text>
-                </View>
-              ) : null}
             </View>
             <Ionicons
               name={isSelected ? 'radio-button-on' : 'radio-button-off'}
               size={22}
-              color={isSelected ? BRAND_COLORS.electricGreen : surface.textMuted}
+              color={isSelected ? WARM.mintInk : surface.textMuted}
             />
           </Pressable>
         );
       })}
 
-      {/*
-       * The way out. A restriction with no visible appeal is a permanent ban in
-       * practice, which the brief forbids: every restriction must be reviewable
-       * and customer-contestable. The wording explains the consequence and the
-       * path, never the signals behind it.
-       */}
+      {onMoreOptions ? (
+        <Pressable
+          onPress={onMoreOptions}
+          accessibilityRole="button"
+          accessibilityLabel={t.cartMorePayOptions}
+          style={({ pressed }) => [localStyles.moreLink, pressed ? localStyles.pressed : null]}
+        >
+          <Ionicons name="wallet-outline" size={16} color={BRAND_COLORS.goldPressedText} />
+          <Text style={localStyles.moreLinkText}>{t.cartMorePayOptions}</Text>
+          <Ionicons name="chevron-forward" size={16} color={BRAND_COLORS.goldPressedText} />
+        </Pressable>
+      ) : null}
+
       {!codAvailable && onAppealCod ? (
         <Pressable
           onPress={onAppealCod}
@@ -217,3 +180,56 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
     </View>
   );
 };
+
+const localStyles = StyleSheet.create({
+  card: {
+    backgroundColor: WARM.surface,
+    borderColor: WARM.sandBorder,
+    borderRadius: CARD_RADIUS,
+    ...CARD_SHADOW,
+  },
+  optionRow: {
+    minHeight: TOUCH_TARGETS.recommendedSize + 10,
+    borderRadius: RADII.lg,
+  },
+  iconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  recommendedBadge: {
+    marginTop: 0,
+    backgroundColor: WARM.mintBg,
+    borderWidth: 0,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  recommendedText: {
+    color: WARM.mintInk,
+    fontSize: 11,
+  },
+  moreLink: {
+    minHeight: TOUCH_TARGETS.minSize,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    paddingTop: SPACING.xs,
+  },
+  moreLinkText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: BRAND_COLORS.goldPressedText,
+  },
+  pressed: {
+    opacity: 0.78,
+  },
+});

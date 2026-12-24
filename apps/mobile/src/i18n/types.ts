@@ -598,7 +598,6 @@ export interface TranslationDictionary {
   /** The checkout CTA: "Proceed to Pay". */
   payProceedCta: string;
   /** Same button while the payment page is opening. */
-  payWaitingCta: string;
   /** "Free delivery unlocked" — shown once the basket clears the zone threshold. */
   cartPillFreeDelivery: string;
   /** Contains `{amount}`: "Add ₹40 for free delivery". */
@@ -611,7 +610,6 @@ export interface TranslationDictionary {
   cartPillUnavailable: string;
   /** Accessibility name for the pill's CTA (the visible label is one word). */
   a11yOpenBasket: string;
-  etaUnit: string;
 
   // Cart & Checkout
   cartTitle: string;
@@ -632,7 +630,6 @@ export interface TranslationDictionary {
   checkoutDriftChange: string;
   checkoutDriftCorrect: string;
   cartVerifyingPrices: string;
-  cartAddressChange: string;
   cartAddressSelect: string;
   cartAddressA11y: string;
   /** Shown instead of naming a shop when fulfilment is paused. */
@@ -688,12 +685,6 @@ export interface TranslationDictionary {
   // Order Tracking
   trackingTitle: string;
   orderNumberLabel: string;
-  liveStatusBadge: string;
-  estimatedArrival: string;
-  statusPending: string;
-  statusAccepted: string;
-  statusPacking: string;
-  statusDispatched: string;
   statusDelivered: string;
   statusCancelled: string;
   deliveryOtpLabel: string;
@@ -909,7 +900,6 @@ export interface TranslationDictionary {
 
   // Product detail — Pass 21.
   pdChoosePack: string;
-  pdProductInfo: string;
   /** A3 — replaces the substitution radios that read nothing. */
   pdProductInfoLabel: string;
   pdEasyReturns: string;
@@ -933,9 +923,6 @@ export interface TranslationDictionary {
   rvSignIn: string;
   rvOffline: string;
   rvAlready: string;
-  pdQualityChecked: string;
-  pdVeg: string;
-  pdNonVeg: string;
   pdSimilarPicks: string;
   pdAdd: string;
   pdAddToBasket: string;
@@ -954,10 +941,8 @@ export interface TranslationDictionary {
   pdFactType: string;
   pdFactAllergens: string;
   pdFactsChecked: string;
-  pdNutrition: string;
   pdNutritionNote: string;
   pdNutritionMore: string;
-  pdUnifiedCart: string;
 
   // Laundry — Pass 22.
   ldSignInToBook: string;
@@ -1569,13 +1554,10 @@ export interface TranslationDictionary {
   feedEndMessage: string;
   feedLoadingMore: string;
   exploreTitle: string;
-  exploreStreetSub: string;
   exploreSearchPlaceholder: string;
   a11yBack: string;
   exploreClearSearch: string;
   exploreAisleChip: string;
-  exploreSeeAll: string;
-  exploreItems: string;
   exploreEndOfStreet: string;
   exploreOffline: string;
   exploreErrorTitle: string;
@@ -1583,7 +1565,6 @@ export interface TranslationDictionary {
   exploreEmptySub: string;
   exploreNoResults: string;
   exploreNoResultsSub: string;
-  exploreBrowseAll: string;
   feedEndCta: string;
   /* A2 — search paging. `{n}` is substituted by the caller, not by the engine. */
   searchAllStores: string;
@@ -2020,6 +2001,89 @@ export interface TranslationDictionary {
   apFoodPick: string;
   apFoodSearch: string;
   apFoodNone: string;
+
+  /* ── Category Deep Dive (v2.0 Screen 2) ── */
+  cdVegOnly: string;
+  cdToggleVegA11y: string;
+  cdToggleSearchA11y: string;
+  cdSortPill: string;
+  cdSortLowest: string;
+  cdSortDiscount: string;
+  cdPricePill: string;
+  cdOffersPill: string;
+  cdNearbyPill: string;
+  cdTopRatedPill: string;
+  cdChipUnder250: string;
+  cdChip25Min: string;
+  cdCompareShops: string;
+  cdResetFilters: string;
+  cdOfflineBanner: string;
+  cdRemoveChipA11y: string;
+
+  /* ── Product Detail (v2.0 Screen 3) ── */
+  pdSaveAmount: string;
+  pdCompareShops: string;
+  pdVerifiedStore: string;
+  pdTrustPakkaRate: string;
+  pdTrustNoHiddenFees: string;
+  pdFreshnessDetails: string;
+  pdNutritionInfo: string;
+  pdNutritionToggleA11y: string;
+  pdQtyDecreaseA11y: string;
+  pdQtyIncreaseA11y: string;
+  pdViewBasket: string;
+  pdNoPackSpecs: string;
+  pdOffersSheetTitle: string;
+  pdShareA11y: string;
+  pdSaveWishlistA11y: string;
+  pdRemoveWishlistA11y: string;
+
+  /* ── Basket & Smart Checkout (v2.0 Screen 4) ── */
+  cartItemsEtaChip: string;
+  cartFreeUnlockedSave: string;
+  cartIfUnavailable: string;
+  cartSendSimilar: string;
+  cartSubToggleA11y: string;
+  cartHaveCoupon: string;
+  cartEditAddress: string;
+  cartRecommended: string;
+  cartSafeGuarantee: string;
+  cartMorePayOptions: string;
+  cartBackA11y: string;
+  swipeToPayPrompt: string;
+  swipeToPaySuffix: string;
+  paymentConfirmingTitle: string;
+  paymentConfirmingBody: string;
+  payTileInstant: string;
+  payTileScan: string;
+  payTileApp: string;
+  payTileId: string;
+
+  /* ── Live Order Tracking (v2.0 Screen 5) ── */
+  otHelpBtn: string;
+  otLiveTrackingBadge: string;
+  otArrivingIn: string;
+  otArrivingSoon: string;
+  otOnWayFrom: string;
+  otPreparingAt: string;
+  otStepPlaced: string;
+  otStepPacked: string;
+  otStepOnTheWay: string;
+  otStepNearYou: string;
+  otStepDelivered: string;
+  otMapEtaPill: string;
+  otReassurance: string;
+  otDefaultRider: string;
+  otRiderVerified: string;
+  otRatingLabel: string;
+  otCallRiderA11y: string;
+  otChatRiderA11y: string;
+  otItemsPaidSummary: string;
+  otSafePaymentBadge: string;
+  otDeliveringToAddress: string;
+  otViewReceipt: string;
+  otCallUnavailableMsg: string;
+  searchSortBestMatch: string;
 }
 
 /**

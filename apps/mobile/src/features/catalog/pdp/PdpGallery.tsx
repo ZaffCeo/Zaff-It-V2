@@ -29,8 +29,6 @@ type Props = {
   name: string;
   images: readonly string[];
   fallbackIcon: React.ComponentProps<typeof Ionicons>['name'];
-  offerPercent: number;
-  etaLabel: string;
   stockLabel: string | null;
   stockAgeLabel: string | null;
   onOpenPhoto: (index: number) => void;
@@ -43,8 +41,6 @@ export const PdpGallery: React.FC<Props> = ({
   name,
   images,
   fallbackIcon,
-  offerPercent,
-  etaLabel,
   stockLabel,
   stockAgeLabel,
   onOpenPhoto,
@@ -142,17 +138,6 @@ export const PdpGallery: React.FC<Props> = ({
         ))}
       </ScrollView>
 
-      {offerPercent > 0 ? (
-        <View style={styles.offerPill} pointerEvents="none">
-          <Text style={styles.offerText}>{`${offerPercent}% OFF`}</Text>
-        </View>
-      ) : null}
-
-      <View style={styles.etaPill} pointerEvents="none">
-        <Ionicons name="time-outline" size={13} color={WARM.surface} />
-        <Text style={styles.etaText}>{etaLabel}</Text>
-      </View>
-
       {stockLabel ? (
         <View style={styles.stockPill} pointerEvents="none">
           <Text style={styles.stockPillText}>{stockLabel}</Text>
@@ -160,22 +145,18 @@ export const PdpGallery: React.FC<Props> = ({
         </View>
       ) : null}
 
-      {pages.length > 1 ? (
-        <View style={styles.dots} pointerEvents="none">
-          {pages.map((uri, dotIndex) => (
-            <View
-              key={uri ?? `dot-${dotIndex}`}
-              style={[
-                styles.dot,
-                {
-                  backgroundColor: dotIndex === index ? WARM.cta : WARM.sand,
-                  borderRadius: PILL_RADIUS,
-                },
-              ]}
-            />
-          ))}
-        </View>
-      ) : null}
+      <View style={styles.dots} pointerEvents="none">
+        {Array.from({ length: Math.max(3, pages.length) }).map((_, dotIndex) => (
+          <View
+            key={`dot-${dotIndex}`}
+            style={[
+              styles.dot,
+              dotIndex === index && styles.dotActive,
+              { borderRadius: PILL_RADIUS },
+            ]}
+          />
+        ))}
+      </View>
     </View>
   );
 };

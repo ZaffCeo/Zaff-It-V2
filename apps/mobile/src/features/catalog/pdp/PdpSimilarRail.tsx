@@ -93,6 +93,7 @@ export const PdpSimilarRail: React.FC<Props> = ({
                 <Text style={styles.railPrice}>{formatPrice(item.sellingPricePaise)}</Text>
                 <Pressable
                   onPress={() => onAdd(item)}
+                  hitSlop={8}
                   accessibilityRole="button"
                   accessibilityLabel={`${addLabel} ${item.name}`}
                   style={styles.railAdd}

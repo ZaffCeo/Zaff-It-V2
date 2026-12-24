@@ -24,23 +24,21 @@ import {
   SURFACE_DARK,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 
 export const surface = SURFACE_CREAM;
 
 /**
- * Ink on the gold header.
- *
- * The header is `BRAND_COLORS.goldenYellow`; a deep gold-black reads on it at every
- * weight and keeps the header from looking like a warning banner. `goldInkDeep` is
- * already the token the rest of the app uses for exactly this job.
+ * Ink on gold or warm cream-gold headers. Obsidian passes WCAG AA/AAA cleanly
+ * on both Amber Gold and Aurora Warm Top.
  */
-export const ON_GOLD = BRAND_COLORS.goldInkDeep;
+export const ON_GOLD = WARM.ink;
 
 /** Ink that sits *on* a photograph — the one colour a token cannot choose. */
 export const ON_PHOTO = BRAND_COLORS.pureWhite;
 
-/** The translucent chip that sits on the gold header. */
-export const ON_GOLD_CHIP = 'rgba(255, 255, 255, 0.55)';
+/** Pure white pill chip with hairline separation on warm aurora headers. */
+export const ON_GOLD_CHIP = BRAND_COLORS.pureWhite;
 
 export const styles = StyleSheet.create({
   // ── page ───────────────────────────────────────────────────────────────────
@@ -52,11 +50,13 @@ export const styles = StyleSheet.create({
 
   // ── gold header ────────────────────────────────────────────────────────────
   goldHead: {
-    backgroundColor: BRAND_COLORS.goldenYellow,
+    backgroundColor: surface.heroTop,
     paddingHorizontal: SPACING.screenPadding,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.lg,
     gap: SPACING.md,
+    borderBottomWidth: 1,
+    borderBottomColor: WARM.sandBorder,
   },
   headRow: {
     flexDirection: 'row',

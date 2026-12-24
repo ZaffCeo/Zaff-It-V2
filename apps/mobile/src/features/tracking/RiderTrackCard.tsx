@@ -20,12 +20,15 @@
  *   - No coordinates → `ZaffMap`'s own fallback, not a pin in the ocean.
  */
 import React, { useMemo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 
 import { RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 import { Text } from '@/components/LocalizedText';
+import { OrderMiniMapCard } from '@/features/map/OrderMiniMapCard';
 import { ZaffMap } from '@/features/map/ZaffMap';
+import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
 import type { AppLanguage } from '@/i18n/types';
 import {
@@ -44,6 +47,9 @@ export interface RiderTrackCardProps {
   /** The screen's own mapped status (`pending` … `delivered`). */
   status: string;
   language: AppLanguage;
+  variant?: 'dark' | 'cream';
+  etaPillLabel?: string;
+  storeName?: string;
 }
 
 /** Seconds since the ping, rounded down — "12s", not "12.7s". */
@@ -53,7 +59,14 @@ function ageSeconds(track: OrderTrack): number {
   return Math.max(0, Math.floor(age as number));
 }
 
-export const RiderTrackCard: React.FC<RiderTrackCardProps> = ({ orderId, status, language }) => {
+export const RiderTrackCard: React.FC<RiderTrackCardProps> = ({
+  orderId,
+  status,
+  language,
+  variant = 'dark',
+  etaPillLabel,
+  storeName,
+}) => {
   /* A card on an unfocused tab polls nothing. */
   const focused = useIsFocused();
   const { track, stale } = useRiderTrack(orderId, status, focused);
@@ -73,6 +86,7 @@ export const RiderTrackCard: React.FC<RiderTrackCardProps> = ({ orderId, status,
    */
   if (rider === null && eta === null) return null;
 
+  const t = getTranslation(language);
   const name = riderFirstName(track.rider?.name ?? null);
   const seconds = ageSeconds(track);
   const headline =
@@ -98,9 +112,30 @@ export const RiderTrackCard: React.FC<RiderTrackCardProps> = ({ orderId, status,
     eta === null
       ? freshness
       : `${freshness} · ${translateTemplate('{km} km', language, { km: eta.km })}`;
+  const computedEtaPill =
+    etaPillLabel ??
+    (eta !== null
+      ? translateTemplate(t.otMapEtaPill, language, {
+          km: eta.km.toFixed(1),
+          min: String(eta.minutes),
+        })
+      : undefined);
+
+  if (Platform.OS === 'web' && variant === 'cream') {
+    return (
+      <OrderMiniMapCard
+        storeName={storeName ?? t.pdVerifiedStore}
+        riderName={name ?? t.otDefaultRider}
+        distanceKm={eta?.km ?? 0}
+        etaMinutes={eta?.minutes ?? 0}
+        language={language}
+        pillOverride={computedEtaPill ?? freshness}
+      />
+    );
+  }
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, variant === 'cream' ? styles.cardCream : null]}>
       <View style={styles.header}>
         <View style={styles.titleBlock}>
           <View style={styles.titleWrap}>
@@ -125,8 +160,10 @@ export const RiderTrackCard: React.FC<RiderTrackCardProps> = ({ orderId, status,
            jumping, and the page is never rebuilt. */
         riderAnimateMs={TRACK_POLL_DISPATCHED_MS}
         liveDistanceKm={eta?.km}
+        floatingLabel={computedEtaPill}
+        variant={variant}
         compact
-        height={148}
+        height={variant === 'cream' ? 170 : 148}
       />
     </View>
   );
@@ -140,6 +177,12 @@ const styles = StyleSheet.create({
     borderColor: SURFACE_CREAM.border,
     padding: SPACING.md,
     gap: SPACING.sm,
+  },
+  cardCream: {
+    backgroundColor: WARM.surface,
+    borderRadius: CARD_RADIUS,
+    borderColor: WARM.sandBorder,
+    ...CARD_SHADOW,
   },
   header: {
     flexDirection: 'row',

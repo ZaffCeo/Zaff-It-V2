@@ -99,48 +99,25 @@ export interface ShopByCategorySectionProps {
  * next to it is a brand word, and the difference between 25 minutes and 2 hours is
  * the only reason there are two sections.
  */
+import { WARM } from '@zaff-it/shared/warm';
+
 const TierHeading: React.FC<{
   title: string;
   badge: string;
-  icon: keyof typeof Ionicons.glyphMap;
-  accent: { disc: string; ink: string };
+  mint?: boolean;
   a11y: string;
-}> = ({ title, badge, icon, accent, a11y }) => (
+}> = ({ title, badge, mint = false, a11y }) => (
   <View style={local.heading} accessible accessibilityLabel={a11y} accessibilityRole="header">
-    <View style={[local.disc, { backgroundColor: accent.disc }]}>
-      <Ionicons name={icon} size={15} color={accent.ink} />
-    </View>
     <Text style={local.headingTitle} numberOfLines={1}>
       {title}
     </Text>
-    <View style={local.badge}>
-      <Text style={local.badgeText}>{badge}</Text>
+    <View style={[local.badge, mint ? local.badgeMint : local.badgeNeutral]}>
+      <Text style={[local.badgeText, mint ? local.badgeTextMint : local.badgeTextNeutral]}>
+        {badge}
+      </Text>
     </View>
   </View>
 );
-
-/**
- * One muted sentence under a tier's grid: how many of its shelves open soon, and
- * what a tap on one does.
- *
- * This replaces ten gold "Soon" pills. The pills were honest but they made the
- * home screen — where six of the eight Kwick tiles carried one — read as a shop
- * that has not opened yet. A sentence is read once and understood; a pill repeated
- * ten times is read as noise and then as a fault.
- */
-const TierNote: React.FC<{ count: number; note: string; colour: string }> = ({
-  count,
-  note,
-  colour,
-}) =>
-  count === 0 ? null : (
-    <Text style={[local.soonNote, { color: colour }]}>
-      {count} {note}
-    </Text>
-  );
-
-const notLive = (tiles: readonly { id: string }[]): number =>
-  tiles.filter((tile) => NOT_LIVE_TILE_IDS.has(tile.id)).length;
 
 export function ShopByCategorySection({
   t,
@@ -148,18 +125,6 @@ export function ShopByCategorySection({
   onExploreAll,
   onSearchFor,
 }: ShopByCategorySectionProps): React.ReactElement {
-  /*
-   * A tile is a door, not a filter.
-   *
-   * It used to re-filter the home feed in place, which meant the customer tapped
-   * "Fruits" and stayed on the same screen with fewer rows — the tap appeared not
-   * to work, and there was nowhere for a category's own banner to live. A tile now
-   * opens that shelf's page (`CategoryDeepDive`), which already renders the aisle's
-   * items, its counts and its creative.
-   *
-   * Shelves that are not live yet still go to search: an empty page is a worse
-   * answer than a search that says "nothing here yet".
-   */
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const onTile = (tile: CategoryTile) => {
     if (NOT_LIVE_TILE_IDS.has(tile.id)) {
@@ -179,8 +144,6 @@ export function ShopByCategorySection({
           <Pressable
             onPress={onExploreAll}
             accessibilityRole="button"
-            /* The row is "Shop By Category" on one side and this on the other, so the
-               accessible name has to say what it opens, not just "Explore All". */
             accessibilityLabel={`${t.homeExploreAll}: ${t.homeShopByCategory}`}
             style={homeStyles.seeAllBtn}
             hitSlop={TOUCH_TARGETS.hitSlopDefault}
@@ -197,18 +160,12 @@ export function ShopByCategorySection({
       <TierHeading
         title={t.homeTierKwickTitle}
         badge={t.tierKwickBadge}
-        icon="flash"
-        accent={TIER_ACCENTS.kwick}
+        mint
         a11y={`${t.homeTierKwickTitle}, ${t.tierKwickBadge}`}
       />
 
-      {/*
-       * The Kwick shelves, where they have always been: directly under the tier's
-       * name. The tile grid is the section's own furniture — a "Shop By Category"
-       * block with no categories under the first tier is a heading over nothing.
-       */}
       <CategoryGrid
-        tiles={KWICK_CATEGORIES}
+        tiles={KWICK_CATEGORIES.slice(0, 4)}
         density="compact"
         t={t}
         accent={TIER_ACCENTS.kwick}
@@ -216,35 +173,22 @@ export function ShopByCategorySection({
         showSoonBadge={false}
         onSelectTile={onTile}
       />
-      <TierNote
-        count={notLive(KWICK_CATEGORIES)}
-        note={t.shopComingSoonNote}
-        colour={surface.textMuted}
-      />
 
-      {/* ── 2. Zaff Same Day ────────────────────────────────────────────── */}
+      {/* ── 2. Same Day Delivery ────────────────────────────────────────── */}
       <TierHeading
         title={t.homeTierSameDayTitle}
         badge={t.tierSameDayBadge}
-        icon="calendar"
-        accent={TIER_ACCENTS['same-day']}
         a11y={`${t.homeTierSameDayTitle}, ${t.tierSameDayBadge}`}
       />
 
-      {/* ── 3. What Same Day is for: the shelves you plan around ─────────── */}
       <CategoryGrid
-        tiles={SAME_DAY_CATEGORIES}
+        tiles={SAME_DAY_CATEGORIES.slice(0, 4)}
         density="compact"
         t={t}
         accent={TIER_ACCENTS['same-day']}
         soonLabel={t.shopSoonChip}
         showSoonBadge={false}
         onSelectTile={onTile}
-      />
-      <TierNote
-        count={notLive(SAME_DAY_CATEGORIES)}
-        note={t.shopComingSoonNote}
-        colour={surface.textMuted}
       />
     </>
   );
@@ -254,58 +198,41 @@ const local = StyleSheet.create({
   heading: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.xs,
-    /* The head above already ends with `RHYTHM.insideSection` (12) — a tier label
-     * is part of that section, not a new one, so it adds no gap of its own. Measured
-     * at 390dp the two headings sat 50dp apart, which read as two sections. */
-    marginTop: 0,
+    gap: SPACING.xs + 2,
+    marginTop: SPACING.xs,
     marginBottom: SPACING.sm,
-    /* 28dp, not the 44dp touch minimum: this row is a label, not a control. The
-       44dp was pushing the heading past its own text and left a hole between
-       "Shop By Category" and "Zaff Kwick". */
     minHeight: 28,
   },
-  disc: {
-    width: 24,
-    height: 24,
-    borderRadius: RADII.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  /*
-   * A tier name is a sub-heading, so it is smaller than "Shop By Category" — it used
-   * to be 800 weight at label size, which made the child louder than the parent and
-   * left the screen with two competing titles and no order.
-   */
-  /*
-   * A second level, on purpose: 15/700 is one rung under `SectionHead`'s 17/800, so
-   * "Zaff Kwick" reads as belonging to "Shop By Category" rather than competing with
-   * it. It was 14.5, which is off the ladder — a size nobody could name from memory.
-   */
   headingTitle: {
-    flex: 1,
     fontSize: 15,
     fontWeight: '700',
     letterSpacing: -0.1,
+    color: WARM.ink,
   },
   badge: {
-    paddingHorizontal: SPACING.xs + 2,
-    paddingVertical: 2,
-    borderRadius: RADII.sm,
-    backgroundColor: 'rgba(23,20,14,0.06)',
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 3,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+  },
+  badgeMint: {
+    backgroundColor: WARM.mintBg,
+    borderColor: WARM.mintBg,
+  },
+  badgeNeutral: {
+    backgroundColor: WARM.surface,
+    borderColor: WARM.sandBorder,
   },
   badgeText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '700',
     letterSpacing: 0.1,
-    color: 'rgba(23,20,14,0.62)',
   },
-  soonNote: {
-    fontSize: 12.5,
-    lineHeight: 18,
-    fontWeight: '400',
-    marginTop: 12,
-    marginBottom: SPACING.xxs,
+  badgeTextMint: {
+    color: WARM.mintInk,
+  },
+  badgeTextNeutral: {
+    color: WARM.muted,
   },
 });
 

@@ -62,6 +62,7 @@ export const CUSTOMER_LINK_SCREENS: NonNullable<
   },
   CategoryDeepDive: { path: 'category/:category' },
   ProductDetail: { path: 'product/:productId' },
+  OrderTracking: { path: 'track/:orderId' },
   ReUse: { path: 'reuse' },
   UniversalSearch: { path: 'search' },
 };

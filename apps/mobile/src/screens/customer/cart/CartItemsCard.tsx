@@ -1,0 +1,250 @@
+import React from 'react';
+import { Image, Pressable, StyleSheet, Switch, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+
+import { Text } from '@/components/LocalizedText';
+import { translateTemplate } from '@/i18n/phrases';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  SURFACE_CREAM,
+  TOUCH_TARGETS,
+  TYPOGRAPHY,
+  pickProductArt,
+} from '@zaff-it/shared/tokens';
+import { CARD_RADIUS, CARD_SHADOW, TABULAR, WARM } from '@zaff-it/shared/warm';
+
+import type { PriceDrift } from './priceDrift';
+import { PriceDriftLineMeta } from './PriceDriftBanner';
+
+export interface CartItemRowData {
+  productId: string;
+  name: string;
+  unitLabel: string;
+  unitPricePaise: number;
+  quantity: number;
+  imageUrl?: string | null;
+}
+
+export interface CartItemsCardProps {
+  items: ReadonlyArray<CartItemRowData>;
+  priceDrift: PriceDrift | null;
+  onUpdateQty: (productId: string, delta: number) => void;
+  sendSimilar: boolean;
+  onToggleSendSimilar: (next: boolean) => void;
+  formatPaise: (paise: number) => string;
+  t: ReturnType<typeof getTranslation>;
+  surface: typeof SURFACE_CREAM;
+}
+
+export const CartItemsCard: React.FC<CartItemsCardProps> = ({
+  items,
+  priceDrift,
+  onUpdateQty,
+  sendSimilar,
+  onToggleSendSimilar,
+  formatPaise,
+  t,
+  surface,
+}) => {
+  const language = useAppStore((s) => s.language);
+
+  return (
+    <View style={styles.card}>
+      {items.map((item, idx) => (
+        <View key={item.productId} style={[styles.itemRow, idx > 0 ? styles.itemDivider : null]}>
+          {item.imageUrl ? (
+            <View style={styles.thumbFrame}>
+              <Image
+                source={{ uri: item.imageUrl }}
+                style={styles.thumbImg}
+                resizeMode="contain"
+                accessibilityLabel={item.name}
+              />
+            </View>
+          ) : (
+            <View style={styles.thumbFrame}>
+              <Text style={styles.thumbEmoji}>{pickProductArt(item.name)}</Text>
+            </View>
+          )}
+
+          <View style={styles.itemBody}>
+            <Text style={styles.itemName} numberOfLines={2}>
+              {item.name}
+            </Text>
+            <PriceDriftLineMeta
+              drift={priceDrift}
+              productId={item.productId}
+              snapshotUnitPricePaise={item.unitPricePaise}
+              unitLabel={item.unitLabel}
+              formatPaise={formatPaise}
+              mutedColor={surface.textMuted}
+            />
+          </View>
+
+          <View style={styles.rightCol}>
+            <View style={styles.stepperPill}>
+              <Pressable
+                onPress={() => onUpdateQty(item.productId, -1)}
+                accessibilityRole="button"
+                accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
+                hitSlop={TOUCH_TARGETS.hitSlopDefault}
+                style={({ pressed }) => [styles.stepperBtn, pressed ? styles.btnPressed : null]}
+              >
+                <Ionicons name="remove" size={14} color={WARM.gold} />
+              </Pressable>
+              <Text style={styles.stepperQty}>{item.quantity}</Text>
+              <Pressable
+                onPress={() => onUpdateQty(item.productId, 1)}
+                accessibilityRole="button"
+                accessibilityLabel={translateTemplate('Increase {x0}', language, { x0: item.name })}
+                hitSlop={TOUCH_TARGETS.hitSlopDefault}
+                style={({ pressed }) => [styles.stepperBtn, pressed ? styles.btnPressed : null]}
+              >
+                <Ionicons name="add" size={14} color={WARM.gold} />
+              </Pressable>
+            </View>
+            <Text style={styles.lineTotal}>{formatPaise(item.unitPricePaise * item.quantity)}</Text>
+          </View>
+        </View>
+      ))}
+
+      <View style={styles.subRow}>
+        <Ionicons name="swap-horizontal-outline" size={18} color={WARM.muted} />
+        <View style={styles.subCopyWrap}>
+          <Text style={styles.subPrefix}>{t.cartIfUnavailable}</Text>
+          <Text style={styles.subLabel} numberOfLines={1}>
+            {t.cartSendSimilar}
+          </Text>
+        </View>
+        <Switch
+          value={sendSimilar}
+          onValueChange={onToggleSendSimilar}
+          trackColor={{ false: surface.borderStrong, true: BRAND_COLORS.goldenYellow }}
+          thumbColor={WARM.surface}
+          accessibilityLabel={t.cartSubToggleA11y}
+        />
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: WARM.surface,
+    borderRadius: CARD_RADIUS,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+    ...CARD_SHADOW,
+  },
+  itemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    paddingVertical: SPACING.md,
+  },
+  itemDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: WARM.sandBorder,
+  },
+  thumbFrame: {
+    width: 56,
+    height: 56,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.canvas,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  thumbImg: {
+    width: 48,
+    height: 48,
+  },
+  thumbEmoji: {
+    fontSize: 26,
+  },
+  itemBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  itemName: {
+    fontFamily: TYPOGRAPHY.titleMd.fontFamily,
+    fontSize: 14,
+    lineHeight: 19,
+    fontWeight: '700',
+    color: WARM.ink,
+  },
+  rightCol: {
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  stepperPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: WARM.ink,
+    borderRadius: RADII.full,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    gap: 6,
+  },
+  stepperBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnPressed: {
+    opacity: 0.72,
+  },
+  stepperQty: {
+    minWidth: 18,
+    textAlign: 'center',
+    fontSize: 13,
+    fontWeight: '800',
+    color: WARM.surface,
+    ...TABULAR,
+  },
+  lineTotal: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: WARM.ink,
+    ...TABULAR,
+  },
+  subRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.xs,
+    borderTopWidth: 1,
+    borderTopColor: WARM.sandBorder,
+  },
+  subCopyWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 4,
+  },
+  subPrefix: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: WARM.muted,
+    fontWeight: '500',
+  },
+  subLabel: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: WARM.ink,
+    fontWeight: '700',
+  },
+});

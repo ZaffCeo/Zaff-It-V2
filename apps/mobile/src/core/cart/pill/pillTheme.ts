@@ -37,21 +37,17 @@ import {
 
 /* ─────────────────────────────── palette ─────────────────────────────── */
 
-/** The capsule body: the brief's near-black, cooler than the dock's espresso. */
-export const PILL_SHELL = '#121416';
+/** The capsule body: v2.0 Obsidian #181A20. */
+export const PILL_SHELL = '#181A20';
 /**
- * The top edge, lifted by four points.
- *
- * Not decoration: on a 60dp capsule a perfectly flat fill reads as a hole cut in
- * the screen. Four points of fall is the least that makes it a solid object and
- * the most that still looks like one colour in a screenshot.
+ * Subtle top specular highlight on the #181A20 Obsidian capsule.
  */
-export const PILL_SHELL_TOP = '#191D21';
+export const PILL_SHELL_TOP = '#20232B';
 
-/** The CTA's gold, per the brief. The disc's own gold is a shade warmer. */
+/** The CTA's Amber Gold accent (#F5A623). */
 export const PILL_ACCENT = ACTIVE_BRAND;
 
-/** Ink on the CTA: the shell itself, so the button looks punched out of the pill. */
+/** Ink on the Amber Gold CTA: Obsidian #181A20 (8.58:1 AAA contrast). */
 export const PILL_ACCENT_INK = PILL_SHELL;
 
 export const PILL_TEXT = INK_ON_DARK;
@@ -59,8 +55,6 @@ export const PILL_TEXT = INK_ON_DARK;
 export const PILL_TEXT_MUTED = 'rgba(255,255,255,0.64)';
 /** The pearl hairline around each thumbnail, same material as the dock's ring. */
 export const PILL_THUMB_RING = PEARL_RING;
-/** Lift behind a thumbnail that has no photograph yet. */
-export const PILL_THUMB_WELL = 'rgba(255,255,255,0.10)';
 /** The "+N" chip: one step lighter than a thumbnail well, so it reads as a chip. */
 export const PILL_THUMB_CHIP = 'rgba(255,255,255,0.16)';
 /** Nothing in the basket to buy: the quietest colour that is still readable. */

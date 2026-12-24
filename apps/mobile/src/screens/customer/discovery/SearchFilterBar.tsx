@@ -7,6 +7,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { styles } from './searchStyles';
 import type { SearchDietFilter, SearchSortMode } from './searchData';
 import { DietMark } from '@/features/catalogue/components/DietMark';
+import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 
 type SurfaceTokens = typeof SURFACE_CREAM;
 
@@ -114,7 +115,7 @@ export const SearchFilterBar: React.FC<{
         >
           {(
             [
-              { id: 'relevance', label: '✨ Best Match' },
+              { id: 'relevance', label: t.searchSortBestMatch },
               { id: 'price_up', label: '₹ Price ↑' },
               { id: 'price_down', label: '₹ Price ↓' },
               { id: 'discount', label: '🏷️ Best OFF' },
@@ -127,8 +128,14 @@ export const SearchFilterBar: React.FC<{
                 onPress={() => onSortChange(chip.id)}
                 accessibilityRole="button"
                 accessibilityLabel={`Sort ${chip.label}`}
-                style={chipStyle(active)}
+                style={[chipStyle(active), { flexDirection: 'row', alignItems: 'center', gap: 5 }]}
               >
+                {chip.id === 'relevance' ? (
+                  <ZaffyMark
+                    size={13}
+                    color={active ? BRAND_COLORS.charcoalBlack : surface.textPrimary}
+                  />
+                ) : null}
                 <Text style={chipTextStyle(active)}>{chip.label}</Text>
               </Pressable>
             );

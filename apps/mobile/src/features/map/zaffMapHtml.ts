@@ -37,7 +37,7 @@
  * map look broken, and it is the most common way a map "fails" in a town pilot.
  * `maxBounds` + `maxBoundsViscosity: 1.0` makes the box a wall, not a suggestion.
  */
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM, SURFACE_DARK } from '@zaff-it/shared/tokens';
 
 import {
   ZAFFMAP_BOUNDS,
@@ -69,11 +69,15 @@ export interface MapPoint {
 export interface ZaffMapOptions {
   /** Straight-line distance, already computed by the caller. */
   distanceKm?: number;
+  /** Optional custom floating pill copy (e.g. "1.2 km away • 14 min"). */
+  floatingLabel?: string;
   /** The rider's own position, when the app has one. */
   rider?: LatLng | null;
   /** Deployment overrides — the defaults read the Expo environment. */
   tileUrl?: string;
   credit?: string;
+  /** Visual surface: dark (rider/merchant default) or cream (customer order tracking). */
+  variant?: 'dark' | 'cream';
   /**
    * A card, not a screen: no zoom buttons, an 18 px strip, smaller type, and the
    * whole service area framed — for a 150 px map shown *beside* something else.
@@ -104,55 +108,36 @@ export function hasUsableCoordinates(points: readonly { lat: number; lng: number
   );
 }
 
-/**
- * Escapes a string for safe interpolation into HTML text.
- *
- * `esc` is not the only defence: the points are also handed to the page as
- * **JSON inside a `<script>`**, where HTML escaping is not the right tool at all
- * — a `</script>` anywhere in a label ends the script block no matter how the
- * angle brackets inside a JSON string are written. `forScript` handles that case
- * separately, because a merchant naming their shop `</script><script>…` is not a
- * hypothetical: shop names are free text and already shown in three surfaces.
- */
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) =>
     c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;',
   );
 
-/**
- * Serialise a value for embedding inside a `<script>` block.
- *
- * `JSON.stringify` alone is unsafe here: it leaves `<` intact, so any string
- * containing `</script>` closes the block early and everything after it is
- * parsed as HTML. Escaping `<` and `>` as unicode escapes keeps the value
- * byte-identical after parsing while making the sequence impossible to form.
- *
- * `&` is deliberately **not** escaped. Inside a `<script>` element `&` has no
- * meaning, and escaping it double-encoded labels that had already been
- * HTML-escaped for the popup: a shop named `"Ali & Sons"` rendered as
- * `&amp;amp;` in the popup. Escaping once, for the context the value lands in,
- * is the rule; this function's context is JavaScript, not HTML.
- */
 const forScript = (value: unknown): string =>
   JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
 
 /** The page. Pure string building, which is why it lives outside the component. */
 export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {}): string {
+  const isCream = options.variant === 'cream';
+  const mapBg = isCream ? SURFACE_CREAM.cream : SURFACE_DARK.canvasLowest;
+  const popupBg = isCream ? SURFACE_CREAM.surface1 : SURFACE_DARK.surface2;
+  const popupInk = isCream ? SURFACE_CREAM.textPrimary : SURFACE_DARK.textPrimary;
+  const pinBorder = isCream ? SURFACE_CREAM.surface1 : SURFACE_DARK.canvasLowest;
+  const chipBg = isCream ? SURFACE_CREAM.surface1 : SURFACE_DARK.canvasLowest;
+  const chipInk = isCream ? SURFACE_CREAM.textPrimary : SURFACE_DARK.textPrimary;
+  const stripText = isCream ? SURFACE_CREAM.textMuted : SURFACE_DARK.textMuted;
+  const stripBrand = isCream ? BRAND_COLORS.goldInkDeep : BRAND_COLORS.goldenYellow;
+  const customerPin = isCream ? SURFACE_CREAM.textPrimary : SURFACE_DARK.textPrimary;
+
   /* The rider's own dot: the app's success green, from the token module. */
   const RIDER_DOT = STATUS_COLORS.success;
   const tileUrl = resolveTileUrl(options.tileUrl);
   const credit = resolveCredit(options.credit);
   const tileOrigins = tileCspOrigins(tileUrl).join(' ');
 
-  /*
-   * One colour pair, matching the brand: gold for the store the rider is
-   * collecting from, white for the customer. Resolved here rather than in the
-   * page because the page has no access to the app's token module — this is the
-   * one place a colour is duplicated, so it is written once, above.
-   */
   const TONE_COLOUR = {
     store: BRAND_COLORS.goldenYellow,
-    customer: SURFACE_DARK.textPrimary,
+    customer: customerPin,
   } as const;
 
   const safePoints = points.map((p) => ({
@@ -161,8 +146,6 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
     label: esc(p.label),
     colour: TONE_COLOUR[p.tone],
   }));
-
-  /* The rider's own dot: the app's success green, from the token module. */
 
   const rider =
     options.rider && hasUsableCoordinates([options.rider])
@@ -178,10 +161,14 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
         }
       : ZAFFMAP_CENTER;
 
+  const floatingText =
+    typeof options.floatingLabel === 'string' && options.floatingLabel.length > 0
+      ? options.floatingLabel
+      : typeof options.distanceKm === 'number' && Number.isFinite(options.distanceKm)
+        ? `${options.distanceKm} km`
+        : null;
   const distance =
-    typeof options.distanceKm === 'number' && Number.isFinite(options.distanceKm)
-      ? `<div class="dist" id="zaff-dist">${esc(String(options.distanceKm))} km</div>`
-      : '';
+    floatingText !== null ? `<div class="dist" id="zaff-dist">${esc(floatingText)}</div>` : '';
 
   const compact = options.compact === true;
   const towns =
@@ -198,43 +185,39 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
         content="default-src 'none'; style-src ${LEAFLET_CSS} 'unsafe-inline'; script-src ${LEAFLET_JS} 'unsafe-inline'; img-src ${tileOrigins} data:; connect-src ${tileOrigins};" />
   <link rel="stylesheet" href="${LEAFLET_CSS}" />
   <style>
-    html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background: ${SURFACE_DARK.canvasLowest}; }
-    .leaflet-container { font: inherit; background: ${SURFACE_DARK.canvasLowest}; }
-    /* The popups are the only place text appears; keep them dark-mode legible. */
-    .leaflet-popup-content-wrapper { background: ${SURFACE_DARK.surface2}; color: ${SURFACE_DARK.textPrimary}; border-radius: 12px; }
-    .leaflet-popup-tip { background: ${SURFACE_DARK.surface2}; }
-    .pin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid ${SURFACE_DARK.canvasLowest}; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
-    .pin.rider { width: 14px; height: 14px; border-color: ${SURFACE_DARK.canvasLowest}; }
+    html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background: ${mapBg}; }
+    .leaflet-container { font: inherit; background: ${mapBg}; }
+    ${isCream ? '.leaflet-tile-pane { filter: sepia(15%) saturate(75%) brightness(106%) contrast(90%); }' : ''}
+    .leaflet-popup-content-wrapper { background: ${popupBg}; color: ${popupInk}; border-radius: 12px; }
+    .leaflet-popup-tip { background: ${popupBg}; }
+    .pin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid ${pinBorder}; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+    .pin.rider { width: 14px; height: 14px; border-color: ${pinBorder}; }
     .pulse { width: 44px; height: 44px; border-radius: 50%; background: rgba(61,220,151,.22);
              animation: zaff-pulse 2.2s ease-out infinite; }
     @keyframes zaff-pulse { 0% { transform: scale(.45); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
 
     .dist { position: absolute; z-index: 999; left: 10px; top: 10px; padding: 6px 12px;
-            border-radius: 999px; background: ${SURFACE_DARK.canvasLowest}; color: ${SURFACE_DARK.textPrimary};
-            font: 600 13px system-ui, -apple-system, sans-serif; }
+            border-radius: 999px; background: ${chipBg}; color: ${chipInk};
+            box-shadow: 0 2px 10px rgba(24,26,32,0.12);
+            font: 700 12px system-ui, -apple-system, sans-serif; }
 
     /* Leaflet keeps its controls at the bottom; lift them over our strip. */
     .leaflet-bottom { bottom: 26px; }
-    .leaflet-bar a { background: ${SURFACE_DARK.surface2}; color: ${SURFACE_DARK.textPrimary};
+    .leaflet-bar a { background: ${popupBg}; color: ${popupInk};
                      border-bottom-color: rgba(255,255,255,.08); }
-    .leaflet-bar a:hover { background: ${SURFACE_DARK.surface2}; }
+    .leaflet-bar a:hover { background: ${popupBg}; }
 
-    /*
-     * The strip. This is the surface a Google map fills with its logo and its
-     * links; here it carries the ZAFFMAP wordmark and the licence credit the
-     * tiles require. It is not an overlay that can be dismissed.
-     */
     .zstrip { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200; height: 26px;
               display: flex; align-items: center; gap: 7px; padding: 0 10px;
-              background: linear-gradient(to top, ${SURFACE_DARK.canvasLowest} 62%, rgba(0,0,0,0));
+              background: linear-gradient(to top, ${mapBg} 68%, rgba(0,0,0,0));
               font: 500 9.5px system-ui, -apple-system, sans-serif; pointer-events: none; }
     .zbrand { display: inline-flex; align-items: center; gap: 5px;
-              color: ${BRAND_COLORS.goldenYellow}; font-weight: 800; font-size: 10px; letter-spacing: .16em; }
-    .zbrand i { width: 5px; height: 5px; background: ${BRAND_COLORS.goldenYellow};
+              color: ${stripBrand}; font-weight: 800; font-size: 10px; letter-spacing: .16em; }
+    .zbrand i { width: 5px; height: 5px; background: ${stripBrand};
                 transform: rotate(45deg); border-radius: 1px; }
-    .zsep { color: ${SURFACE_DARK.textMuted}; opacity: .55; }
-    .zcredit { color: ${SURFACE_DARK.textMuted}; letter-spacing: .02em; }
-    .zregion { margin-left: auto; color: ${SURFACE_DARK.textMuted}; opacity: .7;
+    .zsep { color: ${stripText}; opacity: .55; }
+    .zcredit { color: ${stripText}; letter-spacing: .02em; }
+    .zregion { margin-left: auto; color: ${stripText}; opacity: .7;
                letter-spacing: .1em; font-size: 8.5px; }
     /* Compact card: the same strip, one notch smaller, still fully attributed. */
     .zstrip.compact { height: 18px; gap: 5px; padding: 0 7px; }
@@ -243,11 +226,11 @@ export function buildZaffMapHtml(points: MapPoint[], options: ZaffMapOptions = {
     .zstrip.compact .zcredit { font-size: 7.5px; }
     .zstrip.compact .zregion { display: none; }
     /* Town labels: text, not a pin — a name answers "kahan" better than a dot. */
-    .town { color: ${SURFACE_DARK.textPrimary}; font: 700 9px system-ui, -apple-system, sans-serif;
-            letter-spacing: .1em; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.7);
+    .town { color: ${popupInk}; font: 700 9px system-ui, -apple-system, sans-serif;
+            letter-spacing: .1em;
             white-space: nowrap; }
     .town.dot::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 4px;
-                        border-radius: 50%; background: ${SURFACE_DARK.textPrimary}; vertical-align: middle; }
+                        border-radius: 50%; background: ${popupInk}; vertical-align: middle; }
   </style>
 </head>
 <body>

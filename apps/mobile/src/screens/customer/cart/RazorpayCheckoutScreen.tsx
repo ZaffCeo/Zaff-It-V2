@@ -82,6 +82,14 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
   );
 
   const [celebrating, setCelebrating] = useState(false);
+  const [confirmingPending, setConfirmingPending] = useState(false);
+  const mountedRef = React.useRef(true);
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const finishToTracking = () => {
     // Mirror CartCheckoutScreen's post-payment flow: clear the local basket and
@@ -110,23 +118,34 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
       /*
        * Server-side verification before any "paid" signal (same rule as web):
        * the signature is recomputed over the Razorpay order id we stored and
-       * Razorpay's API is asked for the capture. A failed payment is shown as a
-       * failure; a not-yet-confirmed one still lands on tracking, because the
-       * order exists and the webhook settles it.
+       * Razorpay's API is asked for the capture. Pending bank confirmation
+       * shows a calm "Confirming your payment..." screen with bounded auto-checks
+       * strictly separated from FAILED.
        */
+      setConfirmingPending(true);
       void (async () => {
-        const verification = await verifyRazorpayPayment({
+        const verifyPayload = {
           orderId,
           razorpayOrderId: data.razorpayOrderId || razorpayOrderId,
           razorpayPaymentId: data.paymentId ?? '',
           razorpaySignature: data.signature ?? '',
-        });
+        };
+        let verification = await verifyRazorpayPayment(verifyPayload);
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          if (!mountedRef.current) return;
+          if (verification.verified && verification.collected) break;
+          if (verification.reason === 'provider_failed') break;
+          await new Promise((resolve) => setTimeout(resolve, 2500));
+          if (!mountedRef.current) return;
+          verification = await verifyRazorpayPayment(verifyPayload);
+        }
+        if (!mountedRef.current) return;
+        setConfirmingPending(false);
+        if (verification.verified && verification.collected) {
+          setCelebrating(true);
+          return;
+        }
         if (verification.reason === 'provider_failed') {
-          /*
-           * The server asked Razorpay why, and passes the bank's own words back.
-           * Without them every refusal is indistinguishable, so a limit reads as a
-           * decline and a customer who could have paid by card closes the app.
-           */
           setFailure(
             describePaymentError({
               stage: 'failed',
@@ -136,7 +155,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
           );
           return;
         }
-        setCelebrating(true);
+        setFailure(describePaymentError({ stage: 'unconfirmed' }));
       })();
       return;
     }
@@ -205,6 +224,15 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
           >
             <Text style={styles.laterText}>{t.paymentViewOrder}</Text>
           </Pressable>
+        </View>
+      ) : confirmingPending ? (
+        <View style={styles.stateWrap} testID="payment-confirming-state">
+          <Ionicons name="hourglass-outline" size={54} color={BRAND_COLORS.goldenYellow} />
+          <Text style={styles.stateTitle}>{t.paymentConfirmingTitle}</Text>
+          <Text style={styles.stateSub}>{t.paymentConfirmingBody}</Text>
+          <Text style={[styles.stateSub, { fontSize: 12, marginTop: 4 }]}>
+            {t.cartSafeGuarantee}
+          </Text>
         </View>
       ) : !failure ? (
         <WebView

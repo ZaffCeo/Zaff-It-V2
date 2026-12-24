@@ -30,64 +30,34 @@
  * them per file, so the visual language cannot quietly fork.
  */
 
-/** The capsule's fill: warm white, translucent, so the page tints it. */
-export const GLASS_FILL = 'rgba(255,255,255,0.78)';
-/** The 1dp top highlight that makes a translucent fill read as a surface. */
-export const GLASS_EDGE = 'rgba(255,255,255,0.92)';
-/** The wash across the capsule: brighter at the top-left, per the reference. */
-export const GLASS_WASH_FROM = 'rgba(255,255,255,0.55)';
-export const GLASS_WASH_TO = 'rgba(255,255,255,0.06)';
+import { WARM } from '@zaff-it/shared/warm';
 
-/**
- * The capsule's shadow tint — warm, not grey.
- *
- * The field used to carry a three-stop gold rim (`RIM_STOPS`) and a gold glow with
- * it. The rim read as a second border around a bordered pill, so it is gone; the
- * shadow stayed, because a capsule on a champagne header needs one edge that says
- * "this sits on top", and a neutral grey shadow on a warm page reads as dirt
- * rather than depth.
- */
-export const FIELD_SHADOW_TINT = '#8A7233';
+/** The capsule's fill: pure white, elevated cleanly over the warm gold wash. */
+export const GLASS_FILL = WARM.surface;
+/** The 1dp hairline border. */
+export const GLASS_EDGE = WARM.sandBorder;
+export const GLASS_WASH_FROM = WARM.surface;
+export const GLASS_WASH_TO = '#FFFDF9';
 
-/** Primary ink: the magnifier, the typed query, the pill labels. */
-export const INK = '#17140E';
-/** Placeholder and secondary text: warm grey, not blue-grey. */
-export const INK_MUTED = '#6B6357';
-/** Icon buttons at rest (mic, scan) — a step quieter than the magnifier. */
-export const INK_FAINT = '#9A9184';
+/** Warm subtle ambient shadow under the search capsule. */
+export const FIELD_SHADOW_TINT = WARM.shadow;
 
-/**
- * The active pill: charcoal → espresso.
- *
- * The same material as the sticky cart pill and the dock (`#121416`), warmed a
- * little on the right so it does not read as a hole in a champagne page. The gold
- * dot says "this filter is live" without competing with the badge.
- */
-export const ACTIVE_FROM = '#121416';
-export const ACTIVE_TO = '#3A2A12';
-/**
- * The active pill's ambient glow.
- *
- * There used to be a gold indicator dot as well, in the pill's top-right corner. With
- * the count now printed as plain type the dot landed on the number, and a filled pill
- * with white type already answers "which filter is on" — the dot was a third signal
- * for a two-state control.
- */
-export const ACTIVE_GLOW = '#C9962B';
+/** Primary ink: the magnifier, typed query, pill labels. */
+export const INK = WARM.ink;
+/** Placeholder and secondary text. */
+export const INK_MUTED = WARM.muted;
+/** Icon buttons at rest (mic, scan) — crisp neutral charcoal. */
+export const INK_FAINT = '#292929';
 
-/** An inactive pill: frosted glass, one hairpin border in the header's own tint. */
-export const PILL_FILL = 'rgba(255,255,255,0.66)';
-export const PILL_EDGE = 'rgba(150,132,96,0.34)';
-/**
- * A pill's count.
- *
- * It used to sit in a filled well — a small grey capsule inside the pill's capsule,
- * four of them in a row. That is two rounded rectangles of chrome per filter for a
- * two-digit number, and at 390dp each well cost the row the ~14dp that pushed the
- * fourth pill off screen. The count is plain tabular type now, which reads faster and
- * lets all four filters share the width.
- */
-export const BADGE_INK = '#5A5245';
+/** Active filter pill: solid Obsidian with crisp white text. */
+export const ACTIVE_FROM = WARM.cta;
+export const ACTIVE_TO = WARM.cta;
+export const ACTIVE_GLOW = WARM.shadow;
+
+/** Inactive filter pill: pure white with hairline border. */
+export const PILL_FILL = WARM.surface;
+export const PILL_EDGE = WARM.sandBorder;
+export const BADGE_INK = WARM.muted;
 
 /* ─────────────────────────────── metrics ─────────────────────────────── */
 

@@ -39,6 +39,7 @@ export interface AisleRow {
   mrp_paise: number;
   selling_price_paise: number;
   available_to_sell: number;
+  dietary?: 'veg' | 'non_veg' | 'egg' | null;
 }
 
 /** One band of the Explore street. */

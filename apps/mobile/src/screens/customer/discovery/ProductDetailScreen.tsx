@@ -63,7 +63,6 @@ import {
   type ReviewLine,
 } from '@/features/catalog/pdp/productReviews';
 import { PdpPackPills } from '@/features/catalog/pdp/PdpPackPills';
-import { PdpTrustChips, type TrustChip } from '@/features/catalog/pdp/PdpTrustChips';
 import { parseDiet, type SearchDiet } from '@/features/catalogue/diet';
 import { PdpDetailsCard, type DetailRow } from '@/features/catalog/pdp/PdpDetailsCard';
 import {
@@ -74,27 +73,30 @@ import {
   type PackFacts,
 } from '@/features/catalog/pdp/pdpModel';
 import { PdpNutritionCard } from '@/features/catalog/pdp/PdpNutritionCard';
+import { PdpSellerCard } from '@/features/catalog/pdp/PdpSellerCard';
 import { PdpTrustStrip } from '@/features/catalog/pdp/PdpTrustStrip';
 import { PdpSimilarRail, type RailItem } from '@/features/catalog/pdp/PdpSimilarRail';
 import { PdpStickyBar } from '@/features/catalog/pdp/PdpStickyBar';
-import { styles, stylesSocial } from './productDetailStyles';
+import { BottomSheetModal } from '@/shared/ui';
+import { offerSheetStyles, styles, stylesSocial } from './productDetailStyles';
 
 /* Canonical in @zaff-it/shared/types — re-exported so existing imports keep
  * working while `navigation/types.ts` no longer has to import a screen. */
 export type { ProductDetailInput } from '@zaff-it/shared/types';
 
 const FALLBACK_PRODUCT: ProductDetailInput = {
-  product_id: 'prod_rice_5kg',
+  product_id: 'prod_atta_5kg',
   store_id: 'str_makrana_kirana_01',
-  store_name: 'Marwar Kirana & General Store',
-  name: 'India Gate Basmati Rice (Classic)',
-  brand: 'India Gate',
+  store_name: 'Shree Kirana Store',
+  name: 'Fresh Chakki Atta',
+  brand: null,
   description: '',
   unit_label: '5 kg',
-  mrp_paise: 49900,
-  selling_price_paise: 45900,
+  mrp_paise: 25600,
+  selling_price_paise: 21500,
   available_to_sell: 15,
   image_url: null,
+  dietary: 'veg',
 };
 
 const WISHLIST_KEY = 'zaff.wishlist.v1';
@@ -155,16 +157,6 @@ export const ProductDetailScreen: React.FC = () => {
 
   const t = getTranslation(language);
   const cartItems = useAppStore((s) => s.cartItems);
-  /*
-   * The customer's city, not `zone.id`.
-   *
-   * `zone.id` is a display key (`zone_makrana_central`, or a zone code like
-   * `MKN-CENTRAL`) and `stores.service_zone_id` is a uuid — see
-   * `ServicesScreen`'s own note. Comparing the two could never match, so every
-   * shop was filtered out of every product page and the whole catalogue read
-   * "Out of stock" while the home rail for the same product still showed ADD.
-   * `stores.city` is the one field both sides really have.
-   */
   const customerCity = useAppStore((s) => s.zone.city);
   const addToCart = useAppStore((s) => s.addToCart);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
@@ -175,19 +167,17 @@ export const ProductDetailScreen: React.FC = () => {
   const fetchSeqRef = useRef(0);
   const [categoryName, setCategoryName] = useState<string | null>(null);
   const [isVeg, setIsVeg] = useState<boolean | null>(null);
-  /* What the catalogue has actually recorded. Null = nobody has checked, and the
-   * chip says nothing rather than guessing. */
-  const [dietary, setDietary] = useState<SearchDiet | null>(null);
-  /* The pack facts, exactly as they were read off the pack — never derived, never
-   * guessed. A fact we do not hold stays `null` and its row is not drawn. */
+  const [dietary, setDietary] = useState<SearchDiet | null>(params.product?.dietary ?? null);
   const [packFacts, setPackFacts] = useState<PackFacts | null>(null);
-  /* The printed nutrition table, or null when nobody has read the pack. */
   const [nutrition, setNutrition] = useState<NutritionTable | null>(null);
   const [offers, setOffers] = useState<ShopOffer[]>([]);
   const [siblings, setSiblings] = useState<PackOption[]>([]);
   const [similar, setSimilar] = useState<RailItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [nutritionOpen, setNutritionOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [pendingQty, setPendingQty] = useState(1);
   const [photoIndex, setPhotoIndex] = useState<number | null>(null);
   const [stockAgeMinutes, setStockAgeMinutes] = useState<number | null>(null);
   /*
@@ -653,17 +643,24 @@ export const ProductDetailScreen: React.FC = () => {
       mrpPaise: product.mrp_paise,
       imageUrl: product.image_url ?? null,
     });
+    if (pendingQty > 1) {
+      updateItemQuantity(product.product_id, pendingQty - 1);
+    }
+  };
+
+  const handleViewBasket = () => {
+    navigation.navigate?.('CustomerTabs', { screen: 'CartTab' } as never);
   };
 
   const selectPack = (option: PackOption) => {
     if (option.productId === product.product_id) return;
-    navigation.push('ProductDetail', {
+    navigation.push?.('ProductDetail', {
       productId: option.productId,
     } as never);
   };
 
   const openRailItem = (item: RailItem) => {
-    navigation.push('ProductDetail', { productId: item.productId } as never);
+    navigation.push?.('ProductDetail', { productId: item.productId } as never);
   };
 
   const addRailItem = (item: RailItem) => {
@@ -685,22 +682,11 @@ export const ProductDetailScreen: React.FC = () => {
     setHeaderCompact((current) => (current === compact ? current : compact));
   }, []);
 
-  /*
-   * Price tags, not documents. The design writes `₹39` and `₹50` struck through;
-   * `formatINR(…, { trimZeros: true })` is the repo's name for exactly that, and it
-   * still shows `₹99.50` when a product really costs paise. Receipts, invoices and
-   * the cart keep the document form — this is the shop window only.
-   */
   const priceTag = (paise: number) => formatINR(paise, { trimZeros: true });
 
-  /* Ratings, read once per product. Summary and the first page of reviews come
-   * from two RPCs that only ever return rows written against a delivered order
-   * (migration 182), so the block cannot claim more than the database has. */
   const [ratingSummary, setRatingSummary] = useState<RatingSummary | null>(null);
   const [reviewLines, setReviewLines] = useState<ReviewLine[]>([]);
 
-  /* One read per product, independent of the stock fetch: a missing price history
-   * must never delay or fail the page. */
   useEffect(() => {
     const productId = product.product_id;
     if (!isSupabaseConfigured() || !productId) {
@@ -725,7 +711,6 @@ export const ProductDetailScreen: React.FC = () => {
         setPriceDropLabel(
           drop
             ? translateTemplate(t.pdPriceDrop, language, {
-                // The rupee sign comes from the formatter, never from the dictionary.
                 amount: formatINR(drop.dropRupees * 100, { trimZeros: true }),
                 date: drop.dayLabel,
               })
@@ -771,20 +756,9 @@ export const ProductDetailScreen: React.FC = () => {
   }, [product.product_id, language]);
 
   const images = product.image_url ? [product.image_url] : [];
+  const effectiveDietary: SearchDiet | null =
+    dietary ?? product.dietary ?? (isVeg === true ? 'veg' : isVeg === false ? 'non_veg' : null);
 
-  const trustChips: TrustChip[] = [
-    { icon: 'shield-checkmark-outline', label: t.pdQualityChecked },
-    ...(dietary !== null
-      ? [{ icon: 'leaf-outline' as const, label: dietary === 'veg' ? t.pdVeg : t.pdNonVeg }]
-      : isVeg === null
-        ? []
-        : [{ icon: 'leaf-outline' as const, label: isVeg ? t.pdVeg : t.pdNonVeg }]),
-    { icon: 'return-up-back-outline', label: t.pdEasyReturns },
-  ];
-
-  /* The pack's own facts first — that is the order the design reads in, and it is
-   * the order a shopper asks in: how long does it keep, where is it from, how do I
-   * store it. Brand/pack/category stay at the end as the ledger lines they are. */
   const detailRows: DetailRow[] = [
     ...packFactRows(packFacts, {
       shelfLife: t.pdFactShelfLife,
@@ -813,6 +787,26 @@ export const ProductDetailScreen: React.FC = () => {
       ? translateTemplate(t.pdStockRemembered, language, { n: stockAgeMinutes })
       : null;
 
+  const savingsPaise = Math.max(0, product.mrp_paise - product.selling_price_paise);
+  const saveLabel =
+    savingsPaise > 0
+      ? translateTemplate(t.pdSaveAmount, language, { amount: priceTag(savingsPaise) })
+      : null;
+
+  const ratingLabel =
+    ratingSummary && ratingSummary.reviewCount > 0 && ratingSummary.average !== null
+      ? `${ratingSummary.average.toFixed(1)} (${ratingSummary.reviewCount})`
+      : null;
+
+  const availableOffers = offers.filter((o) => o.available_to_sell > 0);
+  const compareLabel =
+    availableOffers.length > 1
+      ? translateTemplate(t.pdCompareShops, language, { n: availableOffers.length })
+      : null;
+
+  const unitPrice = cartEntry?.unitPricePaise ?? product.selling_price_paise;
+  const effectiveQty = inCartQty > 0 ? inCartQty : pendingQty;
+
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: WARM.canvas }]}
@@ -825,15 +819,15 @@ export const ProductDetailScreen: React.FC = () => {
         priceLabel={priceTag(product.selling_price_paise)}
         collapsed={headerCompact}
         onBack={() => {
-          if (navigation.canGoBack()) navigation.goBack();
-          else navigation.navigate('CustomerTabs' as never);
+          if (navigation.canGoBack?.()) navigation.goBack();
+          else navigation.navigate?.('CustomerTabs' as never);
         }}
         onShare={() => void handleShare()}
         onWishlist={toggleWishlist}
         wishlisted={wishlisted}
-        backLabel="Go back"
-        shareLabel="Share product"
-        wishlistLabel={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+        backLabel={t.a11yBack}
+        shareLabel={t.pdShareA11y}
+        wishlistLabel={wishlisted ? t.pdRemoveWishlistA11y : t.pdSaveWishlistA11y}
       />
 
       <ScrollView
@@ -846,8 +840,6 @@ export const ProductDetailScreen: React.FC = () => {
           name={product.name}
           images={images}
           fallbackIcon={iconForCategory(categoryName)}
-          offerPercent={savingsPct}
-          etaLabel={t.pdEta}
           stockLabel={stockLabel}
           stockAgeLabel={stockAgeLabel}
           onOpenPhoto={(index) => setPhotoIndex(index)}
@@ -856,10 +848,16 @@ export const ProductDetailScreen: React.FC = () => {
 
         <PdpTitleBlock
           name={product.name}
-          subtitle={[product.unit_label, categoryName ?? product.brand].filter(Boolean).join(' · ')}
+          subtitle={
+            [product.unit_label, categoryName ?? product.brand].filter(Boolean).join(' · ') ||
+            t.pdNoPackSpecs
+          }
           priceLabel={priceTag(product.selling_price_paise)}
           mrpLabel={savingsPct > 0 ? priceTag(product.mrp_paise) : null}
-          qualityLabel={t.pdQualityAssured}
+          saveLabel={saveLabel}
+          offerPercent={savingsPct}
+          dietary={effectiveDietary}
+          ratingLabel={ratingLabel}
           dropLabel={priceDropLabel}
         />
 
@@ -872,7 +870,19 @@ export const ProductDetailScreen: React.FC = () => {
           labelFor={(option) => option.unitLabel}
         />
 
-        <PdpTrustChips items={trustChips} />
+        <PdpSellerCard
+          storeName={product.store_name}
+          etaLabel={t.pdEta}
+          verifiedLabel={t.pdVerifiedStore}
+          compareLabel={compareLabel}
+          onComparePress={compareLabel ? () => setCompareOpen(true) : undefined}
+        />
+
+        <PdpTrustStrip
+          rateLabel={t.pdTrustPakkaRate}
+          feesLabel={t.pdTrustNoHiddenFees}
+          returnLabel={t.pdEasyReturns}
+        />
 
         {socialProof?.enabled === true ? (
           <View style={stylesSocial.row}>
@@ -892,6 +902,31 @@ export const ProductDetailScreen: React.FC = () => {
           </View>
         ) : null}
 
+        <PdpDetailsCard
+          title={t.pdFreshnessDetails}
+          description={product.description ?? null}
+          rows={detailRows}
+          promise={`${t.pdQualityAssured} • ${t.pdEasyReturns}`}
+          footnote={factsNote}
+          open={infoOpen}
+          onToggle={() => setInfoOpen((o) => !o)}
+          toggleLabel={t.pdProductInfoLabel}
+        />
+
+        {nutritionSummary ? (
+          <PdpNutritionCard
+            title={t.pdNutritionInfo}
+            note={t.pdNutritionNote}
+            moreLabel={t.pdNutritionMore}
+            basis={nutritionSummary.basis}
+            cells={nutritionSummary.cells}
+            more={nutritionSummary.more}
+            open={nutritionOpen}
+            onToggle={() => setNutritionOpen((o) => !o)}
+            toggleLabel={t.pdNutritionToggleA11y}
+          />
+        ) : null}
+
         <PdpReviews
           title={t.pdReviewsTitle}
           emptyLabel={t.pdReviewsEmpty}
@@ -909,28 +944,6 @@ export const ProductDetailScreen: React.FC = () => {
           reviews={reviewLines}
         />
 
-        <PdpDetailsCard
-          title={t.pdProductInfo}
-          description={product.description ?? null}
-          rows={detailRows}
-          promise={`${t.pdQualityAssured} • ${t.pdEasyReturns}`}
-          footnote={factsNote}
-          open={infoOpen}
-          onToggle={() => setInfoOpen((o) => !o)}
-          toggleLabel={t.pdProductInfoLabel}
-        />
-
-        {nutritionSummary ? (
-          <PdpNutritionCard
-            title={t.pdNutrition}
-            note={t.pdNutritionNote}
-            moreLabel={t.pdNutritionMore}
-            basis={nutritionSummary.basis}
-            cells={nutritionSummary.cells}
-            more={nutritionSummary.more}
-          />
-        ) : null}
-
         <PdpSimilarRail
           title={t.pdSimilarPicks}
           items={similar}
@@ -939,31 +952,73 @@ export const ProductDetailScreen: React.FC = () => {
           formatPrice={priceTag}
           addLabel={t.pdAdd}
         />
-
-        <PdpTrustStrip
-          etaLabel={t.pdEta}
-          qualityLabel={t.pdQualityChecked}
-          cartLabel={t.pdUnifiedCart}
-        />
       </ScrollView>
 
       <PdpStickyBar
-        unitLabel={product.unit_label}
-        priceLabel={priceTag(
-          (cartEntry?.unitPricePaise ?? product.selling_price_paise) * Math.max(1, inCartQty),
-        )}
+        qty={effectiveQty}
         inCartQty={inCartQty}
+        priceLabel={priceTag(unitPrice * effectiveQty)}
         outOfStock={outOfStock}
         alerted={alerted}
         addLabel={t.pdAddToBasket}
+        viewBasketLabel={t.pdViewBasket}
         addA11y={translateTemplate('Add to Basket {x0}', language, { x0: product.name })}
         notifyLabel={t.pdNotifyMe}
         alertOnLabel={t.pdAlertOn}
+        decA11y={t.pdQtyDecreaseA11y}
+        incA11y={t.pdQtyIncreaseA11y}
         onAdd={handleAddToBasket}
-        onIncrement={() => updateItemQuantity(product.product_id, 1)}
-        onDecrement={() => updateItemQuantity(product.product_id, -1)}
+        onViewBasket={handleViewBasket}
+        onIncrement={() => {
+          if (inCartQty > 0) updateItemQuantity(product.product_id, 1);
+          else setPendingQty((q) => Math.min(20, q + 1));
+        }}
+        onDecrement={() => {
+          if (inCartQty > 0) updateItemQuantity(product.product_id, -1);
+          else setPendingQty((q) => Math.max(1, q - 1));
+        }}
         onToggleAlert={() => void toggleAlert()}
       />
+
+      <BottomSheetModal
+        visible={compareOpen}
+        onClose={() => setCompareOpen(false)}
+        closeLabel={t.a11yBack}
+      >
+        <View style={offerSheetStyles.list}>
+          <Text style={offerSheetStyles.title}>{t.pdOffersSheetTitle}</Text>
+          {availableOffers.map((offer) => {
+            const active = offer.store_id === product.store_id;
+            return (
+              <Pressable
+                key={offer.store_id}
+                onPress={() => {
+                  setProduct((prev) => ({
+                    ...prev,
+                    store_id: offer.store_id,
+                    store_name: offer.store_name,
+                    mrp_paise: offer.mrp_paise,
+                    selling_price_paise: offer.selling_price_paise,
+                    available_to_sell: offer.available_to_sell,
+                  }));
+                  setCompareOpen(false);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={offer.store_name}
+                style={[offerSheetStyles.row, active && offerSheetStyles.rowActive]}
+              >
+                <View style={offerSheetStyles.info}>
+                  <Text style={offerSheetStyles.store} numberOfLines={1}>
+                    {offer.store_name}
+                  </Text>
+                  <Text style={offerSheetStyles.stock}>{t.pdEta}</Text>
+                </View>
+                <Text style={offerSheetStyles.price}>{priceTag(offer.selling_price_paise)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </BottomSheetModal>
 
       {/* Full-screen photo — one tap from the hero, tap anywhere to dismiss. */}
       <Modal

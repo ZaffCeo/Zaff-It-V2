@@ -21,8 +21,8 @@
 export const GRID_GAP = 8;
 const COLUMNS = 4;
 
-/** Measured threshold: 390dp (iPhone 14) still holds every label at four across. */
-const NARROW_BELOW = 380;
+/** Measured threshold: 360dp (336pt row) uses 3 cols; 390dp+ (358pt+ row) fits all 4 tiles per row. */
+const NARROW_BELOW = 350;
 const COLUMNS_NARROW = 3;
 
 /** Used for the single frame before the row has laid out. */

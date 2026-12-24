@@ -753,7 +753,7 @@ export const CustomerHomeScreen: React.FC = () => {
       <BackToTopButton
         visible={scrollActivity.showBackToTop}
         label={t.homeBackToTop}
-        bottomOffset={bottomBarHeight}
+        bottomOffset={bottomBarHeight + (cartItems.length > 0 ? 72 : 0)}
         onPress={scrollToTop}
       />
 

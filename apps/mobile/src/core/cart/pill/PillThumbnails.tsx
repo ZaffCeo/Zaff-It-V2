@@ -37,7 +37,6 @@ import {
   PILL_THUMB_RING,
   PILL_THUMB_RING_WIDTH,
   PILL_THUMB_CHIP,
-  PILL_THUMB_WELL,
   PILL_TEXT,
   PILL_TYPE,
 } from './pillTheme';
@@ -184,18 +183,13 @@ const styles = StyleSheet.create({
   thumb: {
     width: PILL_THUMB,
     height: PILL_THUMB,
-    borderRadius: PILL_THUMB / 2,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    /*
-     * The pearl hairline. It is the shell's exact opposite (warm white), which is
-     * what makes three 30dp photographs read as separate discs on a near-black
-     * capsule instead of one blurry strip.
-     */
     borderWidth: PILL_THUMB_RING_WIDTH,
     borderColor: PILL_THUMB_RING,
-    backgroundColor: PILL_THUMB_WELL,
+    backgroundColor: PILL_THUMB_RING,
   },
   thumbImage: {
     width: PILL_THUMB,
@@ -205,15 +199,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 19,
   },
-  /**
-   * "+4". A lifted shell disc rather than a white one: it is a *count*, not a
-   * product, and making it look like another photograph invites a tap that does
-   * nothing.
-   */
   overflowChip: {
     width: PILL_THUMB,
     height: PILL_THUMB,
-    borderRadius: PILL_THUMB / 2,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: PILL_THUMB_CHIP,

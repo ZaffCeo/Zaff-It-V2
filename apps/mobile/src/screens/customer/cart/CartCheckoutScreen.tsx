@@ -1,21 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
-import { BRAND_COLORS, pickProductArt, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 
 import { TabHeader } from '@/components/customer/TabHeader';
 import { styles } from './styles';
 import { BasketEmptyView } from './BasketEmptyView';
+import { CartBillCard } from './CartBillCard';
+import { CartHeader } from './CartHeader';
+import { CartItemsCard } from './CartItemsCard';
 import { computePriceDrift, type PriceDrift } from './priceDrift';
-import { PriceDriftLineMeta } from './PriceDriftBanner';
 import { PromoCodeCard } from './PromoCodeCard';
-import type { PaymentMethod, CodAvailability } from './PaymentSelector';
+import { PaymentSelector, type PaymentMethod, type CodAvailability } from './PaymentSelector';
 import { PaymentMethodsPage } from './PaymentMethodsPage';
 import { usePaymentSheetChoice } from './usePaymentSheetChoice';
 import { codAvailabilityFor } from '@/features/checkout/codAvailability';
@@ -36,8 +39,7 @@ import { UnserviceableState } from '@/components/EdgeStates';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
-import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
-import { SavingsChip, ScreenShell } from '@/shared/ui';
+import { ScreenShell } from '@/shared/ui';
 import { FreeDeliveryMeter } from '@/features/cart/components/FreeDeliveryMeter';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { FLAGS } from '@/core/flags/flagNames';
@@ -63,18 +65,18 @@ export const CartCheckoutScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
-  /* The dock floats over the page, so the scroll content must clear it. */
-  const bottomBarHeight = useBottomBarHeight();
-  /* The pay footer is fixed under the list; its real height is measured so the
-   * last card is never hidden behind it. */
-  const [footerHeight, setFooterHeight] = useState(0);
-  const listBottomPadding = bottomBarHeight + footerHeight + SPACING.md;
+  const [sendSimilar, setSendSimilar] = useState(true);
+  const listBottomPadding = SPACING.xl;
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
   const selectedAddressLabel = useAppStore((s) => s.selectedAddressLabel);
   const cartStoreId = useAppStore((s) => s.cartStoreId);
   const cartItems = useAppStore((s) => s.cartItems);
+  const itemCount = useMemo(
+    () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
+    [cartItems],
+  );
   const promoCode = useAppStore((s) => s.promoCode);
   const removeCartStore = useAppStore((s) => s.removeCartStore);
   /*
@@ -346,7 +348,7 @@ export const CartCheckoutScreen: React.FC = () => {
            * it is the difference between a mystery and a bug report.
            */
           const message = humanizeError(json.error?.message, t.errorGeneric);
-          setErrorMsg(errCode ? `${message} (${errCode})` : message);
+          setErrorMsg(message);
         }
         setServerTotals(localTotals);
         return;
@@ -566,340 +568,185 @@ export const CartCheckoutScreen: React.FC = () => {
 
   return (
     <ScreenShell>
-      <TabHeader
-        title={t.cartTitle}
-        right={
-          cartItems.length > 0 ? (
-            /* Count, not a total: the total is the sum in the body, and a header
-             * that repeats it competes with the pay button for the same decision. */
-            <View style={[styles.headerCountChip, { backgroundColor: surface.surface2 }]}>
-              <Ionicons name="basket-outline" size={14} color={surface.textPrimary} />
-              <Text style={[styles.headerCountText, { color: surface.textPrimary }]}>
-                {String(cartItems.length)}
-              </Text>
-            </View>
-          ) : null
-        }
-      />
-
       {cartItems.length === 0 ? (
-        <BasketEmptyView
-          onBrowse={() => navigation.navigate('HomeTab')}
-          onExplore={() => navigation.navigate('CategoryDeepDive')}
-          onOrders={() => navigation.navigate('TrackingTab', {})}
-          onDiscover={() => navigation.navigate('ExploreTab')}
-        />
+        <>
+          <TabHeader title={t.cartTitle} />
+          <BasketEmptyView
+            onBrowse={() => navigation.navigate('HomeTab')}
+            onExplore={() => navigation.navigate('CategoryDeepDive')}
+            onOrders={() => navigation.navigate('TrackingTab', {})}
+            onDiscover={() => navigation.navigate('ExploreTab')}
+          />
+        </>
       ) : (
-        <View style={styles.contentWrap}>
-          {outsideZone ? (
-            <View style={styles.emptyWrap}>
-              <UnserviceableState
-                mode="light"
-                areaLabel={selectedAddressLabel ?? undefined}
-                onAreaCheck={() => navigation.navigate('AddressBook')}
-              />
-            </View>
-          ) : (
-            <>
-              <ScrollView
-                contentContainerStyle={[styles.scrollContent, { paddingBottom: listBottomPadding }]}
-                onScroll={onScrollChrome}
-                scrollEventThrottle={16}
-              >
-                {/* One promise for the whole basket — fulfilment stays behind the screen. */}
-                <DeliveryPromiseBanner promise={t.cartDeliveryPromise} language={language} />
-
-                {errorMsg !== null ? (
-                  <ErrorRetryBanner
-                    message={errorMsg}
-                    retryLabel={t.retryBtn}
-                    onRetry={validateCartTotals}
-                    mode="light"
-                  />
-                ) : null}
-
-                {priceChange !== null ? (
-                  <PriceChangeNotice
-                    change={priceChange}
-                    title={t.checkoutPriceUpdatedTitle}
-                    body={t.checkoutPriceUpdatedBody}
-                    walletBody={t.checkoutPriceUpdatedWalletBody}
-                  />
-                ) : null}
-
-                {storeIssue !== null ? (
-                  <StorePausedCard
-                    code={storeIssue.code}
-                    title={t.cartPausedTitle}
-                    closedNote={t.storeIssueClosedNote}
-                    zoneNote={t.storeIssueZoneNote}
-                    retryLabel={t.retryBtn}
-                    browseLabel={t.storeIssueBrowse}
-                    onRetry={() => {
-                      setStoreIssue(null);
-                      validateCartTotals();
-                    }}
-                    onBrowse={() => navigation.navigate('HomeTab')}
-                    surface={surface}
-                  />
-                ) : null}
-                {/* OUT_OF_SERVICE_ZONE = address-level fixable: card ke neeche
-              address selector UPALETHA hi rakhta hai — dusra address chuno. */}
-                {storeIssue === null || storeIssue.code === 'OUT_OF_SERVICE_ZONE' ? (
-                  <AddressCard
-                    hasAddress={hasSelectedAddress}
-                    label={selectedAddressLabel}
-                    titleWithAddress={t.deliveringTo}
-                    titleWithoutAddress={t.selectDeliveryAddress}
-                    hint={t.cartPickAddressHint}
-                    changeLabel={t.cartAddressChange}
-                    selectLabel={t.cartAddressSelect}
-                    a11yLabel={t.cartAddressA11y}
-                    onPress={handleSelectAddressPress}
-                    surface={surface}
-                  />
-                ) : null}
-                {/* A nudge, never a gate — see AddressDriftBar.tsx. */}
-                <CheckoutAddressNudge
-                  addressId={selectedAddressId}
-                  t={t}
-                  onChange={handleSelectAddressPress}
+        <>
+          <CartHeader
+            title={t.cartTitle}
+            etaChipLabel={translateTemplate(t.cartItemsEtaChip, language, { n: String(itemCount) })}
+            backLabel={t.cartBackA11y}
+            onBack={() =>
+              navigation.canGoBack() ? navigation.goBack() : navigation.navigate('HomeTab')
+            }
+          />
+          <View style={styles.contentWrap}>
+            {outsideZone ? (
+              <View style={styles.emptyWrap}>
+                <UnserviceableState
+                  mode="light"
+                  areaLabel={selectedAddressLabel ?? undefined}
+                  onAreaCheck={() => navigation.navigate('AddressBook')}
                 />
-
-                {/* Cart Items */}
-                <View
-                  style={[
-                    styles.sectionCard,
-                    { backgroundColor: surface.surface1, borderColor: surface.border },
+              </View>
+            ) : (
+              <>
+                <ScrollView
+                  contentContainerStyle={[
+                    styles.scrollContent,
+                    { paddingBottom: listBottomPadding },
                   ]}
+                  onScroll={onScrollChrome}
+                  scrollEventThrottle={16}
                 >
-                  {cartItems.map((item) => (
-                    <View key={item.productId} style={styles.cartItemRow}>
-                      {item.imageUrl ? (
-                        <Image
-                          source={{ uri: item.imageUrl }}
-                          style={styles.itemThumb}
-                          resizeMode="contain"
-                          accessibilityLabel={item.name}
-                        />
-                      ) : (
-                        <View style={styles.itemThumbFallback}>
-                          <Text style={styles.itemThumbEmoji}>{pickProductArt(item.name)}</Text>
-                        </View>
-                      )}
-                      <View style={styles.itemText}>
-                        <Text
-                          style={[styles.itemName, { color: surface.textPrimary }]}
-                          numberOfLines={2}
-                        >
-                          {item.name}
-                        </Text>
-                        <PriceDriftLineMeta
-                          drift={priceDrift}
-                          productId={item.productId}
-                          snapshotUnitPricePaise={item.unitPricePaise}
-                          unitLabel={item.unitLabel}
-                          formatPaise={formatPaise}
-                          mutedColor={surface.textMuted}
-                        />
-                      </View>
+                  {/* One promise for the whole basket — fulfilment stays behind the screen. */}
+                  <DeliveryPromiseBanner promise={t.cartDeliveryPromise} language={language} />
 
-                      <View style={styles.stepperBox}>
-                        <Pressable
-                          onPress={() => updateItemQuantity(item.productId, -1)}
-                          accessibilityRole="button"
-                          accessibilityLabel={translateTemplate('Decrease {x0}', language, {
-                            x0: item.name,
-                          })}
-                          style={styles.stepperBtn}
-                        >
-                          <Ionicons name="remove" size={16} color={BRAND_COLORS.pureWhite} />
-                        </Pressable>
-                        <Text style={styles.stepperQty}>{item.quantity}</Text>
-                        <Pressable
-                          onPress={() => updateItemQuantity(item.productId, 1)}
-                          accessibilityRole="button"
-                          accessibilityLabel={translateTemplate('Increase {x0}', language, {
-                            x0: item.name,
-                          })}
-                          style={styles.stepperBtn}
-                        >
-                          <Ionicons name="add" size={16} color={BRAND_COLORS.pureWhite} />
-                        </Pressable>
-                      </View>
+                  <FreeDeliveryMeter
+                    subtotalPaise={Math.max(
+                      0,
+                      activeTotals.subtotalPaise - activeTotals.discountPaise,
+                    )}
+                    surface={surface}
+                  />
 
-                      <Text style={[styles.lineTotal, { color: surface.textPrimary }]}>
-                        {formatPaise(item.unitPricePaise * item.quantity)}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
+                  {errorMsg !== null ? (
+                    <ErrorRetryBanner
+                      message={errorMsg}
+                      retryLabel={t.retryBtn}
+                      onRetry={validateCartTotals}
+                      mode="light"
+                    />
+                  ) : null}
 
-                {/* W33 Phase 1: Did you forget? — own file, see ForgotRail.tsx */}
-                <ForgotRail items={forgotItems} onAdd={handleAddSuggested} />
+                  {priceChange !== null ? (
+                    <PriceChangeNotice
+                      change={priceChange}
+                      title={t.checkoutPriceUpdatedTitle}
+                      body={t.checkoutPriceUpdatedBody}
+                      walletBody={t.checkoutPriceUpdatedWalletBody}
+                    />
+                  ) : null}
 
-                {/* Coupon / Promo Input — own file, see PromoCodeCard.tsx */}
-                <PromoCodeCard
-                  value={promoInput}
-                  onChangeText={setPromoInput}
-                  appliedCode={promoCode}
-                  onApply={handleApplyPromo}
-                  onRemove={handleRemovePromo}
-                  feedback={promoFeedback}
-                  discountApplied={activeTotals.discountPaise > 0}
-                  launchCoupon={launchCoupon}
-                  onFillPromo={setPromoInput}
-                  surface={surface}
-                />
-
-                {/* Server-Validated Paise Summary */}
-                {validating ? (
-                  <LoadingSkeleton rows={2} mode="light" />
-                ) : (
-                  <View
-                    style={[
-                      styles.sectionCard,
-                      { backgroundColor: surface.surface1, borderColor: surface.border },
-                    ]}
-                  >
-                    <View style={styles.billHeaderRow}>
-                      <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-                        {t.billSummaryTitle}
-                      </Text>
-                      <View style={styles.verifiedPill}>
-                        <Ionicons
-                          name="shield-checkmark"
-                          size={13}
-                          color={BRAND_COLORS.electricGreen}
-                        />
-                        <Text style={styles.verifiedText}>{t.serverValidatedBadge}</Text>
-                      </View>
-                    </View>
-
-                    {/*
-                     * Replaces the old FreeDeliveryProgressBar, whose threshold
-                     * was `subtotal + deliveryFee` — a goal that moved when the
-                     * fee did, so "add ₹30 more" could never be reached exactly.
-                     * The meter reads the fee table instead, and shows the
-                     * unlocked state as a reward rather than disappearing.
-                     */}
-                    <FreeDeliveryMeter
-                      subtotalPaise={Math.max(
-                        0,
-                        activeTotals.subtotalPaise - activeTotals.discountPaise,
-                      )}
+                  {storeIssue !== null ? (
+                    <StorePausedCard
+                      code={storeIssue.code}
+                      title={t.cartPausedTitle}
+                      closedNote={t.storeIssueClosedNote}
+                      zoneNote={t.storeIssueZoneNote}
+                      retryLabel={t.retryBtn}
+                      browseLabel={t.storeIssueBrowse}
+                      onRetry={() => {
+                        setStoreIssue(null);
+                        validateCartTotals();
+                      }}
+                      onBrowse={() => navigation.navigate('HomeTab')}
                       surface={surface}
                     />
-                    <SavingsChip savedPaise={activeTotals.discountPaise} />
-                    {mrpSavingsPaise > 0 ? (
-                      <View style={styles.billLine}>
-                        <Text style={[styles.billLabel, { color: BRAND_COLORS.electricGreen }]}>
-                          {t.ccMrpSavings}
-                        </Text>
-                        <Text style={[styles.billValue, { color: BRAND_COLORS.electricGreen }]}>
-                          {formatPaise(mrpSavingsPaise)}
-                        </Text>
-                      </View>
-                    ) : null}
+                  ) : null}
 
-                    <View style={styles.billLine}>
-                      <Text style={[styles.billLabel, { color: surface.textSecondary }]}>
-                        {t.subtotalLabel}
-                      </Text>
-                      <Text style={[styles.billValue, { color: surface.textPrimary }]}>
-                        {formatPaise(activeTotals.subtotalPaise)}
-                      </Text>
-                    </View>
+                  <CartItemsCard
+                    items={cartItems}
+                    priceDrift={priceDrift}
+                    onUpdateQty={updateItemQuantity}
+                    sendSimilar={sendSimilar}
+                    onToggleSendSimilar={setSendSimilar}
+                    formatPaise={formatPaise}
+                    t={t}
+                    surface={surface}
+                  />
 
-                    <View style={styles.billLine}>
-                      <Text style={[styles.billLabel, { color: surface.textSecondary }]}>
-                        {t.deliveryFeeLabel}
-                      </Text>
-                      <Text style={[styles.billValue, { color: surface.textPrimary }]}>
-                        {activeTotals.deliveryFeePaise === 0
-                          ? t.freeLabel
-                          : formatPaise(activeTotals.deliveryFeePaise)}
-                      </Text>
-                    </View>
+                  <ForgotRail items={forgotItems} onAdd={handleAddSuggested} />
 
-                    <View style={styles.billLine}>
-                      <Text style={[styles.billLabel, { color: surface.textSecondary }]}>
-                        {t.handlingFeeLabel}
-                      </Text>
-                      <Text style={[styles.billValue, { color: surface.textPrimary }]}>
-                        {formatPaise(activeTotals.handlingFeePaise)}
-                      </Text>
-                    </View>
+                  <PromoCodeCard
+                    value={promoInput}
+                    onChangeText={setPromoInput}
+                    appliedCode={promoCode}
+                    onApply={handleApplyPromo}
+                    onRemove={handleRemovePromo}
+                    feedback={promoFeedback}
+                    discountApplied={activeTotals.discountPaise > 0}
+                    launchCoupon={launchCoupon}
+                    onFillPromo={setPromoInput}
+                    surface={surface}
+                  />
 
-                    {activeTotals.discountPaise > 0 ? (
-                      <View style={styles.billLine}>
-                        <Text style={[styles.billLabel, { color: BRAND_COLORS.electricGreen }]}>
-                          {t.discountLabel}
-                        </Text>
-                        <Text style={[styles.billValue, { color: BRAND_COLORS.electricGreen }]}>
-                          -{formatPaise(activeTotals.discountPaise)}
-                        </Text>
-                      </View>
-                    ) : null}
+                  {storeIssue === null || storeIssue.code === 'OUT_OF_SERVICE_ZONE' ? (
+                    <AddressCard
+                      hasAddress={hasSelectedAddress}
+                      label={selectedAddressLabel}
+                      titleWithAddress={t.deliveringTo}
+                      titleWithoutAddress={t.selectDeliveryAddress}
+                      hint={t.cartPickAddressHint}
+                      changeLabel={t.cartEditAddress}
+                      selectLabel={t.cartAddressSelect}
+                      a11yLabel={t.cartAddressA11y}
+                      onPress={handleSelectAddressPress}
+                      surface={surface}
+                    />
+                  ) : null}
+                  <CheckoutAddressNudge
+                    addressId={selectedAddressId}
+                    t={t}
+                    onChange={handleSelectAddressPress}
+                  />
 
-                    {walletDiscountPaise > 0 ? (
-                      <View style={styles.billLine}>
-                        <Text style={[styles.billLabel, { color: BRAND_COLORS.electricGreen }]}>
-                          Wallet (Z-Coins)
-                        </Text>
-                        <Text style={[styles.billValue, { color: BRAND_COLORS.electricGreen }]}>
-                          -{formatPaise(walletDiscountPaise)}
-                        </Text>
-                      </View>
-                    ) : null}
+                  {validating ? (
+                    <LoadingSkeleton rows={2} mode="light" />
+                  ) : (
+                    <CartBillCard
+                      t={t}
+                      mrpSavingsPaise={mrpSavingsPaise}
+                      subtotalPaise={activeTotals.subtotalPaise}
+                      deliveryFeePaise={activeTotals.deliveryFeePaise}
+                      handlingFeePaise={activeTotals.handlingFeePaise}
+                      discountPaise={activeTotals.discountPaise}
+                      walletDiscountPaise={walletDiscountPaise}
+                      payableTotalPaise={payableTotalPaise}
+                      formatPaise={formatPaise}
+                    />
+                  )}
 
-                    <View style={[styles.totalDivider, { backgroundColor: surface.border }]} />
+                  {basketSpansShops ? (
+                    <SplitPayNote note={t.cartSplitPayNote} color={surface.textMuted} />
+                  ) : null}
 
-                    <View style={styles.billLine}>
-                      <Text style={[styles.grandLabel, { color: surface.textPrimary }]}>
-                        {t.grandTotalLabel}
-                      </Text>
-                      <Text style={[styles.grandValue, { color: surface.textPrimary }]}>
-                        {formatPaise(payableTotalPaise)}
-                      </Text>
-                    </View>
+                  <PaymentSelector
+                    selected={effectivePaymentMethod}
+                    onSelect={(method) => {
+                      paySheet.pendingMethodRef.current = null;
+                      setPaymentMethod(method);
+                    }}
+                    payablePaise={payableTotalPaise}
+                    t={t}
+                    codAvailability={codAvailability}
+                    onAppealCod={appeal.open}
+                    onMoreOptions={paySheet.openSheet}
+                  />
+
+                  <View style={styles.safeGuaranteeRow}>
+                    <Ionicons name="shield-checkmark-outline" size={16} color={WARM.mintInk} />
+                    <Text style={styles.safeGuaranteeText}>{t.cartSafeGuarantee}</Text>
                   </View>
-                )}
+                </ScrollView>
 
-                {basketSpansShops ? (
-                  <SplitPayNote note={t.cartSplitPayNote} color={surface.textMuted} />
-                ) : null}
-
-                <PaymentMethodsPage
-                  visible={paySheet.open}
-                  amountLabel={formatPaise(payableTotalPaise)}
-                  codEnabled={codAvailability?.available === true}
-                  codBlockedReason={codAvailability?.reason ?? null}
-                  submitting={submitting}
-                  t={t}
-                  coins={
-                    (walletInfo?.balanceCoins ?? 0) > 0
-                      ? {
-                          availableLabel: formatPaise(walletInfo?.usablePaise ?? 0),
-                          applied: applyWallet,
-                          onToggle: setApplyWallet,
-                        }
-                      : undefined
-                  }
-                  onClose={paySheet.closeSheet}
-                  onChoose={paySheet.choose}
-                />
                 <CheckoutFooter
                   amountLabel={formatPaise(payableTotalPaise)}
                   ctaLabel={t.payProceedCta}
-                  waitingLabel={t.payWaitingCta}
+                  promptLabel={t.swipeToPayPrompt}
+                  promptSuffix={t.swipeToPaySuffix}
                   confirmedLabel={t.swipeToPayConfirmed}
-                  onSubmit={paySheet.openSheet}
+                  onSubmit={handlePlaceOrder}
                   submitting={submitting}
                   paid={celebrate !== null}
-                  /* A quote still being verified, or a missing address, is a basket
-                   * that cannot be paid yet — the slider dims and stops accepting
-                   * the gesture instead of failing after it. */
                   blocked={validating || !hasSelectedAddress}
                   drift={priceDrift}
                   formatPaise={formatPaise}
@@ -911,14 +758,34 @@ export const CartCheckoutScreen: React.FC = () => {
                         ? t.cartNeedAddress
                         : null
                   }
-                  onHeight={setFooterHeight}
                   surface={surface}
                 />
-              </ScrollView>
-            </>
-          )}
-        </View>
+              </>
+            )}
+          </View>
+        </>
       )}
+
+      <PaymentMethodsPage
+        visible={paySheet.open}
+        amountLabel={formatPaise(payableTotalPaise)}
+        codEnabled={codAvailability?.available === true}
+        codBlockedReason={codAvailability?.reason ?? null}
+        submitting={submitting}
+        t={t}
+        coins={
+          (walletInfo?.balanceCoins ?? 0) > 0
+            ? {
+                availableLabel: formatPaise(walletInfo?.usablePaise ?? 0),
+                applied: applyWallet,
+                onToggle: setApplyWallet,
+              }
+            : undefined
+        }
+        onClose={paySheet.closeSheet}
+        onChoose={paySheet.choose}
+      />
+
       <CodAppealModal
         visible={appeal.visible}
         t={t}
@@ -936,7 +803,7 @@ export const CartCheckoutScreen: React.FC = () => {
           onDone={() => {
             const orderId = celebrate.orderId;
             setCelebrate(null);
-            navigation.navigate('TrackingTab', { orderId });
+            navigation.navigate('OrderTracking', { orderId });
           }}
         />
       ) : null}
