@@ -133,7 +133,7 @@ export const RiderZaffyScreen: React.FC<Props> = ({ navigation }) => {
             accessibilityRole="button"
             accessibilityLabel={t.rzBackA11y}
           >
-            <Ionicons name="arrow-back" size={20} color={BRAND_FAMILY.onBrand} />
+            <Ionicons name="arrow-back" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>{t.rzTitle}</Text>
@@ -193,7 +193,7 @@ export const RiderZaffyScreen: React.FC<Props> = ({ navigation }) => {
             {sending ? (
               <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
             ) : (
-              <Ionicons name="send" size={18} color={BRAND_COLORS.charcoalBlack} />
+              <Ionicons name="send" size={18} color={BRAND_FAMILY.onBrand} />
             )}
           </Pressable>
         </View>

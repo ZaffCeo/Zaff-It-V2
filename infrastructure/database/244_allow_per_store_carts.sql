@@ -1,4 +1,4 @@
--- 209: allow one active cart PER STORE, not one active cart per user.
+-- 244: allow one active cart PER STORE, not one active cart per user.
 --
 -- 001 created `uq_carts_one_active_per_user` as a partial unique index on
 -- (user_id) WHERE status = 'active'. That forbids a customer from holding an

@@ -40,16 +40,16 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
 
 const cartPreview = readFileSync(join(root, 'supabase/functions/cart-preview/index.ts'), 'utf8');
-/* 243 replaced the inline fee bodies (045/139/154) with the three-tier rule in
+/* 209 replaced the inline fee bodies (045/139/154) with the three-tier rule in
  * compute_checkout_pricing — that file is now the RPC side of this contract. */
 const checkoutRpc = readFileSync(
-  join(root, 'infrastructure/database/243_delivery_tiers_launch15.sql'),
+  join(root, 'infrastructure/database/209_delivery_tiers_launch15.sql'),
   'utf8',
 );
 
 /** The shared rules, in one place, so a change has to touch this test. */
 const RULES = {
-  /* 243: flat three-tier, decided by the payable basket alone — distance slabs
+  /* 209: flat three-tier, decided by the payable basket alone — distance slabs
    * (0-3 km ₹25 · 3-6 km ₹30 · 6-10 km ₹50) were retired on2026-12-21. */
   baseFeePaise: 3000,
   midFeePaise: 1500,
@@ -78,7 +78,7 @@ test('both implementations encode the same handling fee', () => {
 });
 
 test('both implementations price the same three delivery tiers', () => {
-  /* 243's rule, on the payable basket: ≥ ₹299 free · ≥ ₹199 mid · else base.
+  /* 209's rule, on the payable basket: ≥ ₹299 free · ≥ ₹199 mid · else base.
    * Both files must encode every step — a tier missing on one side is a quote
    * that disagrees with the charge. */
   assert.ok(
@@ -93,7 +93,7 @@ test('both implementations price the same three delivery tiers', () => {
       checkoutRpc.includes(':= v_zone.base_delivery_fee_paise'),
     'compute_checkout_pricing no longer encodes the three tiers',
   );
-  /* And 243's zone UPDATE must actually set the numbers this test names —
+  /* And 209's zone UPDATE must actually set the numbers this test names —
    * the rule is only live if the rows carry it. */
   const upd = /UPDATE public\.service_zones[\s\S]*?;/.exec(checkoutRpc)?.[0] ?? '';
   assert.ok(upd.includes(`= ${RULES.baseFeePaise}`), 'zone UPDATE lost the base fee');
@@ -129,7 +129,7 @@ test('both implementations price the same three delivery tiers', () => {
 
 test('the delivery range check survives the flat fee', () => {
   /* The RPC is the authority: beyond 10 km the order cannot be placed at all —
-   * that is serviceability, and 243 kept it even though distance no longer
+   * that is serviceability, and 209 kept it even though distance no longer
    * prices the fee. cart-preview never had this check (it prices what the RPC
    * will accept; the rejection happens at order time). */
   assert.match(

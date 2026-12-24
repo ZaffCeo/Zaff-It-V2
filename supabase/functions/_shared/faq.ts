@@ -175,7 +175,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      // 243 court: base 3000 / mid 1500 / free at 29900 — 243_delivery_tiers_launch15.sql
+      // 209 court: base 3000 / mid 1500 / free at 29900 — 209_delivery_tiers_launch15.sql
       en: 'Delivery is ₹30 on orders below ₹199, ₹15 from ₹199, and free from ₹299.',
       hi: '₹199 से कम के ऑर्डर पर डिलीवरी ₹30 है, ₹199 से ₹15, और ₹299 से फ्री है।',
       mwr: '₹199 सूं कम रो ऑर्डर पर डिलीवरी ₹30 है, ₹199 सूं ₹15, र ₹299 सूं मुफत है।',
@@ -217,7 +217,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      // 243: service_zones.free_delivery_threshold2_paise = 29900
+      // 209: service_zones.free_delivery_threshold2_paise = 29900
       en: 'Delivery is free when your cart is ₹299 or more.',
       hi: 'जब आपका कार्ट ₹299 या उससे ज़्यादा हो, डिलीवरी फ्री है।',
       mwr: 'जिब थारो कार्ट ₹299 या उससूं ज्यादा होवै, डिलीवरी मुफत है।',
