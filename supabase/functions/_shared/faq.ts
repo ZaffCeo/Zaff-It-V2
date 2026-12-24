@@ -67,7 +67,7 @@ export interface FaqEntry {
     | 'payment_failure'
     | 'how_to_order'
     | 'guest_mode'
-    | 'contact_support'
+    | 'contact_support';
   /**
    * Ordered by specificity: the first entry whose patterns match wins, so
    * "free delivery" must be checked before "delivery".
@@ -144,6 +144,20 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'delivery charge kya hai',
       'delivery fee kitna',
       'delivery charges kya',
+      /* English customers type "how much is delivery", not "delivery charge". */
+      'how much is delivery',
+      'how much for delivery',
+      'how much delivery',
+      'what is the delivery charge',
+      'delivery ka kitna charge',
+      'kitna dena padega delivery',
+      'delivery ke liye kitna dena',
+      'डिलीवरी का कितना देना',
+      'delivery kitna paisa',
+      'kitna paisa lagega',
+      'delivery ke kitne paise',
+      'डिलीवरी के कितने पैसे',
+      'कितने पैसे लगते',
     ],
     answerable: 'static',
     answers: {
@@ -200,11 +214,21 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     id: 'cod',
     topic: 'cod',
     patterns: [
+      /* "cash payment kar sakta hu" is COD; without these it fell through to
+       * `payment_methods` and told a customer who wanted to pay cash about UPI. */
+      'cash payment',
+      'cash se payment',
+      'cash de sakta',
+      'cash de dunga',
+      'cash de sakte',
       'cod',
       'cash on delivery',
       'cash on dlvry',
       'cash',
-      'paise kab',
+      /* `paise kab` used to live here, and it answered "paise kab tak wapas
+       * milenge" (a refund question) with the COD line. A phrase that only says
+       * "money when" names no payment method; `needs_data` refund/tracking
+       * entries own it. */
       'cash se',
       'pay on delivery',
       'delivery par cash',
@@ -242,6 +266,10 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'band kab',
       'khula hai',
       'dukaan kab',
+      'dukan kab',
+      'dukan khulti',
+      'dukan ka time',
+      'dukaan ka time',
       'दुकान कब',
       'दुकान खुली',
       'दुकान बंद',
@@ -374,6 +402,17 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     id: 'order_tracking',
     topic: 'order_tracking',
     patterns: [
+      /* "order kab aayega" is a tracking question, not a delivery-time one: the
+       * answer depends on which order. Measured: the longer "kab aayega"
+       * pattern in `delivery_time` won, and the customer got a generic promise
+       * instead of their order's status. Longest-pattern scoring means the
+       * longer phrase here is what makes tracking win. */
+      'order kab aayega',
+      'parcel',
+      'pahuncha',
+      'सामान कहां',
+      'कहां पहुंचा',
+      'order kab aayegi',
       'order kahan',
       'order kaha',
       'mera order',
@@ -411,6 +450,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'online pay',
       'online payment hai',
       'card se',
+      'card chalta',
+      'card chalega',
+      'card se pay',
       'card payment',
       /* A customer says the wallet's name, not "UPI": the gateways behind
        * Razorpay are the same, so the answer is the same. */
@@ -455,6 +497,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     /* Pilot region: Makrana, PIN 341505 — see README. No radius number here:
      * serviceability is checked by the app against the customer's address. */
     patterns: [
+      /* "mera area me delivery hai kya" and "do you deliver to my locality" were
+       * the two most common service-area phrasings the corpus missed: both name
+       * the customer's own area instead of the town. */
       'service area',
       'delivery area',
       'kahan delivery',
@@ -476,6 +521,22 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'delivery area kya hai',
       'kahan delivery hoti hai',
       'delivery kahan hoti hai',
+      'mera area me delivery',
+      'mere area me delivery',
+      'mera area',
+      'mere area',
+      'my area',
+      'mera ilaka',
+      'mere ilake',
+      'इलाके में डिलीवरी',
+      'मेरे इलाके',
+      'my locality',
+      'meri locality',
+      'do you deliver to',
+      'ghar tak deliver',
+      'ghar tak delivery',
+      'mere ghar tak',
+      'deliver to my',
     ],
     answerable: 'static',
     answers: {
@@ -491,7 +552,15 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     topic: 'delivery_time',
     /* Varies per shop (prep_time_minutes) and per order — never canned. */
     patterns: [
+      /* "delivery kitne time me hogi" contains `delivery kitne`, which the fee
+       * entry answers. These longer phrases beat it on length, which is the
+       * only tie-break available at equal priority. */
       'delivery time',
+      'delivery kitne time',
+      'kitni jaldi',
+      'delivery kitni jaldi',
+      'delivery kitna time',
+      'kitne time me delivery',
       'kitne der',
       'kitni der',
       'kitne time me',
@@ -615,6 +684,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
      */
     priority: 20,
     patterns: [
+      'payment pending',
+      'transaction fail',
+      'transaction failed',
       'payment fail',
       'payment failed',
       'payment nahi hua',
@@ -640,7 +712,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       en: 'Let me check that payment against your order before saying anything about the money.',
       hi: 'पैसे के बारे में कुछ कहने से पहले मैं वह पेमेंट आपके ऑर्डर से मिला कर देख लेता हूँ।',
       mwr: 'पैसां बाबत कांई कहण सूं पैली मैं वो पेमेंट थारे ऑर्डर सूं मिला कर देख लेसूं।',
-      'hi-Latn': 'Paise ke baare me kuch kehne se pehle main wo payment aapke order se mila kar dekh leta hoon.',
+      'hi-Latn':
+        'Paise ke baare me kuch kehne se pehle main wo payment aapke order se mila kar dekh leta hoon.',
     },
   },
   {
@@ -659,6 +732,17 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'ऑर्डर कैसे करें',
       'ऑर्डर कैसे डाले',
       'order kaise karna',
+      'order kaise place karu',
+      'order dalna',
+      'order kaise lagau',
+      'kaise lagau order',
+      'dalna hai kaise',
+      'order kaise karte',
+      'kaise place karu',
+      'order karu kaise',
+      'how do i order',
+      'place an order',
+      'how to order',
     ],
     answerable: 'static',
     answers: {
@@ -680,6 +764,15 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'login ke bina',
       'sign in ke bina',
       'bina account',
+      'गेस्ट में',
+      'गेस्ट',
+      'login nahi karna',
+      'login ki zarurat nahi',
+      'without signing in',
+      'without login',
+      'without an account',
+      'browse without',
+      'without signing up',
       'guest kya kar sakta',
       'guest me kya kar sakte',
       'बिना लॉगिन',
@@ -709,6 +802,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'customer service',
       'support kaise milega',
       'helpdesk',
+      'helpline',
+      'complaint',
+      'shikayat',
+      'शिकायत',
+      'हेल्पलाइन',
       'सपोर्ट',
       'हेल्प',
       'कस्टमर केयर',
@@ -725,13 +823,34 @@ export const FAQ_ENTRIES: FaqEntry[] = [
   },
 ];
 
+/**
+ * Misspellings that are not typos but *spellings*: what a Hinglish customer
+ * types, and what a phone's speech-to-text returns.
+ *
+ * A pattern list cannot carry these — every entry would need a dozen variants —
+ * and a fuzzy matcher would start answering questions nobody asked. Normalising
+ * the handful that are stable in the corpus is the narrow fix: the canonical
+ * word is what the patterns already know.
+ */
+const SPELLING_FIXES: [RegExp, string][] = [
+  [/\bdelivary\b/g, 'delivery'],
+  [/\bdelivry\b/g, 'delivery'],
+  [/\bdelivey\b/g, 'delivery'],
+  [/\bsikayat\b/g, 'shikayat'],
+  [/\bshikayat\b/g, 'shikayat'],
+  [/\bordar\b/g, 'order'],
+  [/\bcancle\b/g, 'cancel'],
+];
+
 /** Lowercase, collapse spaces, strip punctuation. Mirrors `normaliseQuestion`. */
 export function normaliseForFaq(text: string): string {
-  return text
+  let out = text
     .toLowerCase()
     .replace(/[?!.,;:"'`()[\]{}\-–—/\\|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+  for (const [re, canonical] of SPELLING_FIXES) out = out.replace(re, canonical);
+  return out;
 }
 
 /**
@@ -757,7 +876,8 @@ function scoreEntries(q: string): {
     const candidate = { entry, score, priority: entry.priority ?? 0 };
     const slot = entry.answerable === 'needs_data' ? liveBest : staticBest;
     const wins =
-      !slot || candidate.priority > slot.priority ||
+      !slot ||
+      candidate.priority > slot.priority ||
       (candidate.priority === slot.priority && candidate.score > slot.score);
     if (!wins) continue;
     if (entry.answerable === 'needs_data') liveBest = candidate;
