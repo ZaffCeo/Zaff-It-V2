@@ -41,6 +41,7 @@ export const LEVEL_1_TOOLS = new Set([
   'get_recommendations',
   'get_my_orders',
   'get_last_order_items',
+  'get_shopping_list',
   'get_my_order_details',
   'track_my_order',
   'get_my_cart',

@@ -59,7 +59,7 @@ import {
   shoppingCharter,
   shoppingIntent,
 } from '../_shared/shopping.ts';
-import { LIST_LIMIT, listFullReply } from '../_shared/shoppingList.ts';
+import { formatListReply, LIST_LIMIT, listFullReply } from '../_shared/shoppingList.ts';
 import {
   looksLikeLiveFact,
   memoryEnabled,
@@ -928,6 +928,25 @@ const customerTools: ToolDef[] = [
         .limit(Math.min(Number(a.limit ?? 5), 10));
       if (a.status) q = q.eq('status', a.status);
       const { data, error } = await q;
+      if (error) throw new Error(error.message);
+      return clip(data ?? []);
+    },
+  },
+  {
+    name: 'get_shopping_list',
+    description: "The customer's shopping list lines (read-only).",
+    actor: 'customer',
+    write: false,
+    args: z.object({}),
+    exec: async (ctx) => {
+      const { data: listId, error: listError } = await ctx.user.rpc('zaffy_default_list');
+      if (listError || !listId) throw new Error(listError?.message ?? 'list unavailable');
+      const { data, error } = await ctx.user
+        .from('zaffy_shopping_list_items')
+        .select('name, qty, unit, checked, position')
+        .eq('list_id', listId)
+        .order('position', { ascending: true })
+        .order('created_at', { ascending: true });
       if (error) throw new Error(error.message);
       return clip(data ?? []);
     },
@@ -2638,7 +2657,9 @@ async function runChat(
               ? formatOrderAnswer(result, answerLanguage)
               : plan === 'get_last_order_items'
                 ? formatRepeatAnswer(result, answerLanguage)
-                : formatOffersAnswer(result, answerLanguage);
+                : plan === 'get_shopping_list'
+                  ? formatListReply(result, answerLanguage)
+                  : formatOffersAnswer(result, answerLanguage);
         if (text) {
           await logTool(admin, ctx.userId, ctx.actorRole, plan, 'read', null, null, {}, 'success');
           if (ctx.accessMode === 'user' && ctx.userId && convId) {

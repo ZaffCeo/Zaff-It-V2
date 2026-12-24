@@ -32,9 +32,11 @@
  */
 import type { FaqLanguage } from './faq.ts';
 import { matchLiveTopic } from './faq.ts';
+import { listIntent } from './shoppingList.ts';
 import { inr } from './money.ts';
 
-export type DirectTool = 'get_my_wallet' | 'get_offers' | 'get_my_orders' | 'get_last_order_items';
+export type DirectTool =
+  'get_my_wallet' | 'get_offers' | 'get_my_orders' | 'get_last_order_items' | 'get_shopping_list';
 
 /** How much of an offer description is quoted before it is cut. */
 export const OFFER_DESCRIPTION_LIMIT = 90;
@@ -71,6 +73,9 @@ export function directPlan(question: string, role: string, accessMode: string): 
   /* Repeating a shop is its own topic: "wohi order phir se" is not a tracking
      question, and it must not depend on the topic list knowing the phrase. */
   if (repeatOrderQuestion(question)) return 'get_last_order_items';
+  /* Reading the list is a lookup; adding to it is a write and stays with the
+     tool loop, where the customer is asked before anything changes. */
+  if (listIntent(question) === 'show') return 'get_shopping_list';
   switch (matchLiveTopic(question)) {
     case 'wallet_zcoin':
       return 'get_my_wallet';

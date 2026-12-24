@@ -94,6 +94,16 @@ export interface ZaffyMessage {
   created_at: string;
 }
 
+export interface ZaffyListItem {
+  id: string;
+  name: string;
+  qty: number;
+  unit: string | null;
+  product_id: string | null;
+  checked: boolean;
+  position: number;
+}
+
 export interface ZaffyMemory {
   id: string;
   memory_type: string;
@@ -253,6 +263,28 @@ export const zaffyApi = {
 
   /** "Clear all memories" — one call, scoped server-side to this customer. */
   clearMemories: () => call<{ cleared: boolean }>('/memory', { method: 'DELETE' }),
+
+  getShoppingList: () => call<{ list_id: string; items: ZaffyListItem[] }>('/shopping-list'),
+
+  addListItem: (item: { name: string; qty?: number; unit?: string; product_id?: string }) =>
+    call<{ item: ZaffyListItem }>('/shopping-list', {
+      method: 'POST',
+      body: JSON.stringify(item),
+    }),
+
+  patchListItem: (
+    id: string,
+    patch: { checked?: boolean; name?: string; qty?: number; unit?: string | null },
+  ) =>
+    call<{ updated: boolean }>(`/shopping-list/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+
+  deleteListItem: (id: string) =>
+    call<{ deleted: boolean }>(`/shopping-list/${id}`, { method: 'DELETE' }),
+
+  clearShoppingList: () => call<{ cleared: boolean }>('/shopping-list', { method: 'DELETE' }),
 
   getSettings: () => call<{ settings: ZaffySettings }>('/settings'),
 

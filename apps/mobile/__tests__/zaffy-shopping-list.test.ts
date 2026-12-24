@@ -8,6 +8,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { directPlan } from '../../../supabase/functions/_shared/directAnswers.ts';
 import {
   formatListReply,
   LIST_LIMIT,
@@ -30,6 +31,16 @@ test('a list command is recognised, and a cart request is not', () => {
   assert.equal(listIntent('2 litre doodh daal do'), null);
   assert.equal(listIntent('doodh kitne ka hai'), null);
   assert.equal(listIntent('order track karo'), null);
+});
+
+test('reading the list is a free answer; adding to it is not', () => {
+  assert.equal(directPlan('meri list dikhao', 'customer', 'user'), 'get_shopping_list');
+  assert.equal(directPlan('shopping list banao', 'customer', 'user'), 'get_shopping_list');
+  /* A write must go through the tool loop, where the customer is asked first. */
+  assert.equal(directPlan('list me 2 litre doodh daal do', 'customer', 'user'), null);
+  assert.equal(directPlan('list clear kar do', 'customer', 'user'), null);
+  /* And staff sessions have no personal list. */
+  assert.equal(directPlan('meri list dikhao', 'merchant', 'user'), null);
 });
 
 test('quantity before the item, in digits', () => {
