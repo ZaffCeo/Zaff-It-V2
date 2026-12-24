@@ -49,6 +49,11 @@ rules:
       The Supabase service-role key bypasses every RLS policy. It must never be
       referenced from app code — only from edge functions or the worker, where it
       is read from the environment.
+    # Operator-only CLI: reads the key from the environment at run time to pull
+    # zaffy_messages for FAQ curation. It is never bundled into the app.
+    paths:
+      exclude:
+        - "scripts/extract-faq-candidates.mjs"
     patterns:
       - pattern-either:
           - pattern: $X = "eyJ...service_role..."

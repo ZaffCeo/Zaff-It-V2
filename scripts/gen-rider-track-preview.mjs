@@ -86,6 +86,8 @@ const driver = `
       return R * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
     }
 
+    /* "/" = same-origin only. This page and its srcdoc frame share one origin
+       (http(s) or file:), so no other window can receive these pings. */
     function report() {
       var point = ROUTE[index];
       var km = (metres(point, DROP) / 1000) * ROAD_FACTOR;
@@ -104,7 +106,7 @@ const driver = `
         ageSeconds: Math.round(ageMs / 1000),
         travelledM: travelledM,
         done: index >= ROUTE.length - 1
-      }, '*');
+      }, '/');
     }
 
     function push(animateMs) {
@@ -245,8 +247,9 @@ const page = `<!DOCTYPE html>
   var toggle = document.getElementById('toggle');
   var playing = true;
 
+  /* Same-origin only: the map is a srcdoc frame, so it has this page's origin. */
   function send(cmd) {
-    if (frame.contentWindow) frame.contentWindow.postMessage({ cmd: cmd }, '*');
+    if (frame.contentWindow) frame.contentWindow.postMessage({ cmd: cmd }, '/');
   }
 
   window.addEventListener('message', function (event) {
