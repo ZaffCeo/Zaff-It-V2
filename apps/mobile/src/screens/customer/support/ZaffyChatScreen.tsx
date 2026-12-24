@@ -1050,11 +1050,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                     {!m.user_approved ? (
                       <Pressable
                         onPress={() => void approveMemory(m)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`${tr.a11yApproveMemory} — ${m}`}
                         style={styles.memoryBtn}
+                        accessibilityRole="button"
+                        accessibilityLabel={tr.zaffyMemoryApprove}
                       >
-                        <Text style={styles.memoryBtnText}>{tr.a11yApproveMemory}</Text>
+                        <Text style={styles.memoryBtnText}>Approve</Text>
                       </Pressable>
                     ) : null}
                     {/* Icon-only: without a name the reader announces "button" twice
