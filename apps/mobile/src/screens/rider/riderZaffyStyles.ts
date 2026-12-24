@@ -92,7 +92,7 @@ export const styles = StyleSheet.create({
   },
   userText: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     fontWeight: '600',
   },
   zaffyRow: { flexDirection: 'row', marginVertical: SPACING.xs },
