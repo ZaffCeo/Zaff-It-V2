@@ -185,6 +185,20 @@ jobs:
           npm install --no-save --no-audit --no-fund puppeteer-core@23
           CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:hi -- --base http://localhost:8082
 
+      # The other two launched locales, for the same reason the Hindi pass exists:
+      # `i18n:check` reads the dictionaries, not the screen. Marwari is the pilot's
+      # market language and Hinglish is the register most young customers read, so
+      # an English badge on either was invisible until a browser looked at it.
+      # Hinglish is Latin by definition, so its pass proves the register with copy
+      # that only exists in it ("Category se kharidein") instead of a script count.
+      - name: Web smoke (Marwari and Hinglish copy)
+        run: |
+          (cd apps/mobile/dist && python3 -m http.server 8083 &)
+          sleep 3
+          npm install --no-save --no-audit --no-fund puppeteer-core@23
+          CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:mwr -- --base http://localhost:8083
+          CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:hinglish -- --base http://localhost:8083
+
   # The five SQL suites in infrastructure/tests prove things no static check can:
   # RLS policies, column guards, role checks and the rider RPCs only fail when
   # real Postgres impersonates a real user. They ran by hand on a disposable

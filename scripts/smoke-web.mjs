@@ -66,7 +66,7 @@ const LOCALE = (() => {
   return i > -1 ? (process.argv[i + 1] ?? 'en') : 'en';
 })();
 
-/** English that must not survive on the Hindi home feed. */
+/** English that must not survive on a translated home feed. */
 const MUST_BE_TRANSLATED = [
   'Get started',
   '100% Original',
@@ -74,6 +74,45 @@ const MUST_BE_TRANSLATED = [
   '25-30 Min Drop',
   'COMING SOON',
 ];
+
+/*
+ * One spec per launched language, because "translated" is a different question in
+ * each one.
+ *
+ * The `hi` pass was the only rendered-copy gate, so `mwr` (the pilot's market
+ * language) and `hi-Latn` had their copy checked only by `i18n:check` — a static
+ * gate that cannot see a string living inside a component. That is exactly how
+ * "100% Original / 25-30 Min Drop / Mandi Pricing" printed in English on a Hindi
+ * feed for months while every static check was green.
+ *
+ * `script` is the script that proves the locale applied: Devanagari for hi and
+ * mwr. Hinglish is Latin by definition, so it cannot be counted that way — it is
+ * proven by copy that only exists in that register (`mustAppear`), and the same
+ * English list is forbidden.
+ */
+const COPY_SPECS = {
+  hi: {
+    picker: '^हिन्दी$',
+    cta: 'शुरू करें',
+    script: /[\u0900-\u097F]/gu,
+    minScript: 900,
+    mustAppear: ['श्रेणी से ख', 'खोज'],
+  },
+  mwr: {
+    picker: '^मारवाड़ी$',
+    cta: 'शुरू करो',
+    script: /[\u0900-\u097F]/gu,
+    minScript: 900,
+    mustAppear: ['श्रेणी सूं ख'],
+  },
+  'hi-Latn': {
+    picker: '^Hinglish$',
+    cta: 'Shuru karein',
+    script: null,
+    minScript: 0,
+    mustAppear: ['Category se kharidein'],
+  },
+};
 
 /** Clicks the element whose trimmed text matches `matcher`, by its centre. */
 async function clickText(page, matcher) {
@@ -93,36 +132,43 @@ async function clickText(page, matcher) {
 }
 
 /**
- * The Hindi pass: pick हिन्दी on onboarding, enter with शुरू करें, and check the
- * feed's copy. Returns the failures it found; the caller prints them.
+ * A translated pass: pick `locale` on onboarding, enter with its call to action,
+ * and check the feed's copy. Returns the text it measured; failures are pushed.
  */
-async function runHindi(page, failures) {
+async function runLocale(page, locale, failures) {
+  const spec = COPY_SPECS[locale];
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 240_000 });
   await sleep(9_000);
 
-  if (!(await clickText(page, '^हिन्दी$')))
-    failures.push('the हिन्दी language control is not on screen');
+  if (!(await clickText(page, spec.picker)))
+    failures.push(`the ${locale} language control (${spec.picker}) is not on screen`);
   await sleep(1_500);
 
-  if (!(await clickText(page, 'शुरू करें')))
-    failures.push('the Hindi call to action (शुरू करें) is not on screen');
+  if (!(await clickText(page, spec.cta)))
+    failures.push(`the ${locale} call to action (${spec.cta}) is not on screen`);
   await sleep(12_000);
 
   const text = await page.evaluate(() => document.body.innerText);
-  const devanagari = (text.match(/[\u0900-\u097F]/g) || []).length;
-  if (devanagari < 900) {
+  const scriptCount = spec.script ? (text.match(spec.script) || []).length : 0;
+  if (spec.script && scriptCount < spec.minScript) {
     failures.push(
-      `only ${devanagari} Devanagari characters on the Hindi home feed — is the locale applied?`,
+      `only ${scriptCount} characters of the ${locale} script on the home feed — is the locale applied?`,
     );
+  }
+
+  for (const copy of spec.mustAppear) {
+    if (!text.includes(copy)) failures.push(`"${copy}" is missing from the ${locale} home feed`);
   }
 
   for (const english of MUST_BE_TRANSLATED) {
     if (text.includes(english))
-      failures.push(`"${english}" is still English on the Hindi home feed`);
+      failures.push(`"${english}" is still English on the ${locale} home feed`);
   }
 
-  console.log(`[smoke-web] hi: ${devanagari} Devanagari characters, ${text.length} chars of copy`);
-  return { text, devanagari };
+  console.log(
+    `[smoke-web] ${locale}: ${scriptCount} script characters, ${text.length} chars of copy`,
+  );
+  return { text, scriptCount };
 }
 
 /**
@@ -586,19 +632,24 @@ async function main() {
     consoleErrors.push(text.slice(0, 120));
   });
 
-  if (LOCALE === 'hi') {
+  if (LOCALE !== 'en') {
+    if (!COPY_SPECS[LOCALE]) {
+      console.error(`[smoke-web] no copy spec for locale "${LOCALE}"`);
+      await browser.close();
+      return 2;
+    }
     try {
-      await runHindi(page, failures);
+      await runLocale(page, LOCALE, failures);
       if (consoleErrors.length) {
         failures.push(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`);
       }
       if (failures.length) {
-        console.error('\n[smoke-web] FAILED (hi)');
+        console.error(`\n[smoke-web] FAILED (${LOCALE})`);
         for (const f of failures) console.error('  ✗ ' + f);
         announce(failures);
         return 1;
       }
-      console.log('\n[smoke-web] PASS (hi)');
+      console.log(`\n[smoke-web] PASS (${LOCALE})`);
       return 0;
     } finally {
       await browser.close();
