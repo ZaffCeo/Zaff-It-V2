@@ -484,6 +484,11 @@ export const IDENTITY_ENTRIES: IdentityEntry[] = [
       'aap kaun',
       'aap kon',
       'tu kaun',
+      /* "kaun ho tum" is the commonest word order and was answered by the model,
+       * which then named its own vendor. Only the full phrase is listed: a bare
+       * 'kaun ho' also matches 'kaun hoga' and would hijack a real question. */
+      'kaun ho tum',
+      'kon ho tum',
       'who are you',
       'what are you',
       'your name',

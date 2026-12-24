@@ -41,6 +41,12 @@ import {
 } from '../_shared/answerCache.ts';
 import { matchFaq, mayAnswerMidChat, needsLiveData } from '../_shared/faq.ts';
 import { directPlan, formatOffersAnswer, formatWalletAnswer } from '../_shared/directAnswers.ts';
+import {
+  formatCatalogueAnswer,
+  productQuery,
+  type CatalogueRow,
+} from '../_shared/productAnswers.ts';
+import { dailyCap, quotaKey, QUOTA_WINDOW_SEC } from '../_shared/quotaLedger.ts';
 import { ProviderCooldown, modelKey } from '../_shared/providerCooldown.ts';
 import { matchIdentity, identityPrompt, enforceIdentity, TAGLINES } from '../_shared/identity.ts';
 import {
@@ -572,6 +578,14 @@ function buildProviders(): AIProvider[] {
 async function generateWithFallback(
   req: AIRequest,
   tier: ModelTier = 'quality',
+  /*
+   * Checked before each model attempt. It answers "is there budget left in this
+   * model's own free pool today", from a DB counter (`quotaLedger.ts`), so an
+   * exhausted pool is skipped in one indexed upsert instead of discovered by a
+   * 429 after a wasted round-trip. Absent means "no guard" — the 429 path below
+   * is unchanged, and this can never be the reason an answer fails.
+   */
+  hasBudget?: (provider: string, model: string) => Promise<boolean>,
 ): Promise<AIResponse> {
   const configured = buildProviders();
   if (configured.length === 0) throw new ProviderError('error', 'no provider configured');
@@ -600,6 +614,7 @@ async function generateWithFallback(
       /* A model that just said 429 is skipped until its cooldown ends, so the
        * next request does not pay a failed round-trip before the fallback. */
       if (providerCooldown.isCoolingDown(key)) continue;
+      if (hasBudget && !(await hasBudget(p.name, model))) continue;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const res = await p.generate(req, model);
@@ -2328,6 +2343,76 @@ async function runChat(
   }
 
   /*
+   * 4.47 Catalogue probe — "tata salt ka price kya hai" answered from a row.
+   *
+   * A price or stock question has its answer in `products`; the model's only
+   * contribution was putting "₹" in front of a number it had just been handed.
+   * Two calls (decide to search, then phrase the rows) become one indexed RPC
+   * and a formatter, and `routeTier` classified these as `quality` — the
+   * scarcest pool we have (Gemini Flash, 20 requests a day).
+   *
+   * Guests are served too: a price is public, and "delivery charge kitna hai" is
+   * the question that decides whether a first-time visitor trusts the app. No
+   * personal data is read, so the anon role is not a reason to spend a call.
+   *
+   * Empty results fall through on purpose: "nahi mila" deserves a suggestion
+   * ("aata try karo"), which is model work, not formatter work.
+   */
+  if (cacheableRole(ctx.actorRole) && !needsLiveData(query)) {
+    const term = productQuery(query);
+    if (term) {
+      let rows: CatalogueRow[] = [];
+      try {
+        const { data } = await ctx.user.rpc('search_products', {
+          p_query: term,
+          p_store_id: null,
+          p_category_id: null,
+          p_limit: 6,
+        });
+        rows = (data ?? []) as CatalogueRow[];
+      } catch {
+        /* transient search failure: the model path below still answers */
+      }
+      const answer = rows.length > 0 ? formatCatalogueAnswer(rows, contentLang(locale)) : null;
+      if (answer) {
+        if (ctx.accessMode === 'user' && ctx.userId && convId) {
+          try {
+            await admin.from('zaffy_messages').insert([
+              {
+                conversation_id: convId,
+                user_id: ctx.userId,
+                role: 'user',
+                content: query.slice(0, CFG.maxMessageChars),
+                message_metadata: { locale },
+              },
+              {
+                conversation_id: convId,
+                user_id: ctx.userId,
+                role: 'assistant',
+                content: answer,
+                provider: 'catalogue',
+                model: `search_products:${term}`,
+                message_metadata: { locale, catalogue: term },
+              },
+            ]);
+          } catch {
+            /* persistence is best-effort */
+          }
+        }
+        return {
+          reply: answer,
+          conversationId: convId,
+          proposals: [],
+          toolTrace: [],
+          personality,
+          provider: 'catalogue',
+          model: `search_products:${term}`,
+        };
+      }
+    }
+  }
+
+  /*
    * 4.5 Cache probe.
    *
    * Worth trying when there is nothing personal in play: a signed-in customer,
@@ -2488,7 +2573,28 @@ async function runChat(
      */
     const tier = routeTier(query, toolTrace.length > 0);
     try {
-      resp = await generateWithFallback({ system, messages: turns }, tier);
+      resp = await generateWithFallback(
+        { system, messages: turns },
+        tier,
+        async (provider, model) => {
+          /*
+           * Daily budget per provider+model, in `rate_limit_events`. Fail-open:
+           * a counter that cannot be read must never silence the assistant.
+           */
+          try {
+            const { cap } = dailyCap(provider, model);
+            const { data, error } = await adminClient.rpc('check_rate_limit', {
+              p_key: quotaKey(provider, model),
+              p_max: cap,
+              p_window_sec: QUOTA_WINDOW_SEC,
+            });
+            if (error) return true;
+            return data !== false;
+          } catch {
+            return true;
+          }
+        },
+      );
     } catch (e) {
       const kind = e instanceof ProviderError ? e.kind : 'error';
       const errText = String(e instanceof Error ? e.message : e).slice(0, 120);

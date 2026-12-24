@@ -29,6 +29,7 @@ import {
   type ZaffyConversation,
 } from '@/integrations/ai/zaffy';
 import { ZaffyThinkingBubble } from '@/components/ZaffyThinkingBubble';
+import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import { styles } from './zaffyChatStyles';
 import { formatPaise } from '@zaff-it/shared/money';
 
@@ -638,8 +639,10 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       <View style={styles.zaffyRow}>
         <View style={styles.zaffyBubble}>
           <View style={styles.zaffyHead}>
+            {/* The founder's mark, not an emoji: the assistant's face is the
+                brand, and a robot emoji is a placeholder that shipped. */}
             <View style={styles.zaffyAvatar}>
-              <Text style={styles.zaffyAvatarText}>🤖</Text>
+              <ZaffyMark size={13} color={BRAND_COLORS.charcoalBlack} />
             </View>
             <Text style={styles.zaffyName}>Zaffy</Text>
             {item.degraded ? (
@@ -833,7 +836,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           ListFooterComponent={sending ? <ZaffyThinkingBubble /> : undefined}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
-              <Text style={styles.emptyMascot}>🤖</Text>
+              <ZaffyMark size={56} color={BRAND_COLORS.goldenYellow} />
               <Text style={styles.emptyTitle}>{tr.zaffyChatGreeting}</Text>
               <Text style={styles.emptySub}>
                 {translateTemplate(

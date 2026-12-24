@@ -29,6 +29,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { LocalLottie } from '@/components/LocalLottie';
+import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import { Text } from '@/components/LocalizedText';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
@@ -52,6 +53,7 @@ export function ZaffyThinkingBubble(): React.ReactElement {
         accessibilityLabel={label}
         accessibilityLiveRegion="polite"
       >
+        <ZaffyMark size={16} color={WARM.ink} />
         <LocalLottie
           source={require('../assets/lottie/zaff-indicator.json')}
           autoPlay={!reduced}
