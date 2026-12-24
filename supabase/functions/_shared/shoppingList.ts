@@ -241,6 +241,7 @@ const LIST_COPY: Record<
     more: (n) => `…and ${n} more.`,
     cta: 'Say "list se cart banao" when you want to shop it.',
     full: `A list stops at ${LIST_LIMIT} items — remove something before adding more.`,
+    added: (names) => `Added: ${names}.`,
   },
   hi: {
     empty: 'आपकी लिस्ट खाली है। "लिस्ट में 2 लीटर दूध डाल दो" कहिए, मैं शुरू कर देता हूँ।',
@@ -248,6 +249,7 @@ const LIST_COPY: Record<
     more: (n) => `…और ${n} और।`,
     cta: 'खरीदना हो तो कहिए "लिस्ट से कार्ट बनाओ"।',
     full: `लिस्ट ${LIST_LIMIT} चीज़ों पर रुक जाती है — पहले कुछ हटाइए।`,
+    added: (names) => `जोड़ दिया: ${names}।`,
   },
   'hi-Latn': {
     empty:
@@ -256,6 +258,7 @@ const LIST_COPY: Record<
     more: (n) => `…aur ${n} aur.`,
     cta: 'Kharidna ho to boliye "list se cart banao".',
     full: `List ${LIST_LIMIT} cheezon par ruk jaati hai — pehle kuch hataiye.`,
+    added: (names) => `Jod diya: ${names}.`,
   },
   mwr: {
     empty: 'थारी लिस्ट खाली है। "लिस्ट में 2 लीटर दूध घाल दो" कहो, मैं शुरू कर दूं।',
@@ -263,6 +266,7 @@ const LIST_COPY: Record<
     more: (n) => `…अर ${n} और।`,
     cta: 'खरीदणो हो तो कहो "लिस्ट सूं कार्ट बणाओ"।',
     full: `लिस्ट ${LIST_LIMIT} चीज़ां पर रुक जावे — पैलां कुछ हटावो।`,
+    added: (names) => `घाल दिया: ${names}।`,
   },
 };
 
@@ -320,4 +324,29 @@ export function formatListReply(rows: unknown, language: FaqLanguage): string | 
 /** The line the customer sees when the list is already at `LIST_LIMIT`. */
 export function listFullReply(language: FaqLanguage): string {
   return (LIST_COPY[language] ?? LIST_COPY.en).full;
+}
+
+/** One line for the list, in the customer's own words and quantity. */
+export function lineText(line: { name: string; qty: number; unit?: string | null }): string {
+  return `${qtyText(line.qty)}${line.unit ? ` ${line.unit}` : ''} ${line.name}`;
+}
+
+/**
+ * "Added 2 litre doodh, 1 bread" followed by the list as it now stands.
+ *
+ * The confirmation names exactly what was written — never more, never a
+ * paraphrase — and then shows the list so the customer can see the result
+ * without asking a second question. Returns null when there is nothing to
+ * confirm or the rows cannot be read, which sends the caller back to the model.
+ */
+export function formatListAdded(
+  added: Array<{ name: string; qty: number; unit?: string | null }>,
+  rows: unknown,
+  language: FaqLanguage,
+): string | null {
+  if (added.length === 0) return null;
+  const copy = LIST_COPY[language] ?? LIST_COPY.en;
+  const rest = formatListReply(rows, language);
+  if (!rest) return null;
+  return `${copy.added(added.map(lineText).join(', '))}\n\n${rest}`;
 }

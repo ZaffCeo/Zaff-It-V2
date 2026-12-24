@@ -155,12 +155,21 @@ export const ShoppingListScreen: React.FC = () => {
   return (
     <SafeAreaView style={s.screen} edges={['top', 'bottom']}>
       <View style={s.header}>
-        <Pressable accessibilityRole="button" onPress={() => navigation.goBack()}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+          onPress={() => navigation.goBack()}
+        >
           <Ionicons name="chevron-back" size={24} color={BRAND_COLORS.charcoalBlack} />
         </Pressable>
         <Text style={s.headerTitle}>{t.shoppingListTitle}</Text>
         {data.length > 0 ? (
-          <Pressable accessibilityRole="button" onPress={clearAll} style={s.clearButton}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.shoppingListClearAll}
+            onPress={clearAll}
+            style={s.clearButton}
+          >
             <Text style={s.clearText}>{t.shoppingListClearAll}</Text>
           </Pressable>
         ) : null}

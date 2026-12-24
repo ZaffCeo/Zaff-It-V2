@@ -59,7 +59,14 @@ import {
   shoppingCharter,
   shoppingIntent,
 } from '../_shared/shopping.ts';
-import { formatListReply, LIST_LIMIT, listFullReply } from '../_shared/shoppingList.ts';
+import {
+  formatListAdded,
+  formatListReply,
+  LIST_LIMIT,
+  listFullReply,
+  listIntent,
+  parseListItems,
+} from '../_shared/shoppingList.ts';
 import {
   looksLikeLiveFact,
   memoryEnabled,
@@ -930,6 +937,49 @@ const customerTools: ToolDef[] = [
       const { data, error } = await q;
       if (error) throw new Error(error.message);
       return clip(data ?? []);
+    },
+  },
+  {
+    name: 'add_to_shopping_list',
+    description:
+      "Add lines to the customer shopping list. Each line keeps the customer's own words and quantity.",
+    actor: 'customer',
+    write: true,
+    args: z.object({
+      items: z
+        .array(
+          z.object({
+            name: z.string().trim().min(1).max(80),
+            qty: z.number().positive().max(999).optional(),
+            unit: z.string().trim().max(12).optional(),
+          }),
+        )
+        .min(1)
+        .max(20),
+    }),
+    exec: async (ctx, a) => {
+      const { data: listId, error: listError } = await ctx.user.rpc('zaffy_default_list');
+      if (listError || !listId) throw new Error(listError?.message ?? 'list unavailable');
+      const { count } = await ctx.user
+        .from('zaffy_shopping_list_items')
+        .select('id', { count: 'exact', head: true })
+        .eq('list_id', listId);
+      const room = Math.max(0, LIST_LIMIT - (count ?? 0));
+      const take = a.items.slice(0, room);
+      if (take.length > 0) {
+        const { error } = await ctx.user.from('zaffy_shopping_list_items').insert(
+          take.map((line, i) => ({
+            list_id: listId,
+            user_id: ctx.userId!,
+            name: line.name,
+            qty: line.qty ?? 1,
+            unit: line.unit ?? null,
+            position: (count ?? 0) + i,
+          })),
+        );
+        if (error) throw new Error(error.message);
+      }
+      return { added: take, skipped: a.items.length - take.length };
     },
   },
   {
@@ -2694,6 +2744,97 @@ async function runChat(
             personality,
             provider: 'direct',
             model: plan,
+          };
+        }
+      } catch {
+        /* fall through to the tool loop */
+      }
+    }
+  }
+
+  /*
+   * 4.7 "list me 2 litre doodh daal do" — a write, but a deterministic one.
+   *
+   * The quantities are the whole request and they are already in the sentence;
+   * a model round here would only re-type them, and re-typing is where a "2"
+   * becomes a "1". The parse is pinned by zaffy-shopping-list.test.ts, the cap is
+   * checked against the real row count, and the reply names exactly what was
+   * written. Anything the parser cannot read falls through to the tool loop, so
+   * an odd sentence still gets an answer.
+   */
+  if (ctx.actorRole === 'customer' && ctx.accessMode === 'user' && listIntent(query) === 'add') {
+    const lines = parseListItems(query);
+    const tool = ALL_TOOLS.find((candidate) => candidate.name === 'add_to_shopping_list');
+    if (lines.length > 0 && tool) {
+      try {
+        const written = (await tool.exec(ctx, { items: lines })) as {
+          added: Array<{ name: string; qty?: number; unit?: string }>;
+          skipped: number;
+        };
+        if (written.added.length > 0 || written.skipped > 0) {
+          const answerLanguage = contentLang(locale);
+          const { data: listId } = await ctx.user.rpc('zaffy_default_list');
+          const { data: rows } = listId
+            ? await ctx.user
+                .from('zaffy_shopping_list_items')
+                .select('name, qty, unit, checked, position')
+                .eq('list_id', listId)
+                .order('position', { ascending: true })
+            : { data: null };
+          const text =
+            formatListAdded(
+              written.added.map((line) => ({
+                name: line.name,
+                qty: Number(line.qty ?? 1),
+                unit: line.unit ?? null,
+              })),
+              rows,
+              answerLanguage,
+            ) ?? listFullReply(answerLanguage);
+
+          await logTool(
+            admin,
+            ctx.userId,
+            ctx.actorRole,
+            'add_to_shopping_list',
+            'write',
+            null,
+            null,
+            { items: lines },
+            'success',
+          );
+          if (convId) {
+            try {
+              await admin.from('zaffy_messages').insert([
+                {
+                  conversation_id: convId,
+                  user_id: ctx.userId,
+                  role: 'user',
+                  content: query.slice(0, CFG.maxMessageChars),
+                  message_metadata: { locale },
+                },
+                {
+                  conversation_id: convId,
+                  user_id: ctx.userId,
+                  role: 'assistant',
+                  content: text,
+                  provider: 'direct',
+                  model: 'add_to_shopping_list',
+                  message_metadata: { locale, direct: 'add_to_shopping_list' },
+                },
+              ]);
+            } catch {
+              /* persistence is best-effort */
+            }
+          }
+          return {
+            reply: text,
+            conversationId: convId,
+            proposals: [],
+            toolTrace: [{ tool: 'add_to_shopping_list', ok: true, write: true }],
+            personality,
+            provider: 'direct',
+            model: 'add_to_shopping_list',
           };
         }
       } catch {

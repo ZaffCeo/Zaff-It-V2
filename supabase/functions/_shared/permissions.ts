@@ -65,6 +65,12 @@ export const LEVEL_1_TOOLS = new Set([
 /** Reversible, user-scoped writes the customer asked for by name. */
 export const LEVEL_2_TOOLS = new Set([
   'add_to_cart',
+  /*
+   * Level 2: a write the customer asked for in the same sentence ("list me 2
+   * litre doodh daal do"). Reversible with one tap, and the reply names exactly
+   * what was written.
+   */
+  'add_to_shopping_list',
   'update_cart_item',
   'remove_cart_item',
   'set_preference',

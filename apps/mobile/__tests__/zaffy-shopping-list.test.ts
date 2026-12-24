@@ -10,6 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { directPlan } from '../../../supabase/functions/_shared/directAnswers.ts';
 import {
+  formatListAdded,
   formatListReply,
   LIST_LIMIT,
   listFullReply,
@@ -131,6 +132,33 @@ test('rows we cannot read return null rather than an invented list', () => {
     formatListReply([{ qty: 2 }], 'en'),
     'Your list is empty. Say "list me 2 litre doodh daal do" and I will start it.',
   );
+});
+
+test('the add confirmation names exactly what was written', () => {
+  const added = [
+    { name: 'doodh', qty: 2, unit: 'litre' },
+    { name: 'bread', qty: 1, unit: null },
+  ];
+  const rows = [
+    { name: 'doodh', qty: 2, unit: 'litre', checked: false },
+    { name: 'bread', qty: 1, checked: false },
+  ];
+  const text = String(formatListAdded(added, rows, 'en'));
+  assert.match(text, /^Added: 2 litre doodh, 1 bread\./);
+  assert.match(text, /Your list has 2 items/);
+  /* Nothing is invented: the confirmation carries the parsed line, not a guess. */
+  assert.doesNotMatch(text, /1 litre/);
+});
+
+test('the add confirmation is localised', () => {
+  const added = [{ name: 'doodh', qty: 2, unit: 'litre' }];
+  assert.match(String(formatListAdded(added, [{ name: 'doodh', qty: 2 }], 'hi')), /जोड़ दिया/);
+  assert.match(String(formatListAdded(added, [{ name: 'doodh', qty: 2 }], 'mwr')), /घाल दिया/);
+});
+
+test('nothing to confirm or unreadable rows return null', () => {
+  assert.equal(formatListAdded([], [], 'en'), null);
+  assert.equal(formatListAdded([{ name: 'doodh', qty: 1 }], null, 'en'), null);
 });
 
 test('the full-list message carries the limit that produced it', () => {
