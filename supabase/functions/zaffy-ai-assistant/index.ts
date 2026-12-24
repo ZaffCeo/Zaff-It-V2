@@ -120,16 +120,18 @@ const OPENROUTER_FALLBACK_MODELS = [
 ];
 /*
  * Cloudflare Workers AI. The `@cf/` prefix is part of the model id on every
- * endpoint. gpt-oss-120b is the strongest free chat model there as of Dec 2026
- * and costs the fewest neurons per output token of the large ones; the 20b is
- * the cheap tier for the same 10,000-neuron pool.
+ * endpoint, and the pool is 10,000 **neurons** a day, not 10,000 requests —
+ * see `_shared/neurons.ts` for the published per-model rates.
+ *
+ * The fallback is gemma-4-26b-a4b-it, which costs 9,091 neurons per M input and
+ * 27,273 per M output. llama-3.3-70b-instruct-fp8-fast used to sit first here
+ * and was removed: at 204,805 neurons per M output, one 300-token answer costs
+ * ~61k neurons — six days of the free pool, on an account the web app shares.
+ * A fallback that can exhaust the account is not a fallback.
  */
 const CLOUDFLARE_MODEL = Deno.env.get('CLOUDFLARE_MODEL') ?? '@cf/openai/gpt-oss-120b';
 const CLOUDFLARE_CHEAP_MODEL = Deno.env.get('CLOUDFLARE_MODEL_CHEAP') ?? '@cf/openai/gpt-oss-20b';
-const CLOUDFLARE_FALLBACK_MODELS = [
-  '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-  '@cf/google/gemma-4-26b-a4b-it',
-];
+const CLOUDFLARE_FALLBACK_MODELS = ['@cf/google/gemma-4-26b-a4b-it'];
 
 // Per-instance sliding-window rate limits (DB check_rate_limit is authoritative).
 const USER_RATE_LIMIT = 10;
@@ -766,7 +768,18 @@ const customerTools: ToolDef[] = [
     args: z.object({
       query: z.string().trim().min(1).max(80).optional(),
       category: z
-        .enum(['furniture', 'appliances', 'electronics', 'books', 'clothing', 'kitchen', 'kids', 'tools', 'sports', 'other'])
+        .enum([
+          'furniture',
+          'appliances',
+          'electronics',
+          'books',
+          'clothing',
+          'kitchen',
+          'kids',
+          'tools',
+          'sports',
+          'other',
+        ])
         .optional(),
       limit: z.number().int().min(1).max(20).optional(),
     }),
@@ -774,7 +787,9 @@ const customerTools: ToolDef[] = [
       const lim = Math.min(Number(a.limit ?? 10), 20);
       let q = ctx.user
         .from('reuse_listings')
-        .select('id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, created_at')
+        .select(
+          'id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, created_at',
+        )
         .eq('status', 'active')
         .order('created_at', { ascending: false })
         .limit(lim);
@@ -1012,13 +1027,11 @@ const customerTools: ToolDef[] = [
           .update({ qty: newQty })
           .eq('id', (existing as Json).id as string);
       } else {
-        await ctx.user
-          .from('cart_items')
-          .insert({
-            cart_id: (cartNow as Json).id as string,
-            store_product_id: chosen!.id as string,
-            qty: finalQty,
-          });
+        await ctx.user.from('cart_items').insert({
+          cart_id: (cartNow as Json).id as string,
+          store_product_id: chosen!.id as string,
+          qty: finalQty,
+        });
       }
       return { ok: true, ...((await cartSnapshot(ctx)) as Json) };
     },
@@ -1058,16 +1071,14 @@ const customerTools: ToolDef[] = [
           .eq('store_product_id', (sp as Json).id as string);
       } else {
         const cap = Math.min(Number(a.qty), Number((sp as Json).max_qty_per_order ?? 10));
-        await ctx.user
-          .from('cart_items')
-          .upsert(
-            {
-              cart_id: (cart as Json).id as string,
-              store_product_id: (sp as Json).id as string,
-              qty: cap,
-            },
-            { onConflict: 'cart_id,store_product_id' },
-          );
+        await ctx.user.from('cart_items').upsert(
+          {
+            cart_id: (cart as Json).id as string,
+            store_product_id: (sp as Json).id as string,
+            qty: cap,
+          },
+          { onConflict: 'cart_id,store_product_id' },
+        );
       }
       return { ok: true, ...((await cartSnapshot(ctx)) as Json) };
     },
@@ -2407,15 +2418,22 @@ async function runChat(
       const answerLanguage = contentLang(locale);
       try {
         const result = tool ? await tool.exec(ctx, {}) : null;
-        const text = plan === 'get_my_wallet'
-          ? formatWalletAnswer(result, answerLanguage)
-          : formatOffersAnswer(result, answerLanguage);
+        const text =
+          plan === 'get_my_wallet'
+            ? formatWalletAnswer(result, answerLanguage)
+            : formatOffersAnswer(result, answerLanguage);
         if (text) {
           await logTool(admin, ctx.userId, ctx.actorRole, plan, 'read', null, null, {}, 'success');
           if (ctx.accessMode === 'user' && ctx.userId && convId) {
             try {
               await admin.from('zaffy_messages').insert([
-                { conversation_id: convId, user_id: ctx.userId, role: 'user', content: query.slice(0, CFG.maxMessageChars), message_metadata: { locale } },
+                {
+                  conversation_id: convId,
+                  user_id: ctx.userId,
+                  role: 'user',
+                  content: query.slice(0, CFG.maxMessageChars),
+                  message_metadata: { locale },
+                },
                 {
                   conversation_id: convId,
                   user_id: ctx.userId,
@@ -3159,14 +3177,12 @@ async function executeProposal(
         .update({ on_hand_qty: p.on_hand_qty })
         .eq('id', (inv as Json).id as string);
     } else {
-      await admin
-        .from('inventory')
-        .insert({
-          store_product_id: (sp as Json).id as string,
-          store_id: p.store_id,
-          on_hand_qty: p.on_hand_qty,
-          reserved_qty: 0,
-        });
+      await admin.from('inventory').insert({
+        store_product_id: (sp as Json).id as string,
+        store_id: p.store_id,
+        on_hand_qty: p.on_hand_qty,
+        reserved_qty: 0,
+      });
     }
     await markProposal(admin, pid, {
       status: 'completed',
@@ -3242,14 +3258,12 @@ async function executeProposal(
           .update({ on_hand_qty: item.on_hand_qty })
           .eq('id', (inv as Json).id as string);
       else
-        await admin
-          .from('inventory')
-          .insert({
-            store_product_id: (sp as Json).id as string,
-            store_id: p.store_id,
-            on_hand_qty: item.on_hand_qty,
-            reserved_qty: 0,
-          });
+        await admin.from('inventory').insert({
+          store_product_id: (sp as Json).id as string,
+          store_id: p.store_id,
+          on_hand_qty: item.on_hand_qty,
+          reserved_qty: 0,
+        });
       results.push({ product_id: item.product_id, ok: true });
     }
     await markProposal(admin, pid, { status: 'completed', result: { results } });
@@ -3486,9 +3500,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
        */
       /* New preferences travel to the client so the approve/delete prompt is
        * shown right where the preference is created, not buried in Settings. */
-      ...(outcome.pendingMemories?.length
-        ? { pending_memories: outcome.pendingMemories }
-        : {}),
+      ...(outcome.pendingMemories?.length ? { pending_memories: outcome.pendingMemories } : {}),
       mode: accessMode,
       role: actorRole,
       ...(outcome.personality ? { personality: outcome.personality } : {}),
