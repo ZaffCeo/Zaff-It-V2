@@ -228,6 +228,28 @@ export const FAQ_CORPUS: FaqCorpusCase[] = [
   { q: 'sugar free biscuits hai', lang: 'hi-Latn', topic: 'none' },
   { q: 'ok done', lang: 'en', topic: 'none' },
   { q: 'tumhara naam kya hai', lang: 'hi-Latn', topic: 'none' },
+  // ── ReUse: selling, renting, paying, staying safe ─────────────────────────
+  { q: 'saman bechna hai', lang: 'hi-Latn', topic: 'reuse_sell' },
+  { q: 'purana saman bechna hai', lang: 'hi-Latn', topic: 'reuse_sell' },
+  { q: 'second hand saman bechna hai', lang: 'hi-Latn', topic: 'reuse_sell' },
+  { q: 'सामान बेचना है', lang: 'hi', topic: 'reuse_sell' },
+  { q: 'saman kiraye par chahiye', lang: 'hi-Latn', topic: 'reuse_rent' },
+  { q: 'kiraye par saman mil jayega', lang: 'hi-Latn', topic: 'reuse_rent' },
+  { q: 'सामान किराये पर चाहिए', lang: 'hi', topic: 'reuse_rent' },
+  { q: 'bechne ke paise kaise milenge', lang: 'hi-Latn', topic: 'reuse_payment' },
+  { q: 'saman bechne ka paisa kab milega', lang: 'hi-Latn', topic: 'reuse_payment' },
+  { q: 'बेचने के पैसे कैसे मिलेंगे', lang: 'hi', topic: 'reuse_payment' },
+  { q: 'reuse me dhokha ho gaya to', lang: 'hi-Latn', topic: 'reuse_safety' },
+  { q: 'saman check kar sakta hoon', lang: 'hi-Latn', topic: 'reuse_safety' },
+  { q: 'सेकंड हैंड में धोखा', lang: 'hi', topic: 'reuse_safety' },
+  // ── Food: which kitchen, how to order ─────────────────────────────────────
+  { q: 'khana order kaise kare', lang: 'hi-Latn', topic: 'food_menu' },
+  { q: 'khana milega kya', lang: 'hi-Latn', topic: 'food_menu' },
+  { q: 'खाना मंगवाना है', lang: 'hi', topic: 'food_menu' },
+  // ── List → cart: the shipped one-tap path ─────────────────────────────────
+  { q: 'list se cart kaise banaye', lang: 'hi-Latn', topic: 'list_cart' },
+  { q: 'list se order kaise kare', lang: 'hi-Latn', topic: 'list_cart' },
+  { q: 'लिस्ट से कार्ट बनाओ', lang: 'hi', topic: 'list_cart' },
 ];
 
 /**

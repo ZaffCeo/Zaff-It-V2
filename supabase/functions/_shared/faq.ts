@@ -67,7 +67,16 @@ export interface FaqEntry {
     | 'payment_failure'
     | 'how_to_order'
     | 'guest_mode'
-    | 'contact_support';
+    | 'contact_support'
+    /* The verticals' own routine questions. A customer asking "saman bechna
+     * hai" or "khana order kaise" should never cost a model round, for the same
+     * reason "delivery charge" does not. */
+    | 'reuse_sell'
+    | 'reuse_rent'
+    | 'reuse_payment'
+    | 'reuse_safety'
+    | 'food_menu'
+    | 'list_cart';
   /**
    * Ordered by specificity: the first entry whose patterns match wins, so
    * "free delivery" must be checked before "delivery".
@@ -819,6 +828,179 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       mwr: 'थारो order number या problem बताओ, मैं support तक पूंचा देसूं। Urgent help खातिर chat header रो Help button use करो।',
       'hi-Latn':
         'Apna order number ya problem batao, main support tak pahuncha dunga. Urgent help ke liye chat header ka Help button use karo.',
+    },
+  },
+  /*
+   * ── ReUse and Food: the questions the new verticals created ──────────────
+   *
+   * Every answer here is a promise the shipped screens keep. Nothing is
+   * aspirational: ReUse really takes no money in the app (`reuseDealNote`), a
+   * rental really is a day rate plus a refundable deposit, and the Food screen
+   * really lists the kitchens open now. When one of those changes, this file
+   * changes with it — a canned answer that outlives its feature is worse than a
+   * model round, because it is wrong in the same words every time.
+   */
+  {
+    id: 'reuse_payment',
+    topic: 'reuse_payment',
+    /* Beats the generic payment answers when the question is about *selling*. */
+    priority: 6,
+    patterns: [
+      'bechne ke paise',
+      'bechne ka paisa',
+      'saman bechne ka paisa',
+      'saman bechne ke paise',
+      'sell karne ke paise',
+      'paisa kaise milega bechne',
+      'बेचने के पैसे',
+      'बेचने का पैसा',
+      'सामान बेचने का पैसा',
+      'सामान बेचने के पैसे',
+      'reuse me paisa',
+      'reuse paisa',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'ReUse takes no money in the app. You agree a price with the buyer, meet, check the item, and pay each other in cash or UPI. The app only records that the deal is agreed.',
+      hi: 'ReUse ऐप में पैसा नहीं लेता। खरीदने वाले से रेट तय होता है, मिलते हैं, सामान देखते हैं, और पैसा आपस में कैश या UPI से देते हैं। ऐप सिर्फ़ डील पक्की होने का रिकॉर्ड रखता है।',
+      mwr: 'ReUse ऐप में पैसो कोनी लेता। खरीदण वाळा सूं रेट तय हुवे, मिलो, सामान देखो, अर पैसो आपस में कैश या UPI सूं दो। ऐप सिर्फ डील पक्की हुवण रो रिकॉर्ड राखे।',
+      'hi-Latn':
+        'ReUse app me paisa nahi leta. Kharidne wale se rate tay hota hai, milte hain, saman dekhte hain, aur paisa aapas me cash ya UPI se dete hain. App sirf deal pakki hone ka record rakhta hai.',
+    },
+  },
+  {
+    id: 'reuse_sell',
+    topic: 'reuse_sell',
+    patterns: [
+      'saman bechna',
+      'saman bechna hai',
+      'purana saman bechna',
+      'second hand bechna',
+      'reuse par bechna',
+      'reuse me bechna',
+      'sell kaise kare',
+      'saman sell karna',
+      'सामान बेचना',
+      'पुराना सामान बेचना',
+      'बेचना है सामान',
+      'सेकंड हैंड बेचना',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Open ReUse and tap Sell. Add photos, a price, the condition and how it should change hands — listing is free. Buyers send you an offer, and you decide.',
+      hi: 'ReUse खोलिए और Sell दबाइए। फ़ोटो, रेट, हालत और सामान कैसे देगे — ये भर दीजिए, लिस्टिंग मुफ़्त है। खरीदने वाला ऑफ़र भेजता है, फ़ैसला आपका।',
+      mwr: 'ReUse खोलो अर Sell दबाओ। फोटो, रेट, हालत अर सामान कियां देदो — ये भर दो, listing मुफत है। खरीदण वाळो offer भेजे, फैसलो थारो।',
+      'hi-Latn':
+        'ReUse kholo aur Sell dabao. Photo, rate, haalat aur saman kaise doge — ye bhar do, listing free hai. Kharidne wala offer bhejta hai, faisla aapka.',
+    },
+  },
+  {
+    id: 'reuse_rent',
+    topic: 'reuse_rent',
+    patterns: [
+      'saman kiraye',
+      'kiraye par saman',
+      'kiraye pe saman',
+      'saman rent par',
+      'rent par saman',
+      'reuse rent',
+      'saman kiraye par lena',
+      'सामान किराये',
+      'किराये पर सामान',
+      'सामान किराये पर',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Rentals are priced per day, plus a refundable deposit. Both sides photograph the item before pickup and after return, and the deposit comes back when the item does.',
+      hi: 'किराया रोज़ के हिसाब से है, और उसके साथ वापस मिलने वाली डिपॉज़िट। सामान देने से पहले और लौटाने के बाद दोनों तरफ़ से फ़ोटो होती है, और सामान लौटने पर डिपॉज़िट वापस मिलती है।',
+      mwr: 'किरायो दिण रो हिसाब सूं है, अर उसा साथ वापस मिलण वाळी deposit। सामान देण सूं पैली अर लौटाण रो बाद दोनूं तरफ सूं फोटो हुवे, अर सामान लौटे तो deposit वापस मिले।',
+      'hi-Latn':
+        'Kiraya roz ke hisaab se hai, aur uske saath wapas milne wali deposit. Saman dene se pehle aur lautane ke baad dono taraf se photo hoti hai, aur saman lautne par deposit wapas milti hai.',
+    },
+  },
+  {
+    id: 'reuse_safety',
+    topic: 'reuse_safety',
+    patterns: [
+      'reuse safe',
+      'reuse me dhokha',
+      'saman lene me dhokha',
+      'second hand dhokha',
+      'saman check kar sakta',
+      'paisa advance dena',
+      'advance dena sahi',
+      'रेयूज सुरक्षित',
+      'सामान लेने में धोखा',
+      'सेकंड हैंड धोखा',
+      'सेकंड हैंड में धोखा',
+      'पैसा एडवांस',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Meet in a public place, check the item before paying, and never send an advance to hold something. If a listing looks wrong, report it and we remove it.',
+      hi: 'किसी सार्वजनिक जगह पर मिलिए, पैसा देने से पहले सामान देख लीजिए, और कुछ रोकने के लिए एडवांस कभी मत भेजिए। लिस्टिंग गलत लगे तो रिपोर्ट कीजिए, हम हटा देंगे।',
+      mwr: 'किणी सार्वजनिक जगह मिलो, पैसो देण सूं पैली सामान देख लो, अर कांई रोकण खातर advance कदी मत भेजो। Listing गलत लागे तो report करो, म्हैं हटा देसां।',
+      'hi-Latn':
+        'Kisi public jagah milo, paisa dene se pehle saman dekh lo, aur kuch rokne ke liye advance kabhi mat bhejo. Listing galat lage to report karo, hum hata denge.',
+    },
+  },
+  {
+    id: 'food_menu',
+    topic: 'food_menu',
+    patterns: [
+      'khana order kaise',
+      'khana order kaise kare',
+      'khana order karna',
+      'khana order karna hai',
+      'khana order',
+      'khana kaise order',
+      'khana mangwana',
+      'khana mangwana hai',
+      'food order',
+      'khana milega',
+      'khana available',
+      'khana kaun bana',
+      'khana kaun banata',
+      'खाना ऑर्डर',
+      'खाना मिलेगा',
+      'खाना कैसे ऑर्डर',
+      'खाना मंगवाना',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Open Food to see the kitchens open right now, with the dishes each one can serve and its cheapest price. Tap a kitchen to see only its menu, and + on a dish to put it in the cart.',
+      hi: 'Food खोलिए — अभी जो रसोइयाँ खुली हैं, हर एक के पकवान और सबसे सस्ता रेट दिख जाएगा। रसोई पर टैप कीजिए तो सिर्फ़ उसका मेन्यू, और पकवान पर + दबाइए तो कार्ट में।',
+      mwr: 'Food खोलो — अबै जो रसोई खुली है, हर एक रा पकवान अर सबसूं सस्तो रेट दिख जासी। रसोई पर टैप करो तो सिर्फ उसरो मेन्यू, अर पकवान पर + दबाओ तो कार्ट में।',
+      'hi-Latn':
+        'Food kholo — abhi jo rasoiyan khuli hain, har ek ke pakwan aur sabse sasta rate dikh jayega. Rasoi par tap karo to sirf uska menu, aur pakwan par + dabao to cart me.',
+    },
+  },
+  {
+    id: 'list_cart',
+    topic: 'list_cart',
+    patterns: [
+      'list se cart',
+      'list ka cart',
+      'list se order kaise',
+      'list se order kaise kare',
+      'list se order karna',
+      'list se order',
+      'shopping list cart',
+      'list bana ke cart',
+      'list se cart banao',
+      'list se saman',
+      'लिस्ट से कार्ट',
+      'सूची से कार्ट',
+      'लिस्ट का कार्ट',
+      'लिस्ट से ऑर्डर',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Save what you need in the shopping list, then say "list se cart banao" or tap the button on the list. Zaff picks the one shop that stocks most of it and fills the cart; whatever that shop does not have stays on the list.',
+      hi: 'जो चाहिए वो शॉपिंग लिस्ट में डालिए, फिर "लिस्ट से कार्ट बनाओ" कहिए या लिस्ट पर बटन दबाइए। Zaff वो एक दुकान चुनता है जिसके पास सबसे ज़्यादा सामान है और कार्ट भर देता है; जो उस दुकान पर नहीं है वो लिस्ट में रह जाता है।',
+      mwr: 'जो चाहीजे वो shopping list में घालो, फेर "list se cart banao" कहो या list पर button दबाओ। Zaff वो एक दुकान चुणे जिणे कने सबसूं ज्यादा सामान है अर cart भर दे; जो उस दुकान पर कोनी वो list में रै जासी।',
+      'hi-Latn':
+        'Jo chahiye wo shopping list me daalo, phir "list se cart banao" kaho ya list par button dabao. Zaff wo ek dukaan chunta hai jiske paas sabse zyada saman hai aur cart bhar deta hai; jo us dukaan par nahi hai wo list me reh jata hai.',
     },
   },
 ];

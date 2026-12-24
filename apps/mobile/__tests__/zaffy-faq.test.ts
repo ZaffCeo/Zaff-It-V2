@@ -217,3 +217,24 @@ test('the answer comes back in the asked-for language', async () => {
   /* Unknown language falls back to English rather than returning undefined. */
   assert.match(matchFaq('delivery charge', 'ta' as never)!.answer, /Delivery is/);
 });
+
+/**
+ * The ReUse answer must not promise money the app never holds.
+ *
+ * The deal strip's status is called `held` and there is no ReUse payment path in
+ * any edge function, so "we keep your money safe" would be a lie in a sentence
+ * the customer reads first. This test pins the truth in all four languages; if
+ * escrow is ever built, the copy changes here at the same time.
+ */
+test('the ReUse payment answer says the app takes no money', async () => {
+  const { FAQ_ENTRIES } = await load();
+  const entry = FAQ_ENTRIES.find((e) => e.id === 'reuse_payment')!;
+  assert.ok(entry, 'reuse_payment entry must exist');
+  for (const lang of ['en', 'hi', 'mwr', 'hi-Latn'] as const) {
+    const text = entry.answers[lang];
+    assert.ok(
+      /no money|पैसा नहीं|पैसो कोनी|paisa nahi/i.test(text),
+      `reuse_payment/${lang} must say the app takes no money`,
+    );
+  }
+});

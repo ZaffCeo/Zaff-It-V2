@@ -1687,7 +1687,7 @@ const merchantTools: ToolDef[] = [
   {
     name: 'explain_policy',
     description:
-      'Explain a published policy — delivery fees, free-delivery threshold, COD, service hours, returns, cancellation. Answers from the same written facts the FAQ uses, never generated.',
+      'Explain a published policy — delivery fees, free-delivery threshold, COD, service hours, returns, cancellation, and the ReUse/Food/list rules. Answers from the same written facts the FAQ uses, never generated.',
     actor: 'customer',
     write: false,
     args: z.object({
@@ -1699,6 +1699,15 @@ const merchantTools: ToolDef[] = [
         'returns',
         'cancel',
         'medicine',
+        /* The verticals: ReUse's four routine questions, and where the food
+         * menu lives. Same written facts the FAQ serves, so the tool cannot
+         * drift from the cheap path. */
+        'reuse_sell',
+        'reuse_rent',
+        'reuse_payment',
+        'reuse_safety',
+        'food_menu',
+        'list_cart',
       ]),
     }),
     exec: async (_ctx, a) => {
