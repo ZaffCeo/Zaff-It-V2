@@ -348,6 +348,10 @@ with expected(kind, name, introduced_by) as (
   ('function', 'get_food_menu', '206_food_dish_catalogue.sql'),
   ('function', 'merchant_add_food_dish', '206_food_dish_catalogue.sql'),
   ('function', 'zaffy_memory_audit', '210_zaffy_shopping_memory.sql'),
+  ('function', 'zaffy_list_item_owner', '211_shopping_list.sql'),
+  ('function', 'zaffy_list_touch', '211_shopping_list.sql'),
+  ('function', 'zaffy_list_audit', '211_shopping_list.sql'),
+  ('function', 'zaffy_default_list', '211_shopping_list.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -520,7 +524,9 @@ with expected(kind, name, introduced_by) as (
   ('table', 'ops_applied_migrations', '201_ops_applied_migrations.sql'),
   ('table', 'food_dishes', '206_food_dish_catalogue.sql'),
   ('table', 'food_combos', '206_food_dish_catalogue.sql'),
-  ('table', 'food_combo_items', '206_food_dish_catalogue.sql')
+  ('table', 'food_combo_items', '206_food_dish_catalogue.sql'),
+  ('table', 'zaffy_shopping_lists', '211_shopping_list.sql'),
+  ('table', 'zaffy_shopping_list_items', '211_shopping_list.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

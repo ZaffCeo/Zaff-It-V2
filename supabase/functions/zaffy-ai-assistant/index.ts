@@ -59,6 +59,7 @@ import {
   shoppingCharter,
   shoppingIntent,
 } from '../_shared/shopping.ts';
+import { LIST_LIMIT, listFullReply } from '../_shared/shoppingList.ts';
 import {
   looksLikeLiveFact,
   memoryEnabled,
@@ -3935,6 +3936,121 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
     if (req.method === 'DELETE') {
       const { error } = await userClient.from('zaffy_user_memories').delete().eq('id', mid);
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ deleted: true });
+    }
+    return jsonError(405, 'VALIDATION_ERROR', 'Method not allowed', requestId);
+  }
+
+  // ------------------------- /shopping-list -------------------------
+  /*
+   * One default list per customer (211). Items are lines, not products: a line
+   * keeps the customer's own words and quantity, and `product_id` is filled only
+   * when a real catalogue match exists. No price is stored here — the catalogue
+   * owns prices, and a copied price is wrong the moment a shop changes its rate.
+   *
+   *   GET    /shopping-list        default list + items
+   *   POST   /shopping-list        add a line
+   *   PATCH  /shopping-list/:id    tick, rename, change quantity
+   *   DELETE /shopping-list/:id    remove one line
+   *   DELETE /shopping-list        clear the list
+   */
+  if (route === 'shopping-list') {
+    const { data: listId, error: listError } = await userClient.rpc('zaffy_default_list');
+    if (listError || !listId)
+      return jsonError(
+        400,
+        'VALIDATION_ERROR',
+        listError?.message ?? 'list unavailable',
+        requestId,
+      );
+
+    if (req.method === 'GET') {
+      const { data: items, error } = await userClient
+        .from('zaffy_shopping_list_items')
+        .select('id, name, qty, unit, product_id, checked, position, created_at')
+        .eq('list_id', listId)
+        .order('position', { ascending: true })
+        .order('created_at', { ascending: true });
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ list_id: listId, items: items ?? [] });
+    }
+
+    if (req.method === 'POST') {
+      const parsed = z
+        .object({
+          name: z.string().trim().min(1).max(80),
+          qty: z.number().positive().max(999).optional(),
+          unit: z.string().trim().max(12).optional(),
+          product_id: z.string().uuid().optional(),
+        })
+        .safeParse(await req.json().catch(() => null));
+      if (!parsed.success)
+        return jsonError(400, 'VALIDATION_ERROR', 'Invalid list item', requestId);
+
+      /* The cap is checked against the real count, not a client number: a list
+         nobody can finish reading is not a list. */
+      const { count } = await userClient
+        .from('zaffy_shopping_list_items')
+        .select('id', { count: 'exact', head: true })
+        .eq('list_id', listId);
+      if ((count ?? 0) >= LIST_LIMIT)
+        return jsonError(409, 'LIST_FULL', listFullReply('en'), requestId);
+
+      const { data, error } = await userClient
+        .from('zaffy_shopping_list_items')
+        .insert({
+          list_id: listId,
+          user_id: userId!,
+          name: parsed.data.name,
+          qty: parsed.data.qty ?? 1,
+          unit: parsed.data.unit ?? null,
+          product_id: parsed.data.product_id ?? null,
+          position: count ?? 0,
+        })
+        .select('id, name, qty, unit, checked')
+        .single();
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ item: data }, 201);
+    }
+
+    if (req.method === 'DELETE') {
+      const { error } = await userClient
+        .from('zaffy_shopping_list_items')
+        .delete()
+        .eq('list_id', listId);
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ cleared: true });
+    }
+    return jsonError(405, 'VALIDATION_ERROR', 'Method not allowed', requestId);
+  }
+
+  const listItemMatch = route.match(/^shopping-list\/([0-9a-f-]{36})$/i);
+  if (listItemMatch) {
+    const itemId = listItemMatch[1];
+    if (req.method === 'PATCH') {
+      const parsed = z
+        .object({
+          checked: z.boolean().optional(),
+          name: z.string().trim().min(1).max(80).optional(),
+          qty: z.number().positive().max(999).optional(),
+          unit: z.string().trim().max(12).nullable().optional(),
+        })
+        .safeParse(await req.json().catch(() => null));
+      if (!parsed.success)
+        return jsonError(400, 'VALIDATION_ERROR', 'Invalid item patch', requestId);
+      const { error } = await userClient
+        .from('zaffy_shopping_list_items')
+        .update(parsed.data)
+        .eq('id', itemId);
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ updated: true });
+    }
+    if (req.method === 'DELETE') {
+      const { error } = await userClient
+        .from('zaffy_shopping_list_items')
+        .delete()
+        .eq('id', itemId);
       if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
       return jsonOk({ deleted: true });
     }
