@@ -132,6 +132,54 @@ async function clickText(page, matcher) {
 }
 
 /**
+ * Every section heading starts where its own row starts.
+ *
+ * Measured in the committed export before this gate existed: "Shop By Category"
+ * began at x=32 while the category tiles it labels began at x=16, because the feed
+ * container applies the page gutter and `SectionHead` applied it a second time. A
+ * heading inset from its own cards reads as a different column — the cheapest tell
+ * of a page assembled from parts rather than designed.
+ *
+ * Compared as two measurements, not against the literal 16: the heading's left
+ * against the left of the first tile-sized control on screen. That way a future
+ * gutter change moves both numbers together and this gate stays about alignment,
+ * which is the thing that was wrong.
+ */
+async function assertSectionAlignment(page, failures, tag) {
+  const m = await page.evaluate(() => {
+    const inFeed = (r) => r.top > 100 && r.top < 780 && r.width > 0;
+    /* Every heading, not the leftmost one: "Zaff Kwick" was always on the gutter,
+     * so a minimum hid the one heading that was not. */
+    const heads = [...document.querySelectorAll('h1,h2,h3,[role="heading"]')]
+      .filter((e) => inFeed(e.getBoundingClientRect()))
+      .map((e) => ({
+        text: (e.textContent || '').trim().slice(0, 24),
+        x: Math.round(e.getBoundingClientRect().left),
+      }));
+    const tiles = [...document.querySelectorAll('[role="button"],button')]
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => inFeed(r) && r.width >= 100 && r.width <= 130)
+      .map((r) => Math.round(r.left));
+    return { heads, tile: tiles.length ? Math.min(...tiles) : null };
+  });
+  if (m.tile === null || m.heads.length === 0) {
+    failures.push(`${tag}: could not measure the headings (${m.heads.length}) or the tiles`);
+    return m;
+  }
+  for (const h of m.heads) {
+    if (Math.abs(h.x - m.tile) > 1) {
+      failures.push(
+        `${tag}: section heading "${h.text}" starts at x=${h.x} but the tiles it labels start at x=${m.tile}`,
+      );
+    }
+  }
+  console.log(
+    `[smoke-web] ${tag}: ${m.heads.length} headings at x=${m.heads.map((h) => h.x).join('/')}, tiles x=${m.tile}`,
+  );
+  return m;
+}
+
+/**
  * A translated pass: pick `locale` on onboarding, enter with its call to action,
  * and check the feed's copy. Returns the text it measured; failures are pushed.
  */
@@ -164,6 +212,8 @@ async function runLocale(page, locale, failures) {
     if (text.includes(english))
       failures.push(`"${english}" is still English on the ${locale} home feed`);
   }
+
+  await assertSectionAlignment(page, failures, locale);
 
   console.log(
     `[smoke-web] ${locale}: ${scriptCount} script characters, ${text.length} chars of copy`,
@@ -767,6 +817,8 @@ async function main() {
     if (!home.some((t) => t.startsWith('Home'))) {
       failures.push(`home tab not present: ${home.join(' ')}`);
     }
+
+    await assertSectionAlignment(page, failures, 'en');
 
     const metrics = await feedMetrics(page);
     if (!metrics) {
