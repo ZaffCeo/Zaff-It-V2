@@ -227,6 +227,17 @@ export interface TranslationDictionary {
   a11yApproveMemory: string;
   zaffyMemoryClearAll: string;
   zaffyMemoryClearAllConfirm: string;
+  shoppingListTitle: string;
+  shoppingListEmpty: string;
+  shoppingListEmptyHint: string;
+  shoppingListAddPlaceholder: string;
+  shoppingListAdd: string;
+  shoppingListRemove: string;
+  shoppingListClearAll: string;
+  shoppingListClearAllConfirm: string;
+  shoppingListClear: string;
+  shoppingListLeft: string;
+  shoppingListError: string;
   zaffyChatSettings: string;
   zaffyChatRetryA11y: string;
   zaffyChatConfirmA11y: string;

@@ -50,6 +50,7 @@ export type CustomerStackParamList = {
    * from the tab bar, where there is no specific context worth claiming.
    */
   ZaffyChat: { initialQuery?: string; fromScreen?: ZaffyScreen } | undefined;
+  ShoppingList: undefined;
   RazorpayCheckout:
     | {
         razorpayOrderId: string;

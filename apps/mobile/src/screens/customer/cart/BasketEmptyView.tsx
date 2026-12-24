@@ -13,6 +13,7 @@ export interface BasketEmptyViewProps {
   onExplore: () => void;
   onOrders: () => void;
   onDiscover: () => void;
+  onList: () => void;
 }
 
 /**
@@ -25,6 +26,7 @@ export const BasketEmptyView: React.FC<BasketEmptyViewProps> = ({
   onExplore,
   onOrders,
   onDiscover,
+  onList,
 }) => {
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);
@@ -36,8 +38,10 @@ export const BasketEmptyView: React.FC<BasketEmptyViewProps> = ({
       { key: 'categories', icon: 'grid-outline', label: t.browseCategoriesBtn, onPress: onExplore },
       { key: 'orders', icon: 'receipt-outline', label: t.navOrders, onPress: onOrders },
       { key: 'explore', icon: 'compass-outline', label: t.navExplore, onPress: onDiscover },
+      /* A list is what a monthly shop starts from; the cart is where it ends. */
+      { key: 'list', icon: 'list-outline', label: t.shoppingListTitle, onPress: onList },
     ],
-    [t, onBrowse, onExplore, onOrders, onDiscover],
+    [t, onBrowse, onExplore, onOrders, onDiscover, onList],
   );
 
   return (

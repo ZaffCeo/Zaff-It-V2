@@ -123,6 +123,12 @@ const VipConciergeScreen = lazy(() =>
     default: m.VipConciergeScreen,
   })),
 );
+const ShoppingListScreen = lazy(() =>
+  import('@/screens/customer/account/ShoppingListScreen').then((m) => ({
+    default: m.ShoppingListScreen,
+  })),
+);
+
 const ZaffyChatScreen = lazy(() =>
   import('@/screens/customer/support/ZaffyChatScreen').then((m) => ({
     default: m.ZaffyChatScreen,
@@ -230,6 +236,7 @@ const LazyNotificationCenterScreen = withRouteFallback(
 const LazyRequestItScreen = withRouteFallback(RequestItScreen, 'RequestItScreen');
 const LazyVipConciergeScreen = withRouteFallback(VipConciergeScreen, 'VipConciergeScreen');
 const LazyZaffyChatScreen = withRouteFallback(ZaffyChatScreen, 'ZaffyChatScreen');
+const LazyShoppingListScreen = withRouteFallback(ShoppingListScreen, 'ShoppingListScreen');
 const LazyRazorpayCheckoutScreen = withRouteFallback(
   RazorpayCheckoutScreen,
   'RazorpayCheckoutScreen',
@@ -509,6 +516,7 @@ export const CustomerStack: React.FC = () => (
     <CustomerStackNav.Screen name="RequestIt" component={LazyRequestItScreen} />
     <CustomerStackNav.Screen name="VipConcierge" component={LazyVipConciergeScreen} />
     <CustomerStackNav.Screen name="ZaffyChat" component={LazyZaffyChatScreen} />
+    <CustomerStackNav.Screen name="ShoppingList" component={LazyShoppingListScreen} />
     <CustomerStackNav.Screen name="RazorpayCheckout" component={LazyRazorpayCheckoutScreen} />
     <CustomerStackNav.Screen name="RatingTip" component={LazyRatingTipScreen} />
     <CustomerStackNav.Screen name="Invite" component={LazyInviteScreen} />

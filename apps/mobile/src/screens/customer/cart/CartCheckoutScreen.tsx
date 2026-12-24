@@ -588,6 +588,7 @@ export const CartCheckoutScreen: React.FC = () => {
           onExplore={() => navigation.navigate('CategoryDeepDive')}
           onOrders={() => navigation.navigate('TrackingTab', {})}
           onDiscover={() => navigation.navigate('ExploreTab')}
+          onList={() => navigation.navigate('ShoppingList')}
         />
       ) : (
         <View style={styles.contentWrap}>
