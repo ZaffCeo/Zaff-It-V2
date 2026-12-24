@@ -147,6 +147,7 @@ export const en: TranslationDictionary = {
   zaffyChatSendA11y: 'Send message',
   zaffyChatDeleteA11y: 'Delete conversation',
   zaffyChatPlaceholder: 'Ask Zaffy anything…',
+  zaffyThinking: 'Zaffy is thinking…',
   zaffyChatHelp: 'Zaffy help',
   zaffyGuestMode: 'Guest mode · sign in for full power',
   zaffyModeShopping: 'Shopping mode',

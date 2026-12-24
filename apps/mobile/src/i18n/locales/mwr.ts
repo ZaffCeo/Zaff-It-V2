@@ -146,6 +146,7 @@ export const mwr: TranslationDictionary = {
   zaffyChatSendA11y: 'संदेसो भेजो',
   zaffyChatDeleteA11y: 'बातचीत हटाओ',
   zaffyChatPlaceholder: 'Zaffy सूं कुछ भी पूछो…',
+  zaffyThinking: 'Zaffy सोच रियो है…',
   zaffyChatHelp: 'Zaffy मदद',
   zaffyGuestMode: 'गेस्ट मोड · पूरी सुविधा खातर साइन-इन करो',
   zaffyModeShopping: 'खरीदी मोड',

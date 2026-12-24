@@ -28,6 +28,7 @@ import {
   type ZaffyProposal,
   type ZaffyConversation,
 } from '@/integrations/ai/zaffy';
+import { ZaffyThinkingBubble } from '@/components/ZaffyThinkingBubble';
 import { styles } from './zaffyChatStyles';
 import { formatPaise } from '@zaff-it/shared/money';
 
@@ -817,6 +818,14 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+          /*
+           * The wait, made visible. A model-backed answer takes one to three
+           * seconds; before this the transcript was simply frozen, and the only
+           * feedback was a spinner inside the send button — off the eye's path.
+           * The bubble scrolls with the list, so it sits exactly where the reply
+           * will appear.
+           */
+          ListFooterComponent={sending ? <ZaffyThinkingBubble /> : undefined}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
               <Text style={styles.emptyMascot}>🤖</Text>

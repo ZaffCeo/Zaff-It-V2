@@ -145,6 +145,7 @@ export const hi: TranslationDictionary = {
   zaffyChatSendA11y: 'संदेश भेजें',
   zaffyChatDeleteA11y: 'बातचीत हटाएँ',
   zaffyChatPlaceholder: 'Zaffy से कुछ भी पूछें…',
+  zaffyThinking: 'Zaffy सोच रहा है…',
   zaffyChatHelp: 'Zaffy मदद',
   zaffyGuestMode: 'गेस्ट मोड · पूरी सुविधा के लिए साइन-इन करें',
   zaffyModeShopping: 'खरीदारी मोड',

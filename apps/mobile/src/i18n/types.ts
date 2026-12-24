@@ -232,6 +232,8 @@ export interface TranslationDictionary {
   zaffyChatSendA11y: string;
   zaffyChatDeleteA11y: string;
   zaffyChatPlaceholder: string;
+  /** The "Zaffy is thinking" label, shown with the indicator while a reply is in flight. */
+  zaffyThinking: string;
   zaffyChatHelp: string;
   zaffyGuestMode: string;
   zaffyModeShopping: string;

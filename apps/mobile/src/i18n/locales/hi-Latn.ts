@@ -147,6 +147,7 @@ export const hiLatn: TranslationDictionary = {
   zaffyChatSendA11y: 'Message bhejein',
   zaffyChatDeleteA11y: 'Chat delete karein',
   zaffyChatPlaceholder: 'Zaffy se kuch bhi poochhein…',
+  zaffyThinking: 'Zaffy soch raha hai…',
   zaffyChatHelp: 'Zaffy madad',
   zaffyGuestMode: 'Guest mode · poori power ke liye sign in karein',
   zaffyModeShopping: 'Kharidari mode',
