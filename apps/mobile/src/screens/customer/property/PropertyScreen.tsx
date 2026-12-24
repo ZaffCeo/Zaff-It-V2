@@ -1,0 +1,312 @@
+/**
+ * Zaff Property — the third vertical, and its own app inside Zaff-It.
+ *
+ * ## Why a screen of its own, not a tab inside ReUse
+ *
+ * A cycle changes hands once; a house is a months-long relationship and a sale is
+ * a years-long contract. The filters are different (locality, sqft, deposit,
+ * "kab se khaali"), the money is different (deposit and brokerage are separate
+ * asks, not a price), and the only action is "can I see it" — not "buy now".
+ * Sharing a screen with ReUse would have meant one screen with two vocabularies.
+ *
+ * ## What this screen promises, and what it must never promise
+ *
+ * Browse is free and needs no sign-in. Every listing shows deposit and brokerage
+ * as separate lines. Nothing here collects money: no booking amount, no token,
+ * no "pay ₹500 to unlock the number" — because that payment is the most common
+ * property fraud in India and we have no refund flow to answer it with.
+ *
+ * A RERA number is shown only when the owner typed one, always with the line that
+ * we did not verify it. There is no "ownership verified" badge because ownership
+ * verification would mean reading registry documents, which v1 does not do.
+ *
+ * The services strip (broker, lawyer, typist, stamp) is honest the same way: it
+ * takes an ask, and says somebody will call. It does not list professionals who
+ * do not exist yet; the asks are how we learn whom to onboard first.
+ */
+import React, { useMemo, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { WARM } from '@zaff-it/shared/warm';
+import { formatINR } from '@zaff-it/shared/money';
+
+import { Text } from '@/components/LocalizedText';
+import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
+import { getTranslation } from '@/i18n';
+import type { CustomerStackParamList } from '@/navigation/types';
+import { useAppStore } from '@/store/useAppStore';
+
+import {
+  availableLabel,
+  countByIntent,
+  EMPTY_FILTERS,
+  filterProperties,
+  moneyLines,
+  sortProperties,
+  specLine,
+  type PropertyFilters,
+  type PropertyLeadKind,
+  type PropertyListing,
+} from '@/features/property/propertyModel';
+import { useProperties } from '@/features/property/useProperties';
+
+import { PropertyItemSheet } from './PropertyItemSheet';
+import { PropertyServiceSheet } from './PropertyServiceSheet';
+import { propertyStyles as styles } from './propertyStyles';
+
+const SERVICES: Array<{
+  kind: PropertyLeadKind;
+  icon: keyof typeof Ionicons.glyphMap;
+  key: string;
+}> = [
+  { kind: 'broker', icon: 'people-outline', key: 'propertyServiceBroker' },
+  { kind: 'legal', icon: 'document-text-outline', key: 'propertyServiceLegal' },
+  { kind: 'typing', icon: 'create-outline', key: 'propertyServiceTyping' },
+  { kind: 'stamp', icon: 'ribbon-outline', key: 'propertyServiceStamp' },
+];
+
+export const PropertyScreen: React.FC = () => {
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
+  const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const { data, loading, error, reload } = useProperties();
+
+  const [filters, setFilters] = useState<PropertyFilters>(EMPTY_FILTERS);
+  const [selected, setSelected] = useState<PropertyListing | null>(null);
+  const [serviceKind, setServiceKind] = useState<PropertyLeadKind | null>(null);
+
+  const counts = useMemo(() => countByIntent(data), [data]);
+  const visible = useMemo(() => sortProperties(filterProperties(data, filters)), [data, filters]);
+
+  const intents: Array<{ id: PropertyFilters['intent']; label: string; count: number }> = [
+    { id: 'all', label: t.propertyIntentAll, count: counts.all },
+    { id: 'rent', label: t.propertyIntentRent, count: counts.rent },
+    { id: 'sale', label: t.propertyIntentSale, count: counts.sale },
+    { id: 'commercial', label: t.propertyIntentCommercial, count: counts.commercial },
+  ];
+
+  const bhkChips: Array<{ value: number | null; label: string }> = [
+    { value: null, label: t.propertyBhkAny },
+    { value: 2, label: '2+' },
+    { value: 3, label: '3+' },
+  ];
+
+  const specLabels = {
+    bhk: t.propertyBhkLabel,
+    sqft: t.propertySqft,
+    floor: t.propertyFloor,
+    flat: t.propertyTypeFlat,
+    house: t.propertyTypeHouse,
+    room: t.propertyTypeRoom,
+    pg: t.propertyTypePg,
+    shop: t.propertyTypeShop,
+    office: t.propertyTypeOffice,
+    godown: t.propertyTypeGodown,
+    plot: t.propertyTypePlot,
+    workshop: t.propertyTypeWorkshop,
+    unfurnished: t.propertyFurnishUnfurnished,
+    semi: t.propertyFurnishSemi,
+    furnished: t.propertyFurnishFurnished,
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void reload()} />}
+      >
+        <View style={styles.topRow}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            accessibilityRole="button"
+            accessibilityLabel={t.a11yBack}
+            hitSlop={10}
+            style={styles.backBtn}
+          >
+            <Ionicons name="arrow-back" size={20} color={WARM.ink} />
+          </Pressable>
+          <View style={styles.badge}>
+            <Ionicons name="home" size={14} color={WARM.ink} />
+            <Text style={styles.badgeText}>{t.propertyBadge}</Text>
+          </View>
+        </View>
+
+        <Text style={styles.heroTitle}>{t.propertyTitle}</Text>
+        <Text style={styles.heroSub}>{t.propertySub}</Text>
+
+        {error !== null && (
+          <ErrorRetryBanner
+            message={t.errorGeneric}
+            retryLabel={t.retryBtn}
+            onRetry={() => void reload()}
+          />
+        )}
+        {loading && <LoadingSkeleton />}
+
+        <View style={styles.searchBox}>
+          <Ionicons name="search" size={16} color={WARM.muted} />
+          <TextInput
+            value={filters.query}
+            onChangeText={(query) => setFilters((prev) => ({ ...prev, query }))}
+            placeholder={t.propertySearchPlaceholder}
+            placeholderTextColor={WARM.faint}
+            style={styles.searchInput}
+            accessibilityLabel={t.propertySearchPlaceholder}
+            returnKeyType="search"
+          />
+          {filters.query.length > 0 && (
+            <Pressable
+              onPress={() => setFilters((prev) => ({ ...prev, query: '' }))}
+              accessibilityRole="button"
+              accessibilityLabel={t.propertyClearSearch}
+              hitSlop={8}
+            >
+              <Ionicons name="close-circle" size={16} color={WARM.faint} />
+            </Pressable>
+          )}
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+        >
+          {intents.map((option) => {
+            const active = filters.intent === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                onPress={() => setFilters((prev) => ({ ...prev, intent: option.id }))}
+                accessibilityRole="button"
+                accessibilityLabel={option.label}
+                accessibilityState={{ selected: active }}
+                style={[styles.chip, active && styles.chipActive]}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  {`${option.label}${option.count > 0 ? ` · ${option.count}` : ''}`}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        <View style={styles.bhkRow}>
+          {bhkChips.map((chip) => {
+            const active = filters.minBhk === chip.value;
+            return (
+              <Pressable
+                key={chip.label}
+                onPress={() => setFilters((prev) => ({ ...prev, minBhk: chip.value }))}
+                accessibilityRole="button"
+                accessibilityLabel={`${t.propertyBhkLabel} ${chip.label}`}
+                accessibilityState={{ selected: active }}
+                style={[styles.bhkChip, active && styles.bhkChipActive]}
+              >
+                <Text style={[styles.bhkChipText, active && styles.bhkChipTextActive]}>
+                  {chip.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {visible.length === 0 && !loading ? (
+          <View style={styles.emptyBox}>
+            <Ionicons name="home-outline" size={28} color={WARM.faint} />
+            <Text style={styles.emptyTitle}>{t.propertyEmpty}</Text>
+            <Text style={styles.emptyBody}>{t.propertyEmptyBody}</Text>
+          </View>
+        ) : (
+          visible.map((listing) => {
+            const money = moneyLines(listing, formatINR, t.propertyRentSuffix);
+            return (
+              <Pressable
+                key={listing.id}
+                onPress={() => setSelected(listing)}
+                accessibilityRole="button"
+                accessibilityLabel={`${listing.title} · ${money.primary}`}
+                style={styles.card}
+              >
+                <View style={styles.cardPhoto}>
+                  {listing.photo_urls[0] ? (
+                    <Image
+                      source={{ uri: listing.photo_urls[0] }}
+                      style={styles.cardPhotoFill}
+                      contentFit="cover"
+                      recyclingKey={listing.id}
+                      cachePolicy="memory-disk"
+                      transition={null}
+                    />
+                  ) : (
+                    <Ionicons name="home-outline" size={26} color={WARM.faint} />
+                  )}
+                  {listing.is_demo ? (
+                    <View style={styles.sampleTag}>
+                      <Text style={styles.sampleTagText}>{t.propertySampleTag}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <View style={styles.cardBody}>
+                  <View style={styles.cardTopRow}>
+                    <Text style={styles.cardPrice}>{money.primary}</Text>
+                    <Text style={styles.cardLocality} numberOfLines={1}>
+                      {listing.locality}
+                    </Text>
+                  </View>
+                  <Text style={styles.cardTitle} numberOfLines={1}>
+                    {listing.title}
+                  </Text>
+                  <Text style={styles.cardSpec} numberOfLines={1}>
+                    {specLine(listing, specLabels)}
+                  </Text>
+                  <View style={styles.cardFootRow}>
+                    {listing.available_from ? (
+                      <Text style={styles.cardMeta}>
+                        {`${t.propertyAvailableFrom} ${availableLabel(listing.available_from)}`}
+                      </Text>
+                    ) : (
+                      <Text style={styles.cardMeta}>{t.propertyAvailableNow}</Text>
+                    )}
+                    <Text style={styles.cardMeta}>
+                      {`${t.propertyBrokerage} ${money.brokerage}`}
+                    </Text>
+                  </View>
+                </View>
+              </Pressable>
+            );
+          })
+        )}
+
+        <Text style={styles.sectionTitle}>{t.propertyServicesTitle}</Text>
+        <Text style={styles.sectionSub}>{t.propertyServicesSub}</Text>
+        <View style={styles.servicesGrid}>
+          {SERVICES.map((service) => (
+            <Pressable
+              key={service.kind}
+              onPress={() => setServiceKind(service.kind)}
+              accessibilityRole="button"
+              accessibilityLabel={(t as unknown as Record<string, string>)[service.key]}
+              style={styles.serviceTile}
+            >
+              <View style={styles.serviceIcon}>
+                <Ionicons name={service.icon} size={18} color={WARM.ink} />
+              </View>
+              <Text style={styles.serviceLabel} numberOfLines={2}>
+                {(t as unknown as Record<string, string>)[service.key]}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Text style={styles.note}>{t.propertyNoMoneyNote}</Text>
+      </ScrollView>
+
+      <PropertyItemSheet listing={selected} onClose={() => setSelected(null)} />
+      <PropertyServiceSheet kind={serviceKind} onClose={() => setServiceKind(null)} />
+    </SafeAreaView>
+  );
+};

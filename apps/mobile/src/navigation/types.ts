@@ -79,6 +79,14 @@ export type CustomerStackParamList = {
    */
   ReUse: { listingId?: string } | undefined;
   /**
+   * Zaff Property — the third vertical, with its own tables and its own route.
+   *
+   * Not a tab inside ReUse: a rental is a months-long relationship and a sale is a
+   * contract, so the filters and the money lines are different (deposit and
+   * brokerage are separate asks, not a price).
+   */
+  Property: { listingId?: string } | undefined;
+  /**
    * One ReUse conversation. The title travels with the route so the header can name the
    * thing being discussed before a single message has loaded — a chat screen headed
    * "Chat" makes the customer open it to find out who they are talking to.

@@ -90,6 +90,30 @@ test('the non-English locales are actually translated', async () => {
  * currency or a phone-number placeholder.
  */
 const LATN_MAY_STAY_ENGLISH = new Set<string>([
+  /* Zaff Property: the nouns a Hinglish property conversation keeps in English.
+   * "2 BHK", "deposit", "brokerage", "floor" — a Makrana broker says these in
+   * Latin script; the Devanagari columns carry the transliteration (डिपॉज़िट,
+   * ब्रोकरेज). Translating "brokerage" into a Hinglish homophone would invent a
+   * word nobody uses at a registry office. */
+  'propertyBadge',
+  'propertyBhkLabel',
+  'propertyBrokerage',
+  'propertyDeposit',
+  'propertyFloor',
+  'propertyFurnishFurnished',
+  'propertyFurnishSemi',
+  'propertyFurnishUnfurnished',
+  'propertySampleTag',
+  'propertyServiceCallback',
+  'propertyServiceStamp',
+  'propertyServiceTyping',
+  'propertySqft',
+  'propertyTypeFlat',
+  'propertyTypeGodown',
+  'propertyTypeOffice',
+  'propertyTypePg',
+  'propertyTypePlot',
+  'propertyTypeWorkshop',
   'appName', // brand
   /* Merchant orders: a merchant reading Hinglish says "Ready / Closed" exactly
    * like that — the Devanagari column carries तैयार / बंद. */

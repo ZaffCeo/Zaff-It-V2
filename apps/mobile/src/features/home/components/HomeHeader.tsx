@@ -683,6 +683,20 @@ type Props = {
           status="live"
           onPress={() => navigation.navigate('Food')}
         />
+        {/*
+          Property joins the index for the same reason ReUse and Food did: a live
+          service that is missing from this strip is one nobody finds twice. It is
+          its own screen with its own tables — a rental is not a used cycle.
+        */}
+        <ComingSoonCard
+          mode="light"
+          icon="home-outline"
+          title={t.propertyBadge}
+          subtitle={t.propertyTitle}
+          note={t.propertyHomeNote}
+          status="live"
+          onPress={() => navigation.navigate('Property')}
+        />
       </ScrollView>
 
       {/*

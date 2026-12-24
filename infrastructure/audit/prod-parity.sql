@@ -526,7 +526,9 @@ with expected(kind, name, introduced_by) as (
   ('table', 'food_combos', '206_food_dish_catalogue.sql'),
   ('table', 'food_combo_items', '206_food_dish_catalogue.sql'),
   ('table', 'zaffy_shopping_lists', '211_shopping_list.sql'),
-  ('table', 'zaffy_shopping_list_items', '211_shopping_list.sql')
+  ('table', 'zaffy_shopping_list_items', '211_shopping_list.sql'),
+  ('table', 'property_listings', '212_property_listings.sql'),
+  ('table', 'property_leads', '212_property_listings.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e
