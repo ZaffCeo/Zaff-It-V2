@@ -190,7 +190,8 @@ export const JOKES: Joke[] = [
   },
   {
     id: 'j22',
-    'hi-Latn': 'Ghar wapas aake pata chalta hai ki dukaan wala sahi bol raha tha — sab "fresh" tha.',
+    'hi-Latn':
+      'Ghar wapas aake pata chalta hai ki dukaan wala sahi bol raha tha — sab "fresh" tha.',
     en: 'Coming home you realise the shopkeeper was right: everything was "fresh".',
     hi: 'घर आकर पता चलता है कि दुकानदार सही बोल रहा था — सब "fresh" था।',
     mwr: 'घर आयर पता पड़ै के दुकानदार साचो कैवतो हो — सब "fresh" हो।',
@@ -316,4 +317,51 @@ export function greetingKey(hourIst: number): 'morning' | 'day' | 'evening' | 'n
 export function greetingFor(hourIst: number, language: string): string {
   const row = GREETINGS[greetingKey(hourIst)];
   return row[language] ?? row.en;
+}
+
+/**
+ * Is this message ONLY a greeting ("hi", "namaste", "good morning")?
+ *
+ * Such a message needs no model call: the time-of-day greeting is already
+ * written in all four languages. Deliberately exact-match on the whole message
+ * (after normalising punctuation/case) so "hi, doodh chahiye" still goes to
+ * the real shopping flow.
+ */
+const GREETING_ONLY = new Set([
+  'hi',
+  'hii',
+  'hiii',
+  'hello',
+  'hey',
+  'namaste',
+  'namaste ji',
+  'namaskar',
+  'ram ram',
+  'ramram',
+  'khamma ghani',
+  'good morning',
+  'good afternoon',
+  'good evening',
+  'good night',
+  'salam',
+  'salaam',
+  'assalamualaikum',
+  'sat sri akal',
+  'hola',
+  'नमस्ते',
+  'नमस्कार',
+  'राम राम',
+  'खम्मा घणी',
+  'सुप्रभात',
+]);
+
+export function isGreetingOnly(message: string): boolean {
+  const q = message
+    .toLowerCase()
+    /* Keep combining marks (\p{M}): Devanagari matras are marks, not letters, and
+     * stripping them turned "राम राम" into "र म र म" so it never matched. */
+    .replace(/[^\p{L}\p{N}\p{M}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return q.length > 0 && GREETING_ONLY.has(q);
 }

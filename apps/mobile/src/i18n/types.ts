@@ -258,6 +258,17 @@ export interface TranslationDictionary {
   zaffyHelpPermissionsBody: string;
   zaffyHelpPrivacyTitle: string;
   zaffyHelpPrivacyBody: string;
+  zaffyFeedbackHelpful: string;
+  zaffyFeedbackNotHelpful: string;
+  zaffyFeedbackThanks: string;
+  zaffyWaitlistPrompt: string;
+  zaffyWaitlistBtn: string;
+  zaffyWaitlistJoined: string;
+  zaffyMemoryPromptTitle: string;
+  zaffyMemoryApprove: string;
+  zaffyMemoryDelete: string;
+  zaffyMemoryApproved: string;
+  zaffyMemoryDeleted: string;
   zaffyActionConfirm: string;
   zaffyActionPlaceOnline: string;
   zaffyActionPlaceCod: string;
@@ -289,6 +300,8 @@ export interface TranslationDictionary {
   searchRecent: string;
   searchPrompt: string;
   searchVoiceA11y: string;
+  /** Tells the customer to use the phone keyboard's own mic (native has no SpeechRecognition). */
+  voiceKeyboardHint: string;
   searchNeedIt: string;
   /** Dismiss verb for sheets and modals that only need a label. */
   closeLabel: string;
@@ -568,6 +581,7 @@ export interface TranslationDictionary {
   wlFilterVip: string;
   /** Screen label for Request-It, used in Zaffy's "opening …" line. */
   zaffyScreenRequestIt: string;
+  zaffyScreenReuse: string;
   addBtn: string;
   outOfStock: string;
   viewCartBtn: string;

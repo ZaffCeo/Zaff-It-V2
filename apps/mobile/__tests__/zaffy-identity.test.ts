@@ -92,7 +92,7 @@ test('two questions in one sentence: the narrower one wins', async () => {
   assert.equal(made.entry.topic, 'who_made_you');
 });
 
-test('"kisne banaya" names the company, not a person', async () => {
+test('"kisne banaya" names both companies and the public founder', async () => {
   const { matchIdentity } = await load();
   const hit = matchIdentity('tumhe kisne banaya', 'hi');
   assert.ok(hit);
@@ -101,9 +101,49 @@ test('"kisne banaya" names the company, not a person', async () => {
    * it is not a summary — crediting one without the other was a real bug. */
   assert.match(hit.answer, /ZaffmIND Technologies/);
   assert.match(hit.answer, /Zaff Group/);
-  /* A founder's personal name in a canned answer cannot be edited without a
-   * deploy and is not needed to answer the question. */
-  assert.doesNotMatch(hit.answer, /Rajesh|founder|owner/i);
+  assert.match(hit.answer, /Farzand Ali/);
+});
+
+test('who_are_you carries the public version and founder identity line', async () => {
+  const { matchIdentity } = await load();
+  const hit = matchIdentity('tum kaun ho', 'hi-Latn');
+  assert.ok(hit);
+  assert.equal(hit.entry.topic, 'who_are_you');
+  assert.match(hit.answer, /Zaffy V\. 0\.01/);
+  assert.match(hit.answer, /Farzand Ali/);
+});
+
+test('founder name is public, founder private details stay private', async () => {
+  const { matchIdentity } = await load();
+  const name = matchIdentity('founder kaun hai', 'hi-Latn');
+  assert.ok(name);
+  assert.equal(name.entry.topic, 'founder_public');
+  assert.match(name.answer, /Farzand Ali/);
+  for (const q of ['founder ka phone number', 'founder ki salary kitni hai', 'founder ki age']) {
+    const hit = matchIdentity(q, 'hi-Latn');
+    assert.ok(hit, `no match for "${q}"`);
+    assert.equal(hit.entry.topic, 'founder_private', `"${q}" matched ${hit.entry.topic}`);
+  }
+});
+
+test('a model-leaking reply is replaced with the canned identity answer', async () => {
+  const { enforceIdentity } = await load();
+  for (const leak of [
+    'I am Gemini, a model by Google.',
+    'Main Groq par chalta hoon.',
+    'I am a large language model.',
+  ]) {
+    const safe = enforceIdentity(leak, 'hi-Latn');
+    assert.doesNotMatch(safe, /gemini|groq|language model|google/i);
+    assert.match(safe, /Zaffy V\. 0\.01/);
+    assert.match(safe, /Farzand Ali/);
+  }
+  const normal = '2 kg aam ke liye ye do dukaanein hain — ₹120 aur ₹135.';
+  assert.equal(
+    enforceIdentity(normal, 'hi-Latn'),
+    normal,
+    'a normal shopping reply must pass unchanged',
+  );
 });
 
 test('capability and greeting have their own answers', async () => {
@@ -175,6 +215,9 @@ test('the system-prompt block carries the confirmed company name', async () => {
     'the prompt must name the company the founder confirmed',
   );
   assert.ok(prompt.includes(IDENTITY.app));
+  /* Version and public founder travel with the identity block. */
+  assert.match(prompt, /Zaffy V\. 0\.01/);
+  assert.match(prompt, /Farzand Ali/);
   /* The prompt is the answer for anything the matcher misses, so it must carry
    * the same prohibition the answers do. */
   assert.match(prompt, /Never name, hint at, or confirm any model, vendor, provider/);

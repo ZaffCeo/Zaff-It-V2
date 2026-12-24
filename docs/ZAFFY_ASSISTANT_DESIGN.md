@@ -15,6 +15,14 @@ Iska kaam customer ki baat samajhna, asli catalogue se jawab dena, basket
 taiyaar karna, aur order / help me agla step batana hai. Zaffy koi doosri
 dukaan ya model ka naam nahi leta — wo Zaff-It ka Zaffy hai.
 
+Pehchan line (jab koi poochhe): **"Main Zaffy Hoon, Zaffy V. 0.01, Company
+ZaffmIND Technologies, Founder Farzand Ali."** Founder ka naam public hai;
+phone, address, family, salary jaise personal details share nahi hoti.
+Backend / model ka naam kabhi nahi batata — model poochhne par yehi pehchan
+line + "Model ka naam jaan kar kya karoge? Kaam dekhkar judge karo na!" aata hai.
+Agar model ke jawab me galti se vendor/model ka naam aa jaye to server use
+`enforceIdentity()` se pehchan wale likhe hue jawab se badal deta hai.
+
 - Bhasha: Hindi, Hinglish, English, Marwari (chaaron app me).
 - Jagah: Makrana ki asli dukaanein, asli daam, asli stock.
 - Usool: jo data tool se aaya wahi jawab me jaata hai. Daam, stock, ETA,
@@ -66,8 +74,7 @@ history ke liye sign-in chahiye. Header me "Guest mode" dikhta hai.
 
 ### 2.5 Abhi plan me hai ⛔
 
-- ReUse listings ko Zaffy se dhoondhna ("cycle kahan milegi?").
-- Chat me rating/feedback ka button (API `sendFeedback` already hai).
+- ReUse listings ko Zaffy se dhoondhna ("cycle kahan milegi?") ✅ — `search_reuse_listings` tool + `reuse` navigate target added.
 - Voice input.
 - Lambe sawaalon ka streaming jawab.
 - Rider ke liye tools (abhi deny-by-default).
@@ -81,8 +88,14 @@ Ek message par ye steps chalte hain:
    admin). Role client ya model se nahi aata.
 3. **Conversation** — signed-in user ki chat save hoti hai; guest ki ephemeral.
 4. **Memory** — sirf `user_approved` preference prompt me jaati hain.
-5. **Muft jawab** — Zaffy ki pehchan wale sawaal ("tum kaun ho") aur shop FAQ
-   (delivery charge, COD, timing, return) bina model call ke.
+5. **Muft jawab (bina model call)** — pehle sirf greeting ("hi", "namaste",
+   "good morning") — time-of-day line chaar bhasha me. Phir Zaffy ki pehchan wale
+   sawaal ("tum kaun ho", "kaunsa model", "founder kaun", "kisne banaya",
+   "thanks") — signed-in ho ya guest, kisi bhi turn par. Phir shop FAQ (delivery
+   charge, free delivery, COD, payment, timing, return, cancel, medicine,
+   service area) — guest ko bhi. Ye sab pehle se likhe hue jawab hain, LLM call
+   nahi lagti. `hinglish` aur `en-IN` locale ab sahi bhasha ka jawab paate hain
+   (pehle English fallback ho jaata tha).
 6. **Cache** — wahi sawaal 12 ghante tak cache se. Personal data (order,
    wallet, cart, address) kabhi cache nahi hota.
 7. **Model routing** — chhota sawaal sasta model, aur tool ke baad wala jawab
@@ -129,6 +142,10 @@ dikhta hai — Shopping, Care, Payments, Merchant ya Chat.
 
 - Zaffy sirf wahi preference yaad rakhta hai jo user **approve** kare
   (jaise "ghar me doodh roz chahiye").
+- Nayi preference save hote hi wahi par — chat me jawab ke neeche — clear
+  prompt aata hai: **"Memory me save karein?"** with **Approve** aur **Delete**
+  button. Approve karne par hi wo aage ke jawabon me use hoti hai; Delete
+  karne par row turant hat jaati hai. Settings me bhi wahi list milti hai.
 - Memory Settings se band ya item-wise delete ho sakti hai.
 - Order, wallet, cart, address kisi aur ke saath share nahi hote; wahi
   sawaal poochhne par cache se nahi, user ke apne data se jawab milta hai.
@@ -146,6 +163,14 @@ jisme chaar section hain — chaaron app ki bhasha me:
 2. **Help & orders** — order tracking, wallet, offers, services, delivery/COD/return.
 3. **Permissions** — Zaffy khud kya kar sakta hai, aur kahan aapka Confirm chahiye.
 4. **Memory & privacy** — kaunsi baat yaad rehti hai aur use kaise hatao.
+
+Signed-in user ke liye Help sheet me **"Notify me"** button bhi hai — standalone
+Zaffy app me interest save karta hai (`POST /waitlist`, `recordWaitlist`).
+Consent sirf is tap par save hota hai, chat ke shabdon se nahi.
+
+Har Zaffy jawab ke neeche **Helpful tha / Helpful nahi tha** (thumbs up/down)
+button hai. Tap karne par `POST /feedback` par rating save hoti hai; fail hone par
+button wapas aa jaata hai.
 
 Chat khali ho to neeche 4 suggestion chips dikhte hain (ab bhasha ke hisab se):
 "2 kg aam aur 1 litre doodh chahiye", "sabse sasta seb kahan milega?",
@@ -181,20 +206,32 @@ me check hota hai, model ke mood par nahi chhoda.
 
 ## 9. Abhi kya bana hua hai (2026-12-23)
 
-- Edge function `zaffy-ai-assistant` **v40 ACTIVE**, provider `gemini-3.5-flash-lite`
-  par success test hue (18 calls, Dec 22 tak). Route: chat, conversations,
-  memory, settings, feedback, actions confirm.
-- 12 customer tools, 10 merchant tools, 8 Zaffy tables, RLS policies, proposal
-  flow, cache + FAQ, model routing, provider fallback.
-- App: `ZaffyChatScreen` (history, settings, memory approve/delete, proposals),
-  Ask Zaffy card, search mascot, home chips.
-- Naya is design me: reply ke saath asli tone mode header me, Help sheet,
-  aur sab chat UI strings chaar bhasha me.
+- Edge function `zaffy-ai-assistant` **v40 ACTIVE** (isi round ka code deploy hone
+  par v41+), provider `gemini-3.5-flash-lite` par success test hue (18 calls,
+  Dec 22 tak). Route: chat, conversations, memory, settings, feedback, waitlist,
+  actions confirm.
+- 17 read tools + 6 prepare tools (L1/L2), 10 merchant tools, 8 Zaffy tables,
+  RLS policies, proposal flow, cache + FAQ, model routing, provider fallback.
+- App: `ZaffyChatScreen` (history, settings, memory approve/delete, proposals,
+  Help sheet, yaad rakhne ka toggle, thumbs feedback, waitlist button), Ask Zaffy
+  card, search mascot, home chips.
+- Pehchaan: Zaffy V. 0.01, ZaffmIND Technologies, Founder Farzand Ali. Model /
+  vendor ka naam na prompt me aata hai, na jawab me — aur model ke leak kiye hue
+  jawab ko server replace karta hai.
+- Bina LLM ke nipatte sawaal: plain greeting (time-of-day), pehchaan sawaal
+  (tum kaun, kaunsa model, founder kaun, kisne banaya, thanks, kaise ho, kya
+  kar sakte ho), aur shop FAQ — guest aur signed-in dono ke liye.
+- Chat me nayi preference ka approve/delete prompt (server `pending_memories`
+  bhejta hai, app usi bubble ke neeche Approve/Delete dikhata hai).
+- Pichhle round me: feedback button wired, waitlist button wired, Hinglish /
+  English locale ka sahi canned jawab, founder ka public naam.
 
 ## 10. Agla kaam (priority order)
 
 1. ReUse ke liye Zaffy tools (listings search + "cycle chahiye" jaisa sawaal).
-2. Chat me "Helpful tha?" feedback button (`POST /feedback` already ready).
-3. Memory ko user ko dikhane wala clear prompt jab nayi preference mile.
-4. Voice input (jo app pehle se support karta hai, usi flow se).
-5. Real usage ke top 50 sawaalon se FAQ list badhana.
+2. Voice input (jo app pehle se support karta hai, usi flow se).
+3. FAQ grown from real-chat candidates: 3 new static topics (how_to_order,
+   guest_mode, contact_support) + ~25 new phrasings; candidate extractor at
+   scripts/extract-faq-candidates.mjs.
+4. Naye sawaal jo model par ja rahe hain, unme se static wale FAQ/identity me
+   daalna (LLM call aur kam) — next round via the candidate script.

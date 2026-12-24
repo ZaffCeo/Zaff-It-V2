@@ -10,17 +10,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { BRAND_COLORS, RADII, SURFACE_CREAM, TYPOGRAPHY, brandAlpha } from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
-
-type SpeechRecognitionLike = {
-  lang: string;
-  interimResults: boolean;
-  maxAlternatives: number;
-  start: () => void;
-  onstart: (() => void) | null;
-  onend: (() => void) | null;
-  onerror: ((e: unknown) => void) | null;
-  onresult: ((e: { results?: ArrayLike<ArrayLike<{ transcript?: string }>> }) => void) | null;
-};
+import { getSpeechRecognition } from '@/core/voice/speechRecognition';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
@@ -85,6 +75,7 @@ export const UniversalSearchScreen: React.FC = () => {
    */
   const [dietFilter, setDietFilter] = useState<SearchDietFilter>('all');
   const [voiceListening, setVoiceListening] = useState(false);
+  const [voiceHint, setVoiceHint] = useState<string | null>(null);
   const [rows, setRows] = useState<SearchRow[]>([]);
   /*
    * A2 — paging past the 40-row cap (migration 088).
@@ -145,16 +136,16 @@ export const UniversalSearchScreen: React.FC = () => {
 
   // Voice typing (web SpeechRecognition) — bolo aur search ho jayega
   const startVoice = (onText: (t: string) => void) => {
-    const W = globalThis as unknown as {
-      SpeechRecognition?: new () => SpeechRecognitionLike;
-      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-    };
-    const SR = W.SpeechRecognition ?? W.webkitSpeechRecognition;
+    const SR = getSpeechRecognition();
     if (!SR) {
-      setErrorMsg('Voice typing is not available in this browser — try Chrome.');
+      // Native (and browsers without SpeechRecognition): the phone keyboard's own
+      // mic does the voice typing — open the keyboard and say so.
+      setVoiceHint(t.voiceKeyboardHint);
+      inputRef.current?.focus();
       return;
     }
     if (voiceListening) return;
+    setVoiceHint(null);
     const rec = new SR();
     rec.lang = 'hi-IN';
     rec.interimResults = false;
@@ -516,6 +507,10 @@ export const UniversalSearchScreen: React.FC = () => {
           </Pressable>
         </View>
       </View>
+
+      {voiceHint ? (
+        <Text style={[styles.voiceHint, { color: surface.textMuted }]}>{voiceHint}</Text>
+      ) : null}
 
       {errorMsg ? (
         <ErrorRetryBanner

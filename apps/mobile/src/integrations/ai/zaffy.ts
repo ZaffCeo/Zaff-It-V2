@@ -15,7 +15,7 @@ export type ZaffyLocale = 'en-IN' | 'hi' | 'hinglish';
  * be a type error here rather than a silent no-op at runtime.
  */
 export type ZaffyScreen =
-  'home' | 'search' | 'product' | 'basket' | 'orders' | 'wallet' | 'request_item' | 'services';
+  'home' | 'search' | 'product' | 'basket' | 'orders' | 'wallet' | 'request_item' | 'services' | 'reuse';
 
 export interface ZaffyProposal {
   id: string;
@@ -23,6 +23,12 @@ export interface ZaffyProposal {
   action_payload: Record<string, unknown>;
   expires_at: string;
   [k: string]: unknown;
+}
+
+export interface ZaffyPendingMemory {
+  id: string;
+  memory_type: string;
+  memory_content: string;
 }
 
 export interface ZaffyChatResult {
@@ -53,6 +59,8 @@ export interface ZaffyChatResult {
   navigate_params?: Record<string, unknown>;
   /** true = sab AI providers down the; reply honest "busy" message hai (v17). */
   ai_degraded?: boolean;
+  /** New preferences saved this turn — show approve/delete right in the chat. */
+  pending_memories?: ZaffyPendingMemory[];
 }
 
 export interface ZaffyConfirmResult {
