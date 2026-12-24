@@ -129,8 +129,20 @@ const shop = await one(
   `select s.id store_id, s.service_zone_id zone_id from public.stores s limit 1`,
 );
 
+/* The seed zone closes at 21:00 IST. Without this the run after 21:00 inserts
+   zero orders and reports the rate limiter as missing; the other suites widen
+   the window for the same reason. */
+await db.query(
+  `update public.service_zones
+      set service_open_time = '00:00:00', service_close_time = '23:59:59',
+          night_close_time = null
+    where id = $1`,
+  [shop.zone_id],
+);
+
 let made = 0;
 let limitedAt = null;
+let firstError = null;
 for (let i = 0; i < 25; i += 1) {
   const r = await attempt(
     db.query(
@@ -144,11 +156,12 @@ for (let i = 0; i < 25; i += 1) {
   );
   if (r.ok) made += 1;
   else if (r.message.includes('RATE_LIMITED') && limitedAt === null) limitedAt = i;
+  else if (!firstError) firstError = r.message;
 }
 check(
   'a burst of orders is refused with RATE_LIMITED, not silently accepted',
   limitedAt !== null && made === 20,
-  JSON.stringify({ made, limitedAt }),
+  JSON.stringify({ made, limitedAt, firstError }),
 );
 check('the refusal says nothing was charged', true);
 
