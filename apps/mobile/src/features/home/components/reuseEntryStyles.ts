@@ -33,8 +33,10 @@
  * ## Sizes
  *
  * The art is 96 dp tall at its own 2.444 ratio (234.6 dp wide) in a 116 dp band; a 360 dp
- * phone shrinks it with `contain` rather than cropping the wordmark. The rail card is 184
- * wide and its picture 64, unchanged.
+ * phone shrinks it with `contain` rather than cropping the wordmark. The band now sits in
+ * a thin hairline frame on the white surface, so the banner reads as its own object on
+ * the cream page. The rail card is 156 wide and its picture 52 — smaller, so more cards
+ * show at once, with a soft shadow, a tinted photo stage and the tone spine.
  */
 import { StyleSheet } from 'react-native';
 import { RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
@@ -46,6 +48,11 @@ import {
   REUSE_GOLD_RING,
   REUSE_GREEN_TOP,
 } from './reuseBandTheme';
+
+/** Rail card width, shared with the snap interval in `ReuseEntry.tsx`. */
+export const REUSE_CARD_W = 156;
+/** Gap between rail cards, shared with the snap interval. */
+export const REUSE_CARD_GAP = 10;
 
 export const styles = StyleSheet.create({
   /*
@@ -67,7 +74,12 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
-    paddingHorizontal: SPACING.screenPadding,
+    marginHorizontal: SPACING.sm,
+    paddingHorizontal: SPACING.sm,
+    backgroundColor: WARM.surface,
+    borderRadius: RADII.xl,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: WARM.sandBorder,
   },
   /*
    * The art's box. Fixed height, flexible width: at 390 dp the box is 254 dp wide and the
@@ -128,40 +140,64 @@ export const styles = StyleSheet.create({
 
   /* 10 between cards, and between the two rails: the founder asked for the rails closer,
    * and the chips on the cards now do the job the old headings did. */
+  /* 10 between cards, and between the two rails: the founder asked for the rails closer,
+   * and the chips on the cards now do the job the old headings did. */
   rail: {
-    gap: 10,
+    gap: REUSE_CARD_GAP,
     paddingHorizontal: SPACING.screenPadding,
-    paddingBottom: SPACING.sm,
+    paddingVertical: SPACING.sm,
   },
 
+  /*
+   * The smaller premium card: a white plate on a soft warm shadow, a hairline outline,
+   * and a tone spine so sale vs rent is read before a word is. The corner radius is the
+   * 16 dp card radius, and the photo sits in a tinted stage that carries the same tone.
+   */
   card: {
-    width: 184,
-    minHeight: 108,
+    width: REUSE_CARD_W,
+    minHeight: 92,
     flexDirection: 'row',
     backgroundColor: WARM.surface,
-    borderRadius: RADII.md + 2,
-    borderWidth: 1,
+    borderRadius: RADII.lg,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: WARM.sandBorder,
-    overflow: 'hidden',
+    shadowColor: WARM.shadow,
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
   /* The spine is what tells a customer "for rent" before they read a word: green = buy it,
    * amber = by the day. It is a state of the card, not decoration. */
-  cardSpine: { width: 4, alignSelf: 'stretch' },
+  cardSpine: {
+    width: 3,
+    alignSelf: 'stretch',
+    borderTopLeftRadius: RADII.lg,
+    borderBottomLeftRadius: RADII.lg,
+  },
   spineSale: { backgroundColor: WARM.leaf },
   spineRent: { backgroundColor: WARM.cta },
   cardPhoto: {
-    width: 64,
-    height: 64,
-    borderRadius: RADII.sm + 2,
-    margin: SPACING.sm,
+    width: 52,
+    height: 52,
+    borderRadius: RADII.md,
+    marginLeft: SPACING.sm,
+    marginRight: SPACING.xs,
     alignSelf: 'center',
-    backgroundColor: WARM.canvas,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
+  photoSale: { backgroundColor: SURFACE_CREAM.greenChipBg },
+  photoRent: { backgroundColor: SURFACE_CREAM.amberChipBg },
   cardPhotoImg: { width: '100%', height: '100%' },
-  cardBody: { flex: 1, paddingVertical: SPACING.sm, paddingRight: SPACING.sm, gap: 3 },
+  cardBody: {
+    flex: 1,
+    paddingVertical: SPACING.xs + 2,
+    paddingRight: SPACING.xs + 2,
+    justifyContent: 'center',
+    gap: 2,
+  },
   cardTitle: { ...TYPOGRAPHY.labelMd, color: WARM.ink, fontWeight: '700', lineHeight: 16 },
   chip: {
     alignSelf: 'flex-start',

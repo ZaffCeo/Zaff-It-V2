@@ -98,8 +98,18 @@ const harvest = (src) => {
    * `titleKey` is still counted, which is the actual bug this audit is for.
    */
   const TITLE_KEYED = /titleKey:\s*'[a-zA-Z]+'/;
+  /* `label` next to `labelKey` is the same shape as `title` next to `titleKey`
+   * (pass 27): the wallet perks render `t[perk.labelKey]`, and the English
+   * `label` is what the rupee-invariant test reads. Counting it as untranslated
+   * copy would put six strings in the budget that no customer ever sees. */
+  const LABEL_KEYED = /labelKey:\s*'[a-zA-Z0-9]+'/;
   for (const m of src.matchAll(COPY_KEYS)) {
     if (m[1] && TITLE_KEYED.test(m[0] + m[1])) continue;
+    if (
+      /^label:/.test(m[0]) &&
+      LABEL_KEYED.test(src.slice(Math.max(0, m.index - 400), m.index + 400))
+    )
+      continue;
     const line = m[0];
     // Skip a `title:` value when its object also declares titleKey nearby.
     if (

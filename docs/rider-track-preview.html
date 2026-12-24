@@ -61,26 +61,26 @@
         content=&quot;default-src &#39;none&#39;; style-src https://unpkg.com/leaflet@1.9.4/dist/leaflet.css &#39;unsafe-inline&#39;; script-src https://unpkg.com/leaflet@1.9.4/dist/leaflet.js &#39;unsafe-inline&#39;; img-src https://tile.openstreetmap.org https://*.openstreetmap.org data:; connect-src https://tile.openstreetmap.org https://*.openstreetmap.org;&quot; /&gt;
   &lt;link rel=&quot;stylesheet&quot; href=&quot;https://unpkg.com/leaflet@1.9.4/dist/leaflet.css&quot; /&gt;
   &lt;style&gt;
-    html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background: #0B0908; }
-    .leaflet-container { font: inherit; background: #0B0908; }
+    html, body, #map { margin: 0; padding: 0; height: 100%; width: 100%; background: #080908; }
+    .leaflet-container { font: inherit; background: #080908; }
     /* The popups are the only place text appears; keep them dark-mode legible. */
-    .leaflet-popup-content-wrapper { background: #292625; color: #FCF9F8; border-radius: 12px; }
-    .leaflet-popup-tip { background: #292625; }
-    .pin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #0B0908; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
-    .pin.rider { width: 14px; height: 14px; border-color: #0B0908; }
+    .leaflet-popup-content-wrapper { background: #262725; color: #F9FAF9; border-radius: 12px; }
+    .leaflet-popup-tip { background: #262725; }
+    .pin { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #080908; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+    .pin.rider { width: 14px; height: 14px; border-color: #080908; }
     .pulse { width: 44px; height: 44px; border-radius: 50%; background: rgba(61,220,151,.22);
              animation: zaff-pulse 2.2s ease-out infinite; }
     @keyframes zaff-pulse { 0% { transform: scale(.45); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
 
     .dist { position: absolute; z-index: 999; left: 10px; top: 10px; padding: 6px 12px;
-            border-radius: 999px; background: #0B0908; color: #FCF9F8;
+            border-radius: 999px; background: #080908; color: #F9FAF9;
             font: 600 13px system-ui, -apple-system, sans-serif; }
 
     /* Leaflet keeps its controls at the bottom; lift them over our strip. */
     .leaflet-bottom { bottom: 26px; }
-    .leaflet-bar a { background: #292625; color: #FCF9F8;
+    .leaflet-bar a { background: #262725; color: #F9FAF9;
                      border-bottom-color: rgba(255,255,255,.08); }
-    .leaflet-bar a:hover { background: #292625; }
+    .leaflet-bar a:hover { background: #262725; }
 
     /*
      * The strip. This is the surface a Google map fills with its logo and its
@@ -89,15 +89,15 @@
      */
     .zstrip { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1200; height: 26px;
               display: flex; align-items: center; gap: 7px; padding: 0 10px;
-              background: linear-gradient(to top, #0B0908 62%, rgba(0,0,0,0));
+              background: linear-gradient(to top, #080908 62%, rgba(0,0,0,0));
               font: 500 9.5px system-ui, -apple-system, sans-serif; pointer-events: none; }
     .zbrand { display: inline-flex; align-items: center; gap: 5px;
-              color: #B45309; font-weight: 800; font-size: 10px; letter-spacing: .16em; }
-    .zbrand i { width: 5px; height: 5px; background: #B45309;
+              color: #4C7F27; font-weight: 800; font-size: 10px; letter-spacing: .16em; }
+    .zbrand i { width: 5px; height: 5px; background: #4C7F27;
                 transform: rotate(45deg); border-radius: 1px; }
-    .zsep { color: #A7A4A2; opacity: .55; }
-    .zcredit { color: #A7A4A2; letter-spacing: .02em; }
-    .zregion { margin-left: auto; color: #A7A4A2; opacity: .7;
+    .zsep { color: #A3A5A3; opacity: .55; }
+    .zcredit { color: #A3A5A3; letter-spacing: .02em; }
+    .zregion { margin-left: auto; color: #A3A5A3; opacity: .7;
                letter-spacing: .1em; font-size: 8.5px; }
     /* Compact card: the same strip, one notch smaller, still fully attributed. */
     .zstrip.compact { height: 18px; gap: 5px; padding: 0 7px; }
@@ -106,11 +106,11 @@
     .zstrip.compact .zcredit { font-size: 7.5px; }
     .zstrip.compact .zregion { display: none; }
     /* Town labels: text, not a pin — a name answers &quot;kahan&quot; better than a dot. */
-    .town { color: #FCF9F8; font: 700 9px system-ui, -apple-system, sans-serif;
+    .town { color: #F9FAF9; font: 700 9px system-ui, -apple-system, sans-serif;
             letter-spacing: .1em; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.7);
             white-space: nowrap; }
     .town.dot::before { content: &#39;&#39;; display: inline-block; width: 5px; height: 5px; margin-right: 4px;
-                        border-radius: 50%; background: #FCF9F8; vertical-align: middle; }
+                        border-radius: 50%; background: #F9FAF9; vertical-align: middle; }
   &lt;/style&gt;
 &lt;/head&gt;
 &lt;body&gt;
@@ -125,7 +125,7 @@
   &lt;script src=&quot;https://unpkg.com/leaflet@1.9.4/dist/leaflet.js&quot;&gt;&lt;/script&gt;
   &lt;script&gt;
     (function () {
-      var points = [{&quot;lat&quot;:27.0437,&quot;lng&quot;:74.7241,&quot;label&quot;:&quot;Zaff Fresh · Station Road, Makrana&quot;,&quot;colour&quot;:&quot;#B45309&quot;},{&quot;lat&quot;:27.02433,&quot;lng&quot;:74.67811,&quot;label&quot;:&quot;Drop · Borawar bus stand&quot;,&quot;colour&quot;:&quot;#FCF9F8&quot;}];
+      var points = [{&quot;lat&quot;:27.0437,&quot;lng&quot;:74.7241,&quot;label&quot;:&quot;Zaff Fresh · Station Road, Makrana&quot;,&quot;colour&quot;:&quot;#4C7F27&quot;},{&quot;lat&quot;:27.02433,&quot;lng&quot;:74.67811,&quot;label&quot;:&quot;Drop · Borawar bus stand&quot;,&quot;colour&quot;:&quot;#F9FAF9&quot;}];
       var rider = null;
       var towns = [{&quot;name&quot;:&quot;MAKRANA&quot;,&quot;lat&quot;:27.0437,&quot;lng&quot;:74.7241},{&quot;name&quot;:&quot;BORAWAR&quot;,&quot;lat&quot;:27.02,&quot;lng&quot;:74.68}];
       var bounds = [[26.955, 74.615], [27.095, 74.8]];
@@ -151,7 +151,7 @@
       /* The route as a straight, dashed line: we know the two ends, not the road. */
       if (points.length &gt; 1) {
         L.polyline(points.map(function (p) { return [p.lat, p.lng]; }), {
-          color: &quot;#B45309&quot;,
+          color: &quot;#4C7F27&quot;,
           weight: 3,
           opacity: 0.9,
           dashArray: &#39;7 7&#39;,
@@ -208,7 +208,7 @@
             zIndexOffset: -100
           }).addTo(map);
           riderMarkers.pin = L.marker([lat, lng], {
-            icon: L.divIcon({ className: &#39;&#39;, html: &#39;&lt;div class=&quot;pin rider&quot; style=&quot;background:#0C831F&quot;&gt;&lt;/div&gt;&#39;, iconSize: [14, 14], iconAnchor: [7, 7] }),
+            icon: L.divIcon({ className: &#39;&#39;, html: &#39;&lt;div class=&quot;pin rider&quot; style=&quot;background:#0F7C4A&quot;&gt;&lt;/div&gt;&#39;, iconSize: [14, 14], iconAnchor: [7, 7] }),
             interactive: false,
             zIndexOffset: 400
           }).addTo(map);
@@ -330,6 +330,8 @@
       return R * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
     }
 
+    /* &quot;/&quot; = same-origin only. This page and its srcdoc frame share one origin
+       (http(s) or file:), so no other window can receive these pings. */
     function report() {
       var point = ROUTE[index];
       var km = (metres(point, DROP) / 1000) * ROAD_FACTOR;
@@ -348,7 +350,7 @@
         ageSeconds: Math.round(ageMs / 1000),
         travelledM: travelledM,
         done: index &gt;= ROUTE.length - 1
-      }, &#39;*&#39;);
+      }, &#39;/&#39;);
     }
 
     function push(animateMs) {
@@ -427,8 +429,9 @@
   var toggle = document.getElementById('toggle');
   var playing = true;
 
+  /* Same-origin only: the map is a srcdoc frame, so it has this page's origin. */
   function send(cmd) {
-    if (frame.contentWindow) frame.contentWindow.postMessage({ cmd: cmd }, '*');
+    if (frame.contentWindow) frame.contentWindow.postMessage({ cmd: cmd }, '/');
   }
 
   window.addEventListener('message', function (event) {

@@ -569,11 +569,273 @@ def test_already_stored_objects_are_not_sent_again(tmp_path):
 def test_feed_excludes_skus_whose_image_is_already_ours():
     """Re-cutting our own output is generation loss, not a refresh.
 
-    Once a SKU points at `.../object/public/skus/...`, feeding it back means the
-    pipeline downloads our WebP, re-cuts it, and ships the second generation. The
-    feed query therefore has to exclude those rows — which is also what makes a
-    second dispatch idempotent instead of destructive.
+    Once a SKU points at our bucket (`.../object/public/sku-images/skus/...`, or
+    the older broken `.../object/public/skus/...` shape), feeding it back means
+    the pipeline downloads our WebP, re-cuts it, and ships the second generation.
+    The feed query therefore has to exclude both shapes — which is also what
+    makes a second dispatch idempotent instead of destructive.
     """
     sql = (Path(__file__).parent / "feed_from_catalogue.sql").read_text(encoding="utf-8")
     assert "NOT LIKE '%/storage/v1/object/public/skus/%'" in sql
+    assert "NOT LIKE '%/storage/v1/object/public/sku-images/skus/%'" in sql
     assert "IS NULL" in sql, "rows with no image at all must still reach the pipeline"
+
+
+def test_workflow_public_url_names_the_bucket() -> None:
+    """The public URL has to name `sku-images`, not just `/object/public`.
+
+    Every run that passed only `/object/public` wrote URLs missing the bucket
+    (`/public/skus/...`), which answer 400. The bucket is part of the path.
+    """
+    workflow = (Path(__file__).parents[2] / ".github/workflows/sku-pipeline-run.yml").read_text(encoding="utf-8")
+    assert "--base-url \"$base/storage/v1/object/public/sku-images\"" in workflow
+    assert "--base-url \"$SUPABASE_URL/storage/v1/object/public/sku-images\"" in workflow
+
+
+def test_open_facts_name_search_requires_brand_name_and_pack(monkeypatch: pytest.MonkeyPatch) -> None:
+    import public_image_search
+
+    hits = [
+        {"code": "1", "product_name": "Amul Butter", "brands": ["xx:Amul"], "quantity": "500 g", "image_front_url": "https://images.openfoodfacts.org/images/products/1/front_en.1.400.jpg"},
+        {"code": "2", "product_name": "Amul Butter", "brands": ["xx:Other"], "quantity": "100 g", "image_front_url": "https://images.openfoodfacts.org/images/products/2/front_en.1.400.jpg"},
+        {"code": "3", "product_name": "Amul Butter", "brands": ["xx:Amul"], "quantity": "100 g", "image_front_url": "https://images.openfoodfacts.org/images/products/3/front_en.1.400.jpg"},
+    ]
+
+    def fake_fetch(url: str, headers: dict[str, str], timeout_sec: float) -> dict[str, object]:
+        assert "User-Agent" in headers
+        if "search.openfoodfacts.org" in url:
+            return {"hits": hits}
+        return {"products": []}
+
+    monkeypatch.setattr(legal_image_lookup, "_fetch_json", fake_fetch)
+
+    result = public_image_search.lookup_open_facts_by_name(
+        sku_id="SKU-1", title="Amul Butter", brand="Amul", expected_net_weight="100 g"
+    )
+    assert result.found is True
+    assert result.source == "Open Food Facts (name search)"
+    assert result.image_url.endswith("front_en.1.full.jpg")
+    assert result.pack_match is True
+    assert result.attribution and "barcode 3" in result.attribution
+
+    miss = public_image_search.lookup_open_facts_by_name(
+        sku_id="SKU-2", title="Amul Butter", brand="Amul", expected_net_weight="250 g"
+    )
+    assert miss.found is False
+    assert "pack" in miss.error.lower()
+
+    generic = public_image_search.lookup_open_facts_by_name(
+        sku_id="SKU-3", title="Poha Thick", brand="Local", expected_net_weight="1 kg"
+    )
+    assert generic.found is False
+
+
+def test_commons_filter_refuses_gfdl_and_noncommercial(monkeypatch: pytest.MonkeyPatch) -> None:
+    import public_image_search
+
+    assert public_image_search.commons_license_allowed("CC BY-SA 4.0") is True
+    assert public_image_search.commons_license_allowed("CC0") is True
+    assert public_image_search.commons_license_allowed("Public domain") is True
+    assert public_image_search.commons_license_allowed("GFDL 1.2") is False
+    assert public_image_search.commons_license_allowed("CC BY-NC-SA 4.0") is False
+    assert public_image_search.commons_license_allowed("") is False
+
+    def fake_fetch(url: str, headers: dict[str, str], timeout_sec: float) -> dict[str, object]:
+        return {
+            "query": {
+                "pages": {
+                    "1": {
+                        "index": 1,
+                        "title": "File:Bad.jpg",
+                        "imageinfo": [{
+                            "mime": "image/jpeg",
+                            "thumburl": "https://upload.wikimedia.org/bad.jpg",
+                            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Bad.jpg",
+                            "extmetadata": {"LicenseShortName": {"value": "GFDL 1.2"}, "Artist": {"value": "X"}},
+                        }],
+                    },
+                    "2": {
+                        "index": 2,
+                        "title": "File:Onion white background.jpg",
+                        "imageinfo": [{
+                            "mime": "image/jpeg",
+                            "thumburl": "https://upload.wikimedia.org/good.jpg",
+                            "descriptionurl": "https://commons.wikimedia.org/wiki/File:Onion_white_background.jpg",
+                            "extmetadata": {
+                                "LicenseShortName": {"value": "CC BY-SA 4.0"},
+                                "Artist": {"value": '<a href="//commons.wikimedia.org/wiki/User:Colin">Colin</a>'},
+                            },
+                        }],
+                    },
+                }
+            }
+        }
+
+    monkeypatch.setattr(legal_image_lookup, "_fetch_json", fake_fetch)
+    result = public_image_search.lookup_wikimedia_commons_image(sku_id="ONION-1", query="Onion white background")
+    assert result.found is True
+    assert result.image_url == "https://upload.wikimedia.org/good.jpg"
+    assert result.source == "Wikimedia Commons"
+    assert "Colin" in result.attribution and "<a" not in result.attribution
+    assert "CC BY-SA 4.0" in result.license_info
+
+
+def test_enrich_routes_fresh_and_generic_to_commons_and_branded_to_name_search(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import public_image_search
+
+    in_csv = tmp_path / "in.csv"
+    out_csv = tmp_path / "out.csv"
+    attr_json = tmp_path / "attr.json"
+    in_csv.write_text(
+        "\n".join([
+            "sku_id,barcode_ean,title,brand,net_weight,category,is_fresh_produce,image_url,image_version",
+            "FR-1,,Zaff Fresh Onion,Zaff Fresh,1 kg,Fresh Fruits,true,,1",
+            "LOOSE-1,,Whole Coriander Seeds,Local,250 g,Oils & Masala,false,,1",
+            "BR-1,,Britannia Good Day Cashew,Britannia,200 g,Snacks,false,,1",
+        ]),
+        encoding="utf-8",
+    )
+
+    def fake_fetch(url: str, headers: dict[str, str], timeout_sec: float) -> dict[str, object]:
+        if "commons.wikimedia.org" in url:
+            page_title = (
+                "File:Coriander Seeds.jpg" if "oriander" in url else "File:Onion on White.jpg"
+            )
+            return {
+                "query": {
+                    "pages": {
+                        "1": {
+                            "index": 1,
+                            "title": page_title,
+                            "imageinfo": [{
+                                "mime": "image/jpeg",
+                                "thumburl": "https://upload.wikimedia.org/onion.jpg",
+                                "descriptionurl": "https://commons.wikimedia.org/wiki/File:Onion.jpg",
+                                "extmetadata": {
+                                    "LicenseShortName": {"value": "CC BY-SA 3.0"},
+                                    "Artist": {"value": "A Photographer"},
+                                },
+                            }],
+                        }
+                    }
+                }
+            }
+        if "search.openfoodfacts.org" in url:
+            return {
+                "hits": [{
+                    "code": "8901063101234",
+                    "product_name": "Good Day Cashew Cookies",
+                    "brands": ["xx:Britannia"],
+                    "quantity": "200 g",
+                    "image_front_url": "https://images.openfoodfacts.org/images/products/890/106/310/1234/front_en.4.400.jpg",
+                }]
+            }
+        return {"products": []}
+
+    monkeypatch.setattr(legal_image_lookup, "_fetch_json", fake_fetch)
+    monkeypatch.delenv("PEXELS_API_KEY", raising=False)
+    monkeypatch.delenv("PIXABAY_API_KEY", raising=False)
+    monkeypatch.delenv("UNSPLASH_ACCESS_KEY", raising=False)
+
+    results = legal_image_lookup.enrich_csv_with_legal_sources(
+        input_csv=in_csv,
+        output_csv=out_csv,
+        attribution_json=attr_json,
+        rate_limit_sec=0.0,
+    )
+    by_sku = {r.sku_id: r for r in results}
+    assert by_sku["FR-1"].found is True and by_sku["FR-1"].source == "Wikimedia Commons"
+    assert by_sku["LOOSE-1"].found is True and by_sku["LOOSE-1"].source == "Wikimedia Commons"
+    assert by_sku["BR-1"].found is True and by_sku["BR-1"].source == "Open Food Facts (name search)"
+    assert by_sku["BR-1"].image_url.endswith(".full.jpg")
+    assert "SRC" not in by_sku
+
+
+def test_name_search_accepts_pack_from_product_name_but_not_a_wrong_pack(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import public_image_search
+
+    def fake_fetch(url: str, headers: dict[str, str], timeout_sec: float) -> dict[str, object]:
+        if "search.openfoodfacts.org" in url:
+            return {
+                "hits": [{
+                    "code": "8901262150200",
+                    "product_name": "Amul Gold 500ml",
+                    "image_front_url": "https://images.openfoodfacts.org/images/products/890/126/215/0200/front_en.4.400.jpg",
+                }]
+            }
+        return {"products": []}
+
+    monkeypatch.setattr(legal_image_lookup, "_fetch_json", fake_fetch)
+    hit = public_image_search.lookup_open_facts_by_name(
+        sku_id="SKU-A", title="Amul Gold Full Cream Milk", brand="Amul", expected_net_weight="500 ml"
+    )
+    assert hit.found is True
+    assert hit.image_url.endswith(".full.jpg")
+
+    wrong = public_image_search.lookup_open_facts_by_name(
+        sku_id="SKU-B", title="Amul Gold Full Cream Milk", brand="Amul", expected_net_weight="1 L"
+    )
+    assert wrong.found is False
+
+    wrong_brand = public_image_search.lookup_open_facts_by_name(
+        sku_id="SKU-C", title="Amul Gold Full Cream Milk", brand="Mother Dairy", expected_net_weight="500 ml"
+    )
+    assert wrong_brand.found is False
+
+
+def test_name_overlap_refuses_a_different_variant_of_the_same_brand() -> None:
+    import public_image_search
+
+    overlap = public_image_search.names_overlap
+    # The earlier "any shared word" rule accepted these: brand + "dal" was enough.
+    assert overlap("Tata Sampann Toor Dal", "Tata Sampann Chana Dal", "Tata") is False
+    assert overlap("Tata Sampann Toor Dal", "Tata Sampann Toor Dal 1kg", "Tata") is True
+    assert overlap("Amul Gold Full Cream Milk", "Amul Gold Butter", "Amul") is False
+    assert overlap("Amul Gold Full Cream Milk", "Amul Gold 500ml", "Amul") is True
+    assert overlap("Britannia Good Day Cashew", "Britannia Good Day", "Britannia") is False
+    assert overlap("Britannia Good Day Cashew", "Britannia Good Day Cashew Cookies", "Britannia") is True
+    assert overlap("Haldiram Bhujia", "Haldiram's Aloo Bhujia", "Haldiram") is False
+    assert overlap("Haldiram Bhujia", "Haldiram's Bhujia", "Haldiram") is True
+    assert overlap("Catch Sambhar Masala", "Catch Sambar Masala", "Catch") is True
+    assert overlap("Coca-Cola Can 330 ml", "Coca-Cola", "Coca-Cola") is True
+    assert overlap("Lays Classic Salted Chips", "Lay's Classic Salted 37g", "Lays") is True
+    # A brand written with an apostrophe on the pack still matches the feed brand.
+    assert public_image_search.brand_in_product_name("Lays", "Lay's Classic Salted 37g") is True
+
+
+def test_pack_signature_handles_count_and_grm_packs() -> None:
+    sig = legal_image_lookup.size_signature
+    assert sig("70Grm") == (70.0, "g")
+    assert sig("1 unit") == (1.0, "count")
+    assert sig("15 pc") == (15.0, "count")
+    assert sig("4 pieces") == (4.0, "count")
+    assert sig("1 dozen") == (12.0, "count")
+    assert sig("pack of 4") == (4.0, "count")
+    assert legal_image_lookup.pack_sizes_match("1 pc", "1 piece") is True
+    assert legal_image_lookup.pack_sizes_match("15 pc", "15 pc") is True
+    assert legal_image_lookup.pack_sizes_match("1 pc", "2 pc") is False
+    # A brand + category title may accept the pack printed in the product name.
+    import public_image_search
+
+    result, reason = public_image_search._facts_row_result(
+        {
+            "code": "8901058851298",
+            "product_name": "Maggi Noodles Masala 70Grm Pc",
+            "brands": ["xx:maggi"],
+            "quantity": "1 unit",
+            "image_front_url": "https://images.openfoodfacts.org/images/products/890/105/885/1298/front_en.31.400.jpg",
+        },
+        sku_id="SNK-2",
+        title="Maggi 2-Minute Masala Noodles 70 g",
+        brand="Maggi",
+        expected_net_weight="70 g",
+        source_name="Open Food Facts (name search)",
+    )
+    assert reason == ""
+    assert result is not None and result.found is True
+    assert result.barcode == "8901058851298"
+    assert result.image_url.endswith(".full.jpg")

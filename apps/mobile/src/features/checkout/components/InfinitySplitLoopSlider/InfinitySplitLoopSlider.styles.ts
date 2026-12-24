@@ -122,12 +122,12 @@ export const sliderStyles = StyleSheet.create({
   },
   emblemHaloWide: {
     position: 'absolute',
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: C.emblemHaloGold,
   },
   emblemHaloCore: {
     position: 'absolute',
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: C.emblemCoreGold,
   },
   /* The half that rides the thumb: pinned to the thumb's right edge, so the two

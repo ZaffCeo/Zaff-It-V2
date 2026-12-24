@@ -37,7 +37,7 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { filterListings, sortByDistance, type ReuseListing } from '@/core/reuse/reuseModel';
 import { useNearbyOrigin } from '@/core/location/useNearbyOrigin';
-import { styles } from './reuseEntryStyles';
+import { REUSE_CARD_GAP, REUSE_CARD_W, styles } from './reuseEntryStyles';
 import { REUSE_GOLD, REUSE_GREEN_BOTTOM, REUSE_GREEN_TOP } from './reuseBandTheme';
 
 const COLUMNS =
@@ -192,6 +192,8 @@ const Rail: React.FC<{
     /* Native momentum, the same setting every other rail on Home uses: the thumb flicks
      * once and the row keeps its own speed instead of the default rubber-band crawl. */
     decelerationRate="fast"
+    snapToInterval={REUSE_CARD_W + REUSE_CARD_GAP}
+    snapToAlignment="start"
     contentContainerStyle={styles.rail}
     accessibilityLabel={label}
   >
@@ -207,7 +209,7 @@ const Rail: React.FC<{
           style={styles.card}
         >
           <View style={[styles.cardSpine, tone === 'rent' ? styles.spineRent : styles.spineSale]} />
-          <View style={styles.cardPhoto}>
+          <View style={[styles.cardPhoto, tone === 'rent' ? styles.photoRent : styles.photoSale]}>
             {photo ? (
               /*
                * `recyclingKey` is what stops a rail showing the *previous* listing's
@@ -224,7 +226,7 @@ const Rail: React.FC<{
                 transition={null}
               />
             ) : (
-              <ReuseGlyphTile categorySlug={listing.category_slug} size={44} />
+              <ReuseGlyphTile categorySlug={listing.category_slug} size={36} />
             )}
           </View>
           <View style={styles.cardBody}>

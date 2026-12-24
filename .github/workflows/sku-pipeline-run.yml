@@ -211,7 +211,7 @@ jobs:
             --prefix skus \
             --out-json "$WORK/reports/upload_report.json" \
             --sql-out "$WORK/reports/catalogue_image_update.sql" \
-            --base-url "$SUPABASE_URL/storage/v1/object/public"
+            --base-url "$SUPABASE_URL/storage/v1/object/public/sku-images"
           echo "uploaded: $(python -c "import json;print(json.load(open('$WORK/reports/upload_report.json'))['uploaded'])")"
 
       - name: Upload through the ingest function (no key in this workflow)
@@ -243,7 +243,7 @@ jobs:
             --prefix skus \
             --batch-size 10 \
             --existing-keys "$WORK/reports/existing_keys.txt" \
-            --base-url "$base/storage/v1/object/public" \
+            --base-url "$base/storage/v1/object/public/sku-images" \
             --out-json "$WORK/reports/upload_report.json" \
             --sql-out "$WORK/reports/catalogue_image_update.sql"
           code=$?
@@ -267,7 +267,7 @@ jobs:
             --provider supabase --bucket sku-images --prefix skus \
             --out-json "$WORK/reports/upload_report.json" \
             --sql-out "$WORK/reports/catalogue_image_update.sql" \
-            --base-url "${SUPABASE_URL:-https://mglypwlmwzktxnvlomke.supabase.co}/storage/v1/object/public" \
+            --base-url "${SUPABASE_URL:-https://mglypwlmwzktxnvlomke.supabase.co}/storage/v1/object/public/sku-images" \
             --dry-run
 
       - name: Point the catalogue at our own CDN

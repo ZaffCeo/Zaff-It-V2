@@ -7,15 +7,16 @@
 import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { CommonActions } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { ScreenShell } from '@/shared/ui';
 
 import { styles } from './styles';
+import { AccountHeader } from './AccountHeader';
 import { DeleteAccountModal } from './DeleteAccountModal';
 import { LegalModal, type LegalDoc } from './LegalModal';
 import { LEGAL_DOCS, LEGAL_SUBTITLE_KEYS } from './legalDocs';
@@ -32,7 +33,6 @@ import { getTranslation, LANGUAGE_LABELS } from '@/i18n';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { registerPushToken, unregisterPushToken } from '@/integrations/notifications/push';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
-import { ScreenBackChip } from '@/components/Chrome';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { LinkRow, SectionCard, StatTile, type ChromeMode } from '@/components/Chrome';
@@ -299,30 +299,14 @@ export const AccountComplianceScreen: React.FC = () => {
   const surfZoneCity = useAppStore((st) => st.zone?.city) ?? t.guestModeLabel;
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: surface.background }]}
-      edges={['top', 'left', 'right']}
-    >
+    <ScreenShell>
       {/*
         Round 43 — the header used to print the phone number under the title,
         and the hero card printed it again two rows later. The subline is now a
         single status pill: which mode this account is in. The number lives in
         the hero, masked, once.
       */}
-      <View style={[styles.header, { borderBottomColor: surface.border }]}>
-        <ScreenBackChip />
-        <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.accountTitle}</Text>
-        <View
-          style={[
-            styles.headerPill,
-            { backgroundColor: surface.surface2, borderColor: surface.border },
-          ]}
-        >
-          <Text style={[styles.headerPillText, { color: surface.textMuted }]}>
-            {isGuest ? t.guestModeLabel : surfZoneCity}
-          </Text>
-        </View>
-      </View>
+      <AccountHeader title={t.accountTitle} pillText={isGuest ? t.guestModeLabel : surfZoneCity} />
 
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomBarHeight }]}
@@ -770,6 +754,6 @@ export const AccountComplianceScreen: React.FC = () => {
           a11yConfirm: t.a11yConfirmDeleteAccount,
         }}
       />
-    </SafeAreaView>
+    </ScreenShell>
   );
 };

@@ -54,17 +54,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import {
   BRAND_COLORS,
-  FONT_FAMILIES,
+  BRAND_FAMILY,
+  CARD,
   RADII,
   SPACING,
   SURFACE_CREAM,
-  TOUCH_TARGETS,
   TYPOGRAPHY,
   pickProductArt,
 } from '@zaff-it/shared/tokens';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import { formatPaise } from '@zaff-it/shared/money';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
+import { DietMark } from '@/features/catalogue/components/DietMark';
+import { SectionHead } from './SectionHead';
 
 const surface = SURFACE_CREAM;
 
@@ -75,7 +77,6 @@ export interface MorningEssentialsRailProps {
   onChangeQuantity: (productId: string, delta: number) => void;
   onOpenDetail: (item: CatalogueProduct) => void;
   title: string;
-  addLabel: string;
   /**
    * True when no store can deliver right now.
    *
@@ -113,7 +114,6 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
   onChangeQuantity,
   onOpenDetail,
   title,
-  addLabel,
   deliveryClosed = false,
   closedLabel,
   closingLabel,
@@ -134,51 +134,42 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
 
   return (
     <View style={styles.section}>
-      <View style={styles.headerRow}>
-        <View style={styles.titleWrap}>
-          <Ionicons name="sunny" size={17} color={BRAND_COLORS.goldenYellowPressed} />
-          {/*
-            Title only. The ETA used to be glued onto the end of this line
-            ("Morning Essentials · 25 Min"), which with the "till 11 am" chip on
-            the right left roughly 150dp for a 26-character heading — on a 390dp
-            phone the rail read "Morning Essentials · 3…" and the customer never
-            learned the number. The ETA now rides in the chip, where it has its
-            own width and cannot fight the title.
-          */}
-          <Text style={[styles.title, { color: surface.textPrimary }]} numberOfLines={1}>
-            {title}
-          </Text>
-        </View>
-        {/*
-          One chip, two facts, never both: "till 11 am" while the rename is coming,
-          "Abhi band hai" while nothing can be delivered. A customer should never
-          have to guess which of the two states they are looking at.
-        */}
-        {deliveryClosed && closedLabel ? (
-          <View style={[styles.closingChip, styles.closedChip]}>
-            <Ionicons name="moon-outline" size={10} color={BRAND_COLORS.goldInkDeep} />
-            <Text style={styles.closingText}>{closedLabel}</Text>
-          </View>
-        ) : closingLabel ? (
-          <View style={styles.closingChip}>
-            {/* ETA first, then the window: both facts, one chip, no truncation. */}
-            <Text style={styles.closingText}>
-              {eta !== null
-                ? translateTemplate('{eta} Min · {closing}', language, {
-                    eta,
-                    closing: closingLabel,
-                  })
-                : closingLabel}
-            </Text>
-          </View>
-        ) : eta !== null ? (
-          <View style={styles.closingChip}>
-            <Text style={styles.closingText}>
-              {translateTemplate('{eta} Min', language, { eta })}
-            </Text>
-          </View>
-        ) : null}
-      </View>
+      <SectionHead
+        title={title}
+        icon="sunny"
+        surface={surface}
+        /*
+         * The ETA rides in the trailing chip, never glued to the title: at 390dp a
+         * 26-character heading plus "· 25 Min" left the heading truncated, and the
+         * customer never learned the number.
+         */
+        trailing={
+          deliveryClosed && closedLabel ? (
+            <View style={[styles.closingChip, styles.closedChip]}>
+              <Ionicons name="moon-outline" size={10} color={BRAND_COLORS.goldInkDeep} />
+              <Text style={styles.closingText}>{closedLabel}</Text>
+            </View>
+          ) : closingLabel ? (
+            <View style={styles.closingChip}>
+              {/* ETA first, then the window: both facts, one chip, no truncation. */}
+              <Text style={styles.closingText}>
+                {eta !== null
+                  ? translateTemplate('{eta} Min · {closing}', language, {
+                      eta,
+                      closing: closingLabel,
+                    })
+                  : closingLabel}
+              </Text>
+            </View>
+          ) : eta !== null ? (
+            <View style={styles.closingChip}>
+              <Text style={styles.closingText}>
+                {translateTemplate('{eta} Min', language, { eta })}
+              </Text>
+            </View>
+          ) : null
+        }
+      />
 
       {/*
         The note under the header, only in the closed state. It says *when* the row
@@ -204,7 +195,6 @@ export const MorningEssentialsRail: React.FC<MorningEssentialsRailProps> = ({
             onAdd={onAdd}
             onChangeQuantity={onChangeQuantity}
             onOpenDetail={onOpenDetail}
-            addLabel={addLabel}
             deliveryClosed={deliveryClosed}
           />
         ))}
@@ -221,9 +211,8 @@ const MorningCard: React.FC<{
   onAdd: (item: CatalogueProduct) => void;
   onChangeQuantity: (productId: string, delta: number) => void;
   onOpenDetail: (item: CatalogueProduct) => void;
-  addLabel: string;
   deliveryClosed: boolean;
-}> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, addLabel, deliveryClosed }) => {
+}> = ({ item, quantity, onAdd, onChangeQuantity, onOpenDetail, deliveryClosed }) => {
   /* A URL that 404s used to leave an empty square. Remember which URL failed so the
    * card can fall through to the catalogue art instead of showing nothing. */
   const [failedUpload, setFailedUpload] = useState<string | null>(null);
@@ -234,16 +223,21 @@ const MorningCard: React.FC<{
   const soldOut = item.available_to_sell <= 0;
 
   return (
+    /* No `accessibilityRole="button"` on the card: the add control and the stepper
+     * are buttons and live inside it, and a button inside a button is invalid on the
+     * web. Same rule as `ProductCard` and `CompactProductCard`. */
     <Pressable
       onPress={() => onOpenDetail(item)}
-      accessibilityRole="button"
       accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
         x0: item.name,
-        x1: formatPaise(item.selling_price_paise),
+        x1: formatPaise(item.selling_price_paise, { trimZeros: true }),
       })}
-      style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+      style={[
+        styles.card,
+        { backgroundColor: BRAND_COLORS.pureWhite, borderColor: surface.border },
+      ]}
     >
-      <View style={[styles.cardArt, { backgroundColor: surface.surface2 }]}>
+      <View style={[styles.cardArt, { backgroundColor: BRAND_COLORS.pureWhite }]}>
         {upload && failedUpload !== upload ? (
           <Image
             source={{ uri: upload }}
@@ -266,16 +260,34 @@ const MorningCard: React.FC<{
         )}
       </View>
 
+      {/*
+        No brand eyebrow on this card. It is 118 dp wide with a 72 dp pack shot, and
+        every item in the rail is branded in its own name ("Amul Cheese"), so the
+        eyebrow was either a repeat or an empty 15 dp slot between the photograph and
+        the name. The grid and deals tiles keep it, where the name often does not
+        carry the brand.
+      */}
       <Text style={[styles.cardName, { color: surface.textPrimary }]} numberOfLines={2}>
         {item.name}
       </Text>
-      <Text style={[styles.cardUnit, { color: surface.textMuted }]} numberOfLines={1}>
-        {item.unit_label}
-      </Text>
+      {/* Pack size and its diet mark on one line — the same caption grammar as the
+       * grid tile, so a product does not change vocabulary between two rails. */}
+      <View style={styles.cardMeta}>
+        {item.dietary ? <DietMark dietary={item.dietary} size={10} /> : null}
+        <Text style={[styles.cardUnit, { color: surface.textMuted }]} numberOfLines={1}>
+          {item.unit_label}
+        </Text>
+      </View>
 
       <View style={styles.cardFoot}>
+        {/*
+          One number, not two. This card is 118 dp wide: price + struck MRP + the
+          30 dp disc left the MRP ellipsised to "₹2…", which is worse than not
+          showing it. The saving is stated on the grid and deals tiles, where
+          there is width for it.
+        */}
         <Text style={[styles.cardPrice, { color: surface.textPrimary }]}>
-          {formatPaise(item.selling_price_paise)}
+          {formatPaise(item.selling_price_paise, { trimZeros: true })}
         </Text>
 
         {soldOut ? (
@@ -295,39 +307,36 @@ const MorningCard: React.FC<{
         ) : quantity > 0 ? (
           <View style={styles.stepper}>
             <Pressable
+              hitSlop={11}
               onPress={() => onChangeQuantity(item.product_id, -1)}
               accessibilityRole="button"
-              accessibilityLabel={translateTemplate('Reduce {x0}', language, { x0: item.name })}
+              accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
               style={styles.stepBtn}
-              hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
-              <Ionicons name="remove" size={12} color={BRAND_COLORS.charcoalBlack} />
+              <Ionicons name="remove" size={12} color={BRAND_FAMILY.onBrand} />
             </Pressable>
             <Text style={styles.qtyText}>{quantity}</Text>
             <Pressable
               onPress={() => onAdd(item)}
               accessibilityRole="button"
-              accessibilityLabel={translateTemplate('Add one more {x0}', language, {
+              accessibilityLabel={translateTemplate('Increase {x0}', language, {
                 x0: item.name,
               })}
               style={styles.stepBtn}
-              hitSlop={TOUCH_TARGETS.hitSlopDefault}
+              hitSlop={11}
             >
-              <Ionicons name="add" size={12} color={BRAND_COLORS.charcoalBlack} />
+              <Ionicons name="add" size={12} color={BRAND_FAMILY.onBrand} />
             </Pressable>
           </View>
         ) : (
           <Pressable
             onPress={() => onAdd(item)}
             accessibilityRole="button"
-            accessibilityLabel={translateTemplate('{x0} {x1}', language, {
-              x0: addLabel,
-              x1: item.name,
-            })}
-            hitSlop={6}
+            accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
+            hitSlop={7}
             style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
           >
-            <Ionicons name="add" size={15} color={BRAND_COLORS.goldInkDeep} />
+            <Ionicons name="add" size={15} color={BRAND_FAMILY.onBrand} />
           </Pressable>
         )}
       </View>
@@ -336,39 +345,7 @@ const MorningCard: React.FC<{
 };
 
 const styles = StyleSheet.create({
-  section: { marginTop: SPACING.lg },
-  /*
-   * Wrap, don't squeeze.
-   *
-   * The title and the chip shared one line, and on a 390dp phone the title lost
-   * the fight every time — "Morning Essentials · 30 Min" became "Morning
-   * Essenti…" the moment the chip got its ETA back. Neither element can honestly
-   * shorten (one is the section's name, the other is when the offer ends), so the
-   * row wraps instead: the chip drops to its own line when there is no room, in
-   * whichever language needs it.
-   */
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    paddingHorizontal: SPACING.screenPadding,
-    marginBottom: SPACING.sm,
-    gap: SPACING.sm,
-  },
-  titleWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 0,
-    maxWidth: '100%',
-  },
-  title: {
-    ...TYPOGRAPHY.titleMd,
-    fontFamily: FONT_FAMILIES.body,
-    fontSize: 17,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
+  section: {},
   eta: { fontSize: 14, fontWeight: '700' },
   /*
    * The closing chip. Gold on gold-tint rather than a warning colour: it is a
@@ -416,37 +393,56 @@ const styles = StyleSheet.create({
   cardImage: { width: '82%', height: '82%' },
   cardEmoji: { fontSize: 36 },
   cardName: { fontSize: 12.5, fontWeight: '700', lineHeight: 16 },
+  cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   cardUnit: { fontSize: 11, fontWeight: '600' },
   cardFoot: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 4,
+    /* Bottom-anchored: the rail stretches every card to the tallest, and a one-line
+     * name must not leave its price floating mid-card while its neighbour's sits at
+     * the foot. */
+    marginTop: 'auto',
+    paddingTop: 4,
   },
-  cardPrice: { fontSize: 14, fontWeight: '800', letterSpacing: -0.3 },
+  cardPrice: {
+    fontSize: 14,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    fontVariant: ['tabular-nums'],
+  },
+  /*
+   * The same control as the grid card's, at rail size: solid brand, a light ring so
+   * it separates from the white tile, and the same soft shadow. It used to be a 1dp
+   * outline on a 10% wash — on a white card that read as an empty checkbox, and the
+   * one action on the tile looked disabled.
+   */
   addBtn: {
     width: 30,
     height: 30,
-    borderRadius: RADII.sm,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: BRAND_COLORS.goldenYellow,
-    backgroundColor: `${BRAND_COLORS.goldenYellow}1A`,
+    borderWidth: 2,
+    borderColor: BRAND_COLORS.pureWhite,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    ...CARD.raised.layers.key,
   },
-  addPressed: { backgroundColor: `${BRAND_COLORS.goldenYellow}40` },
+  addPressed: { opacity: 0.8 },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: RADII.sm,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
     height: 30,
+    borderWidth: 2,
+    borderColor: BRAND_COLORS.pureWhite,
   },
   stepBtn: { width: 22, height: 30, alignItems: 'center', justifyContent: 'center' },
   qtyText: {
     fontSize: 12,
     fontWeight: '800',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     minWidth: 10,
     textAlign: 'center',
   },

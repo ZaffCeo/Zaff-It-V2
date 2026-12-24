@@ -195,6 +195,7 @@ export const CatalogReviewScreen: React.FC = () => {
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.header}>
         <Pressable
+          hitSlop={2}
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
           accessibilityLabel="Go back"
@@ -297,7 +298,7 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap' },
   chip: {
     backgroundColor: brandAlpha(0.1),
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },

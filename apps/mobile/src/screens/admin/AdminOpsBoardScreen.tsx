@@ -20,6 +20,7 @@ import { useOpsBoard } from '@/features/admin/hooks/useOpsBoard';
 import { useVerticalOrders } from '@/features/admin/hooks/useVerticalOrders';
 import { VerticalOrderQueue } from '@/features/admin/components/VerticalOrderQueue';
 import type { VerticalOrder } from '@/features/admin/verticalOrders';
+import type { TranslationDictionary } from '@/i18n/types';
 
 // Shared with the data layer (features -> screens would be a cycle).
 export type {
@@ -38,6 +39,7 @@ import type {
 } from '@/features/admin/types';
 import { styles } from './adminOpsBoardStyles';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface AdminOpsBoardScreenProps {
   initialState?: AdminLoadState;
@@ -206,53 +208,29 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
   );
 
   if (loadState === 'loading') {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.skeletonWrap}>
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
-    );
+    return <ScreenSkeleton rows={3} rowHeight={180} />;
   }
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.opsSyncErrorTitle}</Text>
-          <Text style={styles.stateBody}>{t.opsSyncErrorBody}</Text>
-          <TouchableOpacity
-            style={styles.primaryCta}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.primaryCtaText}>{t.opsRetrySync}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.opsSyncErrorTitle}
+        body={t.opsSyncErrorBody}
+        retryLabel={t.opsRetrySync}
+        onRetry={handleRefresh}
+      />
     );
   }
 
   if (loadState === 'empty') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.opsNotInitTitle}</Text>
-          <Text style={styles.stateBody}>{t.opsNotInitBody}</Text>
-          <TouchableOpacity
-            style={styles.primaryCta}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.primaryCtaText}>{t.opsReloadTower}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenEmptyState
+        icon="git-network-outline"
+        title={t.opsNotInitTitle}
+        body={t.opsNotInitBody}
+        ctaLabel={t.opsReloadTower}
+        onCtaPress={handleRefresh}
+      />
     );
   }
 
@@ -355,15 +333,18 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
           <View style={styles.filterRow}>
             {(['all', 'critical', 'warning'] as const).map((sev) => {
               const selected = severityFilter === sev;
+              const chipLabel = SEVERITY_LABEL[sev](t);
               return (
                 <TouchableOpacity
                   key={sev}
                   style={[styles.filterChip, selected && styles.filterChipActive]}
                   onPress={() => setSeverityFilter(sev)}
                   accessibilityRole="button"
+                  accessibilityLabel={chipLabel}
+                  accessibilityState={{ selected }}
                 >
                   <Text style={[styles.filterChipText, selected && styles.filterChipTextActive]}>
-                    {sev.toUpperCase()}
+                    {chipLabel.toUpperCase()}
                   </Text>
                 </TouchableOpacity>
               );
@@ -415,6 +396,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                       style={styles.excSecondaryBtn}
                       onPress={() => onReassignRider?.(exc.id)}
                       accessibilityRole="button"
+                      accessibilityLabel={`${t.opsReassignRider} — ${exc.summary}`}
                     >
                       <Text style={styles.excSecondaryBtnText}>{t.opsReassignRider}</Text>
                     </TouchableOpacity>
@@ -422,6 +404,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                       style={styles.excResolveBtn}
                       onPress={() => handleResolve(exc.id)}
                       accessibilityRole="button"
+                      accessibilityLabel={`${t.opsMarkResolved} — ${exc.summary}`}
                     >
                       <Text style={styles.excResolveBtnText}>{t.opsMarkResolved}</Text>
                     </TouchableOpacity>
@@ -554,6 +537,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
             style={styles.primaryCta}
             onPress={handleSaveRules}
             accessibilityRole="button"
+            accessibilityLabel={t.opsSaveZoneRules}
           >
             <Text style={styles.primaryCtaText}>{t.opsSaveZoneRules}</Text>
           </TouchableOpacity>
@@ -582,8 +566,9 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                 style={styles.excSecondaryBtn}
                 onPress={() => setDarkStoreConfirmVisible(false)}
                 accessibilityRole="button"
+                accessibilityLabel={t.opsCancel}
               >
-                <Text style={styles.excSecondaryBtnText}>Cancel</Text>
+                <Text style={styles.excSecondaryBtnText}>{t.opsCancel}</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.excResolveBtn}
@@ -593,6 +578,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                   setDarkStoreConfirmVisible(false);
                 }}
                 accessibilityRole="button"
+                accessibilityLabel={t.opsEnableFlag}
               >
                 <Text style={styles.excResolveBtnText}>{t.opsEnableFlag}</Text>
               </TouchableOpacity>
@@ -613,6 +599,14 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
  * own incidents trains the operator to ignore the list, which is how a real
  * SLA breach gets missed.
  */
+/** The severity chips, in the merchant's language rather than `sev.toUpperCase()`. */
+const SEVERITY_LABEL: Record<'all' | 'critical' | 'warning', (t: TranslationDictionary) => string> =
+  {
+    all: (t) => t.opsSeverityAll,
+    critical: (t) => t.opsSeverityCritical,
+    warning: (t) => t.opsSeverityWarning,
+  };
+
 export const AdminOpsBoardScreen: React.FC = () => {
   const board = useOpsBoard();
   const verticals = useVerticalOrders();

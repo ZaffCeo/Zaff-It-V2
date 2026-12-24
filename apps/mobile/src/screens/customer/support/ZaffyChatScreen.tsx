@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -24,9 +25,12 @@ import {
   ZaffyApiError,
   type ZaffyLocale,
   type ZaffyMemory,
+  type ZaffyPendingMemory,
   type ZaffyProposal,
   type ZaffyConversation,
 } from '@/integrations/ai/zaffy';
+import { ZaffyThinkingBubble } from '@/components/ZaffyThinkingBubble';
+import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import { styles } from './zaffyChatStyles';
 import { formatPaise } from '@zaff-it/shared/money';
 
@@ -50,32 +54,54 @@ const NAVIGABLE: Record<string, { screen: keyof CustomerStackParamList; label: s
   wallet: { screen: 'Wallet', label: 'Wallet' },
   services: { screen: 'Services', label: 'Services' },
   request_item: { screen: 'RequestIt', label: 'RequestIt' },
+  reuse: { screen: 'ReUse', label: 'ReUse' },
 };
 
 interface ChatBubble {
   id: string;
-  kind: 'user' | 'assistant' | 'tool' | 'error' | 'system';
+  kind: 'user' | 'assistant' | 'tool' | 'error' | 'system' | 'memory';
   text: string;
   tools?: Array<{ tool: string; ok: boolean; write: boolean }>;
   proposals?: ZaffyProposal[];
   /** Sab AI providers down the — honest "busy" reply (edge v17 ai_degraded). */
   degraded?: boolean;
+  /** New preference saved this turn, shown with approve/delete where it was created. */
+  memory?: ZaffyPendingMemory;
+  memoryResolved?: 'approved' | 'deleted';
 }
 
-const SUGGESTIONS = [
-  'I need 2 kg mangoes and 1 litre milk',
-  'Where can I get the cheapest apple?',
-  'Where is my order?',
-  'Suggest fruits for today',
-];
-
-const PERSONALITY_LABEL: Record<string, string> = {
-  shopping: '🛍 Shopping mode',
-  complaints: '🤝 Care mode',
-  payments: '💳 Payments mode',
-  merchant: '🏪 Merchant mode',
-  casual: '✨ Chat mode',
+/**
+ * The pill's glyph. An icon, not an emoji: emoji are banned in source, and a
+ * font glyph renders identically on every platform the app ships to.
+ */
+const PERSONALITY_ICON: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
+  merchant: 'storefront-outline',
+  complaints: 'heart-outline',
+  serious: 'heart-outline',
+  payments: 'card-outline',
+  professional: 'bag-handle-outline',
 };
+
+/**
+ * Turn the server's detected tone into the header pill. A switch, not a lookup
+ * table keyed by raw strings: an unknown mode falls back to Chat instead of
+ * rendering `undefined` next to the Zaffy name.
+ */
+function personalityLabel(personality: string, t: TranslationDictionary): string {
+  switch (personality) {
+    case 'merchant':
+      return t.zaffyModeMerchant;
+    case 'complaints':
+    case 'serious':
+      return t.zaffyModeCare;
+    case 'payments':
+      return t.zaffyModePayments;
+    case 'professional':
+      return t.zaffyModeShopping;
+    default:
+      return t.zaffyModeChat;
+  }
+}
 
 function uid(): string {
   return `b-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -153,8 +179,19 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const localeForApp = (l: string): ZaffyLocale =>
     l === 'en' ? 'en-IN' : l === 'hi-Latn' ? 'hinglish' : 'hi';
   const [locale, setLocale] = useState<ZaffyLocale>(() => localeForApp(appLanguage));
-  const [memoryEnabled, setMemoryEnabled] = useState(true);
+  /* Fail-closed until the server says otherwise: the switch must never read ON
+     for a customer who has not opted in. */
+  const [memoryEnabled, setMemoryEnabled] = useState(false);
   const [memories, setMemories] = useState<ZaffyMemory[]>([]);
+  const [helpOpen, setHelpOpen] = useState(false);
+  // Per-bubble thumbs feedback, sent to the existing POST /feedback route.
+  const [feedback, setFeedback] = useState<Record<string, 'up' | 'down'>>({});
+  // Standalone-Zaffy waitlist consent — stored only after this real tap.
+  const [waitlistJoined, setWaitlistJoined] = useState(false);
+  const [waitlistBusy, setWaitlistBusy] = useState(false);
+  // Tone the server detected for the latest reply. Starts at Shopping because
+  // that is what a new chat almost always is; every reply updates it.
+  const [personality, setPersonality] = useState<string>('professional');
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const listRef = useRef<FlatList<ChatBubble>>(null);
   const autoSent = useRef(false);
@@ -202,6 +239,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         );
         setRetryPrompt(null);
         setMode(res.mode);
+        if (res.personality) setPersonality(res.personality);
         if (res.conversation_id) setConversationId(res.conversation_id);
         /*
          * Charter §3 + §2: when Zaffy points at a screen, open it.
@@ -224,7 +262,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                  * exactly the kind of detail the charter's polish rule forbids. */
                 text: tr.zaffyOpeningScreen.replace(
                   '{screen}',
-                  res.navigate_to === 'request_item' ? tr.zaffyScreenRequestIt : target.label,
+                  res.navigate_to === 'request_item'
+                    ? tr.zaffyScreenRequestIt
+                    : res.navigate_to === 'reuse'
+                      ? tr.zaffyScreenReuse
+                      : target.label,
                 ),
               },
             ]);
@@ -260,6 +302,13 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           proposals: proposals.length > 0 ? proposals : undefined,
           degraded: res.ai_degraded === true,
         });
+        /* Memory transparency lives where the preference is made: the server
+         * returns any new saved preference and we ask approve/delete right here. */
+        if (Array.isArray(res.pending_memories)) {
+          for (const memory of res.pending_memories) {
+            pushBubble({ id: uid(), kind: 'memory', text: memory.memory_content, memory });
+          }
+        }
       } catch (e) {
         /*
          * `ZaffyApiError` is thrown for every HTTP answer the server gave us —
@@ -317,8 +366,16 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           kind: 'system',
           text:
             res.action === 'place_order'
-              ? `✅ Order confirmed: ${String((res.result as { order_number?: string }).order_number ?? '')} — total ${formatPaise(Number((res.result as { total_paise?: number }).total_paise ?? 0))}. Confirmed.`
-              : 'Done.',
+              ? tr.zaffyOrderConfirmed
+                  .replace(
+                    '{order}',
+                    String((res.result as { order_number?: string }).order_number ?? ''),
+                  )
+                  .replace(
+                    '{total}',
+                    formatPaise(Number((res.result as { total_paise?: number }).total_paise ?? 0)),
+                  )
+              : tr.zaffyDone,
         });
         setBubbles((prev) =>
           prev.map((b) => ({ ...b, proposals: b.proposals?.filter((x) => x.id !== p.id) })),
@@ -337,7 +394,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         setConfirmingId(null);
       }
     },
-    [pushBubble],
+    [pushBubble, tr],
   );
 
   const openHistory = useCallback(async () => {
@@ -422,6 +479,15 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   }, []);
 
+  const clearAllMemories = useCallback(async () => {
+    try {
+      await zaffyApi.clearMemories();
+      setMemories([]);
+    } catch {
+      /* keep the list so the customer can try again */
+    }
+  }, []);
+
   const removeMemory = useCallback(async (m: ZaffyMemory) => {
     try {
       await zaffyApi.deleteMemory(m.id);
@@ -431,13 +497,63 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   }, []);
 
+  const resolvePendingMemory = useCallback(
+    async (bubbleId: string, memory: ZaffyPendingMemory, action: 'approved' | 'deleted') => {
+      try {
+        if (action === 'approved') await zaffyApi.patchMemory(memory.id, { user_approved: true });
+        else await zaffyApi.deleteMemory(memory.id);
+        setBubbles((prev) =>
+          prev.map((b) => (b.id === bubbleId ? { ...b, memoryResolved: action } : b)),
+        );
+      } catch {
+        /* keep the buttons so the user can try again */
+      }
+    },
+    [],
+  );
+
   const startNewChat = useCallback(() => {
     setConversationId(null);
     setBubbles([]);
     setHistoryOpen(false);
   }, []);
 
-  const personalityHint = useMemo(() => PERSONALITY_LABEL.shopping, []);
+  const sendBubbleFeedback = useCallback(
+    async (bubbleId: string, rating: 'up' | 'down') => {
+      setFeedback((prev) => ({ ...prev, [bubbleId]: rating }));
+      try {
+        await zaffyApi.sendFeedback(rating === 'up' ? 5 : 1, conversationId);
+      } catch {
+        // Revert the optimistic mark: an unsent rating must not look saved.
+        setFeedback((prev) => {
+          const next = { ...prev };
+          delete next[bubbleId];
+          return next;
+        });
+      }
+    },
+    [conversationId],
+  );
+
+  const joinWaitlist = useCallback(async () => {
+    setWaitlistBusy(true);
+    try {
+      await zaffyApi.recordWaitlist('joined', 'chat');
+      setWaitlistJoined(true);
+    } catch {
+      /* sign-in or network failed: leave the button so the user can retry */
+    } finally {
+      setWaitlistBusy(false);
+    }
+  }, []);
+
+  const personalityHint = personalityLabel(personality, tr);
+  const suggestions = [
+    tr.zaffySuggestion1,
+    tr.zaffySuggestion2,
+    tr.zaffySuggestion3,
+    tr.zaffySuggestion4,
+  ];
 
   const renderItem = ({ item }: { item: ChatBubble }) => {
     if (item.kind === 'user') {
@@ -477,7 +593,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 style={styles.retryBtn}
               >
                 <Ionicons name="refresh" size={13} color={BRAND_COLORS.charcoalBlack} />
-                <Text style={styles.retryBtnText}>Retry</Text>
+                <Text style={styles.retryBtnText}>{tr.zaffyRetryBtn}</Text>
               </Pressable>
             )}
           </View>
@@ -491,12 +607,54 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         </View>
       );
     }
+    if (item.kind === 'memory' && item.memory) {
+      const memory = item.memory;
+      return (
+        <View style={styles.zaffyRow}>
+          <View style={styles.memoryPromptCard}>
+            <View style={styles.memoryPromptHead}>
+              <Ionicons name="bookmark-outline" size={13} color={BRAND_COLORS.goldSoftStrong} />
+              <Text style={styles.memoryPromptTitle}>{tr.zaffyMemoryPromptTitle}</Text>
+            </View>
+            <Text style={styles.memoryPromptText}>{memory.memory_content}</Text>
+            {item.memoryResolved ? (
+              <Text style={styles.memoryPromptDone}>
+                {item.memoryResolved === 'approved'
+                  ? tr.zaffyMemoryApproved
+                  : tr.zaffyMemoryDeleted}
+              </Text>
+            ) : (
+              <View style={styles.memoryPromptActions}>
+                <Pressable
+                  onPress={() => void resolvePendingMemory(item.id, memory, 'approved')}
+                  style={styles.memoryBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr.zaffyMemoryApprove}
+                >
+                  <Text style={styles.memoryBtnText}>{tr.zaffyMemoryApprove}</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void resolvePendingMemory(item.id, memory, 'deleted')}
+                  style={styles.memoryPromptDelete}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr.zaffyMemoryDelete}
+                >
+                  <Text style={styles.memoryPromptDeleteText}>{tr.zaffyMemoryDelete}</Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+        </View>
+      );
+    }
     return (
       <View style={styles.zaffyRow}>
         <View style={styles.zaffyBubble}>
           <View style={styles.zaffyHead}>
+            {/* The founder's mark, not an emoji: the assistant's face is the
+                brand, and a robot emoji is a placeholder that shipped. */}
             <View style={styles.zaffyAvatar}>
-              <Text style={styles.zaffyAvatarText}>🤖</Text>
+              <ZaffyMark size={13} color={BRAND_COLORS.charcoalBlack} />
             </View>
             <Text style={styles.zaffyName}>Zaffy</Text>
             {item.degraded ? (
@@ -507,6 +665,36 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             ) : null}
           </View>
           <Text style={styles.zaffyText}>{item.text}</Text>
+          {feedback[item.id] ? (
+            <View style={styles.feedbackRow}>
+              <Text style={styles.feedbackThanks}>{tr.zaffyFeedbackThanks}</Text>
+            </View>
+          ) : (
+            <View style={styles.feedbackRow}>
+              <Pressable
+                onPress={() => void sendBubbleFeedback(item.id, 'up')}
+                style={styles.feedbackBtn}
+                accessibilityRole="button"
+                accessibilityLabel={tr.zaffyFeedbackHelpful}
+              >
+                <Ionicons name="thumbs-up-outline" size={13} color={BRAND_COLORS.goldSoftStrong} />
+                <Text style={styles.feedbackBtnText}>{tr.zaffyFeedbackHelpful}</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => void sendBubbleFeedback(item.id, 'down')}
+                style={styles.feedbackBtn}
+                accessibilityRole="button"
+                accessibilityLabel={tr.zaffyFeedbackNotHelpful}
+              >
+                <Ionicons
+                  name="thumbs-down-outline"
+                  size={13}
+                  color={BRAND_COLORS.goldSoftStrong}
+                />
+                <Text style={styles.feedbackBtnText}>{tr.zaffyFeedbackNotHelpful}</Text>
+              </Pressable>
+            </View>
+          )}
           {item.tools ? (
             <View style={styles.toolRow}>
               {item.tools.map((t, i) => (
@@ -539,7 +727,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 {line}
               </Text>
             ))}
-            <Text style={styles.proposalMeta}>Confirmation required · expires in 10 minutes</Text>
+            <Text style={styles.proposalMeta}>{tr.zaffyProposalExpiry}</Text>
             <View style={styles.proposalActions}>
               <Pressable
                 onPress={() => void confirmProposal(p)}
@@ -551,7 +739,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 {confirmingId === p.id ? (
                   <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
                 ) : (
-                  <Text style={styles.proposalConfirmText}>Confirm</Text>
+                  <Text style={styles.proposalConfirmText}>{tr.zaffyConfirmBtn}</Text>
                 )}
               </Pressable>
               <Pressable
@@ -567,7 +755,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 accessibilityRole="button"
                 accessibilityLabel={tr.zaffyChatRejectA11y}
               >
-                <Text style={styles.proposalRejectText}>Reject</Text>
+                <Text style={styles.proposalRejectText}>{tr.zaffyRejectBtn}</Text>
               </Pressable>
             </View>
           </View>
@@ -590,19 +778,36 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style={styles.header}
         >
           <Pressable
+            hitSlop={4}
             onPress={() => navigation.goBack()}
             style={styles.headerBtn}
-            accessibilityLabel="Back"
+            accessibilityRole="button"
+            accessibilityLabel={tr.a11yBack}
           >
             <Ionicons name="arrow-back" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>Zaffy AI</Text>
             <Text style={styles.headerSub}>
-              {mode === 'anon' ? 'Guest mode · sign in for full power' : personalityHint}
+              <Ionicons
+                name={PERSONALITY_ICON[personality] ?? 'sparkles-outline'}
+                size={10}
+                color="rgba(14,42,22,0.75)"
+              />{' '}
+              {mode === 'anon' ? tr.zaffyGuestMode : personalityHint}
             </Text>
           </View>
           <Pressable
+            hitSlop={4}
+            onPress={() => setHelpOpen(true)}
+            style={styles.headerBtn}
+            accessibilityRole="button"
+            accessibilityLabel={tr.zaffyChatHelp}
+          >
+            <Ionicons name="help-circle-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
+          </Pressable>
+          <Pressable
+            hitSlop={4}
             onPress={() => void openHistory()}
             style={styles.headerBtn}
             accessibilityLabel={tr.zaffyChatHistory}
@@ -610,6 +815,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <Ionicons name="time-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <Pressable
+            hitSlop={4}
             onPress={() => void openSettings()}
             style={styles.headerBtn}
             accessibilityLabel={tr.zaffyChatSettings}
@@ -632,19 +838,32 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+          /*
+           * The wait, made visible. A model-backed answer takes one to three
+           * seconds; before this the transcript was simply frozen, and the only
+           * feedback was a spinner inside the send button — off the eye's path.
+           * The bubble scrolls with the list, so it sits exactly where the reply
+           * will appear.
+           */
+          ListFooterComponent={sending ? <ZaffyThinkingBubble /> : undefined}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
-              <Text style={styles.emptyMascot}>🤖</Text>
+              <ZaffyMark size={56} color={BRAND_COLORS.goldenYellow} />
               <Text style={styles.emptyTitle}>{tr.zaffyChatGreeting}</Text>
               <Text style={styles.emptySub}>
-                I can help with shopping, order tracking and support — in Hindi, Hinglish or
-                English.
+                {translateTemplate(
+                  'I can help with shopping, order tracking and support — in Hindi, Hinglish or English.',
+                  language,
+                  {},
+                )}
               </Text>
               <View style={styles.suggestionWrap}>
-                {SUGGESTIONS.map((s) => (
+                {suggestions.map((s) => (
                   <Pressable
                     key={s}
                     onPress={() => void send(s, null)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${tr.zaffySuggestionChip}: ${s}`}
                     style={styles.suggestionChip}
                   >
                     <Text style={styles.suggestionText}>{s}</Text>
@@ -668,6 +887,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             editable={!sending}
           />
           <Pressable
+            hitSlop={1}
             onPress={() => {
               const t = input;
               setInput('');
@@ -692,13 +912,23 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         {/* History modal */}
         {historyOpen ? (
           <View style={styles.modalOverlay}>
-            <Pressable style={styles.modalBackdrop} onPress={() => setHistoryOpen(false)} />
+            <Pressable
+              style={styles.modalBackdrop}
+              onPress={() => setHistoryOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel={`${tr.closeLabel} ${tr.zaffyChatHistory}`}
+            />
             <View style={styles.modalSheet}>
               <View style={styles.modalHead}>
                 <Text style={styles.modalTitle}>{tr.zaffyChatHistory}</Text>
-                <Pressable onPress={startNewChat} style={styles.newChatBtn}>
+                <Pressable
+                  onPress={startNewChat}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr.zaffyNewChat}
+                  style={styles.newChatBtn}
+                >
                   <Ionicons name="add" size={16} color={BRAND_COLORS.charcoalBlack} />
-                  <Text style={styles.newChatText}>New chat</Text>
+                  <Text style={styles.newChatText}>{tr.zaffyNewChat}</Text>
                 </Pressable>
               </View>
               <ScrollView style={styles.historyList}>
@@ -710,6 +940,8 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                     <Pressable
                       style={styles.historyMain}
                       onPress={() => void openConversation(c.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${tr.zaffyOpenChat}: ${c.title}`}
                     >
                       <Text style={styles.historyTitle} numberOfLines={1}>
                         {c.title}
@@ -737,10 +969,74 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           </View>
         ) : null}
 
+        {/* Help sheet — what Zaffy does, what it may do alone, and how memory works. */}
+        {helpOpen ? (
+          <View style={styles.modalOverlay}>
+            <Pressable
+              style={styles.modalBackdrop}
+              onPress={() => setHelpOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel={tr.a11yCloseSheet}
+            />
+            <ScrollView style={styles.modalSheet}>
+              <View style={styles.modalHead}>
+                <Text style={styles.modalTitle}>{tr.zaffyHelpTitle}</Text>
+                <Pressable
+                  hitSlop={6}
+                  onPress={() => setHelpOpen(false)}
+                  style={styles.helpCloseBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr.a11yCloseSheet}
+                >
+                  <Ionicons name="close" size={18} color={BRAND_COLORS.pureWhite} />
+                </Pressable>
+              </View>
+              {[
+                [tr.zaffyHelpShoppingTitle, tr.zaffyHelpShoppingBody],
+                [tr.zaffyHelpOrdersTitle, tr.zaffyHelpOrdersBody],
+                [tr.zaffyHelpPermissionsTitle, tr.zaffyHelpPermissionsBody],
+                [tr.zaffyHelpPrivacyTitle, tr.zaffyHelpPrivacyBody],
+              ].map(([title, body]) => (
+                <View key={title} style={styles.helpBlock}>
+                  <Text style={styles.sectionLabel}>{title}</Text>
+                  <Text style={styles.helpBody}>{body}</Text>
+                </View>
+              ))}
+              {mode === 'user' ? (
+                <View style={styles.helpBlock}>
+                  <Text style={styles.helpBody}>
+                    {waitlistJoined ? tr.zaffyWaitlistJoined : tr.zaffyWaitlistPrompt}
+                  </Text>
+                  {!waitlistJoined ? (
+                    <Pressable
+                      onPress={() => void joinWaitlist()}
+                      disabled={waitlistBusy}
+                      style={styles.waitlistBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={tr.zaffyWaitlistBtn}
+                    >
+                      {waitlistBusy ? (
+                        <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+                      ) : (
+                        <Text style={styles.waitlistBtnText}>{tr.zaffyWaitlistBtn}</Text>
+                      )}
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+            </ScrollView>
+          </View>
+        ) : null}
+
         {/* Settings modal */}
         {settingsOpen ? (
           <View style={styles.modalOverlay}>
-            <Pressable style={styles.modalBackdrop} onPress={() => setSettingsOpen(false)} />
+            <Pressable
+              style={styles.modalBackdrop}
+              onPress={() => setSettingsOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel={tr.a11yCloseSheet}
+            />
             <ScrollView style={styles.modalSheet}>
               <Text style={styles.modalTitle}>{tr.zaffyChatSettings}</Text>
               <Text style={styles.sectionLabel}>Language</Text>
@@ -749,6 +1045,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Pressable
                     key={l}
                     onPress={() => void changeLocale(l)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: locale === l }}
+                    accessibilityLabel={
+                      l === 'hinglish' ? 'Hinglish' : l === 'hi' ? 'हिंदी' : 'English'
+                    }
                     style={[styles.langChip, locale === l && styles.langChipActive]}
                   >
                     <Text style={[styles.langText, locale === l && styles.langTextActive]}>
@@ -764,6 +1065,25 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text style={styles.memoryNote}>
                 Zaffy remembers only the preferences you approve, and you can delete them anytime.
               </Text>
+              {memories.length > 0 ? (
+                <Pressable
+                  onPress={() => {
+                    Alert.alert(tr.zaffyMemoryClearAll, tr.zaffyMemoryClearAllConfirm, [
+                      { text: tr.cancelBtn, style: 'cancel' },
+                      {
+                        text: tr.zaffyMemoryClearAll,
+                        style: 'destructive',
+                        onPress: () => void clearAllMemories(),
+                      },
+                    ]);
+                  }}
+                  style={styles.memoryClearBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr.zaffyMemoryClearAll}
+                >
+                  <Text style={styles.memoryBtnText}>{tr.zaffyMemoryClearAll}</Text>
+                </Pressable>
+              ) : null}
               {memories.map((m) => (
                 <View key={m.id} style={styles.memoryRow}>
                   <Text style={styles.memoryText}>
@@ -771,8 +1091,13 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   </Text>
                   <View style={styles.memoryActions}>
                     {!m.user_approved ? (
-                      <Pressable onPress={() => void approveMemory(m)} style={styles.memoryBtn}>
-                        <Text style={styles.memoryBtnText}>Approve</Text>
+                      <Pressable
+                        onPress={() => void approveMemory(m)}
+                        style={styles.memoryBtn}
+                        accessibilityRole="button"
+                        accessibilityLabel={tr.a11yApproveMemory}
+                      >
+                        <Text style={styles.memoryBtnText}>{tr.a11yApproveMemory}</Text>
                       </Pressable>
                     ) : null}
                     {/* Icon-only: without a name the reader announces "button" twice

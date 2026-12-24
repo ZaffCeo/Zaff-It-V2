@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     gap: 5,
     backgroundColor: 'rgba(255,255,255,0.65)',
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 10,
     paddingVertical: 5,
     marginTop: 10,
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
   streakTitle: { fontSize: 15, fontWeight: '900' },
   hotChip: {
     backgroundColor: 'rgba(234,88,12,0.14)',
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },

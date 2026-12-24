@@ -50,12 +50,17 @@ import { WARM } from '@zaff-it/shared/warm';
 /**
  * Active tab colours, per the approved dock spec.
  *
- * The selected tab is a **deep espresso pillow** carrying a white filled icon.
+ * The selected tab is a **leaf-green pillow** carrying a white filled icon.
  * That inversion is the whole point: on a pearlescent cream dock, a cream
- * capsule behind a dark glyph is a whisper, while a near-black pill with a white
- * glyph is the one high-contrast object on the bar — and the bar already has a
+ * capsule behind a dark glyph is a whisper, while a saturated pill with a white
+ * glyph is the one high-contrast object in the row — and the bar already has a
  * gold disc competing for attention, so the selected tab must win by *value*
- * rather than by colour.
+ * rather than by tint.
+ *
+ * It is `WARM.cta` — the AA-safe leaf (white on it is 4.80:1) — and not
+ * `WARM.leaf`, the brighter brief green (white on it is 3.26:1): the 11pt label
+ * sits on this fill, so the fill has to be the legal one. `WARM.leaf` survives
+ * as the selection dot and as icon tints, where no type sits on it.
  */
 const PILL_ACTIVE = WARM.cta;
 /** The glyph inside the espresso pill. Pure white, not cream: it must not read gold-tinted. */
@@ -98,6 +103,10 @@ export interface TabBarItemProps {
   onPressFeedback?: () => void;
   /** Scales the icon/label for very narrow bars. */
   compact?: boolean;
+  /** This slot's position in the row, so the capsule can tell which way it moved. */
+  index?: number;
+  /** The row's focused position. Compared with `index` to get the travel direction. */
+  focusedIndex?: number;
 }
 
 export function TabBarItem({
@@ -110,9 +119,21 @@ export function TabBarItem({
   reduceMotion = false,
   onPressFeedback,
   compact = false,
+  index = 0,
+  focusedIndex = 0,
 }: TabBarItemProps): React.ReactElement {
   const press = useAnimatedValue(1);
   const active = useAnimatedValue(focused ? 1 : 0);
+  /*
+   * The capsule's horizontal entrance, in dp.
+   *
+   * A value rather than a prop: the direction is only knowable once the focus
+   * has actually changed, and React 19 forbids reading a ref during render — so
+   * the effect writes the starting offset into this value and springs it to 0,
+   * which keeps the render a pure function of props.
+   */
+  const slide = useAnimatedValue(0);
+  const previousFocus = useRef(focusedIndex);
   const badgePop = useAnimatedValue(1);
   const previousBadge = useRef(badgeCount);
 
@@ -124,17 +145,50 @@ export function TabBarItem({
    * state, so the loop is gone: the pill simply cross-fades in over 200ms.
    */
   useEffect(() => {
+    const previous = previousFocus.current;
+    previousFocus.current = focusedIndex;
     if (reduceMotion) {
       active.setValue(focused ? 1 : 0);
+      slide.setValue(0);
       return;
     }
-    Animated.timing(active, {
-      toValue: focused ? 1 : 0,
-      duration: 200,
-      easing: Easing.out(Easing.cubic),
+    if (!focused) {
+      /*
+       * Leaving is a short fade, not a spring: the capsule is on its way out and
+       * an overshoot on an object that is disappearing is noise. 120ms is the
+       * `fast` rung, so the old pill is gone before the new one finishes
+       * arriving — which is what makes the two states read as one selection.
+       */
+      Animated.timing(active, {
+        toValue: 0,
+        duration: MOTION.fast,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }).start();
+      return;
+    }
+    /*
+     * Arriving is a spring with a visible, small overshoot (scale 0.86 → 1.04 →
+     * 1). The reference docks all do this: the pill *lands*, which is the cue
+     * that the tap was received. `springSnappy` is the snappiest recipe in the
+     * contract, so the whole landing is inside ~200ms.
+     */
+    slide.setValue(Math.sign(index - previous) * 10);
+    Animated.spring(slide, {
+      toValue: 0,
+      damping: MOTION.springSnappy.damping,
+      stiffness: MOTION.springSnappy.stiffness,
+      mass: MOTION.springSnappy.mass,
       useNativeDriver: true,
     }).start();
-  }, [active, focused, reduceMotion]);
+    Animated.spring(active, {
+      toValue: 1,
+      damping: MOTION.springSnappy.damping,
+      stiffness: MOTION.springSnappy.stiffness,
+      mass: MOTION.springSnappy.mass,
+      useNativeDriver: true,
+    }).start();
+  }, [active, focused, focusedIndex, index, reduceMotion, slide]);
 
   /* Badge: pop when the number changes. */
   useEffect(() => {
@@ -153,10 +207,16 @@ export function TabBarItem({
 
   const handlePressIn = () => {
     if (reduceMotion) return;
-    Animated.timing(press, {
-      toValue: 0.96,
-      duration: MOTION.fast,
-      easing: Easing.out(Easing.quad),
+    /*
+     * 0.94 on a spring rather than 0.96 on a ramp: the deeper scale is what the
+     * thumb can actually feel under the glass, and the spring reaches it in
+     * ~90ms (`tap`) instead of easing into it over 120ms.
+     */
+    Animated.spring(press, {
+      toValue: 0.94,
+      damping: MOTION.springSnappy.damping,
+      stiffness: MOTION.springSnappy.stiffness,
+      mass: MOTION.springSnappy.mass,
       useNativeDriver: true,
     }).start();
   };
@@ -178,7 +238,12 @@ export function TabBarItem({
   };
 
   const glowOpacity = active.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
-  const glowScale = active.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] });
+  /*
+   * The capsule's entrance: it grows into place and slides in from the side the
+   * selection came from. Both are transforms, so this is one UI-thread layer
+   * with the opacity — no layout, no re-render.
+   */
+  const glowScale = active.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] });
 
   /*
    * The selected icon rises 1dp inside its pill.
@@ -189,7 +254,17 @@ export function TabBarItem({
    */
   const lift = active.interpolate({ inputRange: [0, 1], outputRange: [0, -2] });
 
-  const iconSize = compact ? 19 : 20;
+  /*
+   * Glyph and label sizes.
+   *
+   * The icons were 20dp with an 11pt label — under the 22dp that the reference
+   * docks sit at, and it showed: at arm's length on a 360dp phone the four
+   * outline glyphs read as four small marks and the bar looked emptier than it
+   * is. 22dp is the smallest size at which `basket-outline` and `compass-outline`
+   * keep their gaps; the 11pt label is the type floor (`TYPE_FLOOR`), so the
+   * label cannot grow to match and the icon carries the weight instead.
+   */
+  const iconSize = compact ? 20 : 22;
   const labelSize = compact ? 10 : 11;
 
   /* The visible label follows the customer's language; English is the fallback. */
@@ -238,7 +313,7 @@ export function TabBarItem({
               styles.capsule,
               {
                 opacity: glowOpacity,
-                transform: [{ scale: glowScale }],
+                transform: [{ translateX: slide }, { scale: glowScale }],
               },
             ]}
           />
@@ -282,9 +357,13 @@ export function TabBarItem({
           The selection dot under the active label.
           
           It is a second, quieter confirmation of the same state — the capsule
-          highlights *what* is selected, the dot marks *where* in the row. Reserve
-          its height in both states so switching tabs never changes the item's
-          box and the label row cannot jump by 4dp on a press.
+          highlights *what* is selected, the dot marks *where* in the row.
+
+          It is taken **out of the flow** on purpose. Reserving 10dp for it at
+          the bottom of the item pushed the whole block up by 5dp, which put the
+          active capsule 4dp from the bar's top edge while the inactive glyphs had
+          air above them — the selected tab looked like it was sliding off the
+          bar. Absolute, it sits below the label and costs no vertical budget.
         */}
         <View style={styles.dotSlot} pointerEvents="none">
           {focused ? <Animated.View style={[styles.dot, { opacity: glowOpacity }]} /> : null}
@@ -317,8 +396,8 @@ const styles = StyleSheet.create({
    */
   capsule: {
     position: 'absolute',
-    width: 56,
-    height: 32,
+    width: 58,
+    height: 34,
     borderRadius: RADII.full,
     backgroundColor: PILL_ACTIVE,
     // The pill is the selected state; it needs to sit *on* the dock, so it casts
@@ -332,22 +411,24 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   iconStack: {
-    width: 40,
-    height: 26,
+    width: 44,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  /** Always-present spacer so the label row never shifts between states. */
+  /** Never in flow: see the JSX comment. */
   dotSlot: {
-    height: 9,
-    marginTop: 1,
+    position: 'absolute',
+    bottom: -8,
+    left: 0,
+    right: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dot: {
     width: 4,
     height: 4,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: DOT,
   },
   label: {

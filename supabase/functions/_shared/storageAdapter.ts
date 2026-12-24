@@ -258,8 +258,7 @@ export function supabasePrivateAdapter(params: {
       return {
         exists: true,
         byteSize: typeof hit.metadata?.size === 'number' ? hit.metadata.size : null,
-        contentType:
-          typeof hit.metadata?.mimetype === 'string' ? hit.metadata.mimetype : null,
+        contentType: typeof hit.metadata?.mimetype === 'string' ? hit.metadata.mimetype : null,
       };
     },
 

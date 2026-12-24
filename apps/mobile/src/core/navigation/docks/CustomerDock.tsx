@@ -436,6 +436,8 @@ export function CustomerDock({
         reduceMotion={reduced}
         onPressFeedback={() => tapHaptic(Haptics.ImpactFeedbackStyle.Light)}
         compact={barWidth < 340}
+        index={index}
+        focusedIndex={state.index}
       />
     );
   };

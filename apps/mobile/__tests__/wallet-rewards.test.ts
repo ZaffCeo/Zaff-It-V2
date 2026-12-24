@@ -104,7 +104,10 @@ test('every FAQ entry has both a question and an answer', () => {
  */
 test('a perk that is not live says why, and never promises a discount', () => {
   for (const perk of REDEMPTIONS.filter((p) => !p.redeemableAtCheckout)) {
-    assert.ok(perk.unavailableReason && perk.unavailableReason.length > 20, `${perk.id} needs a reason`);
+    assert.ok(
+      perk.unavailableReason && perk.unavailableReason.length > 20,
+      `${perk.id} needs a reason`,
+    );
     const message = redemptionMessage(perk, 10_000);
     assert.ok(message.length > 0, `${perk.id}: no message`);
     assert.ok(!/turn on/i.test(message), `${perk.id}: must not send the customer to a toggle`);

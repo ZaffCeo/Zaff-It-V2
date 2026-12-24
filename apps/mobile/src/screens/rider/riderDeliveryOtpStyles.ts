@@ -260,15 +260,4 @@ export const styles = StyleSheet.create({
     color: STATUS_COLORS.warningBright,
     fontVariant: ['tabular-nums'],
   },
-  stateContainer: {
-    flex: 1,
-    padding: SPACING.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.md,
-  },
-  stateTitle: { ...TYPOGRAPHY.headlineMd, color: SURFACE_DARK.textPrimary, textAlign: 'center' },
-  stateBody: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary, textAlign: 'center' },
-  skeletonWrap: { padding: SPACING.screenPadding, gap: SPACING.md },
-  skeletonCard: { height: 160, borderRadius: RADII.lg, backgroundColor: SURFACE_DARK.surface2 },
 });

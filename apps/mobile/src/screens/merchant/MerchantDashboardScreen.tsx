@@ -33,6 +33,7 @@ import { useMerchantDashboard } from '@/features/merchant/hooks/useMerchantDashb
 export type { ScreenLoadState, MerchantDashboardMetrics } from '@/features/merchant/types';
 import type { MerchantDashboardMetrics, ScreenLoadState } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface MerchantDashboardScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -173,71 +174,34 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
   }, [metrics.activeSlaSecondsRemaining]);
 
   if (loadState === 'loading') {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <View style={styles.container}>
-          <View style={styles.skeletonHeader} />
-          <View style={styles.skeletonCardLg} />
-          <View style={styles.skeletonRow}>
-            <View style={styles.skeletonCardSm} />
-            <View style={styles.skeletonCardSm} />
-          </View>
-          <View style={styles.skeletonCardMd} />
-        </View>
-      </SafeAreaView>
-    );
+    return <ScreenSkeleton variant="dashboard" back={false} />;
   }
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <View style={styles.stateContainer}>
-          <View style={[styles.stateBadge, { backgroundColor: STATUS_COLORS.errorBgDark }]}>
-            <Text style={[styles.stateBadgeText, { color: STATUS_COLORS.errorBright }]}>
-              SYNC ERROR
-            </Text>
-          </View>
-          <Text style={styles.stateTitle}>{t.mdUnavailable}</Text>
-          <Text style={styles.stateBody}>{errorMessage}</Text>
-          <TouchableOpacity
-            style={styles.primaryCta}
-            onPress={handleRefresh}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={t.mdRetryA11y}
-          >
-            <Text style={styles.primaryCtaText}>{t.mdRetrySync}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        badge={t.mdSyncErrorBadge}
+        title={t.mdUnavailable}
+        body={errorMessage}
+        retryLabel={t.mdRetrySync}
+        retryA11yLabel={t.mdRetryA11y}
+        onRetry={handleRefresh}
+        back={false}
+      />
     );
   }
 
   if (loadState === 'empty') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <View style={styles.stateContainer}>
-          <View style={[styles.stateBadge, { backgroundColor: BRAND_COLORS.goldenYellowGlow }]}>
-            <Text style={[styles.stateBadgeText, { color: SURFACE_DARK.brandOnDark }]}>
-              NO ORDERS YET
-            </Text>
-          </View>
-          <Text style={styles.stateTitle}>Ready for Today&apos;s First Order</Text>
-          <Text style={styles.stateBody}>
-            Your store is connected to the Makrana dispatch network. Keep your inventory updated to
-            receive orders.
-          </Text>
-          <TouchableOpacity
-            style={styles.primaryCta}
-            onPress={onOpenInventory ?? handleRefresh}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={t.mdCheckInvA11y}
-          >
-            <Text style={styles.primaryCtaText}>{t.mdReviewInventory}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenEmptyState
+        badge={t.mdEmptyBadge}
+        title={t.mdEmptyTitle}
+        body={t.mdEmptyBody}
+        ctaLabel={t.mdReviewInventory}
+        ctaA11yLabel={t.mdCheckInvA11y}
+        onCtaPress={onOpenInventory ?? handleRefresh}
+        back={false}
+      />
     );
   }
 
@@ -466,6 +430,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
                 style={styles.modalCancelBtn}
                 onPress={() => setCloseModalVisible(false)}
                 accessibilityRole="button"
+                accessibilityLabel={t.mdKeepOpen}
               >
                 <Text style={styles.modalCancelText}>{t.mdKeepOpen}</Text>
               </TouchableOpacity>
@@ -473,6 +438,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
                 style={styles.modalConfirmBtn}
                 onPress={() => commitStoreToggle(false)}
                 accessibilityRole="button"
+                accessibilityLabel={t.mdCloseStore}
               >
                 <Text style={styles.modalConfirmText}>{t.mdCloseStore}</Text>
               </TouchableOpacity>

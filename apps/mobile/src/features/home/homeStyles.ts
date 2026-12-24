@@ -21,6 +21,7 @@ const ON_BRAND = BRAND_FAMILY.onBrand;
 import {
   brandAlpha,
   BRAND_COLORS,
+  CARD,
   RADII,
   SPACING,
   TOUCH_TARGETS,
@@ -77,36 +78,22 @@ export const styles = StyleSheet.create({
     marginTop: SPACING.xs,
     marginBottom: SPACING.md,
   },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: SPACING.xs,
-  },
   /*
-   * One heading size for every section, and 700 rather than 800.
-   *
-   * The screen used to shout in four places at once — 800 here, 900 on a chip, 800 on
-   * store names, 700 on buttons — which flattens the hierarchy: the eye finds nothing
-   * dominant because everything is. 18/700 with a touch of negative tracking reads as
-   * a heading; the muted 12.5 below it is a line of text.
+   * A pill, because a bare "See All →" next to a 20dp heading read as part of the
+   * heading. The pill is the action; the heading is the name.
    */
-  sectionTitle: {
-    fontSize: 18,
-    lineHeight: 23,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
   seeAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    minHeight: TOUCH_TARGETS.minSize,
-    paddingHorizontal: SPACING.xs,
+    gap: 2,
+    minHeight: 30,
+    paddingLeft: SPACING.sm,
+    paddingRight: SPACING.xs + 2,
+    borderRadius: RADII.full,
   },
   seeAllText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12.5,
+    fontWeight: '700',
     letterSpacing: -0.1,
   },
   /*
@@ -237,24 +224,6 @@ export const styles = StyleSheet.create({
   // ---- Shop By Category grid ----
   // ---- Themed horizontal rows ----
   rowSection: { marginTop: SPACING.lg },
-  /*
-   * `flex: 1` + `minWidth: 0`. Without the zero minimum a long row title keeps
-   * its intrinsic width on web and the badge is drawn *over* it — "Steal Deals —
-   * Under ₹99 Store" ran into "FAST MOVING" and both were unreadable. The title
-   * now takes what is left and ellipsises inside it.
-   */
-  rowTitleWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1, minWidth: 0 },
-  /*
-   * The promise line under a row title ("Fresh From Mandi, daily Delivery.").
-   * Two lines maximum so a long translation cannot push the cards below the fold.
-   */
-  rowSubtitle: {
-    fontSize: 12.5,
-    lineHeight: 17,
-    fontWeight: '400',
-    marginTop: 2,
-    marginBottom: 2,
-  },
   rowBadge: {
     flexShrink: 0,
     backgroundColor: brandAlpha(0.2),
@@ -279,30 +248,26 @@ export const styles = StyleSheet.create({
    * as a card sitting on paper rather than as a box drawn on it.
    */
   rowCard: {
-    borderRadius: RADII.md,
-    padding: 6,
-    shadowColor: WARM.cta,
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    borderRadius: RADII.lg,
+    padding: 8,
+    ...CARD.flat.layers.ambient,
   },
   rowCardVisual: {
-    height: 104,
-    borderRadius: RADII.sm,
+    height: 112,
+    borderRadius: RADII.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   rowCardArt: { fontSize: 44 },
   rowCardBadge: {
     position: 'absolute',
-    top: 4,
-    left: 4,
+    top: 6,
+    left: 6,
     // The discount badge is an offer, not an action — terracotta, always.
     backgroundColor: WARM.offer,
-    borderRadius: 4,
-    paddingHorizontal: 5,
+    borderRadius: RADII.sm,
+    paddingHorizontal: 6,
     paddingVertical: 2,
   },
   rowCardBadgeText: {
@@ -319,7 +284,26 @@ export const styles = StyleSheet.create({
     minHeight: 30,
   },
   /* Unit under the name, tabular so '500 g' and '1 kg' line up down a rail. */
-  rowCardUnit: { fontSize: 11, marginTop: 1, fontVariant: ['tabular-nums'] },
+  /* Unit and scarcity share one muted row: the pack size on the left, "Only 4
+     left" on the right, so the count never pushes the card taller. */
+  rowCardMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 1,
+  },
+  rowCardUnit: { fontSize: 11, fontVariant: ['tabular-nums'] },
+  /* Pushed to the right edge, so the unit stays beside its diet mark. */
+  rowCardLow: { fontSize: 11, fontWeight: '800', marginLeft: 'auto' },
+  rowCardBrandSlot: { height: 16, justifyContent: 'flex-end', marginTop: 2 },
+  /* The brand eyebrow: a label, so smaller than the name and tracked out. */
+  rowCardBrand: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
   rowCardPriceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -335,7 +319,7 @@ export const styles = StyleSheet.create({
    * 16 against an 11 mrp is the whole hierarchy in two numbers: what it costs, what it
    * used to cost, and no doubt about which is which.
    */
-  rowCardPrice: { fontSize: 17, lineHeight: 21, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rowCardPrice: { fontSize: 18, lineHeight: 22, fontWeight: '800', fontVariant: ['tabular-nums'] },
   rowCardMrp: {
     fontSize: 11,
     fontWeight: '400',
@@ -347,10 +331,10 @@ export const styles = StyleSheet.create({
        money" on a tile that otherwise opens the product sheet. */
     flexDirection: 'row',
     gap: 1,
-    paddingHorizontal: 8,
-    height: 28,
-    minWidth: 28,
-    borderRadius: 999,
+    paddingHorizontal: 9,
+    height: 30,
+    minWidth: 30,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -363,11 +347,12 @@ export const styles = StyleSheet.create({
   rowCardStepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: RADII.sm,
+    borderRadius: RADII.full,
+    overflow: 'hidden',
   },
   rowCardStepBtn: {
-    width: 26,
-    height: 28,
+    width: 28,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -376,7 +361,7 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: ON_BRAND,
   },
   // ---- Nearby stores ----
   /* A breath under the heading: they were touching, which read as one wrapped
@@ -389,7 +374,6 @@ export const styles = StyleSheet.create({
    * descenders touching. A subtitle is 500 and needs a 4dp gap to stop looking like a
    * wrap of the line above it.
    */
-  storesCount: { fontSize: 12.5, lineHeight: 17, fontWeight: '400', marginTop: 3 },
   storeCard: {
     width: 224,
     borderRadius: RADII.md,
@@ -409,7 +393,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   storeOpenChip: {
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
@@ -461,14 +445,10 @@ export const styles = StyleSheet.create({
     gap: 6,
     maxWidth: '92%',
     backgroundColor: '#1A1D20',
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: SPACING.md,
     paddingVertical: 9,
-    shadowColor: '#000',
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 6,
+    ...CARD.floating.layers.key,
   },
   homeToastText: {
     flexShrink: 1,
@@ -477,27 +457,6 @@ export const styles = StyleSheet.create({
     color: BRAND_COLORS.pureWhite,
   },
   // ---- Parchi modal ----
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'flex-end',
-  },
-  modalSheet: {
-    borderTopLeftRadius: RADII.xl,
-    borderTopRightRadius: RADII.xl,
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.sm,
-    paddingBottom: SPACING.xl,
-    maxHeight: '86%',
-  },
-  modalGrabber: {
-    alignSelf: 'center',
-    width: 44,
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(148,163,184,0.5)',
-    marginBottom: SPACING.md,
-  },
   parchiModalHeader: {
     flexDirection: 'row',
     alignItems: 'center',

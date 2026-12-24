@@ -273,11 +273,11 @@ const RequestItCard: React.FC<{ width: number; onPress?: () => void }> = ({ widt
           <Ionicons name={REQUEST_IT_TILE.icon} size={24} color={SURFACE_DARK.brandOnDark} />
         </View>
         <Text style={[styles.requestLabel, { color: SURFACE_DARK.brandOnDark }]} numberOfLines={1}>
-          {REQUEST_IT_TILE.title}
+          {tr.reqItTitle ?? REQUEST_IT_TILE.title}
         </Text>
         <View style={[styles.requestChip, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
           <Text style={[styles.requestChipText, { color: BRAND_COLORS.charcoalBlack }]}>
-            SPECIAL
+            {tr.reqItChip}
           </Text>
         </View>
       </LinearGradient>

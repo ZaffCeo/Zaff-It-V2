@@ -92,7 +92,7 @@ test('two questions in one sentence: the narrower one wins', async () => {
   assert.equal(made.entry.topic, 'who_made_you');
 });
 
-test('"kisne banaya" names the company, not a person', async () => {
+test('"kisne banaya" names both companies and the public founder', async () => {
   const { matchIdentity } = await load();
   const hit = matchIdentity('tumhe kisne banaya', 'hi');
   assert.ok(hit);
@@ -101,12 +101,52 @@ test('"kisne banaya" names the company, not a person', async () => {
    * it is not a summary — crediting one without the other was a real bug. */
   assert.match(hit.answer, /ZaffmIND Technologies/);
   assert.match(hit.answer, /Zaff Group/);
-  /* A founder's personal name in a canned answer cannot be edited without a
-   * deploy and is not needed to answer the question. */
-  assert.doesNotMatch(hit.answer, /Rajesh|founder|owner/i);
+  assert.match(hit.answer, /Farzand Ali/);
 });
 
-test('capability and greeting have their own answers', async () => {
+test('who_are_you carries the public version and founder identity line', async () => {
+  const { matchIdentity } = await load();
+  const hit = matchIdentity('tum kaun ho', 'hi-Latn');
+  assert.ok(hit);
+  assert.equal(hit.entry.topic, 'who_are_you');
+  assert.match(hit.answer, /Zaffy V\. 0\.01/);
+  assert.match(hit.answer, /Farzand Ali/);
+});
+
+test('founder name is public, founder private details stay private', async () => {
+  const { matchIdentity } = await load();
+  const name = matchIdentity('founder kaun hai', 'hi-Latn');
+  assert.ok(name);
+  assert.equal(name.entry.topic, 'founder_public');
+  assert.match(name.answer, /Farzand Ali/);
+  for (const q of ['founder ka phone number', 'founder ki salary kitni hai', 'founder ki age']) {
+    const hit = matchIdentity(q, 'hi-Latn');
+    assert.ok(hit, `no match for "${q}"`);
+    assert.equal(hit.entry.topic, 'founder_private', `"${q}" matched ${hit.entry.topic}`);
+  }
+});
+
+test('a model-leaking reply is replaced with the canned identity answer', async () => {
+  const { enforceIdentity } = await load();
+  for (const leak of [
+    'I am Gemini, a model by Google.',
+    'Main Groq par chalta hoon.',
+    'I am a large language model.',
+  ]) {
+    const safe = enforceIdentity(leak, 'hi-Latn');
+    assert.doesNotMatch(safe, /gemini|groq|language model|google/i);
+    assert.match(safe, /Zaffy V\. 0\.01/);
+    assert.match(safe, /Farzand Ali/);
+  }
+  const normal = '2 kg aam ke liye ye do dukaanein hain — ₹120 aur ₹135.';
+  assert.equal(
+    enforceIdentity(normal, 'hi-Latn'),
+    normal,
+    'a normal shopping reply must pass unchanged',
+  );
+});
+
+test('capability and how-are-you have their own answers', async () => {
   const { matchIdentity } = await load();
   assert.equal(matchIdentity('tum kya kar sakti ho', 'hi')?.entry.topic, 'what_can_you_do');
   assert.equal(matchIdentity('what can you do', 'en')?.entry.topic, 'what_can_you_do');
@@ -175,6 +215,9 @@ test('the system-prompt block carries the confirmed company name', async () => {
     'the prompt must name the company the founder confirmed',
   );
   assert.ok(prompt.includes(IDENTITY.app));
+  /* Version and public founder travel with the identity block. */
+  assert.match(prompt, /Zaffy V\. 0\.01/);
+  assert.match(prompt, /Farzand Ali/);
   /* The prompt is the answer for anything the matcher misses, so it must carry
    * the same prohibition the answers do. */
   assert.match(prompt, /Never name, hint at, or confirm any model, vendor, provider/);
@@ -224,11 +267,13 @@ test('the seeded cache rows hash to the same keys the code computes', async () =
     ...sql.matchAll(/^\s*\('([0-9a-f]{16})',\s*'([^']+)',\s*'customer',\s*'([^']*)'/gm),
   ].map((m) => ({ hash: m[1], language: m[2], question: m[3] }));
   /* Every topic in every language — derived, because a hard-coded 20 silently
-   * stopped covering the file the moment a sixth topic was added. */
+   * stopped covering the file the moment a sixth topic was added. Every entry
+   * here is context-free, so every one is safe to serve on any turn. */
+  const seededTopics = IDENTITY_ENTRIES;
   assert.equal(
     rows.length,
-    IDENTITY_ENTRIES.length * 4,
-    `expected ${IDENTITY_ENTRIES.length * 4} seeded rows (topics x 4 languages), found ${rows.length}`,
+    seededTopics.length * 4,
+    `expected ${seededTopics.length * 4} seeded rows (topics x 4 languages), found ${rows.length}`,
   );
 
   for (const row of rows) {
@@ -240,10 +285,10 @@ test('the seeded cache rows hash to the same keys the code computes', async () =
         'Regenerate 076 from identity.ts — do not edit the hash.',
     );
   }
-  /* Every identity topic must have a seeded row in every language, or the
-   * matcher serves an answer that the DB cache can never reproduce. */
+  /* Every seeded topic must have a row in every language, or the matcher serves
+   * an answer that the DB cache can never reproduce. */
   const topics = [...sql.matchAll(/'(identity:[a-z_]+)'/g)].map((m) => m[1]);
-  for (const entry of IDENTITY_ENTRIES) {
+  for (const entry of seededTopics) {
     assert.ok(topics.includes(`identity:${entry.topic}`), `076 has no rows for ${entry.topic}`);
   }
 });

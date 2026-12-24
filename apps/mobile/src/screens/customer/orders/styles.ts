@@ -7,7 +7,16 @@
  */
 import { StyleSheet } from 'react-native';
 
-import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  BRAND_FAMILY,
+  CARD,
+  RADII,
+  RADIUS_ROLE,
+  SPACING,
+  TOUCH_TARGETS,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -26,12 +35,21 @@ export const styles = StyleSheet.create({
   headerTextWrap: {
     flex: 1,
   },
+  /*
+   * One line each, and the title may shrink rather than wrap.
+   *
+   * With no bound, "Orders & Support" + its subtitle took four lines at 360dp and
+   * the header grew into the first card — the state the audit screenshotted. A
+   * header is chrome: it must not change height with the copy in it.
+   */
   headerTitle: {
     fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    lineHeight: Math.round(TYPOGRAPHY.headlineMd.fontSize * 1.12),
     fontWeight: '700',
   },
   headerSub: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
+    lineHeight: Math.round(TYPOGRAPHY.bodySm.fontSize * 1.35),
     marginTop: 2,
   },
   iconBtn: {
@@ -53,10 +71,17 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: SPACING.xs,
   },
+  /* Under 380dp the Help pill costs the screen its own name: "Orders & Support" was
+     ellipsised to "Orders & Supp…" and so was the subtitle. The icon keeps the
+     affordance and the accessible name; only the visible word goes. */
+  supportTopBtnCompact: {
+    paddingHorizontal: 0,
+    width: TOUCH_TARGETS.minSize,
+  },
   supportTopText: {
     fontSize: TYPOGRAPHY.labelLg.fontSize,
     fontWeight: '700',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
   scrollContent: {
     padding: SPACING.screenPadding,
@@ -77,9 +102,10 @@ export const styles = StyleSheet.create({
   },
   card: {
     padding: SPACING.lg,
-    borderRadius: RADII.lg,
+    borderRadius: RADIUS_ROLE.card,
     borderWidth: 1,
     gap: SPACING.sm,
+    ...CARD.flat.layers.ambient,
   },
   orderTopRow: {
     flexDirection: 'row',
@@ -113,12 +139,15 @@ export const styles = StyleSheet.create({
   },
   actionRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: SPACING.sm,
     marginTop: SPACING.xs,
   },
   secondaryBtn: {
-    flex: 1,
+    flexGrow: 1,
+    minWidth: '47%',
     minHeight: TOUCH_TARGETS.minSize,
+    paddingHorizontal: SPACING.sm,
     borderRadius: RADII.md,
     borderWidth: 1,
     flexDirection: 'row',

@@ -391,15 +391,18 @@ export const MedicineScreen: React.FC = () => {
         <Pressable
           onPress={() => navigation.navigate('AddressBook')}
           accessibilityRole="button"
+          accessibilityLabel={`${selectedAddressLabel ?? t.medChooseAddress}. ${
+            selectedAddressId ? t.medTapToChange : t.medRequiredFirst
+          }`}
           style={[styles.card, styles.addressRow, { backgroundColor: surface.surface1 }]}
         >
           <Ionicons name="location-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.addressLabel, { color: surface.textPrimary }]}>
-              {selectedAddressLabel ?? 'Choose delivery address'}
+              {selectedAddressLabel ?? t.medChooseAddress}
             </Text>
             <Text style={[styles.addressHint, { color: surface.textMuted }]}>
-              {selectedAddressId ? 'Tap to change' : 'Required before ordering'}
+              {selectedAddressId ? t.medTapToChange : t.medRequiredFirst}
             </Text>
           </View>
           <Ionicons name="chevron-forward" size={18} color={surface.textMuted} />
@@ -442,6 +445,7 @@ export const MedicineScreen: React.FC = () => {
               <View style={styles.lineRow}>
                 <View style={styles.stepper}>
                   <Pressable
+                    hitSlop={5}
                     onPress={() => updateLine(i, { qty: Math.max(1, line.qty - 1) })}
                     accessibilityRole="button"
                     accessibilityLabel={t.medDecrease}
@@ -453,6 +457,7 @@ export const MedicineScreen: React.FC = () => {
                     {line.qty}
                   </Text>
                   <Pressable
+                    hitSlop={5}
                     onPress={() => updateLine(i, { qty: Math.min(20, line.qty + 1) })}
                     accessibilityRole="button"
                     accessibilityLabel={t.medIncrease}
@@ -481,6 +486,7 @@ export const MedicineScreen: React.FC = () => {
                 onPress={() => updateLine(i, { isGeneric: !line.isGeneric })}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: line.isGeneric }}
+                accessibilityLabel={t.medGenericSub}
                 style={styles.genericRow}
               >
                 <Ionicons
@@ -489,13 +495,18 @@ export const MedicineScreen: React.FC = () => {
                   color={line.isGeneric ? STATUS_COLORS.successTextLight : surface.textMuted}
                 />
                 <Text style={[styles.genericText, { color: surface.textSecondary }]}>
-                  Generic substitute OK — usually 30–60% cheaper
+                  {t.medGenericSub}
                 </Text>
               </Pressable>
             </View>
           ))}
 
-          <Pressable onPress={addLine} accessibilityRole="button" style={styles.addLineBtn}>
+          <Pressable
+            onPress={addLine}
+            accessibilityRole="button"
+            accessibilityLabel={t.medAddAnother}
+            style={styles.addLineBtn}
+          >
             <Ionicons name="add-circle-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
             <Text style={styles.addLineText}>{t.medAddAnother}</Text>
           </Pressable>
@@ -510,6 +521,7 @@ export const MedicineScreen: React.FC = () => {
             onPress={() => setNeedsPrescription(!needsPrescription)}
             accessibilityRole="checkbox"
             accessibilityState={{ checked: needsPrescription }}
+            accessibilityLabel={t.medScheduleH}
             style={styles.checkRow}
           >
             <Ionicons
@@ -518,7 +530,7 @@ export const MedicineScreen: React.FC = () => {
               color={needsPrescription ? STATUS_COLORS.successTextLight : surface.textMuted}
             />
             <Text style={[styles.checkText, { color: surface.textSecondary }]}>
-              These medicines need a doctor&apos;s prescription (Schedule H)
+              {t.medScheduleH}
             </Text>
           </Pressable>
           <Text style={[styles.helperText, { color: surface.textMuted }]}>
@@ -580,8 +592,12 @@ export const MedicineScreen: React.FC = () => {
         {orders.error !== null ? (
           <View style={styles.errorBanner}>
             <Text style={styles.errorText}>{orders.error}</Text>
-            <Pressable onPress={() => void orders.reload()} accessibilityRole="button">
-              <Text style={styles.errorRetry}>Retry</Text>
+            <Pressable
+              onPress={() => void orders.reload()}
+              accessibilityRole="button"
+              accessibilityLabel={t.retryBtn}
+            >
+              <Text style={styles.errorRetry}>{t.retryBtn}</Text>
             </Pressable>
           </View>
         ) : null}
@@ -590,13 +606,20 @@ export const MedicineScreen: React.FC = () => {
           onPress={() => void submit()}
           disabled={submitting || !signedIn}
           accessibilityRole="button"
+          accessibilityLabel={
+            signedIn
+              ? translateTemplate(t.medSendOrder, language, { amount: rupees(previewTotal) })
+              : t.medSignInToOrder
+          }
           style={[styles.submitBtn, { opacity: submitting || !signedIn ? 0.55 : 1 }]}
         >
           {submitting ? (
             <ActivityIndicator color={BRAND_COLORS.charcoalBlack} />
           ) : (
             <Text style={styles.submitText}>
-              {signedIn ? `Send order · ${rupees(previewTotal)}` : 'Sign in to order'}
+              {signedIn
+                ? translateTemplate(t.medSendOrder, language, { amount: rupees(previewTotal) })
+                : t.medSignInToOrder}
             </Text>
           )}
         </Pressable>
@@ -644,15 +667,16 @@ export const MedicineScreen: React.FC = () => {
                           hour: '2-digit',
                           minute: '2-digit',
                         })}
-                        {o.is_night_order ? ' · night' : ''}
-                        {o.prescription_required ? ' · Rx needed' : ''}
+                        {o.is_night_order ? ` · ${t.medNightOrder}` : ''}
+                        {o.prescription_required ? ` · ${t.medRxNeeded}` : ''}
                       </Text>
                       {canCancel(o) ? (
                         <Pressable
                           onPress={() => void cancelOrder(o.id)}
                           accessibilityRole="button"
+                          accessibilityLabel={`${t.medCancelOrder} — ${o.items.map((i) => i.name).join(', ')}`}
                         >
-                          <Text style={styles.cancelLink}>Cancel</Text>
+                          <Text style={styles.cancelLink}>{t.medCancelOrder}</Text>
                         </Pressable>
                       ) : null}
                     </View>

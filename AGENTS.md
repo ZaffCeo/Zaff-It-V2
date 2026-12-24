@@ -53,29 +53,29 @@ interactive picker (`? How should your agent access Context7?`) and in a
 non-interactive shell it hangs on that prompt and then exits without writing
 anything. The flags are the point, not decoration:
 
-| Flag | Why it is needed |
-|---|---|
-| `--cursor` | picks the client; `--vscode`, `--codex`, `--claude`, `--opencode`, `--gemini`, `--copilot` also work |
-| `--mcp` | MCP server mode. The alternative, `--cli`, installs a skill that shells out to `ctx7` — which cannot work in this sandbox (see below) |
-| `--oauth` | browser sign-in per person. Without it the CLI wants an API key |
-| `--project` | writes `.cursor/` in the repo instead of the home directory, so the setup is reviewable and shared |
-| `--yes` | skips the remaining prompts |
+| Flag        | Why it is needed                                                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `--cursor`  | picks the client; `--vscode`, `--codex`, `--claude`, `--opencode`, `--gemini`, `--copilot` also work                                  |
+| `--mcp`     | MCP server mode. The alternative, `--cli`, installs a skill that shells out to `ctx7` — which cannot work in this sandbox (see below) |
+| `--oauth`   | browser sign-in per person. Without it the CLI wants an API key                                                                       |
+| `--project` | writes `.cursor/` in the repo instead of the home directory, so the setup is reviewable and shared                                    |
+| `--yes`     | skips the remaining prompts                                                                                                           |
 
 **But the agent sandbox cannot reach it.** Measured 2026-12-08:
 `mcp.context7.com` and `context7.com` both fail at TLS with
 `SSL_ERROR_SYSCALL`, status `000` — the network allowlist does not include them.
-So an agent running *here* must not plan around Context7; see the failure mode
+So an agent running _here_ must not plan around Context7; see the failure mode
 below.
 
 `scripts/api-lookup.mjs` is the local substitute and is **more precise for this
 repo**, because it reads the `.d.ts` of the version in the lockfile rather than
 the latest published version. Both are useful, for different questions:
 
-| Question | Tool |
-|---|---|
-| "What does this installed version actually accept?" | `api-lookup.mjs` |
-| "What is the current recommended way to do X in this library?" | Context7 |
-| "What changed between the pinned version and today?" | `check-doc-drift.mjs` |
+| Question                                                       | Tool                  |
+| -------------------------------------------------------------- | --------------------- |
+| "What does this installed version actually accept?"            | `api-lookup.mjs`      |
+| "What is the current recommended way to do X in this library?" | Context7              |
+| "What changed between the pinned version and today?"           | `check-doc-drift.mjs` |
 
 ### The trap: Context7 answers about `latest`, this repo is pinned
 
@@ -96,20 +96,20 @@ package's latest version and classifies the gap. Re-measured with `check-doc-dri
 not a memory of it — an earlier version of this table still claimed supabase-js
 was 71 minors behind after the app had moved to 2.120):
 
-| package | pinned (installed) | latest | gap |
-|---|---|---|---|
-| @supabase/supabase-js | 2.120.0 | 2.120.0 | same |
-| expo | 58.1.1 | 58.1.3 | patch |
-| expo-image | 58.0.19 | 58.0.19 | same |
-| react-native | 0.88.1 | 0.89.0 | minor |
-| react / react-dom | 19.3.0 | 19.3.1 | patch |
-| @shopify/flash-list | 2.3.3 | 2.3.3 | same |
-| react-native-reanimated | 4.7.1 | 4.8.1 | minor |
-| react-native-safe-area-context | 5.11.1 | 5.11.1 | same |
-| react-native-screens | 4.31.0 | 4.31.0 | same |
-| @react-navigation/native | 7.5.3 | 7.5.3 | same |
-| @react-navigation/native-stack | 7.21.2 | 7.21.2 | same |
-| **typescript** | **5.8.3** | **7.0.2** | **major** |
+| package                        | pinned (installed) | latest    | gap       |
+| ------------------------------ | ------------------ | --------- | --------- |
+| @supabase/supabase-js          | 2.120.0            | 2.120.0   | same      |
+| expo                           | 58.1.1             | 58.1.3    | patch     |
+| expo-image                     | 58.0.19            | 58.0.19   | same      |
+| react-native                   | 0.88.1             | 0.89.0    | minor     |
+| react / react-dom              | 19.3.0             | 19.3.1    | patch     |
+| @shopify/flash-list            | 2.3.3              | 2.3.3     | same      |
+| react-native-reanimated        | 4.7.1              | 4.8.1     | minor     |
+| react-native-safe-area-context | 5.11.1             | 5.11.1    | same      |
+| react-native-screens           | 4.31.0             | 4.31.0    | same      |
+| @react-navigation/native       | 7.5.3              | 7.5.3     | same      |
+| @react-navigation/native-stack | 7.21.2             | 7.21.2    | same      |
+| **typescript**                 | **5.8.3**          | **7.0.2** | **major** |
 
 The two that matter:
 
@@ -141,9 +141,22 @@ than assuming:
 - `node scripts/check-structure.mjs` — per-file line, hex-literal and modal
   budgets. A file that grows past its budget fails **even if the code is correct**,
   and a file that shrinks fails too (the budget must be lowered with it).
+- `node --test apps/mobile/__tests__/tap-target.test.ts` — every pressable with an
+  explicit size under 44dp must pad itself with `hitSlop` (`ceil((44 - size) / 2)`,
+  or `TOUCH_TARGETS.hitSlopDefault` when 8 is enough). 28 controls failed the first
+  run; the ceiling is 0 and may only go down.
 - `node scripts/i18n-audit.mjs` — untranslated customer strings; every new UI
-  string needs all four locales (`en`, `hi`, `hi-Latn`, `mwr`).
-- `npm run verify` — thirteen gates including the web export. `dist/` is
+  string needs all four locales (`en`, `hi`, `hi-Latn`, `mwr`). The count reached
+  **zero** on 2026-12-23 and the baseline (`i18n-baseline.json`) is `{total: 0}`,
+  so the first new hardcoded string fails the suite. A `label` or `title` next to
+  its `labelKey` / `titleKey` is a deliberate English fallback, not debt.
+- A screen's "could not load" branch renders `<ScreenErrorState>` from
+  `@/shared/ui`. Seven screens had drawn it by hand, five different buttons for
+  the same button and three English-only bodies; `__tests__/screen-error-state.test.ts`
+  now fails on a new hand-rolled one.
+- `npm run verify` — fourteen gates including the web export and CI's own
+  Prettier check (added 2026-12-23 after an unformatted round cost a CI cycle).
+  `dist/` is
   committed and must be rebuilt (`npm run build`) whenever source changes, or the
   export gate fails on a stale fingerprint.
 
@@ -180,12 +193,12 @@ every push, by every agent, forever. Teach in that order.
    to let it regress.
 2. **A constant, next to its reason** — if the rule is a number, it belongs in
    code (`ACCENT_BUDGET`, `DELIVERY_RULE`, `DURATION`), not in prose. The comment
-   above it carries the *why*; the tests carry the *enforcement*.
+   above it carries the _why_; the tests carry the _enforcement_.
 3. **A line in this file** — for rules that cannot be tested (tone, ordering,
    "ask before merging"). Short, imperative, one line each. This file is 150
    lines; at 400 nobody reads it, including agents.
 4. **A sentence in chat** — works for exactly one session. If it matters, say
-   *"likh do"* in the same turn, or expect it to evaporate.
+   _"likh do"_ in the same turn, or expect it to evaporate.
 
 ### The shape of a teachable rule
 
@@ -211,9 +224,9 @@ Counter: docs/design/colour-audit.md, the table before/after
 ### What does not work
 
 - **Pasting an article.** The rules in it are usually already known; what is
-  missing is the *measurement* of whether this codebase obeys them. Send the
-  claim, not the article: *"check if we break this, and if we do, fix it and pin
-  it."* That instruction produced the dark-ramp bug above; the article did not.
+  missing is the _measurement_ of whether this codebase obeys them. Send the
+  claim, not the article: _"check if we break this, and if we do, fix it and pin
+  it."_ That instruction produced the dark-ramp bug above; the article did not.
 - **Adjectives as specifications.** "Premium", "modern", "next level" cannot be
   tested, so they get re-litigated every session. Attach a reference screen or a
   number.

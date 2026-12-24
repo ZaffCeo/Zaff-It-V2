@@ -8,7 +8,14 @@
  * See docs/CODE_STRUCTURE.md.
  */
 import { StyleSheet } from 'react-native';
-import { brandAlpha, BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_FAMILY,
+  brandAlpha,
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BRAND_COLORS.goldenYellow },
@@ -55,7 +62,6 @@ export const styles = StyleSheet.create({
     paddingTop: '30%' as unknown as number,
     paddingHorizontal: SPACING.lg,
   },
-  emptyMascot: { fontSize: 52 },
   emptyTitle: {
     fontSize: TYPOGRAPHY.headlineLg.fontSize,
     fontWeight: '900',
@@ -118,12 +124,11 @@ export const styles = StyleSheet.create({
   zaffyAvatar: {
     width: 22,
     height: 22,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  zaffyAvatarText: { fontSize: 12 },
   zaffyName: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '900',
@@ -134,7 +139,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 3,
     backgroundColor: brandAlpha(0.18),
-    borderRadius: 999,
+    borderRadius: RADII.full,
     paddingHorizontal: 7,
     paddingVertical: 2,
     marginLeft: 'auto',
@@ -177,7 +182,7 @@ export const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
   retryBtnText: {
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     fontSize: 12,
     fontWeight: '700',
   },
@@ -273,7 +278,7 @@ export const styles = StyleSheet.create({
   sendBtn: {
     width: 42,
     height: 42,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
     justifyContent: 'center',
@@ -398,4 +403,88 @@ export const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   memoryBtnText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '800', fontSize: 11 },
+
+  memoryClearBtn: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    marginBottom: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    borderColor: BRAND_COLORS.charcoalBlack,
+  },
+  memoryPromptCard: {
+    maxWidth: '88%',
+    backgroundColor: 'rgba(255,235,153,0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,235,153,0.3)',
+    borderRadius: RADII.md,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginVertical: 4,
+  },
+  memoryPromptHead: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  memoryPromptTitle: { fontSize: 12, fontWeight: '800', color: BRAND_COLORS.goldSoftStrong },
+  memoryPromptText: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    color: BRAND_COLORS.pureWhite,
+    lineHeight: 19,
+  },
+  memoryPromptActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  memoryPromptDelete: {
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  memoryPromptDeleteText: { color: BRAND_COLORS.pureWhite, fontWeight: '700', fontSize: 11 },
+  memoryPromptDone: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: BRAND_COLORS.goldSoftStrong,
+    marginTop: 6,
+  },
+  helpCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  helpBlock: { marginTop: 4 },
+  helpBody: {
+    color: 'rgba(255,255,255,0.78)',
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    lineHeight: 19,
+    marginTop: 3,
+  },
+  feedbackRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 8,
+  },
+  feedbackBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(255,235,153,0.12)',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  feedbackBtnText: { fontSize: 11, fontWeight: '700', color: BRAND_COLORS.goldSoftStrong },
+  feedbackThanks: { fontSize: 11, fontWeight: '700', color: BRAND_COLORS.goldSoftStrong },
+  waitlistBtn: {
+    marginTop: 8,
+    alignSelf: 'flex-start',
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  waitlistBtnText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '800', fontSize: 12 },
 });

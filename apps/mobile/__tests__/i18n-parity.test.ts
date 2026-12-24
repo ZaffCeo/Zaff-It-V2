@@ -90,7 +90,49 @@ test('the non-English locales are actually translated', async () => {
  * currency or a phone-number placeholder.
  */
 const LATN_MAY_STAY_ENGLISH = new Set<string>([
+  /* Zaff Property: the nouns a Hinglish property conversation keeps in English.
+   * "2 BHK", "deposit", "brokerage", "floor" — a Makrana broker says these in
+   * Latin script; the Devanagari columns carry the transliteration (डिपॉज़िट,
+   * ब्रोकरेज). Translating "brokerage" into a Hinglish homophone would invent a
+   * word nobody uses at a registry office. */
+  'propertyBadge',
+  /* The compose form's own vocabulary: "Deposit (₹)" and "Brokerage (₹)" are the
+   * words on a Makrana rent receipt, and the two placeholders are an example
+   * locality and an example title — a translated example is a worse example. */
+  'propertyComposeBrokerage',
+  'propertyComposeDeposit',
+  'propertyComposeLocalityPlaceholder',
+  'propertyComposeTitlePlaceholder',
+  'propertyBhkLabel',
+  'propertyBrokerage',
+  'propertyDeposit',
+  'propertyFloor',
+  'propertyFurnishFurnished',
+  'propertyFurnishSemi',
+  'propertyFurnishUnfurnished',
+  'propertySampleTag',
+  'propertyServiceCallback',
+  'propertyServiceStamp',
+  'propertyServiceTyping',
+  'propertySqft',
+  'propertyTypeFlat',
+  'propertyTypeGodown',
+  'propertyTypeOffice',
+  'propertyTypePg',
+  'propertyTypePlot',
+  'propertyTypeWorkshop',
   'appName', // brand
+  /* Merchant orders: a merchant reading Hinglish says "Ready / Closed" exactly
+   * like that — the Devanagari column carries तैयार / बंद. */
+  'moReadyClosed',
+  /* Wallet bazaar: the print-shop service, the VIP pass and the Request-It door
+   * are brand or partner names — a Hinglish speaker says them in Latin script,
+   * and the Devanagari columns carry the transliteration. */
+  'reqItTitle',
+  'wlPerkBwLabel',
+  'wlPerkBwSub',
+  'wlPerkLabelVip',
+  'wlPerkVipTag',
   'freeLabel', // "FREE" is printed on the price tag itself
   'phonePlaceholder', // digits
   'razorpayTitle', // product name
@@ -181,6 +223,16 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'orderNumberLabel', // "Order #1234" is how Hinglish says it
   'guestModeLabel', // "Guest mode" is standard
   'zaffyScreenRequestIt', // "Request-It" is the product feature name, said as-is in Hinglish
+  'zaffyConfirmBtn', // "Confirm" is the button label Hinglish uses
+  'zaffyRejectBtn', // "Reject" is the button label Hinglish uses
+  'zaffyHelpShoppingTitle', // "Shopping" is the section name
+  'zaffyHelpPermissionsTitle', // "Permissions" is the section name
+  'zaffyModeCare', // mode label with emoji, said as-is
+  'zaffyModeChat',
+  'zaffyModeMerchant',
+  'zaffyModePayments',
+  'zaffyModeShopping',
+  'zaffyScreenReuse', // "ReUse" is the product feature name, said as-is in all locales
   'tierKwick', // brand name of the tier
   /*
    * The tier headings on the home stack name a product in the founder's words —
@@ -356,6 +408,12 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   // ── Settlements: the trade word, and a plan name ──────────────────────────
   'mStCommission', // "commission" is how a Makrana shopkeeper says it; there is no shorter Hinglish
   'mStPaidPlan', // "Pro · 0%" — a plan name and a number, not a sentence
+  // ── Rating and tip: words Hinglish says in English ────────────────────────
+  'rtPopular', // "Popular" is the badge's printed word, as on every shop poster
+  'rtTipAmount', // "Tip ₹20" — "tip" is the word, and the amount is a number
+  /* Food meal sections: "nashta" is breakfast, so the 4pm window is "snacks" in
+   * Hinglish too — the Devanagari column carries स्नैक्स. */
+  'foodMealSnack',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {

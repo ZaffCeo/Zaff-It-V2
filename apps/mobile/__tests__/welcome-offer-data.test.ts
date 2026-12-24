@@ -14,7 +14,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { WELCOME_OFFER_DATA } from '../src/features/home/logic/welcomeOfferData.ts';
-import { DELIVERY_RULE, deliveryFeePaise } from '../../../packages/shared/src/pricing/deliveryFee.ts';
+import {
+  DELIVERY_RULE,
+  deliveryFeePaise,
+} from '../../../packages/shared/src/pricing/deliveryFee.ts';
 
 const FREE_ROW = DELIVERY_RULE[DELIVERY_RULE.length - 1].minCartPaise;
 

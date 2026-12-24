@@ -67,9 +67,17 @@ export const GOLD_SHADOW = BRAND.brandDeep;
 
 /* ── the surfaces ───────────────────────────────────────────────────────── */
 
-/** Pearlescent warm-white dock ground, top → bottom. */
-export const PEARL_TOP = '#FFFFFF';
-export const PEARL_BOTTOM = '#FFFFFF';
+/**
+ * Pearlescent warm-white dock ground, top → bottom.
+ *
+ * These were both `#FFFFFF`, which made the dock's gradient a no-op: a flat
+ * white slab with a sand hairline, i.e. the "white layer" the founder rejected.
+ * The fall is 3% warm at the bottom — enough that the bar has a light source and
+ * its lower edge separates from a white card behind it, and small enough that it
+ * never reads as a tinted panel.
+ */
+export const PEARL_TOP = '#FFFDF8';
+export const PEARL_BOTTOM = '#FAF3E6';
 
 /**
  * The pearl ring around a raised object (the disc's border, a thumbnail's

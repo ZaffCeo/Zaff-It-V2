@@ -34,6 +34,7 @@ import { styles } from './RiderShiftKycScreenStyles';
 export type { KycLoadState, DocVerifyStatus, RiderKycProfile } from '@/features/rider/kyc-types';
 import type { KycLoadState, RiderKycProfile } from '@/features/rider/kyc-types';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface RiderShiftKycScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -321,57 +322,29 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
   }, [canGoOnline, onGoOnline]);
 
   if (loadState === 'loading') {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.skeletonWrap}>
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
-    );
+    return <ScreenSkeleton rows={3} rowHeight={140} />;
   }
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>KYC Verification Unavailable</Text>
-          <Text style={styles.stateBody}>
-            Unable to load rider KYC profile or selfie check service. Check network and retry.
-          </Text>
-          <TouchableOpacity
-            style={styles.riderPrimaryBtn}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.riderPrimaryBtnText}>{t.rkRetryVerification}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.rkKycUnavailableTitle}
+        body={t.rkKycUnavailableBody}
+        retryLabel={t.rkRetryVerification}
+        onRetry={handleRefresh}
+      />
     );
   }
 
   if (loadState === 'empty') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.rkNoKycDocs}</Text>
-          <Text style={styles.stateBody}>
-            Complete your Rider onboarding documents (DL, RC, Aadhaar, UPI) to unlock shifts.
-          </Text>
-          <TouchableOpacity
-            style={styles.riderPrimaryBtn}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-          >
-            <Text style={styles.riderPrimaryBtnText}>{t.rkRefreshKyc}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenEmptyState
+        icon="document-text-outline"
+        title={t.rkNoKycDocs}
+        body={t.rkNoKycDocsBody}
+        ctaLabel={t.rkRefreshKyc}
+        onCtaPress={handleRefresh}
+      />
     );
   }
 
@@ -557,16 +530,23 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
             disabled={!canGoOnline || goingOnline || profile.isOnline}
             accessibilityRole="button"
             accessibilityState={{ disabled: !canGoOnline }}
+            accessibilityLabel={
+              profile.isOnline
+                ? t.rkOnlineReady
+                : canGoOnline
+                  ? t.rkGoOnlineShift
+                  : t.rkLockedSelfie
+            }
           >
             {goingOnline ? (
               <ActivityIndicator color={SURFACE_DARK.onSuccess} />
             ) : (
               <Text style={styles.goOnlineBtnText}>
                 {profile.isOnline
-                  ? 'ONLINE — READY FOR DISPATCH'
+                  ? t.rkOnlineReady
                   : canGoOnline
-                    ? 'Go Online for Shift'
-                    : 'Locked Until Selfie Verified'}
+                    ? t.rkGoOnlineShift
+                    : t.rkLockedSelfie}
               </Text>
             )}
           </TouchableOpacity>

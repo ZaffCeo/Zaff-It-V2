@@ -206,6 +206,91 @@ FAILED_DOWNLOAD=24` plus the top reasons), which batch of ingest failed and why,
 and whether the catalogue SQL applied. A green run that did nothing is the failure
 mode this exists to prevent — an empty feed must never look like a small one.
 
+### Second-tier sources for barcode-less rows (`public_image_search.py`)
+
+The barcode lookup only reaches rows that have a barcode. Two key-free open
+sources now cover the rest, and both run inside the same `--auto-lookup` step:
+
+| Row type | Source | Gate |
+| --- | --- | --- |
+| Branded packaged, no barcode (or barcode miss) | Open Food / Beauty / Products Facts **name search** (Search-a-licious `search.openfoodfacts.org`, `/api/v2/search` on the other two) | brand word, product-name token and **pack size** must match the feed. A row with no pack in `quantity` may use the pack printed in the product name ("Amul Gold 500ml"); an unknown or different pack is refused. Images are pulled at `.full.jpg`. |
+| Fresh produce; generic/local brands (`Local`, `Loose`, `Generic`, `Zaff Fresh`) | **Wikimedia Commons** `action=query&generator=search` | per-file licence must be CC0, public domain, CC BY or CC BY-SA. GFDL-only, non-free and NC/ND files are refused. Artist + licence + file page go into `source_attribution.json`. |
+
+Wikimedia Commons is never used for a branded pack: a stock photo of *an*
+onion is honest under "Onion", and a borrowed pack shot under a branded SKU is
+the defect the pack gate exists to stop. `master_feed_from_migrations.py` builds
+the pipeline feed from the catalogue seed migrations when production is not
+reachable (276 rows on 2026-12-19: 13 Campa with existing OFF URLs, 55 fresh, 208
+other rows; only the Campa rows had barcodes).
+
+Measured run on that 276-row feed (2026-12-19, this sandbox):
+
+- **203 SKUs READY** in 3 WebP sizes (300 / 600 / 1200 px, 609 files). The first
+  pass completed 102; a second pass resolved 43 of the 174 pending rows: 32 from
+  Wikimedia Commons (fresh produce and loose staples) and 11 branded packs from
+  Open Food Facts / Open Beauty Facts name search — each with the barcode
+  recorded in `master-feed-resolved.csv` and `pending-resolutions.json`.
+- **44 more branded SKUs in the barcode-evidence pass** (2026-12-19):
+  `scripts/sku_pipeline/resolve_evidence_barcodes.py` reads
+  `out/master-catalogue/brand-pack-evidence.csv` (SKU, EAN/GTIN, pack, evidence
+  URL + quote), checks the GS1 check digit, looks the barcode up on Open Food /
+  Beauty / Products Facts, and accepts the image only when the source row has an
+  image, the evidence pack equals the feed pack, the source quantity does not
+  contradict it (dimensionless values like "250" count as missing, not a
+  conflict), and a brand, name, distinctive word or pack link ties the row to
+  the product. All 44 photos were checked on contact sheets
+  (`out/verify/evidence-sheet-1.jpg`, `evidence-sheet-2.jpg`). Every accepted
+  attribution keeps the evidence URL (`master-attribution.json`).
+- **14 more branded SKUs in a second alternate-barcode pass** (2026-12-19):
+  alternate EAN/GTINs from brand/retailer listings for the remaining pending SKUs
+  were fed through the same evidence resolver; 14 accepted (Nestle Everyday 400 g,
+  Madhur Sugar 5 kg, Saffola Gold 1 L, Catch coriander 100 g, Haldiram's Bhujia
+  200 g, Parle-G 800 g, Dark Fantasy 75 g, Kinley 1 L, Tetley green tea 25 bags,
+  Patanjali cow ghee 1 L, Catch sambhar 100 g, Cadbury Dairy Milk 40 g, Dove
+  soap 100 g, and Nestle Everyday duplicate whitener row). All 14 photos checked
+  on `out/verify/` contact sheet; attributions keep the evidence URL.
+- **73 PENDING** — branded rows where the exact-pack barcode is not on OFF/OBF/
+  OPF, or the row there has no image or a different pack (for example Colgate
+  Strong Teeth 200 g, Parle-G 800 g, Fortune Groundnut Oil 1 L, Lay's 52 g,
+  Kurkure 90 g, ReSha handmade range, local bakery/milk rows). They stay pending
+  until a merchant or brand feed supplies the right pack.
+- Branded matches now need the full product name: every distinctive title word
+  must appear in the candidate and the candidate must not add a different
+  variant word. Sharing one word was too weak ("Tata Sampann Toor Dal" vs "Tata
+  Sampann Chana Dal", "Tata Sampann Toor Dal" 1 kg vs "Everest Turmeric" 100 g).
+  Spellings are canonicalised (sambhar/sambar, bhujia/bhujiya, dals), pack sizes
+  accept gm/grm/cl/pc/unit/dozen and packs printed in the product name, and
+  every lookup retries 429/5xx with backoff and paces requests per host.
+- Commons search kept returning cooked dishes and stamps for some Indian names
+  (Rava Dosa, Masoor Dal in Dhaba Style, a prisma photo for Toor Dal). The
+  selector rejects dish/stamp titles, requires a query word in the file title,
+  and uses a visually verified file list (34 files, the original 7 plus tomato,
+  papaya, guava, bitter gourd, capsicum, pumpkin, chikoo, custard apple, pear,
+  amla, poha, atta, kolam rice, moong/urad/chana dal, cloves, cardamom, potato,
+  coriander, ginger, garlic, banana, apple, lemon, cauliflower, brinjal, garbage
+  bag) whose licence is still read live from Commons.
+
+### The public URL names the bucket (fixed 2026-12-22)
+
+The bucket is `sku-images` and the key prefix is `skus/`, so a public URL is
+`.../storage/v1/object/public/sku-images/skus/<sku>/<sku>_600_v1.webp`. The first
+13 dispatches passed only `.../object/public` as `--base-url`, so 241 rows were
+written as `.../object/public/skus/...` — a bucket that does not exist (HTTP 400).
+Those 241 URLs were rewritten to the `sku-images` path on 2026-12-22, and the
+workflow and the feed query now name the bucket and skip both URL shapes.
+
+Run #14 (2026-12-22, after the URL fix) fed the 54 catalogue rows that had no
+bucket image: **26 READY_UPLOAD** were ingested (78 files) and 26 SQL updates
+applied, and **28 stayed PENDING_ASSET**. The catalogue now has **267 of 295**
+SKUs pointing at `sku-images` with no broken URLs. The 28 pending are the branded
+packs whose exact size is not on Open Food/Beauty/Products Facts (Coke/Pepsi/
+Fanta/Sprite 750 ml, Maaza 600 ml, Sting 250 ml, Bisleri/Kinley 1 L, two GRO
+rows, ZAF-MILK-004, ZAF-BREAD-001, ZAF-FRT-011, ZAF-STA-004/008, ZAF-SNK-004,
+ZAF-HHD-003/005) and the ReSha own-brand range (abaya, burqa, ethnic, naqab,
+soap ×2, NOOR cream, sauf). They need a brand/merchant feed or the founder's own
+photos. The local 203-SKU list came from the 276-row seed feed, so 125 of its
+names do not exist in the live 295-row catalogue.
+
 ### What the pipeline refuses
 
 - A source picture whose pack size disagrees with the feed: `REVIEW_PACK_MISMATCH`,

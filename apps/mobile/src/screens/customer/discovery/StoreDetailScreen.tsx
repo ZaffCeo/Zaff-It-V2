@@ -354,6 +354,7 @@ export const StoreDetailScreen: React.FC = () => {
           </View>
         </Pressable>
         <Pressable
+          hitSlop={5}
           onPress={() => quickAdd(row)}
           disabled={oos || isOwnStore}
           accessibilityRole="button"

@@ -53,8 +53,8 @@ test('the grid is two-up, and the tile is sized like a shop, not a thumbnail', (
 
 test('the rails grew with the grid', () => {
   assert.match(STYLES, /export const RAIL_CARD_W = 152;/);
-  assert.match(STYLES, /rowCardVisual: \{\s*height: 104,/, 'a 104 dp photograph');
-  assert.match(STYLES, /rowCardPrice: \{ fontSize: 17/, 'and the same price hierarchy');
+  assert.match(STYLES, /rowCardVisual: \{\s*height: 112,/, 'a 112 dp photograph');
+  assert.match(STYLES, /rowCardPrice: \{ fontSize: 18/, 'and the same price hierarchy');
 });
 
 test('no container frame wraps the ReUse block', () => {
@@ -75,10 +75,26 @@ test('the mid-feed category strip is a row of circles, not a row of boxes', () =
   assert.match(slots, /<Ionicons name=\{c\.icon\} size=\{24\}/, 'and an icon that fills it');
 });
 
-test('deals are two big tiles on the page, not three small ones in a card', () => {
-  const styles = read('features/home/components/FeedStyleSlots.tsx');
-  const tile = styles.slice(styles.indexOf('  dealTile: {'), styles.indexOf('  thumbFluid:'));
-  assert.match(tile, /width: '48%'/, 'two per row');
-  assert.ok(!/33\.333%/.test(styles), 'the third-of-a-card tile is gone');
-  assert.match(styles, /thumbFluid: \{ width: '100%', aspectRatio: 1/, 'the photograph fills it');
+test('a deal is the same card as everything else, two to a row', () => {
+  /*
+   * This used to assert a bespoke 48% tile with a fluid thumb. That tile was the
+   * second card grammar on the screen: no heart, no stepper, a gold chip where the
+   * grid had green, and a caption stack that made the offers read as a widget inside
+   * the feed. The deals row now renders `ProductCard` — so the assertion is about
+   * delegation, not about a size that would drift back into a copy.
+   */
+  const block = read('features/home/components/FeedStyleSlots.tsx');
+  const deals = block.slice(block.indexOf('export const DealsBlock'), block.indexOf('Style 2'));
+
+  assert.match(deals, /<ProductCard/, 'the deals row renders the shared card');
+  assert.match(deals, /chunk\(items, DEALS_SIZE\)/, 'rows come from the plan, not a literal');
+  const dealsSize = Number(/export const DEALS_SIZE = (\d+)/.exec(PLAN)?.[1]);
+  const columns = Number(/export const GRID_COLUMNS = (\d+)/.exec(PLAN)?.[1]);
+  assert.equal(dealsSize, columns, 'a deals row is one row of the product grid');
+  assert.match(deals, /isWishlisted=/, 'and the heart works here too');
+  assert.match(deals, /cartFlight=\{cartFlight\}/, 'with the same add animation');
+
+  assert.ok(!/dealTile:/.test(block), 'no second tile style');
+  assert.ok(!/dealBadge:/.test(block), 'no second discount chip');
+  assert.ok(!/thumbFluid/.test(block), 'the fluid thumb existed only for that tile');
 });

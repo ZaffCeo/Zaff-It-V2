@@ -9,7 +9,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { REDEMPTIONS, canAfford, coinsShort } from '../src/screens/customer/account/walletRewards.ts';
+import {
+  REDEMPTIONS,
+  canAfford,
+  coinsShort,
+} from '../src/screens/customer/account/walletRewards.ts';
 import { COIN_VALUE_PAISE, coinsToPaise } from '../../../packages/shared/src/reward.ts';
 
 const rupeesIn = (label: string): number | null => {
@@ -23,7 +27,7 @@ test('a rupee label is exactly what the coin price is worth', () => {
     if (quoted === null) continue;
     assert.equal(
       perk.coins,
-      quoted * 100 / COIN_VALUE_PAISE,
+      (quoted * 100) / COIN_VALUE_PAISE,
       `${perk.id}: "${perk.label}" costs ${perk.coins} coins, which checkout values at ₹${coinsToPaise(perk.coins) / 100}`,
     );
     assert.equal(perk.valuePaise, quoted * 100, `${perk.id}: declared value disagrees with label`);

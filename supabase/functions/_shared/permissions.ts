@@ -40,6 +40,8 @@ export const LEVEL_1_TOOLS = new Set([
   'check_product_availability',
   'get_recommendations',
   'get_my_orders',
+  'get_last_order_items',
+  'get_shopping_list',
   'get_my_order_details',
   'track_my_order',
   'get_my_cart',
@@ -49,14 +51,29 @@ export const LEVEL_1_TOOLS = new Set([
   'search_my_products',
   'get_sales_summary',
   'search_services',
+  'search_reuse_listings',
   'get_my_wallet',
   'get_offers',
   'explain_policy',
+  'get_my_delivery_tasks',
+  'get_my_rider_earnings',
 ]);
 
 /** Reversible, user-scoped writes the customer asked for by name. */
 export const LEVEL_2_TOOLS = new Set([
   'add_to_cart',
+  /*
+   * Level 2: the customer says "list se cart banao" and the list they already
+   * wrote becomes a cart. Reversible with one tap per line, and the reply names
+   * the shop, the count and every line that did not go in.
+   */
+  'fill_cart_from_list',
+  /*
+   * Level 2: a write the customer asked for in the same sentence ("list me 2
+   * litre doodh daal do"). Reversible with one tap, and the reply names exactly
+   * what was written.
+   */
+  'add_to_shopping_list',
   'update_cart_item',
   'remove_cart_item',
   'set_preference',
@@ -163,12 +180,18 @@ export function checkToolPermission(name: string): PermissionDecision {
  */
 export const SCREEN_HINTS: Record<string, string> = {
   home: 'User is on Home. Lead with time-of-day staples, a one-tap repeat of their last order, and budget picks (₹100 / ₹500 buckets).',
-  search: 'User is on Search. Expect phonetic Hinglish spellings (aata/atta, dahi/curd, doodh/milk). Offer voice-to-cart and parchi/barcode scan when it fits.',
-  product: 'User is on a product page. Compare pack sizes as price per 100g/L, mention nearby shop availability, and give a one-line "why this pick" for any suggestion.',
-  basket: 'User is on the Basket. Show how far they are from free delivery, suggest swaps/bundles, and ask about substitution preference. Never add a paid item without consent.',
-  orders: 'User is on Orders. Explain the live milestone, give the honest ETA (25–30 min for local merchants, never a fake 10-minute promise), and offer the 3-tap escalation for missing/damaged items.',
-  wallet: 'User is on Wallet/Zcoin. State the balance exactly, distinguish pending from unlocked Zcoin, and explain redemption. No promotional lines here.',
-  merchant: 'User is on the Merchant dashboard. Business Mode: no joking, no taglines. Help them accept/pack faster, mark out-of-stock in one tap, and read payouts. Respect role permissions.',
+  search:
+    'User is on Search. Expect phonetic Hinglish spellings (aata/atta, dahi/curd, doodh/milk). Offer voice-to-cart and parchi/barcode scan when it fits.',
+  product:
+    'User is on a product page. Compare pack sizes as price per 100g/L, mention nearby shop availability, and give a one-line "why this pick" for any suggestion.',
+  basket:
+    'User is on the Basket. Show how far they are from free delivery, suggest swaps/bundles, and ask about substitution preference. Never add a paid item without consent.',
+  orders:
+    'User is on Orders. Explain the live milestone, give the honest ETA (25–30 min for local merchants, never a fake 10-minute promise), and offer the 3-tap escalation for missing/damaged items.',
+  wallet:
+    'User is on Wallet/Zcoin. State the balance exactly, distinguish pending from unlocked Zcoin, and explain redemption. No promotional lines here.',
+  merchant:
+    'User is on the Merchant dashboard. Business Mode: no joking, no taglines. Help them accept/pack faster, mark out-of-stock in one tap, and read payouts. Respect role permissions.',
 };
 
 export function screenHint(screen: string | null | undefined): string | null {
@@ -246,7 +269,6 @@ export function mayCelebrate(status: string): boolean {
   return ['delivered', 'completed', 'success', 'paid'].includes(status.toLowerCase());
 }
 
-
 /* ── Charter §4: brand-line rotation, enforced ────────────────────────────── */
 
 /**
@@ -315,10 +337,15 @@ export function mayAppendTagline(input: {
  * too when `allow` is false, because "zero during complaints" is the rule that
  * actually protects the customer's feelings.
  */
-export function enforceTaglines(reply: string, allow: boolean, approved: readonly string[]): string {
+export function enforceTaglines(
+  reply: string,
+  allow: boolean,
+  approved: readonly string[],
+): string {
   if (!reply) return reply;
   const lines = reply.split(/(?<=[.!?])\s+/);
-  const isApproved = (s: string) => approved.some((t) => s.replace(/[.!?]+$/, '').trim() === t.replace(/[.!?]+$/, '').trim());
+  const isApproved = (s: string) =>
+    approved.some((t) => s.replace(/[.!?]+$/, '').trim() === t.replace(/[.!?]+$/, '').trim());
 
   const kept = lines.filter((line) => {
     const bare = line.trim();
@@ -338,7 +365,6 @@ export function enforceTaglines(reply: string, allow: boolean, approved: readonl
    * an empty message is worse than a plain one. */
   return out || reply.replace(/\s+/g, ' ').trim();
 }
-
 
 /* ── Charter §9: prompt-injection guardrails ──────────────────────────────── */
 

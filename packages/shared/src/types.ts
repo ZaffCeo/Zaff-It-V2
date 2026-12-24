@@ -41,6 +41,19 @@ export interface ProductDetailInput {
 }
 
 /**
+ * The three states of the veg / non-veg mark, as `products.dietary` stores them.
+ *
+ * `null` is a *value*: it means nobody has recorded the answer, and the UI must
+ * draw no mark rather than guess. See `205_diet_marks_and_search_filter.sql`.
+ */
+export type DietaryMark = 'veg' | 'non_veg' | 'egg';
+
+/** Anything that is not one of the three known strings becomes `null`. */
+export function parseDietary(value: unknown): DietaryMark | null {
+  return value === 'veg' || value === 'non_veg' || value === 'egg' ? value : null;
+}
+
+/**
  * One product as the catalogue RPC (`get_store_catalogue`) returns it, already
  * joined with the store it came from.
  *
@@ -60,6 +73,15 @@ export interface CatalogueProduct {
   eta_min_minutes: number;
   eta_max_minutes: number;
   image_url?: string | null;
+  /**
+   * The manufacturer, as `products.brand` stores it. Both catalogue RPCs have
+   * returned this column since 007/173 and the client threw it away, so a shelf
+   * of "Tata" and "Amul" packs rendered without the one word that identifies
+   * them. `null` when the catalogue does not record a brand.
+   */
+  brand?: string | null;
+  /** Veg / non-veg mark. Absent on rows read before this field existed. */
+  dietary?: DietaryMark | null;
 }
 
 export type PreferredLanguage = 'en' | 'hi' | 'hinglish';

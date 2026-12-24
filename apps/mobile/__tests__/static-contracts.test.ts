@@ -43,9 +43,11 @@ const sqlSource = sqlFiles.map((f) => readFileSync(f, 'utf8')).join('\n');
 const allApp = [...appSource.values()].join('\n');
 
 const sqlFunctions = new Set(
-  [...sqlSource.matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z0-9_]+)\s*\(/gi)].map(
-    (m) => m[1].toLowerCase(),
-  ),
+  [
+    ...sqlSource.matchAll(
+      /create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z0-9_]+)\s*\(/gi,
+    ),
+  ].map((m) => m[1].toLowerCase()),
 );
 const sqlRelations = new Set(
   [
@@ -93,9 +95,5 @@ test('every screen is registered somewhere — reachable, not just importable', 
     const uses = (allApp.match(new RegExp(`\\b${name}\\b`, 'g')) ?? []).length;
     if (uses <= 1) unreachable.push(`${relative(SRC, file)} :: ${name}`);
   }
-  assert.deepEqual(
-    unreachable,
-    [],
-    'a screen nobody can navigate to is a file, not a feature',
-  );
+  assert.deepEqual(unreachable, [], 'a screen nobody can navigate to is a file, not a feature');
 });

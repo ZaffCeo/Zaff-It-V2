@@ -181,7 +181,7 @@ export async function startBackend({ env = {}, external, db: given } = {}) {
       body: ['GET', 'HEAD'].includes(method) ? undefined : (raw ?? JSON.stringify(body ?? {})),
     });
     const text = await response.text();
-    let parsed = null;
+    let parsed;
     try {
       parsed = text ? JSON.parse(text) : null;
     } catch {

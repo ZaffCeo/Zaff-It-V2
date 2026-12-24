@@ -39,7 +39,8 @@ const REPO = join(HERE, '../../..');
  * pay control pulse forever until the thumb moves. It is a loop, not a long transition
  * wearing a loop's clothes.
  */
-const LOOP_OR_CELEBRATION = /celebration|splash|onboard|shimmer|Slider|Splash|Onboarding|Celebration/i;
+const LOOP_OR_CELEBRATION =
+  /celebration|splash|onboard|shimmer|Slider|Splash|Onboarding|Celebration/i;
 const LONG_DURATION_BASELINE = 9;
 
 function source(): { file: string; src: string }[] {
@@ -95,20 +96,13 @@ test('all fourteen interactions have a recipe, a reason and a fallback', () => {
   for (const [name, recipe] of Object.entries(RECIPES)) {
     assert.equal(recipe.driver, 'native', `${name} leaves the UI thread`);
     assert.ok(recipe.spring === null || recipe.spring in SPRING, `${name} names a missing spring`);
+    assert.ok(recipe.easing === null || recipe.easing in EASING, `${name} names a missing easing`);
     assert.ok(
-      recipe.easing === null || recipe.easing in EASING,
-      `${name} names a missing easing`,
-    );
-    assert.ok(
-      recipe.durationMs <= DURATION.ceiling ||
-        ['success', 'reward', 'loading'].includes(name),
+      recipe.durationMs <= DURATION.ceiling || ['success', 'reward', 'loading'].includes(name),
       `${name} runs ${recipe.durationMs}ms — past the ceiling without being a celebration`,
     );
     assert.ok(['fade', 'none', 'instant'].includes(recipe.reducedMotion), `${name} fallback`);
-    assert.ok(
-      recipe.because.length >= 60,
-      `${name} has no reason a reviewer could disagree with`,
-    );
+    assert.ok(recipe.because.length >= 60, `${name} has no reason a reviewer could disagree with`);
   }
 });
 

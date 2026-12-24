@@ -226,9 +226,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const { data: zone, error: zoneErr } = await adminClient
     .from('service_zones')
-    .select(
-      'id, code, name, city, center_lat, center_lng, radius_meters, geojson_polygon, base_delivery_fee_paise, free_delivery_threshold_paise, launch_free_delivery, service_open_time, service_close_time, night_close_time, is_active',
-    )
+    /* `*` rather than a column list: 209 added mid_delivery_fee_paise and
+       free_delivery_threshold2_paise, and this function deploys on its own
+       clock — before the migration lands, naming the columns would 400 the
+       whole preview. After it lands they arrive with everything else. */
+    .select('*')
     .eq('id', store.service_zone_id)
     .maybeSingle();
 
@@ -392,6 +394,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // 5. Validate optional promo_code against promotions table
   let discountPaise = 0;
   let couponApplied = false;
+  let promoFreeDelivery = false;
   let promoError: string | null = null;
   /* Row 28: WELCOMEFREE waives the delivery fee (154, inside
      compute_checkout_pricing). The preview used to price the fee as if
@@ -471,6 +474,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     } else {
       if (promo.discount_type === 'flat_paise') {
         discountPaise = promo.discount_value;
+      } else if (promo.discount_type === 'free_delivery') {
+        /* 209: the benefit is the fee, waived below — never a discount on
+           goods, so `discount_paise` stays 0 exactly as the RPC prices it. */
+        discountPaise = 0;
+        promoFreeDelivery = true;
       } else {
         discountPaise = Math.floor((subtotalPaise * promo.discount_value) / 10000);
         if (promo.max_discount_paise !== null) {
@@ -557,20 +565,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
    */
   const payableProductsPaise = Math.max(0, subtotalPaise - discountPaise - walletDiscountPreviewPaise);
 
-  // 4. Delivery fee — doc §6 distance slabs. Free at >= ₹199 PAYABLE products or in
-  //    the launch free-delivery month. Mirrors create_checkout_order's branch order,
-  //    including the `distance IS NULL → base fee` case the preview used to ignore.
-  const deliveryFeePaise = isPro || freeDeliveryWaived || zone.launch_free_delivery
+  // 4. Delivery fee — 243's flat three-tier rule on PAYABLE products (free at >= ₹299,
+  //    ₹15 at >= ₹199, ₹30 below), waived for Pro or a free_delivery promo, mirroring
+  //    compute_checkout_pricing's branch order. Distance no longer prices the fee; the
+  //    10 km range check in the RPC still does serviceability. A zone row without the
+  //    tier columns keeps the old two-step rule, so the preview never breaks carts
+  //    before 243 lands.
+  const hasTiers = typeof zone.free_delivery_threshold2_paise === 'number';
+  let deliveryFeePaise = isPro || freeDeliveryWaived || zone.launch_free_delivery
     ? 0
-    : payableProductsPaise >= zone.free_delivery_threshold_paise
-      ? 0
-      : distanceMeters === null
-        ? zone.base_delivery_fee_paise
-        : distanceMeters <= 3000
-          ? 2500
-          : distanceMeters <= 6000
-            ? 3000
-            : 5000;
+    : hasTiers
+      ? payableProductsPaise >= zone.free_delivery_threshold2_paise
+        ? 0
+        : payableProductsPaise >= zone.free_delivery_threshold_paise
+          ? zone.mid_delivery_fee_paise
+          : zone.base_delivery_fee_paise
+      : payableProductsPaise >= zone.free_delivery_threshold_paise
+        ? 0
+        : zone.base_delivery_fee_paise;
+
+  if (couponApplied && promoFreeDelivery) {
+    deliveryFeePaise = 0;
+  }
 
   // Handling fee — doc §6: ₹5 (cart < ₹199) · ₹10 (cart >= ₹199). The RPC measures
   // this on the raw subtotal, so the preview does too.
@@ -588,7 +604,26 @@ Deno.serve(async (req: Request): Promise<Response> => {
     subtotalPaise + deliveryFeePaise + handlingFeePaise - discountPaise - walletDiscountPreviewPaise,
   );
 
+  /*
+   * 209: the launch offer, surfaced while its window is open. The app prints
+   * the code near the promo input; when `ends_at` passes, the row stops
+   * matching and the hint disappears on its own — the same clock that closes
+   * the coupon. Only generic free_delivery promos live in `promotions` with
+   * this type (WELCOMEFREE's row is the `coins`/0 placeholder), so this can
+   * never offer a first-order-only welcome code here.
+   */
+  const { data: launchPromo } = await adminClient
+    .from('promotions')
+    .select('code')
+    .eq('discount_type', 'free_delivery')
+    .eq('is_active', true)
+    .lte('starts_at', new Date().toISOString())
+    .gt('ends_at', new Date().toISOString())
+    .limit(1)
+    .maybeSingle();
+
   return jsonResponse(200, {
+    launch_coupon: launchPromo?.code ?? null,
     store_id: store.id,
     serviceable: true,
     zone: {
@@ -596,6 +631,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       code: zone.code,
       name: zone.name,
       free_delivery_threshold_paise: zone.free_delivery_threshold_paise,
+      free_delivery_threshold2_paise: zone.free_delivery_threshold2_paise ?? null,
+      mid_delivery_fee_paise: zone.mid_delivery_fee_paise ?? null,
       launch_free_delivery: zone.launch_free_delivery,
       service_open_time: zone.service_open_time,
       service_close_time: zone.service_close_time,

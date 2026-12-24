@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, BRAND_FAMILY, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { styles } from './styles';
 import { getTranslation } from '@/i18n';
 
@@ -62,7 +62,7 @@ export const ZaffIdRow: React.FC<ZaffIdRowProps> = ({ zaffPublicId, zaffStatus, 
         }
       : {
           label: t.zaffidStatusComingSoon,
-          fg: BRAND_COLORS.charcoalBlack,
+          fg: BRAND_FAMILY.onBrand,
           bg: BRAND_COLORS.goldenYellow,
         };
 
@@ -87,15 +87,20 @@ export const ZaffIdRow: React.FC<ZaffIdRowProps> = ({ zaffPublicId, zaffStatus, 
         <Ionicons name="id-card" size={15} color={BRAND_COLORS.goldenYellow} />
       </View>
       <View style={styles.zaffIdRowText}>
-        <Text style={[styles.zaffIdRowTitle, { color: surface.textPrimary }]}>
-          {issued ? `ZaffID · ${zaffPublicId}` : 'ZaffID'}
-        </Text>
+        {/* The status pill rides the title line. On the trailing edge it took 112dp
+            of a 296dp row, leaving the subtitle 95dp — "Single sign-in…" and then
+            "across Zaff …" even after it was allowed a second line. */}
+        <View style={styles.zaffIdRowTitleRow}>
+          <Text style={[styles.zaffIdRowTitle, { color: surface.textPrimary }]}>
+            {issued ? `ZaffID · ${zaffPublicId}` : 'ZaffID'}
+          </Text>
+          <View style={[styles.zaffIdRowPill, { backgroundColor: pill.bg }]}>
+            <Text style={[styles.zaffIdRowPillText, { color: pill.fg }]}>{pill.label}</Text>
+          </View>
+        </View>
         <Text numberOfLines={1} style={[styles.zaffIdRowSub, { color: surface.textMuted }]}>
           {t.accZaffIdSub}
         </Text>
-      </View>
-      <View style={[styles.zaffIdRowPill, { backgroundColor: pill.bg }]}>
-        <Text style={[styles.zaffIdRowPillText, { color: pill.fg }]}>{pill.label}</Text>
       </View>
       <Ionicons name="chevron-forward" size={15} color={surface.textMuted} />
     </Pressable>

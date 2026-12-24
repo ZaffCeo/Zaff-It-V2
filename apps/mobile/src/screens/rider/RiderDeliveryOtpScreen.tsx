@@ -7,11 +7,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BRAND_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
-import { ScreenBackChip } from '@/components/Chrome';
 import { styles } from './riderDeliveryOtpStyles';
 import { useRiderHandover } from '@/features/rider/hooks/useRiderHandover';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export type HandoverLoadState = 'ready' | 'loading' | 'empty' | 'error';
 
@@ -213,50 +213,30 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
   }, [failureDetail, failureReason, onReportFailure, order, t.rdOtpInvalid]);
 
   if (loadState === 'loading') {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip />
-        <View style={styles.skeletonWrap}>
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
-    );
+    return <ScreenSkeleton rows={2} rowHeight={160} />;
   }
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.rdHandoverFailed}</Text>
-          <Text style={styles.stateBody}>{t.rdHandoverFailedBody}</Text>
-          <TouchableOpacity
-            style={styles.ctaPrimary56}
-            onPress={() => {
-              setLoadState('ready');
-              if (onRetryLoad) void onRetryLoad();
-            }}
-            accessibilityRole="button"
-          >
-            <Text style={styles.ctaPrimary56Text}>{t.rdRetryHandover}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.rdHandoverFailed}
+        body={t.rdHandoverFailedBody}
+        retryLabel={t.rdRetryHandover}
+        onRetry={() => {
+          setLoadState('ready');
+          if (onRetryLoad) void onRetryLoad();
+        }}
+      />
     );
   }
 
   if (loadState === 'empty' || !order) {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.rdNoActiveDelivery}</Text>
-          <Text style={styles.stateBody}>
-            Accept and pick up an order from your Tasks tab before entering a handover OTP.
-          </Text>
-        </View>
-      </SafeAreaView>
+      <ScreenEmptyState
+        icon="cube-outline"
+        title={t.rdNoActiveDelivery}
+        body={t.rdNoActiveDeliveryBody}
+      />
     );
   }
 
@@ -566,6 +546,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
             style={styles.ctaPrimary56}
             onPress={onFinishHandover}
             accessibilityRole="button"
+            accessibilityLabel={t.rdBackToRadar}
           >
             <Text style={styles.ctaPrimary56Text}>{t.rdBackToRadar}</Text>
           </TouchableOpacity>

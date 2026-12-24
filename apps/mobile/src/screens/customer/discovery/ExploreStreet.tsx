@@ -205,6 +205,7 @@ export const StreetCard: React.FC<StreetCardProps> = ({ row, added, onOpen, onAd
           {off > 0 ? <Text style={styles.cardMrp}>{formatPaise(row.mrp_paise)}</Text> : null}
         </View>
         <Pressable
+          hitSlop={5}
           ref={addRef}
           onPress={onAdd}
           disabled={out}

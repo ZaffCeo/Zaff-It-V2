@@ -8,7 +8,7 @@
  * verbatim rather than the threshold being raised.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_FAMILY, BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -30,7 +30,7 @@ export const styles = StyleSheet.create({
   deliveredIcon: {
     width: 34,
     height: 34,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.electricGreenSurface,
     alignItems: 'center',
     justifyContent: 'center',
@@ -48,7 +48,7 @@ export const styles = StyleSheet.create({
   riderAvatar: {
     width: 40,
     height: 40,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
     alignItems: 'center',
     justifyContent: 'center',
@@ -56,7 +56,7 @@ export const styles = StyleSheet.create({
   riderAvatarText: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
   riderName: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '800' },
   riderMeta: { fontSize: 11, marginTop: 1 },

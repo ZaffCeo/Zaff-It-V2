@@ -45,16 +45,15 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import {
   BRAND_COLORS,
-  FONT_FAMILIES,
   RADII,
   SPACING,
   SURFACE_CREAM,
-  TOUCH_TARGETS,
   TYPOGRAPHY,
   pickProductArt,
 } from '@zaff-it/shared/tokens';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
+import { SectionHead } from './SectionHead';
 
 const surface = SURFACE_CREAM;
 
@@ -82,10 +81,7 @@ export const BuyAgainRail: React.FC<BuyAgainRailProps> = ({
 
   return (
     <View style={styles.section}>
-      <View style={styles.headerRow}>
-        <Ionicons name="repeat-outline" size={15} color={BRAND_COLORS.goldenYellowPressed} />
-        <Text style={[styles.title, { color: surface.textPrimary }]}>{title}</Text>
-      </View>
+      <SectionHead title={title} icon="repeat-outline" surface={surface} />
 
       <ScrollView
         horizontal
@@ -171,11 +167,11 @@ const BuyAgainPill: React.FC<{
          */
         <View style={styles.stepper}>
           <Pressable
+            hitSlop={9}
             onPress={() => onChangeQuantity(item.product_id, -1)}
             accessibilityRole="button"
-            accessibilityLabel={translateTemplate('Reduce {x0}', language, { x0: item.name })}
+            accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
             style={styles.stepBtn}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
           >
             <Ionicons name="remove" size={13} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
@@ -183,9 +179,9 @@ const BuyAgainPill: React.FC<{
           <Pressable
             onPress={() => onAdd(item)}
             accessibilityRole="button"
-            accessibilityLabel={translateTemplate('Add one more {x0}', language, { x0: item.name })}
+            accessibilityLabel={translateTemplate('Increase {x0}', language, { x0: item.name })}
             style={styles.stepBtn}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
+            hitSlop={9}
           >
             <Ionicons name="add" size={13} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
@@ -194,10 +190,7 @@ const BuyAgainPill: React.FC<{
         <Pressable
           onPress={() => onAdd(item)}
           accessibilityRole="button"
-          accessibilityLabel={translateTemplate('{x0} {x1}', language, {
-            x0: addLabel,
-            x1: item.name,
-          })}
+          accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
           hitSlop={6}
           style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
         >
@@ -210,21 +203,7 @@ const BuyAgainPill: React.FC<{
 };
 
 const styles = StyleSheet.create({
-  section: { marginTop: SPACING.lg },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: SPACING.screenPadding,
-    marginBottom: SPACING.sm,
-  },
-  title: {
-    ...TYPOGRAPHY.titleMd,
-    fontFamily: FONT_FAMILIES.body,
-    fontSize: 17,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
+  section: {},
   rail: { paddingHorizontal: SPACING.screenPadding, gap: SPACING.sm },
   /*
    * Fixed height so seven pills form a band rather than a ragged edge, and a

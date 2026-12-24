@@ -33,9 +33,15 @@ test('a rating outside 1..5 is not a rating', () => {
 
 test('notes are trimmed, capped, and empty notes stay null', () => {
   const long = 'x'.repeat(REVIEW_COMMENT_MAX + 40);
-  const [row] = toInsertRows('o1', 'u1', lines, { ratings: { 'sp-1': 5 }, notes: { 'sp-1': `  ${long}  ` } });
+  const [row] = toInsertRows('o1', 'u1', lines, {
+    ratings: { 'sp-1': 5 },
+    notes: { 'sp-1': `  ${long}  ` },
+  });
   assert.equal(row.comment?.length, REVIEW_COMMENT_MAX);
-  const [blank] = toInsertRows('o1', 'u1', lines, { ratings: { 'sp-1': 5 }, notes: { 'sp-1': '   ' } });
+  const [blank] = toInsertRows('o1', 'u1', lines, {
+    ratings: { 'sp-1': 5 },
+    notes: { 'sp-1': '   ' },
+  });
   assert.equal(blank.comment, null);
 });
 

@@ -63,7 +63,25 @@ export interface FaqEntry {
     | 'delivery_time'
     | 'minimum_order'
     | 'wallet_zcoin'
-    | 'coupon';
+    | 'coupon'
+    | 'payment_failure'
+    | 'how_to_order'
+    | 'guest_mode'
+    | 'contact_support'
+    /* The verticals' own routine questions. A customer asking "saman bechna
+     * hai" or "khana order kaise" should never cost a model round, for the same
+     * reason "delivery charge" does not. */
+    | 'reuse_sell'
+    | 'reuse_rent'
+    | 'reuse_payment'
+    | 'reuse_safety'
+    | 'food_menu'
+    | 'list_cart'
+    /* Property's routine questions: a rental search, the paperwork asks, and the
+     * money split. All three are answered from here — none of them needs a model. */
+    | 'property_rent'
+    | 'property_services'
+    | 'property_money';
   /**
    * Ordered by specificity: the first entry whose patterns match wins, so
    * "free delivery" must be checked before "delivery".
@@ -117,7 +135,16 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'डिलीवरी का चार्ज',
       'डिलीवरी कितने',
       'डिलीवरी कितनी',
-      'delivery mharo',
+      /* Measured missing on real Hinglish phrasings: "delivery ka kya charge
+       * hai", "delivery kitna lagega", "delivery pe kitna paisa lagega". Each
+       * miss cost a model round for a number that never changes. */
+      'delivery ka charge',
+      'delivery ka kya charge',
+      'delivery kya charge',
+      'delivery kitna lagega',
+      'delivery lagega',
+      'delivery pe kitna',
+      'delivery par kitna',
       'delivery ka kharcha',
       'delivery kharcha',
       'delivery me kitna',
@@ -126,14 +153,33 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'डिलीवरी का खर्चा',
       'डिलीवरी कितने का',
       'डिलीवरी में कितना',
+      'delivery cost',
+      'shipping charge',
+      'delivery charge kya hai',
+      'delivery fee kitna',
+      'delivery charges kya',
+      /* English customers type "how much is delivery", not "delivery charge". */
+      'how much is delivery',
+      'how much for delivery',
+      'how much delivery',
+      'what is the delivery charge',
+      'delivery ka kitna charge',
+      'kitna dena padega delivery',
+      'delivery ke liye kitna dena',
+      'डिलीवरी का कितना देना',
+      'delivery kitna paisa',
+      'kitna paisa lagega',
+      'delivery ke kitne paise',
+      'डिलीवरी के कितने पैसे',
+      'कितने पैसे लगते',
     ],
     answerable: 'static',
     answers: {
-      // ₹20 court: service_zones.base_delivery_fee_paise = 2000 in 004_seed_makrana.sql
-      en: 'Delivery is ₹20 on orders below ₹199. Above ₹199 it is free.',
-      hi: '₹199 से कम के ऑर्डर पर डिलीवरी ₹20 है। ₹199 से ज़्यादा पर फ्री है।',
-      mwr: '₹199 सूं कम रो ऑर्डर पर डिलीवरी ₹20 है। ₹199 सूं ज्यादा पर मुफत है।',
-      'hi-Latn': '₹199 se kam order par delivery ₹20 hai. ₹199 se zyada par free hai.',
+      // 243 court: base 3000 / mid 1500 / free at 29900 — 243_delivery_tiers_launch15.sql
+      en: 'Delivery is ₹30 on orders below ₹199, ₹15 from ₹199, and free from ₹299.',
+      hi: '₹199 से कम के ऑर्डर पर डिलीवरी ₹30 है, ₹199 से ₹15, और ₹299 से फ्री है।',
+      mwr: '₹199 सूं कम रो ऑर्डर पर डिलीवरी ₹30 है, ₹199 सूं ₹15, र ₹299 सूं मुफत है।',
+      'hi-Latn': '₹199 se kam order par delivery ₹30 hai, ₹199 se ₹15, aur ₹299 se free hai.',
     },
   },
   {
@@ -154,30 +200,49 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'डिलीवरी मुफत',
       'डिलीवरी फ्री',
       'free me delivery',
+      'se upar free',
+      'upar free hai',
+      'uske upar free',
+      /* No bare "299" pattern: measured, it matched "299 wali cream chahiye" and
+       * answered a product search with the shipping threshold. A number is only
+       * a delivery question with a word attached. */
       'delivery free hai',
       'free delivery hai',
       'free delivery kab',
       'कब मुफत',
       'फ्री डिलीवरी कब',
+      'free delivery kab milegi',
+      'delivery kab free hogi',
+      'free delivery kab hoti',
     ],
     answerable: 'static',
     answers: {
-      // service_zones.free_delivery_threshold_paise = 19900
-      en: 'Delivery is free when your cart is ₹199 or more.',
-      hi: 'जब आपका कार्ट ₹199 या उससे ज़्यादा हो, डिलीवरी फ्री है।',
-      mwr: 'जिब थारो कार्ट ₹199 या उससूं ज्यादा होवै, डिलीवरी मुफत है।',
-      'hi-Latn': 'Jab aapka cart ₹199 ya usse zyada ho, delivery free hai.',
+      // 243: service_zones.free_delivery_threshold2_paise = 29900
+      en: 'Delivery is free when your cart is ₹299 or more.',
+      hi: 'जब आपका कार्ट ₹299 या उससे ज़्यादा हो, डिलीवरी फ्री है।',
+      mwr: 'जिब थारो कार्ट ₹299 या उससूं ज्यादा होवै, डिलीवरी मुफत है।',
+      'hi-Latn': 'Jab aapka cart ₹299 ya usse zyada ho, delivery free hai.',
     },
   },
   {
     id: 'cod',
     topic: 'cod',
     patterns: [
+      /* "cash payment kar sakta hu" is COD; without these it fell through to
+       * `payment_methods` and told a customer who wanted to pay cash about UPI. */
+      'cash payment',
+      'cash se payment',
+      'cash de sakta',
+      'cash de dunga',
+      'cash de sakte',
       'cod',
       'cash on delivery',
       'cash on dlvry',
       'cash',
-      'paise kab',
+      /* `paise kab` used to live here, and it answered "paise kab tak wapas
+       * milenge" (a refund question) with the COD line. A phrase that only says
+       * "money when" names no payment method; `needs_data` refund/tracking
+       * entries own it. */
       'cash se',
       'pay on delivery',
       'delivery par cash',
@@ -187,6 +252,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'नगद',
       'नकद',
       'डिलीवरी पर कैश',
+      'cod available hai',
+      'cash on delivery hai kya',
+      'cod milega kya',
     ],
     answerable: 'static',
     answers: {
@@ -194,7 +262,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       en: 'Yes — cash on delivery is available. You can also pay online by UPI or card.',
       hi: 'हाँ, कैश ऑन डिलीवरी उपलब्ध है। UPI या कार्ड से ऑनलाइन भी पे कर सकते हैं।',
       mwr: 'हाँ, कैश ऑन डिलीवरी उपलब्ध है। UPI या कार्ड सूं ऑनलाइन भी पे कर सको हो।',
-      'hi-Latn': 'Haan, cash on delivery available hai. UPI ya card se online bhi pay kar sakte ho.',
+      'hi-Latn':
+        'Haan, cash on delivery available hai. UPI ya card se online bhi pay kar sakte ho.',
     },
   },
   {
@@ -211,11 +280,18 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'band kab',
       'khula hai',
       'dukaan kab',
+      'dukan kab',
+      'dukan khulti',
+      'dukan ka time',
+      'dukaan ka time',
       'दुकान कब',
       'दुकान खुली',
       'दुकान बंद',
       'समय',
       'कितने बजे',
+      'shop timing kya hai',
+      'dukaan kitne baje khulti hai',
+      'timing kya hai',
     ],
     answerable: 'needs_data',
     answers: {
@@ -249,6 +325,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'पैसे वापस',
       'रिटर्न कैसे',
       'रिफंड कब',
+      'return policy kya hai',
+      'refund policy kya hai',
     ],
     answerable: 'needs_data',
     answers: {
@@ -278,6 +356,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'कैंसिल',
       'कैंसिल कैसे',
       'ऑर्डर कैंसिल',
+      'order cancel kaise kare',
+      'cancel kaise kare',
     ],
     answerable: 'needs_data',
     answers: {
@@ -286,7 +366,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       en: 'You can cancel until the shop accepts your order. After that, tell me and I will ask support to cancel it.',
       hi: 'दुकान के ऑर्डर स्वीकार करने तक आप रद्द कर सकते हैं। उसके बाद बताइए, मैं सपोर्ट से रद्द करवा दूँगा।',
       mwr: 'दुकान रो ऑर्डर कबूल करण तांई थां रद्द कर सको हो। उससूं पछै बताओ, मैं सपोर्ट सूं रद्द करवा देसूं।',
-      'hi-Latn': 'Dukaan ke order accept karne tak aap cancel kar sakte ho. Uske baad batao, main support se cancel karwa doonga.',
+      'hi-Latn':
+        'Dukaan ke order accept karne tak aap cancel kar sakte ho. Uske baad batao, main support se cancel karwa doonga.',
     },
   },
   {
@@ -319,6 +400,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'दवाई',
       'दवा',
       'मेडिसिन',
+      'dawai delivery charge kitna hai',
     ],
     answerable: 'static',
     answers: {
@@ -326,13 +408,25 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       en: 'Medicine delivery is ₹69 by day and ₹99 between 10 PM and 6 AM. A prescription is needed for Schedule H medicines.',
       hi: 'दवाई डिलीवरी दिन में ₹69 और रात 10 से सुबह 6 बजे तक ₹99 है। Schedule H दवाइयों के लिए पर्चा ज़रूरी है।',
       mwr: 'दवाई डिलीवरी दिन में ₹69 अर रात 10 सूं सुबह 6 बजे तांई ₹99 है। Schedule H दवाई खातिर पर्चो जरूरी है।',
-      'hi-Latn': 'Medicine delivery din me ₹69 aur raat 10 se subah 6 tak ₹99 hai. Schedule H dawai ke liye parcha zaroori hai.',
+      'hi-Latn':
+        'Medicine delivery din me ₹69 aur raat 10 se subah 6 tak ₹99 hai. Schedule H dawai ke liye parcha zaroori hai.',
     },
   },
   {
     id: 'order_tracking',
     topic: 'order_tracking',
     patterns: [
+      /* "order kab aayega" is a tracking question, not a delivery-time one: the
+       * answer depends on which order. Measured: the longer "kab aayega"
+       * pattern in `delivery_time` won, and the customer got a generic promise
+       * instead of their order's status. Longest-pattern scoring means the
+       * longer phrase here is what makes tracking win. */
+      'order kab aayega',
+      'parcel',
+      'pahuncha',
+      'सामान कहां',
+      'कहां पहुंचा',
+      'order kab aayegi',
       'order kahan',
       'order kaha',
       'mera order',
@@ -348,6 +442,7 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'ऑर्डर स्टेटस',
       'ऑर्डर ट्रैक',
       'मेरा ऑर्डर',
+      'order status kya hai',
     ],
     answerable: 'needs_data',
     answers: {
@@ -369,7 +464,20 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'online pay',
       'online payment hai',
       'card se',
+      'card chalta',
+      'card chalega',
+      'card se pay',
       'card payment',
+      /* A customer says the wallet's name, not "UPI": the gateways behind
+       * Razorpay are the same, so the answer is the same. */
+      'gpay',
+      'google pay',
+      'phonepe',
+      'phone pe',
+      'paytm',
+      'upi se',
+      'upi chalega',
+      'upi se pay',
       'debit card',
       'credit card',
       'payment',
@@ -384,13 +492,17 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'पेमेंट कैसे',
       'भुगतान',
       'भुगतान कैसे',
+      'payment options kya hai',
+      'kaise pay kare',
+      'payment methods kya hai',
     ],
     answerable: 'static',
     answers: {
       en: 'You can pay online by UPI or card, or choose cash on delivery. Both options are available on every order.',
       hi: 'आप UPI या कार्ड से ऑनलाइन पे कर सकते हैं, या कैश ऑन डिलीवरी चुन सकते हैं। दोनों विकल्प हर ऑर्डर पर उपलब्ध हैं।',
       mwr: 'थे UPI या कार्ड सूं ऑनलाइन पे कर सको हो, या कैश ऑन डिलीवरी चुण सको हो। दोनूं विकल्प हर ऑर्डर पर उपलब्ध है।',
-      'hi-Latn': 'Aap UPI ya card se online pay kar sakte ho, ya cash on delivery chun sakte ho. Dono option har order par available hain.',
+      'hi-Latn':
+        'Aap UPI ya card se online pay kar sakte ho, ya cash on delivery chun sakte ho. Dono option har order par available hain.',
     },
   },
   {
@@ -399,12 +511,20 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     /* Pilot region: Makrana, PIN 341505 — see README. No radius number here:
      * serviceability is checked by the app against the customer's address. */
     patterns: [
+      /* "mera area me delivery hai kya" and "do you deliver to my locality" were
+       * the two most common service-area phrasings the corpus missed: both name
+       * the customer's own area instead of the town. */
       'service area',
       'delivery area',
       'kahan delivery',
       'kaha delivery',
       'kahan tak delivery',
       'kaha tak delivery',
+      'kitne km delivery',
+      'kitne km tak',
+      'kitna door delivery',
+      'delivery kaha tak',
+      'delivery kahan tak',
       'makrana',
       'मकराना',
       'कहाँ डिलीवरी',
@@ -412,13 +532,33 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'कहाँ तक डिलीवरी',
       'कहां तक डिलीवरी',
       'डिलीवरी एरिया',
+      'delivery area kya hai',
+      'kahan delivery hoti hai',
+      'delivery kahan hoti hai',
+      'mera area me delivery',
+      'mere area me delivery',
+      'mera area',
+      'mere area',
+      'my area',
+      'mera ilaka',
+      'mere ilake',
+      'इलाके में डिलीवरी',
+      'मेरे इलाके',
+      'my locality',
+      'meri locality',
+      'do you deliver to',
+      'ghar tak deliver',
+      'ghar tak delivery',
+      'mere ghar tak',
+      'deliver to my',
     ],
     answerable: 'static',
     answers: {
       en: 'We currently deliver in Makrana (PIN 341505). Enter your address in the app and it will tell you if your area is covered.',
       hi: 'हम अभी मकराना (PIN 341505) में डिलीवरी करते हैं। ऐप में अपना पता डालिए, वह बता देगा कि आपका एरिया कवर है या नहीं।',
       mwr: 'अमे अजे मकराना (PIN 341505) में डिलीवरी करां। ऐप में थारो पतो घालो, वो बताएलो कि थारो एरिया कवर है कि कोनी।',
-      'hi-Latn': 'Hum abhi Makrana (PIN 341505) me delivery karte hain. App me apna address daaliye, wo bata dega ki aapka area cover hai ya nahi.',
+      'hi-Latn':
+        'Hum abhi Makrana (PIN 341505) me delivery karte hain. App me apna address daaliye, wo bata dega ki aapka area cover hai ya nahi.',
     },
   },
   {
@@ -426,7 +566,15 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     topic: 'delivery_time',
     /* Varies per shop (prep_time_minutes) and per order — never canned. */
     patterns: [
+      /* "delivery kitne time me hogi" contains `delivery kitne`, which the fee
+       * entry answers. These longer phrases beat it on length, which is the
+       * only tie-break available at equal priority. */
       'delivery time',
+      'delivery kitne time',
+      'kitni jaldi',
+      'delivery kitni jaldi',
+      'delivery kitna time',
+      'kitne time me delivery',
       'kitne der',
       'kitni der',
       'kitne time me',
@@ -437,13 +585,16 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'कितने समय',
       'कब आएगा',
       'कब मिलेगा',
+      'delivery kab aayegi',
+      'kitne time me delivery milegi',
     ],
     answerable: 'needs_data',
     answers: {
       en: 'Delivery time depends on the shop and your area — let me check the shops for you.',
       hi: 'डिलीवरी का समय दुकान और आपके एरिया पर निर्भर करता है — मैं दुकानें देख लेता हूँ।',
       mwr: 'डिलीवरी को समय दुकान अर थारे एरिया पर आधारित है — मैं दुकानां देख लेसूं।',
-      'hi-Latn': 'Delivery time shop aur aapke area par depend karta hai — main dukaanein dekh leta hoon.',
+      'hi-Latn':
+        'Delivery time shop aur aapke area par depend karta hai — main dukaanein dekh leta hoon.',
     },
   },
   {
@@ -460,13 +611,15 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'कितने का ऑर्डर',
       'न्यूनतम ऑर्डर',
       'मिनिमम कितना',
+      'minimum kitna order karna padta hai',
     ],
     answerable: 'needs_data',
     answers: {
       en: 'Each shop sets its own minimum order — let me check the shop you mean.',
       hi: 'हर दुकान का न्यूनतम ऑर्डर अलग होता है — बताइए कौन सी दुकान, मैं देख लेता हूँ।',
       mwr: 'हर दुकान रो न्यूनतम ऑर्डर अलग होवै — बताओ कुणसी दुकान, मैं देख लेसूं।',
-      'hi-Latn': 'Har dukaan ka minimum order alag hota hai — batao kaunsi dukaan, main dekh leta hoon.',
+      'hi-Latn':
+        'Har dukaan ka minimum order alag hota hai — batao kaunsi dukaan, main dekh leta hoon.',
     },
   },
   {
@@ -485,6 +638,9 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'जेड कॉइन',
       'सिक्के',
       'कॉइन',
+      'wallet kaise check kare',
+      'zcoin kaise use kare',
+      'coins kaise use kare',
     ],
     answerable: 'needs_data',
     answers: {
@@ -500,16 +656,20 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     /* Active offers live in the promotions table — never canned. */
     patterns: [
       'coupon',
+      'discount',
       'promo code',
       'promocode',
       'promo',
-      'discount',
       'offer',
       'offers',
       'कूपन',
       'छूट',
       'ऑफर',
       'डिस्काउंट',
+      'coupon kaise lagaye',
+      'discount kaise milega',
+      'offer kya hai',
+      'aaj kya offer hai',
     ],
     answerable: 'needs_data',
     answers: {
@@ -519,15 +679,504 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'hi-Latn': 'Abhi kaunse offer chalu hain, dekh leta hoon.',
     },
   },
+  {
+    id: 'payment_failure',
+    topic: 'payment_failure',
+    /*
+     * A failed payment is a NEEDS_DATA question that used to be answered with
+     * the payment-methods card.
+     *
+     * "payment fail ho gaya" contains the word "payment", which matched
+     * `payment_methods`, so a customer whose money had just left their account
+     * was told "You can pay online by UPI or card, or choose cash on
+     * delivery" — a cheerful non-answer to a frightened question. The words are
+     * the same; the situation is the opposite.
+     *
+     * Higher priority than `payment_methods` so `matchFaq` refuses to answer it
+     * from copy, and the tool path runs instead (`payment_status` / the order
+     * row). Nothing is promised here: we do not know whether the money moved.
+     */
+    priority: 20,
+    patterns: [
+      'payment pending',
+      'transaction fail',
+      'transaction failed',
+      'payment fail',
+      'payment failed',
+      'payment nahi hua',
+      'payment nahi hui',
+      'payment nhi hua',
+      'payment kat',
+      'paise kat',
+      'paise cut',
+      'paisa kat',
+      'paise kata',
+      'double payment',
+      'do baar payment',
+      'पेमेंट फेल',
+      'भुगतान फेल',
+      'पैसे कट',
+      'पैसा कट',
+      'दो बार पेमेंट',
+    ],
+    answerable: 'needs_data',
+    answers: {
+      /* A hint for the model, never served to a customer: the answer must come
+       * from the payment/order row. */
+      en: 'Let me check that payment against your order before saying anything about the money.',
+      hi: 'पैसे के बारे में कुछ कहने से पहले मैं वह पेमेंट आपके ऑर्डर से मिला कर देख लेता हूँ।',
+      mwr: 'पैसां बाबत कांई कहण सूं पैली मैं वो पेमेंट थारे ऑर्डर सूं मिला कर देख लेसूं।',
+      'hi-Latn':
+        'Paise ke baare me kuch kehne se pehle main wo payment aapke order se mila kar dekh leta hoon.',
+    },
+  },
+  {
+    id: 'how_to_order',
+    topic: 'how_to_order',
+    patterns: [
+      'order kaise kare',
+      'order kaise karna hai',
+      'kaise order kare',
+      'order kaise place kare',
+      'order kaise karu',
+      'order kaise dalu',
+      'order place kaise kare',
+      'kaise mangwau',
+      'ऑर्डर कैसे करे',
+      'ऑर्डर कैसे करें',
+      'ऑर्डर कैसे डाले',
+      'order kaise karna',
+      'order kaise place karu',
+      'order dalna',
+      'order kaise lagau',
+      'kaise lagau order',
+      'dalna hai kaise',
+      'order kaise karte',
+      'kaise place karu',
+      'order karu kaise',
+      'how do i order',
+      'place an order',
+      'how to order',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Add items to your basket, then go to checkout, pick address and time slot, and pay. You press the final Confirm button — Zaffy never places the order itself.',
+      hi: 'पहले बास्केट में आइटम जोड़िए, फिर चेकआउट पर जाइए, पता और समय चुनिए और पे कीजिए। फाइनल Confirm बटन आप दबाते हैं — Zaffy khud order nahi lagata.',
+      mwr: 'पहले बास्केट में आइटम घालो, फिर चेकआउट पर जाओ, पतो अर समय चुणो अर पे करो। फाइनल Confirm बटन थे दबाओ — Zaffy khud order nahi lagave.',
+      'hi-Latn':
+        'Pehle basket me items add karo, phir checkout par jao, address aur time slot chuno, aur pay karo. Final Confirm button aap dabate ho — Zaffy khud order nahi lagata.',
+    },
+  },
+  {
+    id: 'guest_mode',
+    topic: 'guest_mode',
+    patterns: [
+      'guest mode',
+      'guest mode kya hai',
+      'bina login',
+      'bina sign in',
+      'login ke bina',
+      'sign in ke bina',
+      'bina account',
+      'गेस्ट में',
+      'गेस्ट',
+      'login nahi karna',
+      'login ki zarurat nahi',
+      'without signing in',
+      'without login',
+      'without an account',
+      'browse without',
+      'without signing up',
+      'guest kya kar sakta',
+      'guest me kya kar sakte',
+      'बिना लॉगिन',
+      'बिना साइन इन',
+      'गेस्ट मोड',
+      'बिना अकाउंट',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Without signing in you can still search products and compare prices. To place an order, use your wallet, Request-It or see order history, you need to sign in.',
+      hi: 'Sign-in ke bina bhi aap product search aur price compare kar sakte hain. Order dena, wallet dekhna, Request-It ya order history ke liye sign-in zaroori hai.',
+      mwr: 'Sign-in ke bina bhi थे product search अर price compare kar sako हो। Order deno, wallet देखणो, Request-It या order history खातिर sign-in जरूरी है।',
+      'hi-Latn':
+        'Sign-in ke bina bhi aap product search aur price compare kar sakte ho. Order dena, wallet dekhna, Request-It ya order history ke liye sign-in zaroori hai.',
+    },
+  },
+  {
+    id: 'contact_support',
+    topic: 'contact_support',
+    patterns: [
+      'support',
+      'help chahiye',
+      'help karo',
+      'contact',
+      'kaise contact kare',
+      'customer care',
+      'customer service',
+      'support kaise milega',
+      'helpdesk',
+      'helpline',
+      'complaint',
+      'shikayat',
+      'शिकायत',
+      'हेल्पलाइन',
+      'सपोर्ट',
+      'हेल्प',
+      'कस्टमर केयर',
+      'सहायता',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Tell me your order number or the issue and I will raise it with support. For urgent help, use the Help button in the chat header.',
+      hi: 'Apna order number ya problem bataiye, main support tak pahuncha dunga. Urgent help ke liye chat header ka Help button use kariye.',
+      mwr: 'थारो order number या problem बताओ, मैं support तक पूंचा देसूं। Urgent help खातिर chat header रो Help button use करो।',
+      'hi-Latn':
+        'Apna order number ya problem batao, main support tak pahuncha dunga. Urgent help ke liye chat header ka Help button use karo.',
+    },
+  },
+  /*
+   * ── ReUse and Food: the questions the new verticals created ──────────────
+   *
+   * Every answer here is a promise the shipped screens keep. Nothing is
+   * aspirational: ReUse really takes no money in the app (`reuseDealNote`), a
+   * rental really is a day rate plus a refundable deposit, and the Food screen
+   * really lists the kitchens open now. When one of those changes, this file
+   * changes with it — a canned answer that outlives its feature is worse than a
+   * model round, because it is wrong in the same words every time.
+   */
+  {
+    id: 'reuse_payment',
+    topic: 'reuse_payment',
+    /* Beats the generic payment answers when the question is about *selling*. */
+    priority: 6,
+    patterns: [
+      'bechne ke paise',
+      'bechne ka paisa',
+      'saman bechne ka paisa',
+      'saman bechne ke paise',
+      'sell karne ke paise',
+      'paisa kaise milega bechne',
+      'बेचने के पैसे',
+      'बेचने का पैसा',
+      'सामान बेचने का पैसा',
+      'सामान बेचने के पैसे',
+      'reuse me paisa',
+      'reuse paisa',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'ReUse takes no money in the app. You agree a price with the buyer, meet, check the item, and pay each other in cash or UPI. The app only records that the deal is agreed.',
+      hi: 'ReUse ऐप में पैसा नहीं लेता। खरीदने वाले से रेट तय होता है, मिलते हैं, सामान देखते हैं, और पैसा आपस में कैश या UPI से देते हैं। ऐप सिर्फ़ डील पक्की होने का रिकॉर्ड रखता है।',
+      mwr: 'ReUse ऐप में पैसो कोनी लेता। खरीदण वाळा सूं रेट तय हुवे, मिलो, सामान देखो, अर पैसो आपस में कैश या UPI सूं दो। ऐप सिर्फ डील पक्की हुवण रो रिकॉर्ड राखे।',
+      'hi-Latn':
+        'ReUse app me paisa nahi leta. Kharidne wale se rate tay hota hai, milte hain, saman dekhte hain, aur paisa aapas me cash ya UPI se dete hain. App sirf deal pakki hone ka record rakhta hai.',
+    },
+  },
+  {
+    id: 'reuse_sell',
+    topic: 'reuse_sell',
+    patterns: [
+      'saman bechna',
+      'saman bechna hai',
+      'purana saman bechna',
+      'second hand bechna',
+      'reuse par bechna',
+      'reuse me bechna',
+      'sell kaise kare',
+      'saman sell karna',
+      'सामान बेचना',
+      'पुराना सामान बेचना',
+      'बेचना है सामान',
+      'सेकंड हैंड बेचना',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Open ReUse and tap Sell. Add photos, a price, the condition and how it should change hands — listing is free. Buyers send you an offer, and you decide.',
+      hi: 'ReUse खोलिए और Sell दबाइए। फ़ोटो, रेट, हालत और सामान कैसे देगे — ये भर दीजिए, लिस्टिंग मुफ़्त है। खरीदने वाला ऑफ़र भेजता है, फ़ैसला आपका।',
+      mwr: 'ReUse खोलो अर Sell दबाओ। फोटो, रेट, हालत अर सामान कियां देदो — ये भर दो, listing मुफत है। खरीदण वाळो offer भेजे, फैसलो थारो।',
+      'hi-Latn':
+        'ReUse kholo aur Sell dabao. Photo, rate, haalat aur saman kaise doge — ye bhar do, listing free hai. Kharidne wala offer bhejta hai, faisla aapka.',
+    },
+  },
+  {
+    id: 'reuse_rent',
+    topic: 'reuse_rent',
+    patterns: [
+      'saman kiraye',
+      'kiraye par saman',
+      'kiraye pe saman',
+      'saman rent par',
+      'rent par saman',
+      'reuse rent',
+      'saman kiraye par lena',
+      'सामान किराये',
+      'किराये पर सामान',
+      'सामान किराये पर',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Rentals are priced per day, plus a refundable deposit. Both sides photograph the item before pickup and after return, and the deposit comes back when the item does.',
+      hi: 'किराया रोज़ के हिसाब से है, और उसके साथ वापस मिलने वाली डिपॉज़िट। सामान देने से पहले और लौटाने के बाद दोनों तरफ़ से फ़ोटो होती है, और सामान लौटने पर डिपॉज़िट वापस मिलती है।',
+      mwr: 'किरायो दिण रो हिसाब सूं है, अर उसा साथ वापस मिलण वाळी deposit। सामान देण सूं पैली अर लौटाण रो बाद दोनूं तरफ सूं फोटो हुवे, अर सामान लौटे तो deposit वापस मिले।',
+      'hi-Latn':
+        'Kiraya roz ke hisaab se hai, aur uske saath wapas milne wali deposit. Saman dene se pehle aur lautane ke baad dono taraf se photo hoti hai, aur saman lautne par deposit wapas milti hai.',
+    },
+  },
+  {
+    id: 'reuse_safety',
+    topic: 'reuse_safety',
+    patterns: [
+      'reuse safe',
+      'reuse me dhokha',
+      'saman lene me dhokha',
+      'second hand dhokha',
+      'saman check kar sakta',
+      'paisa advance dena',
+      'advance dena sahi',
+      'रेयूज सुरक्षित',
+      'सामान लेने में धोखा',
+      'सेकंड हैंड धोखा',
+      'सेकंड हैंड में धोखा',
+      'पैसा एडवांस',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Meet in a public place, check the item before paying, and never send an advance to hold something. If a listing looks wrong, report it and we remove it.',
+      hi: 'किसी सार्वजनिक जगह पर मिलिए, पैसा देने से पहले सामान देख लीजिए, और कुछ रोकने के लिए एडवांस कभी मत भेजिए। लिस्टिंग गलत लगे तो रिपोर्ट कीजिए, हम हटा देंगे।',
+      mwr: 'किणी सार्वजनिक जगह मिलो, पैसो देण सूं पैली सामान देख लो, अर कांई रोकण खातर advance कदी मत भेजो। Listing गलत लागे तो report करो, म्हैं हटा देसां।',
+      'hi-Latn':
+        'Kisi public jagah milo, paisa dene se pehle saman dekh lo, aur kuch rokne ke liye advance kabhi mat bhejo. Listing galat lage to report karo, hum hata denge.',
+    },
+  },
+  {
+    id: 'food_menu',
+    topic: 'food_menu',
+    patterns: [
+      'khana order kaise',
+      'khana order kaise kare',
+      'khana order karna',
+      'khana order karna hai',
+      'khana order',
+      'khana kaise order',
+      'khana mangwana',
+      'khana mangwana hai',
+      'food order',
+      'khana milega',
+      'khana available',
+      'khana kaun bana',
+      'khana kaun banata',
+      'खाना ऑर्डर',
+      'खाना मिलेगा',
+      'खाना कैसे ऑर्डर',
+      'खाना मंगवाना',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Open Food to see the kitchens open right now, with the dishes each one can serve and its cheapest price. Tap a kitchen to see only its menu, and + on a dish to put it in the cart.',
+      hi: 'Food खोलिए — अभी जो रसोइयाँ खुली हैं, हर एक के पकवान और सबसे सस्ता रेट दिख जाएगा। रसोई पर टैप कीजिए तो सिर्फ़ उसका मेन्यू, और पकवान पर + दबाइए तो कार्ट में।',
+      mwr: 'Food खोलो — अबै जो रसोई खुली है, हर एक रा पकवान अर सबसूं सस्तो रेट दिख जासी। रसोई पर टैप करो तो सिर्फ उसरो मेन्यू, अर पकवान पर + दबाओ तो कार्ट में।',
+      'hi-Latn':
+        'Food kholo — abhi jo rasoiyan khuli hain, har ek ke pakwan aur sabse sasta rate dikh jayega. Rasoi par tap karo to sirf uska menu, aur pakwan par + dabao to cart me.',
+    },
+  },
+  {
+    id: 'list_cart',
+    topic: 'list_cart',
+    patterns: [
+      'list se cart',
+      'list ka cart',
+      'list se order kaise',
+      'list se order kaise kare',
+      'list se order karna',
+      'list se order',
+      'shopping list cart',
+      'list bana ke cart',
+      'list se cart banao',
+      'list se saman',
+      'लिस्ट से कार्ट',
+      'सूची से कार्ट',
+      'लिस्ट का कार्ट',
+      'लिस्ट से ऑर्डर',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Save what you need in the shopping list, then say "list se cart banao" or tap the button on the list. Zaff picks the one shop that stocks most of it and fills the cart; whatever that shop does not have stays on the list.',
+      hi: 'जो चाहिए वो शॉपिंग लिस्ट में डालिए, फिर "लिस्ट से कार्ट बनाओ" कहिए या लिस्ट पर बटन दबाइए। Zaff वो एक दुकान चुनता है जिसके पास सबसे ज़्यादा सामान है और कार्ट भर देता है; जो उस दुकान पर नहीं है वो लिस्ट में रह जाता है।',
+      mwr: 'जो चाहीजे वो shopping list में घालो, फेर "list se cart banao" कहो या list पर button दबाओ। Zaff वो एक दुकान चुणे जिणे कने सबसूं ज्यादा सामान है अर cart भर दे; जो उस दुकान पर कोनी वो list में रै जासी।',
+      'hi-Latn':
+        'Jo chahiye wo shopping list me daalo, phir "list se cart banao" kaho ya list par button dabao. Zaff wo ek dukaan chunta hai jiske paas sabse zyada saman hai aur cart bhar deta hai; jo us dukaan par nahi hai wo list me reh jata hai.',
+    },
+  },
+  {
+    id: 'property_rent',
+    topic: 'property_rent',
+    /* A rental question is not a ReUse question even when both say "kiraye". */
+    priority: 7,
+    patterns: [
+      'ghar kiraye par chahiye',
+      'ghar kiraye pe chahiye',
+      'kiraye ka ghar',
+      'kiraye pe ghar',
+      'ghar rent par chahiye',
+      'flat kiraye par',
+      'flat rent par',
+      'kiraye par kamra',
+      'किराये का घर',
+      'किराये पर घर',
+      'फ्लैट किराये पर',
+      'मकान किराये पर',
+      'कमरा किराये पर',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Open Zaff Property and pick Rent. Set your monthly budget and bedrooms, and add the locality — the list updates as you type. Asking for a visit is free and does not commit you to anything.',
+      hi: 'Zaff Property खोलिए और Rent चुनिए। महीने का बजट और कमरे चुनिए, मोहल्ला लिखिए — लिस्ट वहीं बदलती है। विज़िट माँगना मुफ़्त है और इससे कोई वादा नहीं बनता।',
+      mwr: 'Zaff Property खोलो अर Rent चुणो। म्हीने रो बजट अर कमरा चुणो, मोहल्लो लिखो — लिस्ट वंई बदले। विजिट मांगणो मुफत है अर इसूं कोई वादो कोनी बणे।',
+      'hi-Latn':
+        'Zaff Property kholo aur Rent chuno. Mahine ka budget aur kamre chuno, mohalla likho — list wahin badalti hai. Visit maangna free hai aur isse koi vaada nahi banta.',
+    },
+  },
+  {
+    id: 'property_services',
+    topic: 'property_services',
+    patterns: [
+      'kirayanama banwana',
+      'rent agreement banwana',
+      'kirayanama chahiye',
+      'registry karwana',
+      'registry kaise karaye',
+      'stamp paper chahiye',
+      'property me vakil',
+      'vakil chahiye kirayanama',
+      'broker chahiye ghar ke liye',
+      'किरायानामा बनवाना',
+      'किरायानामा चाहिए',
+      'रजिस्ट्री करवाना',
+      'स्टांप पेपर चाहिए',
+      'वकील चाहिए',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Property has four service tiles: broker, vakil, typing, and stamp or registry help. Each one sends us your number and someone calls you — we do not list lawyers we have not checked, so these are requests, not a directory.',
+      hi: 'Property में चार सर्विस टाइल हैं: ब्रोकर, वकील, टाइपिंग, और स्टांप या रजिस्ट्री की मदद। हर एक पर आपका नंबर हमें जाता है और कोई फ़ोन करता है — बिना जाँचे वकील की लिस्ट हम नहीं दिखाते, इसलिए ये माँग है, डायरेक्टरी नहीं।',
+      mwr: 'Property में चार सर्विस टाइल हैं: ब्रोकर, वकील, टाइपिंग, अर स्टांप या रजिस्ट्री री मदद। हर एक पर थारो नंबर म्हांकूं जावे अर कोई फोन करे — बिना जांचे वकील री लिस्ट म्हैं कोनी दिखावां, इस खातर ये मांग है, डायरेक्टरी कोनी।',
+      'hi-Latn':
+        'Property me chaar service tile hain: broker, vakil, typing, aur stamp ya registry ki madad. Har ek par aapka number humein jaata hai aur koi phone karta hai — bina jaanche vakil ki list hum nahi dikhate, isliye ye maang hai, directory nahi.',
+    },
+  },
+  {
+    id: 'property_money',
+    topic: 'property_money',
+    priority: 7,
+    patterns: [
+      'ghar ka deposit kitna',
+      'flat ka deposit kitna',
+      'property deposit',
+      'kiraye ka advance',
+      'ghar ka advance',
+      'brokerage kitna lagega',
+      'ghar par brokerage',
+      'token dena hai ghar ka',
+      'booking amount ghar',
+      'घर का डिपॉज़िट कितना',
+      'फ्लैट का डिपॉज़िट',
+      'किराये का एडवांस',
+      'ब्रोकरेज कितना',
+      'घर का टोकन',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Deposit and brokerage are shown as separate numbers on every listing, and Zaff takes neither. Deposit goes to the owner, brokerage to the broker — and if brokerage is zero the card says ₹0 instead of hiding it. Zaff never holds your booking amount, token or deposit.',
+      hi: 'डिपॉज़िट और ब्रोकरेज हर लिस्टिंग पर अलग-अलग नंबर में दिखते हैं, और Zaff दोनों में से कुछ नहीं लेता। डिपॉज़िट मालिक को, ब्रोकरेज ब्रोकर को — ब्रोकरेज शून्य हो तो कार्ड ₹0 लिखता है, छिपाता नहीं। बुकिंग रकम, टोकन या डिपॉज़िट Zaff कभी अपने पास नहीं रखता।',
+      mwr: 'डिपॉजिट अर ब्रोकरेज हर लिस्टिंग पर अलग-अलग नंबर में दिखे, अर Zaff दोनों में सूं कांई कोनी लेता। डिपॉजिट मालिक नै, ब्रोकरेज ब्रोकर नै — ब्रोकरेज सूनो होवे तो कार्ड ₹0 लिखे, छिपावे कोनी। बुकिंग रकम, टोकन या डिपॉजिट Zaff कदे अपणे कने कोनी राखे।',
+      'hi-Latn':
+        'Deposit aur brokerage har listing par alag-alag number me dikhte hain, aur Zaff dono me se kuch nahi leta. Deposit malik ko, brokerage broker ko — brokerage zero ho to card ₹0 likhta hai, chhupata nahi. Booking rakam, token ya deposit Zaff kabhi apne paas nahi rakhta.',
+    },
+  },
+];
+
+/**
+ * Misspellings that are not typos but *spellings*: what a Hinglish customer
+ * types, and what a phone's speech-to-text returns.
+ *
+ * A pattern list cannot carry these — every entry would need a dozen variants —
+ * and a fuzzy matcher would start answering questions nobody asked. Normalising
+ * the handful that are stable in the corpus is the narrow fix: the canonical
+ * word is what the patterns already know.
+ */
+const SPELLING_FIXES: [RegExp, string][] = [
+  [/\bdelivary\b/g, 'delivery'],
+  [/\bdelivry\b/g, 'delivery'],
+  [/\bdelivey\b/g, 'delivery'],
+  [/\bsikayat\b/g, 'shikayat'],
+  [/\bshikayat\b/g, 'shikayat'],
+  [/\bordar\b/g, 'order'],
+  [/\bcancle\b/g, 'cancel'],
 ];
 
 /** Lowercase, collapse spaces, strip punctuation. Mirrors `normaliseQuestion`. */
 export function normaliseForFaq(text: string): string {
-  return text
+  let out = text
     .toLowerCase()
     .replace(/[?!.,;:"'`()[\]{}\-–—/\\|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+  for (const [re, canonical] of SPELLING_FIXES) out = out.replace(re, canonical);
+  return out;
+}
+
+/**
+ * Score every entry once, keeping the best `static` and the best `needs_data`
+ * match separately.
+ *
+ * Both callers need the same arithmetic: `matchFaq` must know when live data
+ * outranks its copy, and `matchLiveTopic` needs to know *which* live topic a
+ * question is about so the assistant can call that tool without a model round.
+ */
+function scoreEntries(q: string): {
+  staticBest: { entry: FaqEntry; score: number; priority: number } | null;
+  liveBest: { entry: FaqEntry; score: number; priority: number } | null;
+} {
+  let staticBest: { entry: FaqEntry; score: number; priority: number } | null = null;
+  let liveBest: { entry: FaqEntry; score: number; priority: number } | null = null;
+  for (const entry of FAQ_ENTRIES) {
+    let score = 0;
+    for (const pattern of entry.patterns) {
+      if (matchesPattern(q, pattern)) score = Math.max(score, pattern.length);
+    }
+    if (score === 0) continue;
+    const candidate = { entry, score, priority: entry.priority ?? 0 };
+    const slot = entry.answerable === 'needs_data' ? liveBest : staticBest;
+    const wins =
+      !slot ||
+      candidate.priority > slot.priority ||
+      (candidate.priority === slot.priority && candidate.score > slot.score);
+    if (!wins) continue;
+    if (entry.answerable === 'needs_data') liveBest = candidate;
+    else staticBest = candidate;
+  }
+  return { staticBest, liveBest };
+}
+
+function outranks(
+  a: { score: number; priority: number },
+  b: { score: number; priority: number },
+): boolean {
+  return a.priority > b.priority || (a.priority === b.priority && a.score > b.score);
+}
+
+/**
+ * Which live-data topic is this question about — or null.
+ *
+ * Used to answer the top personal questions *without a model round*: knowing the
+ * topic means knowing the tool (`wallet_zcoin` → `get_my_wallet`), which is the
+ * only part a model was being paid to work out. See `_shared/directAnswers.ts`.
+ */
+export function matchLiveTopic(question: string): FaqTopic | null {
+  const q = normaliseForFaq(question);
+  if (q.length === 0) return null;
+  return scoreEntries(q).liveBest?.entry.topic ?? null;
 }
 
 /**
@@ -561,24 +1210,12 @@ export function matchFaq(
    * wrong: it gave the ₹20 line to a customer asking what medicine delivery
    * costs.
    */
-  let best: { entry: FaqEntry; score: number; priority: number } | null = null;
-  for (const entry of FAQ_ENTRIES) {
-    if (entry.answerable !== 'static') continue;
-    let score = 0;
-    for (const pattern of entry.patterns) {
-      if (matchesPattern(q, pattern)) score = Math.max(score, pattern.length);
-    }
-    if (score === 0) continue;
-    const priority = entry.priority ?? 0;
-    if (
-      !best ||
-      priority > best.priority ||
-      (priority === best.priority && score > best.score)
-    ) {
-      best = { entry, score, priority };
-    }
-  }
+  const { staticBest: best, liveBest: live } = scoreEntries(q);
   if (!best) return null;
+  /* Strictly more specific: only the real failure phrases outrank the copy. On
+   * a tie the published fact still wins, so adding a `needs_data` entry can
+   * never silently turn a cheap static answer into a tool round. */
+  if (live && outranks(live, best)) return null;
   /*
    * Fall back to English, not Hindi, for an unknown tag: Hinglish customers read
    * Latin script, and handing them Devanagari (which `answers.hi` is) looks like
@@ -613,7 +1250,9 @@ export function mayAnswerMidChat(question: string): boolean {
  */
 export function needsLiveData(question: string): boolean {
   const q = normaliseForFaq(question);
-  return FAQ_ENTRIES.some((e) => e.answerable === 'needs_data' && e.patterns.some((p) => matchesPattern(q, p)));
+  return FAQ_ENTRIES.some(
+    (e) => e.answerable === 'needs_data' && e.patterns.some((p) => matchesPattern(q, p)),
+  );
 }
 
 /**

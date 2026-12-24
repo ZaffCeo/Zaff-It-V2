@@ -128,6 +128,35 @@ export const styles = StyleSheet.create({
  * background.
  * ------------------------------------------------------------------------- */
 export const hubStyles = StyleSheet.create({
+  /* Saved searches sit above the grid: a chip re-applies a filter set in one tap,
+   * which is the whole reason the row exists. */
+  savedWrap: { gap: 2, marginBottom: SPACING.xs },
+  savedTitle: { ...TYPOGRAPHY.captionMin, color: WARM.muted },
+  savedRow: { gap: SPACING.xs },
+  savedChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 6,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.sandTint,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+  },
+  savedChipText: { ...TYPOGRAPHY.labelMd, color: WARM.ink },
+  saveCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.ctaSoft,
+    marginBottom: SPACING.xs,
+  },
+  saveCtaText: { ...TYPOGRAPHY.labelMd, color: WARM.cta },
+  savedNote: { ...TYPOGRAPHY.captionMin, color: WARM.cta, marginBottom: SPACING.xs },
   /* ── the thin header ──────────────────────────────────────────────────────
    * One row: back, the founder's banner at 44 dp, and the distance chip. The
    * banner used to own two rows and ~170 dp; this is the whole header now.
@@ -396,6 +425,24 @@ export const sheetStyles = StyleSheet.create({
     backgroundColor: WARM.ctaSoft,
   },
   sentText: { ...TYPOGRAPHY.bodySm, color: WARM.ink, flex: 1 },
+  sellerRail: { gap: SPACING.sm, paddingVertical: SPACING.xs, paddingRight: SPACING.md },
+  sellerCard: {
+    width: 108,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.canvas,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    overflow: 'hidden',
+    paddingBottom: 6,
+  },
+  sellerPhoto: { width: '100%', height: 72, backgroundColor: WARM.faint },
+  sellerTitle: {
+    ...TYPOGRAPHY.labelMd,
+    color: WARM.ink,
+    paddingHorizontal: 6,
+    marginTop: 4,
+  },
+  sellerPrice: { ...TYPOGRAPHY.labelMd, color: WARM.cta, paddingHorizontal: 6 },
   note: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400', marginTop: SPACING.md },
   /* The conversation is a quiet second option: white ground, gold hairline, gold icon —
      it must not compete with the offer chips above it. */

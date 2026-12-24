@@ -181,6 +181,36 @@ padegi.
 
 ---
 
+### 2.8 Services: broker, vakil, typist, stamp (2026-12-22)
+
+Property ka asli kaam listing par khatam nahi hota — registry, agreement, typing aur
+stamp duty uske baad aate hain. v1 me yeh **ask** ke roop me hai, **directory** ke roop
+me nahi:
+
+- screen par chaar tile hain — broker, vakil/contract, typing/agreement, stamp/registry;
+- tap karne par ek `property_leads` row banti hai (`kind = broker|legal|typing|stamp`)
+  aur sheet saaf kehti hai ki hum call karenge, kyunki providers abhi onboard ho rahe
+  hain;
+- koi naam, rating ya fee nahi dikhaya jaata jab tak asli partner na ho — nakli vakil
+  ki list is app ki sabse mehngi jhooth hoti.
+
+`property_leads.kind = 'visit'` listing se juda hota hai (constraint), baaki kinds
+listing ke bina bhi aate hain. Ek hi seeker ek listing par ek hi open visit rakh sakta
+hai (partial unique index) — double tap ek visit hai, do nahi.
+
+### 2.9 Aaj kya bana (2026-12-22)
+
+| Hissa | Status |
+|---|---|
+| `property_listings` + `property_leads` + RLS | bana — `240_property_listings.sql` |
+| Demo rows (guarded, `is_demo`, bina photo) | bana — `241_property_demo_listings.sql` |
+| Browse: rent / sale / commercial, locality search, BHK floor | bana — `PropertyScreen` |
+| Item sheet: deposit aur brokerage alag, RERA line, visit lead | bana — `PropertyItemSheet` |
+| Services ask (broker/vakil/typist/stamp) | bana — `PropertyServiceSheet` |
+| Owner listing flow (photos, quality score) | **nahi** — agla |
+| Saved search + alert, report, price stats, visit slots | **nahi** — agle |
+| Lease/agreement template, stamp-duty calculator | **nahi** — paisa aur kanoon, soch ke |
+
 ## 3. Zaff Books (students)
 
 Yahan do cheezein alag-alag hain, aur unhe mila dena sabse aam galti hai:

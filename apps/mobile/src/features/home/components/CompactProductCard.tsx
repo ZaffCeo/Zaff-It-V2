@@ -22,6 +22,7 @@
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
+import { getTranslation } from '@/i18n';
 import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
@@ -33,10 +34,13 @@ import {
   pickProductArt,
 } from '@zaff-it/shared/tokens';
 import { formatPaise } from '@/store/useAppStore';
+import { WARM } from '@zaff-it/shared/warm';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { ProductCardCartLine } from '@/features/home/components/ProductCard';
 import { styles } from '@/features/home/homeStyles';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
+import { DietMark } from '@/features/catalogue/components/DietMark';
+import { brandEyebrow, lowStockCount } from '@/features/home/productCardCopy';
 import { ProductStage } from '@/shared/ui';
 
 export interface CompactProductCardProps {
@@ -58,6 +62,10 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
   surface = SURFACE_CREAM,
 }) => {
   const language = useAppStore((s) => s.language);
+  /* The pill said a literal "ADD", so a Hindi or Marwari customer read English on
+   * the one control this card exists to offer. Same dictionary key as the grid card. */
+  const copy = getTranslation(language);
+  const addLabel = copy.addBtn;
   const outOfStock = item.available_to_sell <= 0;
   const imageUrl =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
@@ -73,6 +81,8 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
     item.mrp_paise > item.selling_price_paise
       ? Math.round(((item.mrp_paise - item.selling_price_paise) / item.mrp_paise) * 100)
       : 0;
+  const brand = brandEyebrow(item.name, item.brand);
+  const low = lowStockCount(item.available_to_sell);
 
   return (
     <Pressable
@@ -82,8 +92,11 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
     >
       <ProductStage
         source={imageUrl ? { uri: imageUrl } : (freshImage ?? null)}
-        surfaceColor={surface.surface1}
+        /* White and flat: this is a white card, and a blurred backdrop on the card's
+         * own white traced the photograph's white ground as a grey box around it. */
+        surfaceColor={BRAND_COLORS.pureWhite}
         fallbackColor={surface.surface2}
+        flat
         blurRadius={22}
         inset={6}
         /* 84px tall: an ellipse here reads as a smudge, not as light. */
@@ -92,21 +105,42 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
         accessibilityLabel={item.name}
         recyclingKey={item.product_id}
         overlay={
-          discountPct > 0 ? (
-            <View style={styles.rowCardBadge}>
-              <Text style={styles.rowCardBadgeText}>{discountPct}% OFF</Text>
-            </View>
-          ) : null
+          <>
+            {discountPct > 0 ? (
+              <View style={styles.rowCardBadge}>
+                <Text style={styles.rowCardBadgeText}>{discountPct}% OFF</Text>
+              </View>
+            ) : null}
+          </>
         }
       >
         <Text style={styles.rowCardArt} accessibilityLabel={item.name}>
           {pickProductArt(item.name)}
         </Text>
       </ProductStage>
+      {/* Reserved, so every card in the rail starts its name on the same line —
+       * see the note in `ProductCard`. */}
+      <View style={styles.rowCardBrandSlot}>
+        {brand ? (
+          <Text style={[styles.rowCardBrand, { color: surface.textMuted }]} numberOfLines={1}>
+            {brand}
+          </Text>
+        ) : null}
+      </View>
       <Text style={[styles.rowCardName, { color: surface.textPrimary }]} numberOfLines={2}>
         {item.name}
       </Text>
-      <Text style={[styles.rowCardUnit, { color: surface.textMuted }]}>{item.unit_label}</Text>
+      <View style={styles.rowCardMeta}>
+        {item.dietary ? <DietMark dietary={item.dietary} size={10} /> : null}
+        <Text style={[styles.rowCardUnit, { color: surface.textMuted }]} numberOfLines={1}>
+          {item.unit_label}
+        </Text>
+        {low !== null ? (
+          <Text style={[styles.rowCardLow, { color: WARM.offer }]} numberOfLines={1}>
+            {copy.pdOnlyLeft.replace('{n}', String(low))}
+          </Text>
+        ) : null}
+      </View>
       <View style={styles.rowCardPriceRow}>
         <View style={styles.rowCardPrices}>
           <Text style={[styles.rowCardPrice, { color: surface.textPrimary }]}>
@@ -127,7 +161,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
             <Pressable
               onPress={() => onChangeQuantity(item.product_id, -1, item.store_id)}
               accessibilityRole="button"
-              accessibilityLabel={translateTemplate('Reduce {x0}', language, { x0: item.name })}
+              accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
               style={styles.rowCardStepBtn}
               hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
@@ -137,7 +171,9 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
             <Pressable
               onPress={() => onAdd(item)}
               accessibilityRole="button"
-              accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
+              accessibilityLabel={translateTemplate('Increase {x0}', language, {
+                x0: item.name,
+              })}
               style={styles.rowCardStepBtn}
               hitSlop={TOUCH_TARGETS.hitSlopDefault}
             >
@@ -154,7 +190,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
           >
             <Ionicons name="add" size={13} color={BRAND_FAMILY.onBrand} />
             <Text style={styles.rowCardAddLabel} allowFontScaling={false}>
-              ADD
+              {addLabel}
             </Text>
           </Pressable>
         )}

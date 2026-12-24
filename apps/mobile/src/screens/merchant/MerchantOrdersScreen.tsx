@@ -29,6 +29,7 @@ export type {
 } from '@/features/merchant/types';
 import type { MerchantOrderRecord, OrdersLoadState } from '@/features/merchant/types';
 import { formatPaise } from '@zaff-it/shared/money';
+import { InlineEmptyCard, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface MerchantOrdersScreenProps {
   /** Dictionary — the view never reads English literals itself. */
@@ -157,34 +158,17 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
   }, [activeTab, orders]);
 
   if (loadState === 'loading') {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.skeletonWrap}>
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
-    );
+    return <ScreenSkeleton rows={2} rowHeight={260} />;
   }
 
   if (loadState === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.moFeedDisconnected}</Text>
-          <Text style={styles.stateBody}>{t.moFeedDisconnectedBody}</Text>
-          <TouchableOpacity
-            style={styles.primaryBtn}
-            onPress={handleRefresh}
-            accessibilityRole="button"
-            accessibilityLabel={t.moRetryConnection}
-          >
-            <Text style={styles.primaryBtnText}>{t.moRetryConnection}</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.moFeedDisconnected}
+        body={t.moFeedDisconnectedBody}
+        retryLabel={t.moRetryConnection}
+        onRetry={handleRefresh}
+      />
     );
   }
 
@@ -229,17 +213,14 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
             accessibilityState={{ selected: activeTab === 'ready' }}
           >
             <Text style={[styles.tabText, activeTab === 'ready' && styles.tabTextActive]}>
-              Ready / Closed
+              {t.moReadyClosed}
             </Text>
           </TouchableOpacity>
         </View>
       </View>
 
       {loadState === 'empty' || visibleOrders.length === 0 ? (
-        <View style={styles.stateContainer}>
-          <Text style={styles.stateTitle}>{t.moNoOrdersTitle}</Text>
-          <Text style={styles.stateBody}>{t.moNoOrdersBody}</Text>
-        </View>
+        <InlineEmptyCard icon="receipt-outline" title={t.moNoOrdersTitle} body={t.moNoOrdersBody} />
       ) : (
         <FlatList
           data={visibleOrders}
@@ -604,15 +585,7 @@ export const MerchantOrdersScreen: React.FC = () => {
   const feed = useMerchantOrders();
 
   if (feed.loading && feed.orders.length === 0) {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
-        <View style={styles.skeletonWrap}>
-          <View style={styles.skeletonCard} />
-          <View style={styles.skeletonCard} />
-        </View>
-      </SafeAreaView>
-    );
+    return <ScreenSkeleton rows={2} rowHeight={260} />;
   }
 
   return (

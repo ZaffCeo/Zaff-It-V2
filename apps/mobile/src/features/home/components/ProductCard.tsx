@@ -58,6 +58,7 @@ import { WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
   NUMERIC,
+  RADII,
   RADIUS_ROLE,
   STATUS_COLORS,
   SURFACE_CREAM,
@@ -88,6 +89,8 @@ const tapHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackSt
   }
 };
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
+import { DietMark } from '@/features/catalogue/components/DietMark';
+import { brandEyebrow, lowStockCount } from '@/features/home/productCardCopy';
 import { GOLD_SHADOW, INK_ON_GOLD, PEARL_RING } from '@/core/navigation/docks/dockTheme';
 
 /** The cart line for this product, or `undefined` when it is not in the cart. */
@@ -157,16 +160,31 @@ export const ProductCard: React.FC<ProductCardProps> = ({
    *   4. emoji            — always renders, never blank.
    */
   const localArt = imageUrl ? null : catalogueArtFor(item.name);
+  /* The brand, unless it would just repeat the name — see `brandEyebrow`. */
+  const brand = brandEyebrow(item.name, item.brand);
+  /* "Only 4 left" — `null` for plenty and for out of stock. */
+  const low = lowStockCount(item.available_to_sell);
 
   return (
+    /* No `accessibilityRole="button"` on the card itself.
+     *
+     * The card holds real buttons — the heart, the add control and, once in the
+     * basket, the stepper — and a button inside a button is invalid on the web
+     * (it logged a hydration error on every card) and makes a screen reader
+     * announce one giant action instead of the three that exist. The label stays,
+     * so the card is still named; the inner controls keep their own semantics.
+     * `CompactProductCard` reached the same conclusion first — see its header. */
     <Pressable
       onPress={() => onOpenDetail(item)}
-      accessibilityRole="button"
       accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
         x0: item.name,
         x1: money(item.selling_price_paise),
       })}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: surface.surface1, borderColor: surface.border },
+        pressed && styles.cardPressed,
+      ]}
     >
       {/*
         The photograph IS the card's top half, edge to edge: no inner padding
@@ -181,7 +199,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       <View style={styles.visualWrap}>
         <ProductStage
           source={imageUrl ? { uri: imageUrl } : (localArt ?? null)}
-          surfaceColor={surface.surface1}
+          /*
+           * White, not the card's cream. The catalogue's photographs arrive on a
+           * white ground, and a white rectangle inside a cream tile is the "picture
+           * pasted on a card" look — the single biggest reason the grid read cheaper
+           * than the references. A white tile lets the photograph's own ground be the
+           * tile, which is what "the photograph IS the card" is supposed to mean; the
+           * keyline in `styles.visual` is what then separates it from the page.
+           */
+          surfaceColor={BRAND_COLORS.pureWhite}
           fallbackColor={surface.surface2}
           /* Flat: the catalogue's photographs arrive on their own white ground, and a
            * blurred backdrop behind them traced that ground as a frame around every
@@ -189,7 +215,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           flat
           blurRadius={18}
           inset={10}
-          style={styles.visual}
+          style={[styles.visual, outOfStock && styles.visualSoldOut]}
           accessibilityLabel={item.name}
           recyclingKey={item.product_id}
           overlay={
@@ -209,11 +235,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 style={styles.heart}
                 hitSlop={TOUCH_TARGETS.hitSlopDefault}
               >
-                <Ionicons
-                  name={isWishlisted ? 'heart' : 'heart-outline'}
-                  size={15}
-                  color={isWishlisted ? STATUS_COLORS.error : surface.textMuted}
-                />
+                {/* The disc, not the glyph alone: a 15dp outline heart on a white
+                 * packet was invisible, which is the same as having no wishlist. */}
+                <View style={styles.heartDisc}>
+                  <Ionicons
+                    name={isWishlisted ? 'heart' : 'heart-outline'}
+                    size={14}
+                    color={isWishlisted ? STATUS_COLORS.error : surface.textSecondary}
+                  />
+                </View>
               </Pressable>
             </>
           }
@@ -239,6 +269,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <PopInView key="stepper">
               <View style={styles.stepper}>
                 <Pressable
+                  hitSlop={10}
                   ref={cartFlight.refFor(item.product_id)}
                   onPress={() => {
                     /* At one, `-` is not a decrement — it is a removal, so it says so. */
@@ -259,7 +290,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     x0: item.name,
                   })}
                   style={styles.stepperBtn}
-                  hitSlop={TOUCH_TARGETS.hitSlopDefault}
                 >
                   <Ionicons
                     name={inCart.quantity === 1 ? 'trash-outline' : 'remove'}
@@ -271,6 +301,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   {inCart.quantity}
                 </Text>
                 <Pressable
+                  hitSlop={10}
                   onPress={() => {
                     tapHaptic();
                     onChangeQuantity(item.product_id, 1, item.store_id);
@@ -280,7 +311,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     x0: item.name,
                   })}
                   style={styles.stepperBtn}
-                  hitSlop={TOUCH_TARGETS.hitSlopDefault}
                 >
                   <Ionicons name="add" size={14} color={ADD_INK} />
                 </Pressable>
@@ -295,10 +325,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                   onAdd(item);
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={translateTemplate('{x0} {x1}', language, {
-                  x0: t.addBtn,
-                  x1: item.name,
-                })}
+                accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
                 style={styles.add}
               >
                 <Ionicons name="add" size={15} color={ADD_INK} />
@@ -311,12 +338,31 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </View>
       </View>
 
+      {/* The manufacturer, when it adds something the name does not already say. */}
+      {/*
+        The slot is always reserved, even when this product has no brand to show
+        (`brandEyebrow` hides a brand that just repeats the name). A conditional
+        eyebrow made two tiles in the same row start their names at different
+        heights — the one thing that makes a grid look assembled rather than
+        designed.
+      */}
+      <View style={styles.brandSlot}>
+        {brand ? (
+          <Text style={[styles.brand, { color: surface.textMuted }]} numberOfLines={1}>
+            {brand}
+          </Text>
+        ) : null}
+      </View>
+
       {/*
         Three lines, not two. "Aashirvaad Shudh Chakki Atta" is a normal name for an
         atta pack and it was arriving as "Aashirvaad Shudh Chakki …" — a truncated
         product name is the one place a customer cannot guess the missing word.
       */}
-      <Text style={[styles.name, { color: surface.textPrimary }]} numberOfLines={3}>
+      <Text
+        style={[styles.name, brand ? styles.nameAfterBrand : null, { color: surface.textPrimary }]}
+        numberOfLines={3}
+      >
         {item.name}
       </Text>
 
@@ -326,9 +372,30 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         same corner — on a 106dp tile "200 g" came out as "200" with the button
         over the rest. It is a caption now: one muted line, never covered.
       */}
-      <Text style={[styles.unit, { color: surface.textMuted }]} numberOfLines={1}>
-        {item.unit_label}
-      </Text>
+      {/*
+        Veg / non-veg sits on the pack-size line, not on the photograph. On the
+        picture it floated in the white margin beside a portrait pack shot and read
+        as a stray badge; beside "100 g" it reads as a packet label, which is what
+        it is. Only drawn when the catalogue knows: `null` means unrecorded, and a
+        guessed mark is a claim about food.
+      */}
+      <View style={styles.metaRow}>
+        {item.dietary ? <DietMark dietary={item.dietary} size={11} /> : null}
+        <Text style={[styles.unit, { color: surface.textMuted }]} numberOfLines={1}>
+          {item.unit_label}
+        </Text>
+      </View>
+
+      {/*
+        Scarcity, only when it is true. `available_to_sell` was already on every row
+        and nothing on the shelf ever said it: a customer found out a product was
+        nearly gone by tapping Add and being refused.
+      */}
+      {low !== null ? (
+        <Text style={[styles.stockNote, { color: WARM.offer }]} numberOfLines={1}>
+          {t.pdOnlyLeft.replace('{n}', String(low))}
+        </Text>
+      ) : null}
 
       <View style={styles.priceRow}>
         <Text style={[styles.price, { color: surface.textPrimary }]} allowFontScaling={false}>
@@ -351,9 +418,23 @@ const styles = StyleSheet.create({
    * padding would cost the photograph 18dp — a sixth of its width — for furniture
    * the eye does not need.
    */
+  /*
+   * A white card, not a photograph floating on the page (round 129).
+   *
+   * Round 128 dropped the fill to buy the photograph 18dp at three columns. At the
+   * two columns this screen actually renders, that trade no longer pays: a white
+   * square of photograph with its caption in grey on cream read as two objects, and
+   * the add control — which carries a white ring — disappeared against the tile's
+   * own white. One white card holds the picture and the words, the hairline holds it
+   * off the page, and the same 16dp radius now runs through the grid, the rails and
+   * the deals row.
+   */
   card: {
     flex: 1,
     margin: 6,
+    padding: 8,
+    borderRadius: RADIUS_ROLE.card,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'visible',
   },
   cardPressed: {
@@ -367,16 +448,16 @@ const styles = StyleSheet.create({
   visual: {
     width: '100%',
     aspectRatio: 1,
-    borderRadius: RADIUS_ROLE.card,
+    borderRadius: RADIUS_ROLE.image,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    /*
-     * No keyline (round 128). The stage tint already separates the pack shot from the
-     * page, and a hairline on top of it read as a second frame around every product —
-     * the "chhota lag raha hai" the founder kept pointing at. The supply chain here
-     * crops most photographs onto a warm ground, so the edge is the tint's job.
-     */
+    /* No keyline of its own: the card around it already draws one, and a second
+     * rectangle inside the padding is the double frame round 128 removed. */
+  },
+  /** Sold out: the photograph steps back, the control stays legible. */
+  visualSoldOut: {
+    opacity: 0.45,
   },
   artGlyph: {
     fontSize: 52,
@@ -409,6 +490,26 @@ const styles = StyleSheet.create({
     height: 30,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  /*
+   * A disc under the heart. The glyph alone sat on white pack shots at 4.6:1 — fine
+   * on paper, invisible on a shelf — and a wishlist nobody can see is not a feature.
+   * A translucent white disc keeps the tile's own colour showing through while
+   * guaranteeing the icon has a ground.
+   */
+  heartDisc: {
+    width: 22,
+    height: 22,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.86)',
+  },
+  /** Pack size and its diet mark, on one line under the name. */
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   /** Anchored to the picture's bottom-right corner. */
   controlSlot: {
@@ -447,7 +548,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     height: 32,
     minWidth: 32,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: ADD_GOLD,
     alignItems: 'center',
     justifyContent: 'center',
@@ -522,6 +623,30 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     fontWeight: '700',
     marginTop: 8,
+  },
+  /*
+   * The brand eyebrow. 10dp with tracking, because a brand is a label, not a
+   * sentence — and because the name below it is 13.5/700, so a 12dp brand would
+   * compete with the product instead of introducing it.
+   */
+  brandSlot: { height: 22, justifyContent: 'flex-end', marginTop: 8 },
+  brand: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+  },
+  /** "Only 4 left" — a fact, in the offer colour, one line. */
+  stockNote: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  /* The eyebrow already opened the caption, so the name sits closer to it. */
+  nameAfterBrand: {
+    marginTop: 4,
   },
   /*
    * No wrap. The struck MRP belongs beside the price, and on a narrow rail card it

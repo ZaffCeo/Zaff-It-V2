@@ -39,6 +39,7 @@ import { RAIL_CARD_W, RAIL_GAP, styles as homeStyles } from '@/features/home/hom
 import { SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 
 import { CompactProductCard, type CompactProductCardProps } from './CompactProductCard';
+import { SectionHead } from './SectionHead';
 
 const MASCOT = require('../../../../assets/banner-art-zaffy.webp');
 
@@ -89,28 +90,29 @@ function ZaffyPicksRailImpl({
       </View>
 
       <View style={styles.body}>
-        <View style={styles.header}>
-          <View style={styles.titleWrap}>
-            <Text style={[styles.title, { color: chrome.textPrimary }]} numberOfLines={1}>
-              {title}
-            </Text>
-            {subtitle ? (
-              <Text style={[styles.subtitle, { color: chrome.textMuted }]} numberOfLines={1}>
-                {subtitle}
-              </Text>
-            ) : null}
-          </View>
-          {onSeeAll && seeAllLabel ? (
-            <Pressable
-              onPress={onSeeAll}
-              accessibilityRole="button"
-              accessibilityLabel={seeAllLabel}
-              hitSlop={TOUCH_TARGETS.hitSlopDefault}
-            >
-              <Text style={[styles.seeAll, { color: chrome.textPrimary }]}>{seeAllLabel}</Text>
-            </Pressable>
-          ) : null}
-        </View>
+        {/* The rail's name, on the same ladder as every other head on the page:
+            it was a hand-rolled 15/700 title with an 11 subtitle and a 12/600
+            See-all, three sizes that exist nowhere else. Inside the card body the
+            gutter is already applied, so the head passes `padHorizontal={0}`. */}
+        <SectionHead
+          title={title}
+          subtitle={subtitle}
+          surface={chrome}
+          topGap={0}
+          padHorizontal={0}
+          trailing={
+            onSeeAll && seeAllLabel ? (
+              <Pressable
+                onPress={onSeeAll}
+                accessibilityRole="button"
+                accessibilityLabel={seeAllLabel}
+                hitSlop={TOUCH_TARGETS.hitSlopDefault}
+              >
+                <Text style={[styles.seeAll, { color: chrome.textPrimary }]}>{seeAllLabel}</Text>
+              </Pressable>
+            ) : null
+          }
+        />
 
         <ScrollView
           horizontal
@@ -152,11 +154,7 @@ const styles = StyleSheet.create({
   anchor: { width: 72, justifyContent: 'flex-end' },
   mascot: { width: 72, height: 96 },
   body: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'flex-start', paddingRight: 10, marginBottom: 8 },
-  titleWrap: { flex: 1, minWidth: 0 },
-  title: { fontSize: 15, fontWeight: '700' },
-  subtitle: { fontSize: 11, marginTop: 1 },
-  seeAll: { fontSize: 12, fontWeight: '600' },
+  seeAll: { fontSize: 13, fontWeight: '600' },
 });
 
 export const ZaffyPicksRail = memo(ZaffyPicksRailImpl);

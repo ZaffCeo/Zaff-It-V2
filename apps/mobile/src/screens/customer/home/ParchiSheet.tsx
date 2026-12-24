@@ -19,18 +19,19 @@
  * same match list, with the same steppers, and the same "Add N items" button —
  * which is why quantity lives on the match rows rather than on the input.
  */
-import React from 'react';
+import React, { useRef } from 'react';
 import { useAppStore } from '@/store/useAppStore';
+import { getSpeechRecognition } from '@/core/voice/speechRecognition';
 import { translateTemplate } from '@/i18n/phrases';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, BRAND_FAMILY, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BottomSheetModal } from '@/shared/ui';
 import { formatPaise } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { styles } from '@/features/home/homeStyles';
 import type { ParchiMatch } from '@/features/home/hooks/useParchi';
-import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
 type ProcT = ReturnType<typeof getTranslation>;
 
@@ -87,320 +88,307 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
   /* The sheet is handed a `t` for its long copy; the short labels on its controls were
    * still English. One dictionary, read once. */
   const tr = getTranslation(language);
-  useOverlayPresence(open);
   const surface = SURFACE_CREAM;
+  const inputRef = useRef<TextInput | null>(null);
 
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable
-        style={styles.modalOverlay}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel={tr.parchiCloseA11y}
-      >
-        <Pressable
-          style={[styles.modalSheet, { backgroundColor: surface.canvasLowest }]}
-          onPress={(e) => e.stopPropagation()}
+    <BottomSheetModal
+      visible={open}
+      onClose={onClose}
+      closeLabel={tr.parchiCloseA11y}
+      backgroundColor={surface.canvasLowest}
+    >
+      <View style={styles.parchiModalHeader}>
+        <View
+          style={[styles.parchiModalIcon, { backgroundColor: BRAND_COLORS.electricGreenSurface }]}
         >
-          <View style={styles.modalGrabber} />
+          <Ionicons name="receipt-outline" size={22} color={SCAN_GREEN} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
+            {t.homePhotoOrList}
+          </Text>
+          <Text style={[styles.modalSubtitle, { color: surface.textMuted }]}>
+            {t.homeParchiInputHint}
+          </Text>
+        </View>
+      </View>
 
-          <View style={styles.parchiModalHeader}>
-            <View
-              style={[
-                styles.parchiModalIcon,
-                { backgroundColor: BRAND_COLORS.electricGreenSurface },
-              ]}
-            >
-              <Ionicons name="receipt-outline" size={22} color={SCAN_GREEN} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
-                {t.homePhotoOrList}
-              </Text>
-              <Text style={[styles.modalSubtitle, { color: surface.textMuted }]}>
-                {t.homeParchiInputHint}
-              </Text>
-            </View>
-          </View>
+      {/* Mode tabs — Text / Photo OCR */}
+      <View style={styles.parchiTabsRow}>
+        <Pressable
+          onPress={() => setTab('text')}
+          accessibilityRole="button"
+          accessibilityLabel={t.homeParchiTabText}
+          accessibilityState={{ selected: tab === 'text' }}
+          style={[
+            styles.parchiTabChip,
+            {
+              backgroundColor: tab === 'text' ? BRAND_COLORS.goldenYellow : surface.surface2,
+              borderColor: tab === 'text' ? BRAND_COLORS.goldenYellow : surface.border,
+            },
+          ]}
+        >
+          <Ionicons
+            name="chatbubble-ellipses-outline"
+            size={14}
+            color={tab === 'text' ? BRAND_FAMILY.onBrand : surface.textSecondary}
+          />
+          <Text
+            style={[
+              styles.parchiTabText,
+              { color: tab === 'text' ? BRAND_FAMILY.onBrand : surface.textPrimary },
+            ]}
+          >
+            {t.homeParchiTabText}
+          </Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setTab('photo')}
+          accessibilityRole="button"
+          accessibilityLabel={t.homeParchiTabPhoto}
+          accessibilityState={{ selected: tab === 'photo' }}
+          style={[
+            styles.parchiTabChip,
+            {
+              backgroundColor: tab === 'photo' ? BRAND_COLORS.goldenYellow : surface.surface2,
+              borderColor: tab === 'photo' ? BRAND_COLORS.goldenYellow : surface.border,
+            },
+          ]}
+        >
+          <Ionicons
+            name="camera-outline"
+            size={14}
+            color={tab === 'photo' ? BRAND_FAMILY.onBrand : surface.textSecondary}
+          />
+          <Text
+            style={[
+              styles.parchiTabText,
+              { color: tab === 'photo' ? BRAND_FAMILY.onBrand : surface.textPrimary },
+            ]}
+          >
+            {t.homeParchiTabPhoto}
+          </Text>
+        </Pressable>
+      </View>
 
-          {/* Mode tabs — Text / Photo OCR */}
-          <View style={styles.parchiTabsRow}>
+      {tab === 'photo' ? (
+        <View
+          style={[
+            styles.parchiPhotoBox,
+            { backgroundColor: surface.surface1, borderColor: surface.border },
+          ]}
+        >
+          <Ionicons name="scan-outline" size={26} color={SCAN_GREEN} />
+          <Text style={[styles.parchiPhotoTitle, { color: surface.textPrimary }]}>
+            {t.homeParchiIntro}
+          </Text>
+          <Text style={[styles.parchiPhotoSub, { color: surface.textMuted }]}>
+            {t.homeParchiOcrNote}
+          </Text>
+          <View style={styles.parchiPhotoBtnRow}>
             <Pressable
-              onPress={() => setTab('text')}
-              accessibilityRole="button"
-              accessibilityState={{ selected: tab === 'text' }}
+              onPress={() => void pickAndOcr(true)}
+              disabled={ocrBusy}
               style={[
-                styles.parchiTabChip,
-                {
-                  backgroundColor: tab === 'text' ? BRAND_COLORS.charcoalBlack : surface.surface2,
-                  borderColor: surface.border,
-                },
+                styles.parchiPhotoBtn,
+                { backgroundColor: SCAN_GREEN, opacity: ocrBusy ? 0.5 : 1 },
               ]}
+              accessibilityRole="button"
+              accessibilityLabel={tr.parchiScanA11y}
             >
-              <Ionicons
-                name="chatbubble-ellipses-outline"
-                size={14}
-                color={tab === 'text' ? BRAND_COLORS.goldenYellow : surface.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.parchiTabText,
-                  { color: tab === 'text' ? BRAND_COLORS.goldenYellow : surface.textPrimary },
-                ]}
-              >
-                {t.homeParchiTabText}
+              <Ionicons name="camera-outline" size={15} color={BRAND_COLORS.pureWhite} />
+              <Text style={[styles.parchiPhotoBtnText, { color: BRAND_COLORS.pureWhite }]}>
+                Camera
               </Text>
             </Pressable>
             <Pressable
-              onPress={() => setTab('photo')}
-              accessibilityRole="button"
-              accessibilityState={{ selected: tab === 'photo' }}
+              onPress={() => void pickAndOcr(false)}
+              disabled={ocrBusy}
               style={[
-                styles.parchiTabChip,
-                {
-                  backgroundColor: tab === 'photo' ? BRAND_COLORS.charcoalBlack : surface.surface2,
-                  borderColor: surface.border,
-                },
+                styles.parchiPhotoBtn,
+                { backgroundColor: surface.surface3, opacity: ocrBusy ? 0.5 : 1 },
               ]}
+              accessibilityRole="button"
+              accessibilityLabel={tr.parchiGalleryA11y}
             >
-              <Ionicons
-                name="camera-outline"
-                size={14}
-                color={tab === 'photo' ? BRAND_COLORS.goldenYellow : surface.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.parchiTabText,
-                  { color: tab === 'photo' ? BRAND_COLORS.goldenYellow : surface.textPrimary },
-                ]}
-              >
-                {t.homeParchiTabPhoto}
+              <Ionicons name="images-outline" size={15} color={surface.textPrimary} />
+              <Text style={[styles.parchiPhotoBtnText, { color: surface.textPrimary }]}>
+                Gallery
               </Text>
             </Pressable>
           </View>
+          {/* The promise is the code's promise, not ours: `parchi-ocr` writes
+                  nothing and `useParchi` keeps the base64 in memory. The test that
+                  guards this sentence reads the edge function. */}
+          <Text style={[styles.parchiPhotoSub, { color: surface.textMuted }]}>
+            {t.homeParchiPhonePrivacy}
+          </Text>
+          {ocrBusy && (
+            <View style={styles.ocrBusyRow}>
+              <Text style={[styles.ocrBusyText, { color: surface.textSecondary }]}>
+                Reading your list…
+              </Text>
+            </View>
+          )}
+        </View>
+      ) : (
+        <View>
+          <TextInput
+            ref={inputRef}
+            value={text}
+            onChangeText={setText}
+            multiline
+            numberOfLines={5}
+            placeholder={'e.g.\nDoodh 2 litre\nAtta 5kg\nParle-G\nNamak'}
+            placeholderTextColor={surface.textMuted}
+            style={[
+              styles.parchiInput,
+              {
+                backgroundColor: surface.surface1,
+                borderColor: surface.border,
+                color: surface.textPrimary,
+              },
+            ]}
+          />
+          <Pressable
+            onPress={() => {
+              // Native has no SpeechRecognition: the phone keyboard's own mic does
+              // the voice typing, so open the keyboard and say so.
+              if (!getSpeechRecognition()) {
+                inputRef.current?.focus();
+                setNote(tr.voiceKeyboardHint);
+                return;
+              }
+              startVoice(
+                (heard) => setText(text ? `${text}\n${heard}` : heard),
+                (message) => setNote(message),
+              );
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={tr.parchiSpeakA11y}
+            style={[
+              styles.parchiVoiceBtn,
+              { backgroundColor: surface.surface2, borderColor: surface.border },
+            ]}
+          >
+            <Ionicons
+              name="mic-outline"
+              size={15}
+              color={voiceListening ? SCAN_GREEN : surface.textSecondary}
+            />
+            <Text style={[styles.parchiVoiceText, { color: surface.textSecondary }]}>
+              {voiceListening ? 'Listening… speak now' : 'Speak your list (mic)'}
+            </Text>
+          </Pressable>
+        </View>
+      )}
 
-          {tab === 'photo' ? (
+      {note ? (
+        <View style={styles.parchiNoteBox}>
+          <Ionicons name="information-circle" size={15} color={BRAND_COLORS.goldenYellowPressed} />
+          <Text style={[styles.parchiNoteText, { color: surface.textSecondary }]}>{note}</Text>
+        </View>
+      ) : null}
+
+      {matches.length > 0 ? (
+        <ScrollView style={styles.parchiResults} showsVerticalScrollIndicator={false}>
+          {matches.map((m, idx) => (
             <View
+              key={`${m.query}-${idx}`}
               style={[
-                styles.parchiPhotoBox,
+                styles.parchiResultRow,
                 { backgroundColor: surface.surface1, borderColor: surface.border },
               ]}
             >
-              <Ionicons name="scan-outline" size={26} color={SCAN_GREEN} />
-              <Text style={[styles.parchiPhotoTitle, { color: surface.textPrimary }]}>
-                {t.homeParchiIntro}
-              </Text>
-              <Text style={[styles.parchiPhotoSub, { color: surface.textMuted }]}>
-                {t.homeParchiOcrNote}
-              </Text>
-              <View style={styles.parchiPhotoBtnRow}>
-                <Pressable
-                  onPress={() => void pickAndOcr(true)}
-                  disabled={ocrBusy}
-                  style={[
-                    styles.parchiPhotoBtn,
-                    { backgroundColor: SCAN_GREEN, opacity: ocrBusy ? 0.5 : 1 },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={tr.parchiScanA11y}
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={[styles.parchiQueryText, { color: surface.textMuted }]}
+                  numberOfLines={1}
                 >
-                  <Ionicons name="camera-outline" size={15} color={BRAND_COLORS.pureWhite} />
-                  <Text style={[styles.parchiPhotoBtnText, { color: BRAND_COLORS.pureWhite }]}>
-                    Camera
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => void pickAndOcr(false)}
-                  disabled={ocrBusy}
-                  style={[
-                    styles.parchiPhotoBtn,
-                    { backgroundColor: surface.surface3, opacity: ocrBusy ? 0.5 : 1 },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={tr.parchiGalleryA11y}
-                >
-                  <Ionicons name="images-outline" size={15} color={surface.textPrimary} />
-                  <Text style={[styles.parchiPhotoBtnText, { color: surface.textPrimary }]}>
-                    Gallery
-                  </Text>
-                </Pressable>
-              </View>
-              {/* The promise is the code's promise, not ours: `parchi-ocr` writes
-                  nothing and `useParchi` keeps the base64 in memory. The test that
-                  guards this sentence reads the edge function. */}
-              <Text style={[styles.parchiPhotoSub, { color: surface.textMuted }]}>
-                {t.homeParchiPhonePrivacy}
-              </Text>
-              {ocrBusy && (
-                <View style={styles.ocrBusyRow}>
-                  <Text style={[styles.ocrBusyText, { color: surface.textSecondary }]}>
-                    Reading your list…
-                  </Text>
-                </View>
-              )}
-            </View>
-          ) : (
-            <View>
-              <TextInput
-                value={text}
-                onChangeText={setText}
-                multiline
-                numberOfLines={5}
-                placeholder={'e.g.\nDoodh 2 litre\nAtta 5kg\nParle-G\nNamak'}
-                placeholderTextColor={surface.textMuted}
-                style={[
-                  styles.parchiInput,
-                  {
-                    backgroundColor: surface.surface1,
-                    borderColor: surface.border,
-                    color: surface.textPrimary,
-                  },
-                ]}
-              />
-              <Pressable
-                onPress={() =>
-                  startVoice(
-                    (heard) => setText(text ? `${text}\n${heard}` : heard),
-                    (message) => setNote(message),
-                  )
-                }
-                accessibilityRole="button"
-                accessibilityLabel={tr.parchiSpeakA11y}
-                style={[
-                  styles.parchiVoiceBtn,
-                  { backgroundColor: surface.surface2, borderColor: surface.border },
-                ]}
-              >
-                <Ionicons
-                  name="mic-outline"
-                  size={15}
-                  color={voiceListening ? SCAN_GREEN : surface.textSecondary}
-                />
-                <Text style={[styles.parchiVoiceText, { color: surface.textSecondary }]}>
-                  {voiceListening ? 'Listening… speak now' : 'Speak your list (mic)'}
+                  {m.query}
                 </Text>
-              </Pressable>
-            </View>
-          )}
-
-          {note ? (
-            <View style={styles.parchiNoteBox}>
-              <Ionicons
-                name="information-circle"
-                size={15}
-                color={BRAND_COLORS.goldenYellowPressed}
-              />
-              <Text style={[styles.parchiNoteText, { color: surface.textSecondary }]}>{note}</Text>
-            </View>
-          ) : null}
-
-          {matches.length > 0 ? (
-            <ScrollView style={styles.parchiResults} showsVerticalScrollIndicator={false}>
-              {matches.map((m, idx) => (
-                <View
-                  key={`${m.query}-${idx}`}
-                  style={[
-                    styles.parchiResultRow,
-                    { backgroundColor: surface.surface1, borderColor: surface.border },
-                  ]}
-                >
-                  <View style={{ flex: 1 }}>
+                {m.row ? (
+                  <>
                     <Text
-                      style={[styles.parchiQueryText, { color: surface.textMuted }]}
+                      style={[styles.parchiMatchName, { color: surface.textPrimary }]}
                       numberOfLines={1}
                     >
-                      {m.query}
+                      {m.row.name}
                     </Text>
-                    {m.row ? (
-                      <>
-                        <Text
-                          style={[styles.parchiMatchName, { color: surface.textPrimary }]}
-                          numberOfLines={1}
-                        >
-                          {m.row.name}
-                        </Text>
-                        <Text style={[styles.parchiMatchPrice, { color: surface.textMuted }]}>
-                          {formatPaise(m.row.selling_price_paise)} · {m.row.store_name}
-                        </Text>
-                      </>
-                    ) : (
-                      <Text style={[styles.parchiNoMatch, { color: STATUS_COLORS.error }]}>
-                        {t.homeNoMatches}
-                      </Text>
-                    )}
-                  </View>
-                  {m.row ? (
-                    <View
-                      style={[
-                        styles.rowCardStepper,
-                        { backgroundColor: BRAND_COLORS.goldenYellow },
-                      ]}
-                    >
-                      <Pressable
-                        onPress={() => bumpQty(idx, -1)}
-                        accessibilityRole="button"
-                        accessibilityLabel={translateTemplate('Reduce {x0}', language, {
-                          x0: m.query,
-                        })}
-                        style={styles.rowCardStepBtn}
-                      >
-                        <Ionicons name="remove" size={13} color={BRAND_COLORS.charcoalBlack} />
-                      </Pressable>
-                      <Text style={styles.rowCardStepQty}>{m.qty}</Text>
-                      <Pressable
-                        onPress={() => bumpQty(idx, 1)}
-                        accessibilityRole="button"
-                        accessibilityLabel={translateTemplate('Add {x0}', language, {
-                          x0: m.query,
-                        })}
-                        style={styles.rowCardStepBtn}
-                      >
-                        <Ionicons name="add" size={13} color={BRAND_COLORS.charcoalBlack} />
-                      </Pressable>
-                    </View>
-                  ) : null}
+                    <Text style={[styles.parchiMatchPrice, { color: surface.textMuted }]}>
+                      {formatPaise(m.row.selling_price_paise)} · {m.row.store_name}
+                    </Text>
+                  </>
+                ) : (
+                  <Text style={[styles.parchiNoMatch, { color: STATUS_COLORS.error }]}>
+                    {t.homeNoMatches}
+                  </Text>
+                )}
+              </View>
+              {m.row ? (
+                <View
+                  style={[styles.rowCardStepper, { backgroundColor: BRAND_COLORS.goldenYellow }]}
+                >
+                  <Pressable
+                    onPress={() => bumpQty(idx, -1)}
+                    accessibilityRole="button"
+                    accessibilityLabel={translateTemplate('Decrease {x0}', language, {
+                      x0: m.query,
+                    })}
+                    style={styles.rowCardStepBtn}
+                  >
+                    <Ionicons name="remove" size={13} color={BRAND_FAMILY.onBrand} />
+                  </Pressable>
+                  <Text style={styles.rowCardStepQty}>{m.qty}</Text>
+                  <Pressable
+                    onPress={() => bumpQty(idx, 1)}
+                    accessibilityRole="button"
+                    accessibilityLabel={translateTemplate('Add {x0}', language, {
+                      x0: m.query,
+                    })}
+                    style={styles.rowCardStepBtn}
+                  >
+                    <Ionicons name="add" size={13} color={BRAND_FAMILY.onBrand} />
+                  </Pressable>
                 </View>
-              ))}
-            </ScrollView>
-          ) : null}
+              ) : null}
+            </View>
+          ))}
+        </ScrollView>
+      ) : null}
 
-          <View style={styles.parchiFooter}>
-            <Pressable
-              onPress={() => void onParse()}
-              disabled={parsing}
-              accessibilityRole="button"
-              accessibilityLabel={tr.parchiMatch}
-              style={({ pressed }) => [
-                styles.parchiParseBtn,
-                { opacity: parsing || text.trim().length === 0 ? 0.6 : pressed ? 0.9 : 1 },
-              ]}
-            >
-              <Text style={styles.parchiParseText}>{parsing ? 'Matching…' : tr.parchiMatch}</Text>
-            </Pressable>
-            <Pressable
-              onPress={addMatchesToCart}
-              disabled={!matches.some((m) => m.row !== null && m.qty > 0)}
-              accessibilityRole="button"
-              accessibilityLabel={tr.parchiAddMatched}
-              style={({ pressed }) => [
-                styles.parchiAddAllBtn,
-                {
-                  opacity: matches.some((m) => m.row !== null && m.qty > 0)
-                    ? pressed
-                      ? 0.9
-                      : 1
-                    : 0.5,
-                },
-              ]}
-            >
-              <Ionicons name="bag-add-outline" size={15} color={BRAND_COLORS.charcoalBlack} />
-              <Text style={styles.parchiAddAllText}>
-                Add {matches.reduce((n, m) => (m.row && m.qty > 0 ? n + m.qty : n), 0)} items
-              </Text>
-            </Pressable>
-          </View>
+      <View style={styles.parchiFooter}>
+        <Pressable
+          onPress={() => void onParse()}
+          disabled={parsing}
+          accessibilityRole="button"
+          accessibilityLabel={tr.parchiMatch}
+          style={({ pressed }) => [
+            styles.parchiParseBtn,
+            { opacity: parsing || text.trim().length === 0 ? 0.6 : pressed ? 0.9 : 1 },
+          ]}
+        >
+          <Text style={styles.parchiParseText}>{parsing ? 'Matching…' : tr.parchiMatch}</Text>
         </Pressable>
-      </Pressable>
-    </Modal>
+        <Pressable
+          onPress={addMatchesToCart}
+          disabled={!matches.some((m) => m.row !== null && m.qty > 0)}
+          accessibilityRole="button"
+          accessibilityLabel={tr.parchiAddMatched}
+          style={({ pressed }) => [
+            styles.parchiAddAllBtn,
+            {
+              opacity: matches.some((m) => m.row !== null && m.qty > 0) ? (pressed ? 0.9 : 1) : 0.5,
+            },
+          ]}
+        >
+          <Ionicons name="bag-add-outline" size={15} color={BRAND_FAMILY.onBrand} />
+          <Text style={styles.parchiAddAllText}>
+            Add {matches.reduce((n, m) => (m.row && m.qty > 0 ? n + m.qty : n), 0)} items
+          </Text>
+        </Pressable>
+      </View>
+    </BottomSheetModal>
   );
 };

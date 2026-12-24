@@ -20,9 +20,16 @@ import { fileURLToPath } from 'node:url';
 import { FORBIDDEN_NAMES } from './fixtures/forbiddenNames.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const { JOKES, GREETINGS, pickJoke, mayJoke, greetingKey, greetingFor, SIGNATURES } = await import(
-  join(ROOT, 'supabase/functions/_shared/content.ts')
-);
+const {
+  JOKES,
+  GREETINGS,
+  pickJoke,
+  mayJoke,
+  greetingKey,
+  greetingFor,
+  isGreetingOnly,
+  SIGNATURES,
+} = await import(join(ROOT, 'supabase/functions/_shared/content.ts'));
 
 const LANGS = ['en', 'hi', 'mwr', 'hi-Latn'] as const;
 
@@ -231,6 +238,15 @@ test('every greeting is short, translated, and not a paragraph', () => {
 test('greetingFor falls back to English rather than returning undefined', () => {
   assert.equal(typeof greetingFor(9, 'not-a-language'), 'string');
   assert.equal(greetingFor(9, 'hi'), GREETINGS.morning.hi);
+});
+
+test('only a whole-message greeting is answered without a model call', () => {
+  for (const q of ['hi', 'Hello!', 'namaste', 'Good morning', 'राम राम']) {
+    assert.equal(isGreetingOnly(q), true, `"${q}" should be a plain greeting`);
+  }
+  for (const q of ['hi, doodh chahiye', 'namaste bhai atta hai kya', 'order kahan hai', '']) {
+    assert.equal(isGreetingOnly(q), false, `"${q}" is not only a greeting`);
+  }
 });
 
 /* ── Signatures are the approved taglines, nothing else ──────────────────── */

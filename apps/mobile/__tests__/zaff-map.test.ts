@@ -88,7 +88,9 @@ test('the OpenStreetMap credit survives every branding change', () => {
    * the strip into a pure ZAFFMAP wordmark, this fails — which is the point.
    * Self-hosted tiles do not change this: the *data* is still OSM's.
    */
-  const html = buildZaffMapHtml([{ lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' }]);
+  const html = buildZaffMapHtml([
+    { lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' },
+  ]);
   assert.match(html, /© OpenStreetMap/);
   assert.equal(resolveCredit(undefined).includes('OpenStreetMap'), true);
   /* A commercial provider may replace it — that is the only way it goes away. */
@@ -98,7 +100,9 @@ test('the OpenStreetMap credit survives every branding change', () => {
 });
 
 test('the sheet is bounded to Makrana–Borawar', () => {
-  const html = buildZaffMapHtml([{ lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' }]);
+  const html = buildZaffMapHtml([
+    { lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' },
+  ]);
   assert.match(html, /maxBounds: bounds/);
   /* maxBoundsViscosity 1.0 is a wall; 0 would let the rider drag out of the box. */
   assert.match(html, /maxBoundsViscosity: 1\.0/);
@@ -151,7 +155,9 @@ test('the rider dot appears only when the app has a position', () => {
    * the *data* the page receives: `var rider = null` draws nothing, a coordinate
    * draws the dot.
    */
-  const without = buildZaffMapHtml([{ lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' }]);
+  const without = buildZaffMapHtml([
+    { lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' },
+  ]);
   assert.match(without, /var rider = null;/);
 
   const withRider = buildZaffMapHtml(
@@ -204,7 +210,9 @@ test('a shop name cannot break out of the page', () => {
 
 test('the default tile server is the public OSM one, and it is attributed', () => {
   assert.match(OSM_TILE_URL, /^https:\/\/tile\.openstreetmap\.org\//);
-  const html = buildZaffMapHtml([{ lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' }]);
+  const html = buildZaffMapHtml([
+    { lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' },
+  ]);
   assert.match(html, /tile\.openstreetmap\.org/);
   assert.equal(isSelfHosted(undefined), false);
 });
@@ -244,7 +252,9 @@ test('the page is locked down: no files, no geolocation, no popups', () => {
    * from becoming a way into the app. Asserted on the page's own CSP because the
    * WebView props are only half of it.
    */
-  const html = buildZaffMapHtml([{ lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' }]);
+  const html = buildZaffMapHtml([
+    { lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' },
+  ]);
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /default-src 'none'/);
   // Only the tile host may supply images; no wildcard, no arbitrary https:.
@@ -261,7 +271,9 @@ test('the distance chip appears only when there is a distance', () => {
   );
   assert.match(withDistance, /3\.2 km/);
 
-  const without = buildZaffMapHtml([{ lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' }]);
+  const without = buildZaffMapHtml([
+    { lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' },
+  ]);
   assert.equal(without.includes(' km<'), false);
 
   /* A NaN distance is a bug upstream, not a reason to print "NaN km". */
@@ -301,7 +313,9 @@ test('both towns are labelled by name, not by a bare dot', () => {
 
 test('towns are off unless asked for', () => {
   /* The marker code lives in the template; the *data* is what decides. */
-  const html = buildZaffMapHtml([{ lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' }]);
+  const html = buildZaffMapHtml([
+    { lat: makrana.lat, lng: makrana.lng, label: 'x', tone: 'store' },
+  ]);
   assert.match(html, /var towns = \[\];/);
   const withTowns = buildZaffMapHtml([], { towns: true });
   assert.match(withTowns, /var towns = \[[^\]]*MAKRANA/);

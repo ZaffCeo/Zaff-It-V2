@@ -9,14 +9,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -24,11 +17,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import {
   BRAND_COLORS,
   BRAND_GRADIENTS,
-  RADII,
   SPACING,
   STATUS_COLORS,
   SURFACE_CREAM,
-  TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { useNavigation } from '@react-navigation/native';
 import { getTranslation } from '@/i18n';
@@ -36,6 +27,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { formatPaise } from '@zaff-it/shared/money';
+import { styles } from './laundryStyles';
 
 type RateItem = {
   item_key: string;
@@ -370,6 +362,9 @@ export const LaundryScreen: React.FC = () => {
               <Pressable
                 key={s.key}
                 onPress={() => setSlot(s.key)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={s.label}
                 style={[
                   styles.slotChip,
                   {
@@ -433,6 +428,11 @@ export const LaundryScreen: React.FC = () => {
           <Pressable
             onPress={() => void submit()}
             disabled={selectedLines.length === 0 || submitting || demo}
+            accessibilityRole="button"
+            accessibilityLabel={t.ldBookPickup}
+            accessibilityState={{
+              disabled: selectedLines.length === 0 || submitting || demo,
+            }}
             style={[styles.ctaBtn, { opacity: selectedLines.length === 0 || demo ? 0.5 : 1 }]}
           >
             {submitting ? (
@@ -484,7 +484,7 @@ export const LaundryScreen: React.FC = () => {
                         return `${r?.label ?? it.item_key} × ${it.qty}`;
                       })
                       .join(' · ')
-                  : `${o.item_count} pieces`}
+                  : translateTemplate(t.ldPieceCount, language, { count: o.item_count })}
               </Text>
               <View style={styles.orderBottomRow}>
                 <Text style={[styles.orderMeta, { color: surface.textMuted }]}>
@@ -492,8 +492,13 @@ export const LaundryScreen: React.FC = () => {
                   {o.notes ? ` · ${o.notes}` : ''}
                 </Text>
                 {cancellable && (
-                  <Pressable onPress={() => void cancelOrder(o.id)} hitSlop={8}>
-                    <Text style={styles.cancelText}>Cancel</Text>
+                  <Pressable
+                    onPress={() => void cancelOrder(o.id)}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t.ldCancelOrder} — ${o.items_json?.[0]?.item_key ?? o.id}`}
+                  >
+                    <Text style={styles.cancelText}>{t.ldCancelOrder}</Text>
                   </Pressable>
                 )}
               </View>
@@ -511,182 +516,3 @@ export const LaundryScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  root: { flex: 1 },
-  scroll: { paddingBottom: SPACING.xl },
-  hero: {
-    marginHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.md,
-    borderRadius: RADII.lg,
-    padding: SPACING.lg,
-    gap: SPACING.md,
-  },
-  heroRow: { flexDirection: 'row', alignItems: 'center' },
-  heroBack: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 6,
-    backgroundColor: 'rgba(18,20,22,0.10)',
-  },
-  heroTitle: { ...TYPOGRAPHY.headlineMd, color: BRAND_COLORS.charcoalBlack },
-  heroSub: { ...TYPOGRAPHY.bodySm, color: BRAND_COLORS.charcoalBlack, opacity: 0.75, marginTop: 2 },
-  heroPillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
-  heroPill: {
-    backgroundColor: 'rgba(18, 20, 22, 0.85)',
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-  },
-  heroPillText: { ...TYPOGRAPHY.captionMin, color: BRAND_COLORS.goldenYellow },
-  demoCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    marginHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.sm,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-  },
-  demoText: { ...TYPOGRAPHY.bodySm, flex: 1 },
-  ctxCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    marginHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.sm,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-  },
-  ctxText: { ...TYPOGRAPHY.bodySm, flex: 1 },
-  sectionLabel: {
-    ...TYPOGRAPHY.labelMd,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
-    marginTop: SPACING.lg,
-    marginBottom: SPACING.xs,
-    marginHorizontal: SPACING.screenPadding,
-  },
-  rateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginHorizontal: SPACING.screenPadding,
-    marginBottom: SPACING.xs,
-    borderRadius: RADII.md,
-    padding: SPACING.cardPadding,
-    gap: SPACING.sm,
-  },
-  rateLabel: { ...TYPOGRAPHY.bodyMd, fontWeight: '600' },
-  rateSub: { ...TYPOGRAPHY.bodySm, marginTop: 2 },
-  ratePrice: { ...TYPOGRAPHY.labelLg },
-  stepperRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
-  stepBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: RADII.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  qtyText: { ...TYPOGRAPHY.labelLg, minWidth: 22, textAlign: 'center' },
-  slotRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.xs,
-    marginHorizontal: SPACING.screenPadding,
-  },
-  slotChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: RADII.full,
-    borderWidth: 1,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 8,
-  },
-  slotText: { ...TYPOGRAPHY.labelMd },
-  notesInput: {
-    marginHorizontal: SPACING.screenPadding,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    padding: SPACING.md,
-    minHeight: 64,
-    textAlignVertical: 'top',
-    ...TYPOGRAPHY.bodyMd,
-  },
-  ctaCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.lg,
-    borderRadius: RADII.lg,
-    borderWidth: 1,
-    padding: SPACING.cardPadding,
-    gap: SPACING.md,
-  },
-  totalLabel: { ...TYPOGRAPHY.captionMin },
-  totalValue: { ...TYPOGRAPHY.headlineMd, marginTop: 2 },
-  totalNote: { ...TYPOGRAPHY.captionMin, marginTop: 2, maxWidth: 170 },
-  ctaBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-  },
-  ctaText: { ...TYPOGRAPHY.labelLg, color: BRAND_COLORS.charcoalBlack },
-  ordersHeader: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.xl,
-    marginBottom: SPACING.sm,
-  },
-  ordersTitle: { ...TYPOGRAPHY.titleMd },
-  ordersCount: { ...TYPOGRAPHY.bodySm },
-  emptyText: {
-    ...TYPOGRAPHY.bodySm,
-    marginHorizontal: SPACING.screenPadding,
-    lineHeight: 20,
-  },
-  orderCard: {
-    marginHorizontal: SPACING.screenPadding,
-    marginBottom: SPACING.sm,
-    borderRadius: RADII.md,
-    padding: SPACING.cardPadding,
-    gap: SPACING.xs,
-  },
-  orderTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  statusChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderRadius: RADII.full,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-  },
-  statusText: { ...TYPOGRAPHY.captionMin },
-  orderPrice: { ...TYPOGRAPHY.labelLg },
-  orderItems: { ...TYPOGRAPHY.bodySm, lineHeight: 18 },
-  orderBottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  orderMeta: { ...TYPOGRAPHY.bodySm, flex: 1 },
-  cancelText: { ...TYPOGRAPHY.labelMd, color: STATUS_COLORS.error, fontWeight: '700' },
-  toastCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    marginHorizontal: SPACING.screenPadding,
-    marginTop: SPACING.md,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-  },
-  toastText: { ...TYPOGRAPHY.bodySm, flex: 1 },
-});
-
-export default LaundryScreen;

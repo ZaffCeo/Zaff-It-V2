@@ -25,6 +25,24 @@ const GATES = {
   tests: { cmd: 'npm', args: ['test'] },
   structure: { cmd: 'node', args: ['scripts/check-structure.mjs'] },
   lint: { cmd: 'node', args: ['scripts/check-lint.mjs'] },
+  /**
+   * `format` is CI's own Prettier invocation, byte for byte. It was missing
+   * here, so a round could pass all thirteen local gates and still fail the
+   * pretty-check job — which is exactly what happened on 2026-12-23: seven
+   * files unformatted, one CI cycle spent on whitespace.
+   */
+  format: {
+    cmd: 'npx',
+    args: [
+      'prettier',
+      '--check',
+      'apps/mobile/src/**/*.{ts,tsx}',
+      'apps/mobile/App.tsx',
+      'apps/mobile/index.ts',
+      'packages/shared/src/**/*.ts',
+      'scripts/**/*.mjs',
+    ],
+  },
   security: { cmd: 'node', args: ['scripts/security-check.mjs'] },
   db: { cmd: 'node', args: ['scripts/check-db-invariants.mjs'] },
   /**

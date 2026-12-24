@@ -39,8 +39,11 @@ WHERE m.is_active
   -- run would lose a generation of quality and every run would look like work.
   -- Excluding it also makes the whole thing idempotent — dispatch it again
   -- tomorrow and it does tomorrow's gaps, not yesterday's.
+  -- The bucket is `sku-images`; an older URL shape pointed at a bucket named
+  -- `skus`, which never existed. Both shapes mean "already ours".
   AND (m.image_url IS NULL
-       OR m.image_url NOT LIKE '%/storage/v1/object/public/skus/%')
+       OR (m.image_url NOT LIKE '%/storage/v1/object/public/skus/%'
+           AND m.image_url NOT LIKE '%/storage/v1/object/public/sku-images/skus/%'))
 ORDER BY c.sort_order NULLS LAST, m.name;
 
 -- ── What the pipeline does with the result ──────────────────────────────────

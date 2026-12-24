@@ -41,7 +41,14 @@ test('a preview build against another project says nothing', () => {
 });
 
 test('a missing or malformed URL is never mistaken for production', () => {
-  for (const url of [undefined, null, '', 'not a url', 'https://supabase.co', 'https://example.com']) {
+  for (const url of [
+    undefined,
+    null,
+    '',
+    'not a url',
+    'https://supabase.co',
+    'https://example.com',
+  ]) {
     const verdict = describeEnvironment({ environment: 'preview', supabaseUrl: url as string });
     assert.equal(verdict.pointsAtProduction, false, `url was ${String(url)}`);
   }

@@ -189,7 +189,7 @@ export const styles = StyleSheet.create({
   choiceIcon: {
     width: 58,
     height: 58,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: GOLD,
     alignItems: 'center',
     justifyContent: 'center',
@@ -369,7 +369,7 @@ export const styles = StyleSheet.create({
   trustShield: {
     width: 26,
     height: 26,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: GREEN,
     alignItems: 'center',
     justifyContent: 'center',
@@ -406,7 +406,7 @@ export const styles = StyleSheet.create({
     height: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: 'rgba(255,255,255,0.55)',
     borderWidth: 1,
     borderColor: SURFACE_CREAM.creamBorder,

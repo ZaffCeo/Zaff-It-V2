@@ -4,7 +4,13 @@ import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BRAND_COLORS, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import {
+  brandAlpha,
+  BRAND_COLORS,
+  BRAND_FAMILY,
+  SPACING,
+  SURFACE_CREAM,
+} from '@zaff-it/shared/tokens';
 import { formatINR } from '@zaff-it/shared/money';
 
 import { FoodEntry } from './FoodEntry';
@@ -16,6 +22,8 @@ import type { SearchItem } from '@/components/SearchBar';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
 import { PeekingBannerCarousel } from './banner/PeekingBannerCarousel';
+import { SectionHead } from './SectionHead';
+import { ZaffyPromptRail } from './ZaffyPromptRail';
 import { homeBannerSlides } from './banner/homeBannerSlides';
 import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
@@ -29,6 +37,7 @@ import { BreakfastEmptyCard } from './BreakfastEmptyCard';
 import type { BreakfastRailState } from '../hooks/useBreakfastRail';
 
 import type { TranslationDictionary } from '@/i18n';
+import { getSpeechRecognition } from '@/core/voice/speechRecognition';
 import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 
 type Props = {
@@ -184,8 +193,8 @@ type Props = {
       homeBannerSlides({
         t,
         city: zone.city,
-        accentSoft: BRAND_COLORS.goldSoft,
-        artInk: BRAND_COLORS.goldenYellowPressed,
+        accentSoft: brandAlpha(0.1),
+        artInk: BRAND_FAMILY.brandInk,
       }),
     [t, zone.city],
   );
@@ -245,18 +254,27 @@ type Props = {
           }
           navigation.navigate('UniversalSearch', { initialQuery: item.title });
         }}
-        onVoicePress={() =>
+        onVoicePress={() => {
+          // Native has no SpeechRecognition: open search with its auto-focused input
+          // so the phone keyboard's own mic handles the voice typing.
+          if (!getSpeechRecognition()) {
+            navigation.navigate('UniversalSearch');
+            return;
+          }
           startVoice(
             (t) => navigation.navigate('UniversalSearch', { initialQuery: t }),
             (m) => setHomeToast(m),
-          )
-        }
+          );
+        }}
         onParchiPress={() => {
           setParchiTab('photo');
           setParchiOpen(true);
         }}
         onZaffyPress={() => openZaffyWithPrompt('')}
       />
+
+      {/* The four questions Zaffy answers for free, one tap from the field. */}
+      <ZaffyPromptRail t={t} surface={surface} onAsk={openZaffyWithPrompt} />
 
       {/*
         ── The hero carousel ────────────────────────────────────────────────
@@ -361,7 +379,6 @@ type Props = {
           onChangeQuantity={onChangeQuantity}
           onOpenDetail={onOpenProduct}
           title={railState.phase === 'morning' ? t.homeMorningTitle : t.homeBreakfastTitle}
-          addLabel={t.homeAddLabel}
           deliveryClosed={railState.closed}
           closedLabel={t.homeRailClosed}
           closedNote={t.homeRailClosedNote}
@@ -597,11 +614,7 @@ type Props = {
       */}
       <FoodEntry />
 
-      <View style={styles.sectionHeaderRow}>
-        <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-          {t.homeMoreServices}
-        </Text>
-      </View>
+      <SectionHead title={t.homeMoreServices} surface={surface} />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -670,6 +683,20 @@ type Props = {
           status="live"
           onPress={() => navigation.navigate('Food')}
         />
+        {/*
+          Property joins the index for the same reason ReUse and Food did: a live
+          service that is missing from this strip is one nobody finds twice. It is
+          its own screen with its own tables — a rental is not a used cycle.
+        */}
+        <ComingSoonCard
+          mode="light"
+          icon="home-outline"
+          title={t.propertyBadge}
+          subtitle={t.propertyTitle}
+          note={t.propertyHomeNote}
+          status="live"
+          onPress={() => navigation.navigate('Property')}
+        />
       </ScrollView>
 
       {/*
@@ -680,20 +707,23 @@ type Props = {
         not show them". No products, no heading.
       */}
       {products.length > 0 ? (
-        <View style={styles.sectionHeaderRow}>
-          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            {t.homeTrendingNow}
-          </Text>
-          <Pressable
-            onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
-            accessibilityRole="button"
-            accessibilityLabel={t.homeSeeAll}
-            style={styles.seeAllBtn}
-          >
-            <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>{t.homeSeeAll}</Text>
-            <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
-          </Pressable>
-        </View>
+        <SectionHead
+          title={t.homeTrendingNow}
+          surface={surface}
+          trailing={
+            <Pressable
+              onPress={() => navigation.navigate('CategoryDeepDive', { category: undefined })}
+              accessibilityRole="button"
+              accessibilityLabel={t.homeSeeAll}
+              style={styles.seeAllBtn}
+            >
+              <Text style={[styles.seeAllText, { color: surface.textPrimary }]}>
+                {t.homeSeeAll}
+              </Text>
+              <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
+            </Pressable>
+          }
+        />
       ) : null}
 
       {errorMsg !== null ? (

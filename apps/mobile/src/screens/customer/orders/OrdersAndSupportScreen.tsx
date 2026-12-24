@@ -1,12 +1,12 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useNavigation } from '@react-navigation/native';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { STATUS_COLORS } from '@zaff-it/shared/tokens';
+import { ScreenShell } from '@/shared/ui';
 
 import { styles } from './styles';
 /* The invoice pulls in expo-print, a PDF renderer that no one needs to open the
@@ -32,15 +32,12 @@ import { withTimeout } from '@/core/api/withTimeout';
 import { nextPageRequest } from '@/shared/data/keysetPaging';
 import { useOrderPaging } from './useOrderPaging';
 import { PagingFooter } from './PagingFooter';
+import { OrdersEmptyState, OrdersHeader, ordersEmptyActions } from './OrdersChrome';
 import { OrderCard } from './OrderCard';
 import { useItemReviews } from '@/features/customer/hooks/useItemReviews';
 import type { OrderItemSummary, OrderRecord } from './orderStatus';
-import {
-  EmptyState,
-  ErrorRetryBanner,
-  LoadingSkeleton,
-  PrimaryButton,
-} from '@/components/StateViews';
+import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
+import { ScreenState } from '@/components/EdgeStates';
 
 /**
  * The columns this screen reads from `orders`.
@@ -143,6 +140,9 @@ const ORDERS_PAGE_SIZE = 25;
 
 export const OrdersAndSupportScreen: React.FC = () => {
   const navigation = useNavigation();
+  const narrow = useWindowDimensions().width < 380;
+  /* No back arrow on a tab root: Home is in the dock, and the arrow cost the title 48dp. */
+  const isTabRoot = useRoute().name === 'TrackingTab';
   const t = getTranslation(useAppStore((s) => s.language));
   /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
@@ -158,7 +158,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
     text: string;
     ok: boolean;
   } | null>(null);
-  const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
 
   const [orders, setOrders] = useState<OrderRecord[]>([]);
 
@@ -477,39 +476,33 @@ export const OrdersAndSupportScreen: React.FC = () => {
   );
 
   const openReturnForOrder = (order: OrderRecord) => orderReturn.openFor(order);
+  const navigator = navigation as { navigate?: (n: string) => void };
+  const emptyOrderActions = ordersEmptyActions(
+    {
+      stores: t.browseStoresBtn,
+      categories: t.browseCategoriesBtn,
+      askZaffy: t.askZaffyTitle,
+      support: t.ordCreateTicketA11y,
+    },
+    {
+      stores: () => navigator.navigate?.('HomeTab'),
+      categories: () => navigator.navigate?.('CategoryDeepDive'),
+      askZaffy: () => navigator.navigate?.('ZaffyChat'),
+      support: () => openSupportForOrder(null),
+    },
+  );
 
   return (
-    <SafeAreaView
-      style={[styles.safe, { backgroundColor: surface.background }]}
-      edges={['top', 'left', 'right']}
-    >
-      <View style={[styles.header, { borderBottomColor: surface.border }]}>
-        <View style={styles.headerRow}>
-          {navigation.canGoBack() ? (
-            <Pressable
-              onPress={() => navigation.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              style={[styles.iconBtn, { borderColor: surface.border }]}
-            >
-              <Ionicons name="arrow-back" size={20} color={surface.textPrimary} />
-            </Pressable>
-          ) : null}
-          <View style={styles.headerTextWrap}>
-            <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.ordTitle}</Text>
-            <Text style={[styles.headerSub, { color: surface.textMuted }]}>{t.ordSubtitle}</Text>
-          </View>
-          <Pressable
-            onPress={() => openSupportForOrder(null)}
-            accessibilityRole="button"
-            accessibilityLabel={t.ordCreateTicketA11y}
-            style={styles.supportTopBtn}
-          >
-            <Ionicons name="help-buoy-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
-            <Text style={styles.supportTopText}>Help</Text>
-          </Pressable>
-        </View>
-      </View>
+    <ScreenShell>
+      <OrdersHeader
+        isTabRoot={isTabRoot}
+        canGoBack={navigation.canGoBack()}
+        title={t.ordTitle}
+        subtitle={t.ordSubtitle}
+        helpLabel={t.ordCreateTicketA11y}
+        narrow={narrow}
+        onHelp={() => openSupportForOrder(null)}
+      />
 
       <ScrollView
         contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomBarHeight }]}
@@ -561,30 +554,33 @@ export const OrdersAndSupportScreen: React.FC = () => {
           />
         ) : null}
 
-        {loading ? (
-          <LoadingSkeleton rows={3} mode="light" />
-        ) : orders.length === 0 ? (
-          <EmptyState
-            icon="receipt-outline"
-            title={isGuest ? t.guestOrdersEmptyTitle : 'No orders yet'}
-            subtitle={
-              isGuest
-                ? t.guestOrdersEmptySubtitle
-                : 'Your Makrana quick-commerce orders and receipts will appear here.'
-            }
-            ctaLabel={isGuest ? t.guestOrdersEmptyCta : 'Raise a Support Ticket'}
-            onCtaPress={() => {
-              if (isGuest) {
-                // Founder rule: any guest tap that needs an account starts signup.
-                (navigation as { navigate?: (n: string) => void }).navigate?.('LoginOtp');
-                return;
+        <ScreenState
+          mode="light"
+          loading={loading}
+          loadingRows={3}
+          empty={orders.length === 0}
+          emptyState={
+            <OrdersEmptyState
+              title={isGuest ? t.guestOrdersEmptyTitle : 'No orders yet'}
+              subtitle={
+                isGuest
+                  ? t.guestOrdersEmptySubtitle
+                  : 'Your Makrana quick-commerce orders and receipts will appear here.'
               }
-              openSupportForOrder(null);
-            }}
-            mode="light"
-          />
-        ) : (
-          orders.map((order) => (
+              ctaLabel={isGuest ? t.guestOrdersEmptyCta : 'Raise a Support Ticket'}
+              onCtaPress={() => {
+                if (isGuest) {
+                  // Founder rule: any guest tap that needs an account starts signup.
+                  navigator.navigate?.('LoginOtp');
+                  return;
+                }
+                openSupportForOrder(null);
+              }}
+              actions={emptyOrderActions}
+            />
+          }
+        >
+          {orders.map((order) => (
             <OrderCard
               key={order.id}
               order={order}
@@ -597,8 +593,8 @@ export const OrdersAndSupportScreen: React.FC = () => {
               onReturn={() => openReturnForOrder(order)}
               onRate={() => itemReviews.openFor(toRateTarget(order))}
             />
-          ))
-        )}
+          ))}
+        </ScreenState>
 
         {/* Paging status: spinner / retry / "that's everything". See the component. */}
         <PagingFooter
@@ -650,6 +646,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
           }
         />
       </Suspense>
-    </SafeAreaView>
+    </ScreenShell>
   );
 };

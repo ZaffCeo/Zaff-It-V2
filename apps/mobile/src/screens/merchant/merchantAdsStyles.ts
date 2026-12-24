@@ -8,7 +8,7 @@
  * See docs/CODE_STRUCTURE.md.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, RADII, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_FAMILY, BRAND_COLORS, RADII, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   screen: { flex: 1 },
@@ -33,7 +33,7 @@ export const styles = StyleSheet.create({
   bookBtnText: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
   scroll: { padding: 16, paddingBottom: 40, gap: 12 },
   card: { borderRadius: RADII.lg, borderWidth: 1, padding: 14 },
@@ -44,7 +44,7 @@ export const styles = StyleSheet.create({
   perfValue: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
   perfLabel: { fontSize: 11, fontWeight: '700', marginTop: 2 },
   campaignHeadline: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900', marginTop: 8 },
-  statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  statusChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: RADII.full },
   statusChipText: { fontSize: 11, fontWeight: '900' },
   actionBtn: {
     paddingHorizontal: 12,

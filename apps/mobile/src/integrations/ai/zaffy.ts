@@ -15,7 +15,15 @@ export type ZaffyLocale = 'en-IN' | 'hi' | 'hinglish';
  * be a type error here rather than a silent no-op at runtime.
  */
 export type ZaffyScreen =
-  'home' | 'search' | 'product' | 'basket' | 'orders' | 'wallet' | 'request_item' | 'services';
+  | 'home'
+  | 'search'
+  | 'product'
+  | 'basket'
+  | 'orders'
+  | 'wallet'
+  | 'request_item'
+  | 'services'
+  | 'reuse';
 
 export interface ZaffyProposal {
   id: string;
@@ -23,6 +31,12 @@ export interface ZaffyProposal {
   action_payload: Record<string, unknown>;
   expires_at: string;
   [k: string]: unknown;
+}
+
+export interface ZaffyPendingMemory {
+  id: string;
+  memory_type: string;
+  memory_content: string;
 }
 
 export interface ZaffyChatResult {
@@ -40,6 +54,8 @@ export interface ZaffyChatResult {
   model?: string;
   mode: 'user' | 'anon';
   role: string;
+  /** Tone mode detected for this turn (friendly, professional, complaints, payments, merchant). */
+  personality?: string;
   /**
    * Charter §3: the screen Zaffy pointed at, and any params for it.
    *
@@ -51,6 +67,8 @@ export interface ZaffyChatResult {
   navigate_params?: Record<string, unknown>;
   /** true = sab AI providers down the; reply honest "busy" message hai (v17). */
   ai_degraded?: boolean;
+  /** New preferences saved this turn — show approve/delete right in the chat. */
+  pending_memories?: ZaffyPendingMemory[];
 }
 
 export interface ZaffyConfirmResult {
@@ -74,6 +92,16 @@ export interface ZaffyMessage {
   model?: string | null;
   message_metadata?: Record<string, unknown>;
   created_at: string;
+}
+
+export interface ZaffyListItem {
+  id: string;
+  name: string;
+  qty: number;
+  unit: string | null;
+  product_id: string | null;
+  checked: boolean;
+  position: number;
 }
 
 export interface ZaffyMemory {
@@ -217,7 +245,7 @@ export const zaffyApi = {
   deleteConversation: (id: string) =>
     call<{ deleted: boolean }>(`/conversations/${id}`, { method: 'DELETE' }),
 
-  listMemories: () => call<{ memories: ZaffyMemory[] }>('/memory'),
+  listMemories: () => call<{ enabled: boolean; memories: ZaffyMemory[] }>('/memory'),
 
   addMemory: (memory_type: string, memory_content: string) =>
     call<{ memory: { id: string } }>('/memory', {
@@ -225,10 +253,51 @@ export const zaffyApi = {
       body: JSON.stringify({ memory_type, memory_content }),
     }),
 
-  patchMemory: (id: string, patch: { user_approved?: boolean; memory_content?: string }) =>
+  patchMemory: (
+    id: string,
+    patch: { user_approved?: boolean; status?: 'confirmed' | 'rejected'; memory_content?: string },
+  ) =>
     call<{ updated: boolean }>(`/memory/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
 
   deleteMemory: (id: string) => call<{ deleted: boolean }>(`/memory/${id}`, { method: 'DELETE' }),
+
+  /** "Clear all memories" — one call, scoped server-side to this customer. */
+  clearMemories: () => call<{ cleared: boolean }>('/memory', { method: 'DELETE' }),
+
+  getShoppingList: () => call<{ list_id: string; items: ZaffyListItem[] }>('/shopping-list'),
+
+  addListItem: (item: { name: string; qty?: number; unit?: string; product_id?: string }) =>
+    call<{ item: ZaffyListItem }>('/shopping-list', {
+      method: 'POST',
+      body: JSON.stringify(item),
+    }),
+
+  patchListItem: (
+    id: string,
+    patch: { checked?: boolean; name?: string; qty?: number; unit?: string | null },
+  ) =>
+    call<{ updated: boolean }>(`/shopping-list/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+
+  deleteListItem: (id: string) =>
+    call<{ deleted: boolean }>(`/shopping-list/${id}`, { method: 'DELETE' }),
+
+  clearShoppingList: () => call<{ cleared: boolean }>('/shopping-list', { method: 'DELETE' }),
+
+  /**
+   * Fill the cart from the list. The server picks one store (a cart belongs to
+   * one store) and answers with what went in and what did not, so the screen
+   * never has to guess which shop was chosen.
+   */
+  fillCartFromList: () =>
+    call<{
+      ok: boolean;
+      store: string | null;
+      added: Array<{ name: string; qty: number; price_paise: number | null }>;
+      missing: Array<{ name: string; reason: 'not_found' | 'out_of_stock' | 'other_store' }>;
+    }>('/shopping-list/fill-cart', { method: 'POST' }),
 
   getSettings: () => call<{ settings: ZaffySettings }>('/settings'),
 

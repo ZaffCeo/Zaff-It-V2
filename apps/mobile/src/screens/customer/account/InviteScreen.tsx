@@ -7,7 +7,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
-import { BRAND_COLORS, RADII, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_FAMILY,
+  BRAND_COLORS,
+  RADII,
+  SURFACE_CREAM,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { getTranslation } from '@/i18n';
@@ -184,6 +190,7 @@ export const InviteScreen: React.FC = () => {
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <Pressable
+          hitSlop={3}
           onPress={() => navigation.goBack()}
           style={styles.backBtn}
           accessibilityRole="button"
@@ -522,7 +529,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.12)',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: RADII.full,
   },
   heroBadgeText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   heroTitle: { fontSize: 26, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
@@ -562,7 +569,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(30,215,96,0.12)',
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 999,
+    borderRadius: RADII.full,
   },
   verifiedChipText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.electricGreen },
   codeText: { fontSize: 28, fontWeight: '900', letterSpacing: 2, marginTop: 8 },
@@ -580,7 +587,7 @@ const styles = StyleSheet.create({
   actionBtnSolidText: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
   waBtn: {
     flexDirection: 'row',
@@ -622,7 +629,7 @@ const styles = StyleSheet.create({
   rewardAvatar: {
     width: 30,
     height: 30,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
   },

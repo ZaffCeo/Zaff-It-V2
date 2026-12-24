@@ -8,7 +8,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
-import { brandAlpha, BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import {
+  BRAND_FAMILY,
+  brandAlpha,
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  SURFACE_CREAM,
+} from '@zaff-it/shared/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
@@ -405,7 +412,7 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 9,
     paddingVertical: 5,
-    borderRadius: 999,
+    borderRadius: RADII.full,
   },
   statusPillText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   scroll: { paddingBottom: 32 },
@@ -508,7 +515,7 @@ const styles = StyleSheet.create({
   runChip: {
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: brandAlpha(0.2),
   },
   runChipText: {
@@ -529,13 +536,13 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
   soonPillText: {
     fontSize: 11,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     letterSpacing: 0.8,
   },
   footNote: {

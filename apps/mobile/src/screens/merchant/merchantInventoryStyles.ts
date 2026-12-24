@@ -5,6 +5,7 @@
  */
 import { StyleSheet } from 'react-native';
 import {
+  BRAND_FAMILY,
   BRAND_COLORS,
   RADII,
   SPACING,
@@ -17,10 +18,6 @@ export const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: SURFACE_DARK.background,
-  },
-  container: {
-    padding: SPACING.screenPadding,
-    gap: SPACING.md,
   },
   headerBlock: {
     paddingHorizontal: SPACING.screenPadding,
@@ -52,7 +49,7 @@ export const styles = StyleSheet.create({
   addBtnText: {
     ...TYPOGRAPHY.bodySm,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
   screenSubtitle: {
     ...TYPOGRAPHY.bodySm,
@@ -204,45 +201,6 @@ export const styles = StyleSheet.create({
   stepperBtnPlusText: {
     color: SURFACE_DARK.onPrimary,
   },
-  stateContainer: {
-    flex: 1,
-    padding: SPACING.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.md,
-  },
-  stateTitle: {
-    ...TYPOGRAPHY.headlineMd,
-    color: SURFACE_DARK.textPrimary,
-    textAlign: 'center',
-  },
-  stateBody: {
-    ...TYPOGRAPHY.bodyMd,
-    color: SURFACE_DARK.textSecondary,
-    textAlign: 'center',
-  },
-  retryBtn: {
-    minHeight: TOUCH_TARGETS.primaryCtaHeight,
-    paddingHorizontal: SPACING.xl,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  retryBtnText: {
-    ...TYPOGRAPHY.labelLg,
-    color: SURFACE_DARK.onPrimary,
-  },
-  skeletonBar: {
-    height: 48,
-    borderRadius: RADII.md,
-    backgroundColor: SURFACE_DARK.surface2,
-  },
-  skeletonCard: {
-    height: 118,
-    borderRadius: RADII.lg,
-    backgroundColor: SURFACE_DARK.surface2,
-  },
   barcodeRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -269,7 +227,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
   },
   barcodeBtnText: {
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '800',
   },

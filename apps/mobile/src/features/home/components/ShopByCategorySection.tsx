@@ -65,6 +65,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { styles as homeStyles } from '@/features/home/homeStyles';
+import { SectionHead } from './SectionHead';
 
 export interface ShopByCategorySectionProps {
   t: TranslationDictionary;
@@ -171,25 +172,26 @@ export function ShopByCategorySection({
 
   return (
     <>
-      <View style={homeStyles.sectionHeaderRow}>
-        <Text style={[homeStyles.sectionTitle, { color: surface.textPrimary }]}>
-          {t.homeShopByCategory}
-        </Text>
-        <Pressable
-          onPress={onExploreAll}
-          accessibilityRole="button"
-          /* The row is "Shop By Category" on one side and this on the other, so the
-             accessible name has to say what it opens, not just "Explore All". */
-          accessibilityLabel={`${t.homeExploreAll}: ${t.homeShopByCategory}`}
-          style={homeStyles.seeAllBtn}
-          hitSlop={TOUCH_TARGETS.hitSlopDefault}
-        >
-          <Text style={[homeStyles.seeAllText, { color: surface.textPrimary }]}>
-            {t.homeExploreAll}
-          </Text>
-          <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
-        </Pressable>
-      </View>
+      <SectionHead
+        title={t.homeShopByCategory}
+        surface={surface}
+        trailing={
+          <Pressable
+            onPress={onExploreAll}
+            accessibilityRole="button"
+            /* The row is "Shop By Category" on one side and this on the other, so the
+               accessible name has to say what it opens, not just "Explore All". */
+            accessibilityLabel={`${t.homeExploreAll}: ${t.homeShopByCategory}`}
+            style={homeStyles.seeAllBtn}
+            hitSlop={TOUCH_TARGETS.hitSlopDefault}
+          >
+            <Text style={[homeStyles.seeAllText, { color: surface.textPrimary }]}>
+              {t.homeExploreAll}
+            </Text>
+            <Ionicons name="arrow-forward" size={15} color={surface.textPrimary} />
+          </Pressable>
+        }
+      />
 
       {/* ── 1. Zaff Kwick ───────────────────────────────────────────────── */}
       <TierHeading
@@ -253,8 +255,11 @@ const local = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.xs,
-    marginTop: SPACING.sm,
-    marginBottom: 10,
+    /* The head above already ends with `RHYTHM.insideSection` (12) — a tier label
+     * is part of that section, not a new one, so it adds no gap of its own. Measured
+     * at 390dp the two headings sat 50dp apart, which read as two sections. */
+    marginTop: 0,
+    marginBottom: SPACING.sm,
     /* 28dp, not the 44dp touch minimum: this row is a label, not a control. The
        44dp was pushing the heading past its own text and left a hole between
        "Shop By Category" and "Zaff Kwick". */
@@ -263,7 +268,7 @@ const local = StyleSheet.create({
   disc: {
     width: 24,
     height: 24,
-    borderRadius: 999,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -272,9 +277,14 @@ const local = StyleSheet.create({
    * to be 800 weight at label size, which made the child louder than the parent and
    * left the screen with two competing titles and no order.
    */
+  /*
+   * A second level, on purpose: 15/700 is one rung under `SectionHead`'s 17/800, so
+   * "Zaff Kwick" reads as belonging to "Shop By Category" rather than competing with
+   * it. It was 14.5, which is off the ladder — a size nobody could name from memory.
+   */
   headingTitle: {
     flex: 1,
-    fontSize: 14.5,
+    fontSize: 15,
     fontWeight: '700',
     letterSpacing: -0.1,
   },

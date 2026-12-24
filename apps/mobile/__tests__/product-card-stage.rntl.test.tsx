@@ -8,10 +8,13 @@ import { getTranslation } from '@/i18n';
 import { ProductDetailScreen } from '@/screens/customer/discovery/ProductDetailScreen';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 
-// Keep the real stage while stubbing the animated button used elsewhere on the
-// detail screen; Reanimated's native runtime cannot load in this Jest preset.
+// Keep the real stage while stubbing the Reanimated primitives exported from
+// the shared UI barrel; Reanimated's native runtime cannot load in this Jest preset.
 jest.mock('@/shared/ui/PremiumKit', () => ({
   PressableScale: jest.requireActual('react-native').Pressable,
+}));
+jest.mock('@/shared/ui/BottomSheetModal', () => ({
+  BottomSheetModal: () => null,
 }));
 jest.mock(
   'react-native-safe-area-context',
@@ -45,6 +48,7 @@ const cardProps = {
   inCart: undefined,
   onAdd: jest.fn(),
   onChangeQuantity: jest.fn(),
+  onOpenDetail: jest.fn(),
 };
 
 const allLayers = { includeHiddenElements: true };
@@ -92,25 +96,91 @@ test('the grid stages one copy of the seller photo and keeps the wishlist overla
   expect(onToggleWishlist).toHaveBeenCalledWith(product.product_id);
 });
 
-test('a rail card uses bundled art for an empty URL and drops both image layers when recycled without art', async () => {
-  const onOpenDetail = jest.fn();
-  const withArt = { ...product, image_url: '' };
-  const withoutArt = { ...withArt, name: 'House Blend Coffee', selling_price_paise: 2500 };
+/*
+ * One action per control, not one action for the tile.
+ *
+ * The whole card used to be `accessibilityRole="button"` with a heart and an add
+ * button inside it — a button inside a button, which is invalid on the web and
+ * collapses three real actions into one announcement. The card is still named and
+ * still opens the product on tap; what changed is that the controls are the only
+ * things announced as buttons.
+ */
+test('the card is not one giant button around three real ones', async () => {
+  const t = getTranslation('en');
   const view = await render(
-    <CompactProductCard {...cardProps} item={withArt} onOpenDetail={onOpenDetail} />,
+    <ProductCard
+      {...cardProps}
+      item={product}
+      isWishlisted={false}
+      onToggleWishlist={jest.fn()}
+      t={t}
+      cartFlight={{ refFor: () => () => {}, launch: jest.fn() }}
+    />,
   );
 
-  expect(view.getByTestId('product-stage-backdrop', allLayers)).toBeOnTheScreen();
+  const buttons = view.getAllByRole('button');
+  /* The heart and the add control. Two, not three — the card is not a third. */
+  expect(buttons).toHaveLength(2);
+  expect(view.queryByRole('button', { name: new RegExp(`^${product.name},`) })).toBeNull();
+  /* Still tappable and still named, so opening the product card is unaffected. */
+  await fireEvent.press(view.getByLabelText(new RegExp(`^${product.name},`)));
+});
+
+/*
+ * The rail card follows the grid card: one copy of the photograph, on the card's own
+ * white surface. It kept the blurred duplicate until round 129, which is why the same
+ * "picture in a picture" frame was still visible on the deals row after the grid was
+ * fixed — and a rule that holds on one card and not the other is not a rule.
+ */
+test('a rail card stages one copy of the photo and falls back to the emoji when it is gone', async () => {
+  const onOpenDetail = jest.fn();
+  const withoutArt = {
+    ...product,
+    image_url: '',
+    name: 'House Blend Coffee',
+    selling_price_paise: 2500,
+  };
+  const view = await render(
+    <CompactProductCard {...cardProps} item={product} onOpenDetail={onOpenDetail} />,
+  );
+
+  expect(view.queryByTestId('product-stage-backdrop', allLayers)).toBeNull();
   expect(view.queryByTestId('product-stage-shadow', allLayers)).toBeNull();
+  const staged = view
+    .getAllByLabelText(product.name)
+    .filter((node) => node.props.source !== undefined);
+  expect(staged).toHaveLength(1);
+  expect(staged[0].props.source).toEqual([expect.objectContaining({ uri: product.image_url })]);
   expect(view.getByText('20% OFF')).toBeOnTheScreen();
 
   await view.rerender(
     <CompactProductCard {...cardProps} item={withoutArt} onOpenDetail={onOpenDetail} />,
   );
 
-  expect(view.queryByTestId('product-stage-backdrop', allLayers)).toBeNull();
   expect(view.getByText('🛒')).toBeOnTheScreen();
   expect(view.queryByText(/% OFF/)).toBeNull();
+});
+
+/*
+ * The rail card's add pill used to print a literal "ADD" — English on the one
+ * control the card exists to offer, in an app that ships Hindi, Hinglish and
+ * Marwari. It reads the same dictionary key as the grid card now.
+ */
+test("the rail card asks for the basket in the customer's language", async () => {
+  const { useAppStore } = jest.requireActual(
+    '@/store/useAppStore',
+  ) as typeof import('@/store/useAppStore');
+  const previous = useAppStore.getState().language;
+  useAppStore.setState({ language: 'hi' });
+  try {
+    const view = await render(<CompactProductCard {...cardProps} item={product} />);
+    const hindi = getTranslation('hi').addBtn;
+    expect(hindi).not.toBe('ADD');
+    expect(view.getAllByText(hindi).length).toBeGreaterThan(0);
+    expect(view.queryByText('ADD')).toBeNull();
+  } finally {
+    useAppStore.setState({ language: previous });
+  }
 });
 
 test.each([product.image_url, null])('detail hero handles image source %s', async (imageUrl) => {

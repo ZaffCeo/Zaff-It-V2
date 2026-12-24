@@ -399,7 +399,7 @@ const ZoneRow: React.FC<{
       style={{
         width: 10,
         height: 10,
-        borderRadius: 999,
+        borderRadius: RADII.full,
         backgroundColor: tone === 'pickup' ? surface.greenChipText : BRAND_COLORS.goldenYellow,
       }}
     />

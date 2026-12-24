@@ -67,7 +67,11 @@ test('a failed package download stops there, and says which packages', () => {
    */
   const fetch = /fetch_postgres\(\) \{([\s\S]*?)\n\}/.exec(src);
   assert.ok(fetch, 'fetch_postgres is gone');
-  assert.match(fetch![1], /apt could not download: \$\{pkgs\[\*\]\}/, 'the download failure is unnamed');
+  assert.match(
+    fetch![1],
+    /apt could not download: \$\{pkgs\[\*\]\}/,
+    'the download failure is unnamed',
+  );
   assert.match(
     fetch![1],
     /download "\$\{pkgs\[@\]\}" \); then[\s\S]{0,400}return 1/,
@@ -105,7 +109,11 @@ test('a migration that fails names itself in an annotation', () => {
    */
   const build = /build_db\(\) \{([\s\S]*?)\n\}/.exec(src);
   assert.ok(build, 'build_db is gone');
-  assert.match(build![1], /details="\$details%0A\$name/, 'a failed migration is not collected for the summary');
+  assert.match(
+    build![1],
+    /details="\$details%0A\$name/,
+    'a failed migration is not collected for the summary',
+  );
   assert.match(build![1], /escape_annotation/, 'the migration annotation is not escaped');
 });
 
@@ -139,10 +147,22 @@ test('CI installs pg_cron before it builds the database', () => {
    * them. The step builds pg_cron with the image's own pg_config instead.
    */
   const ci = readFileSync(join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
-  assert.match(ci, /- name: PostgreSQL 16 extensions \(pg_cron, postgis\)/, 'the extensions step is gone');
+  assert.match(
+    ci,
+    /- name: PostgreSQL 16 extensions \(pg_cron, postgis\)/,
+    'the extensions step is gone',
+  );
   assert.match(ci, /github\.com\/citusdata\/pg_cron/, 'pg_cron is no longer built from source');
-  assert.match(ci, /sudo make -C \/tmp\/pg_cron install/, 'pg_cron is not installed into the image tree');
-  assert.match(ci, /postgresql-16-postgis-3/, 'postgis is not installed — 167_geo_indexing.sql cannot apply without it');
+  assert.match(
+    ci,
+    /sudo make -C \/tmp\/pg_cron install/,
+    'pg_cron is not installed into the image tree',
+  );
+  assert.match(
+    ci,
+    /postgresql-16-postgis-3/,
+    'postgis is not installed — 167_geo_indexing.sql cannot apply without it',
+  );
   assert.ok(
     ci.indexOf('- name: PostgreSQL 16 extensions') <
       ci.indexOf('- name: Build the database and run every SQL suite'),

@@ -28,6 +28,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/LocalizedText';
 import {
+  BRAND_FAMILY,
   BRAND_COLORS,
   RADII,
   SPACING,
@@ -79,7 +80,7 @@ export const BreakfastEmptyCard: React.FC<BreakfastEmptyCardProps> = ({
         style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
       >
         <Text style={styles.ctaText}>{cta}</Text>
-        <Ionicons name="arrow-forward" size={13} color={BRAND_COLORS.charcoalBlack} />
+        <Ionicons name="arrow-forward" size={13} color={BRAND_FAMILY.onBrand} />
       </Pressable>
     </View>
   </View>
@@ -146,6 +147,6 @@ const styles = StyleSheet.create({
   ctaPressed: { opacity: 0.8 },
   ctaText: {
     ...TYPOGRAPHY.labelMd,
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
 });
