@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -178,7 +179,9 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const localeForApp = (l: string): ZaffyLocale =>
     l === 'en' ? 'en-IN' : l === 'hi-Latn' ? 'hinglish' : 'hi';
   const [locale, setLocale] = useState<ZaffyLocale>(() => localeForApp(appLanguage));
-  const [memoryEnabled, setMemoryEnabled] = useState(true);
+  /* Fail-closed until the server says otherwise: the switch must never read ON
+     for a customer who has not opted in. */
+  const [memoryEnabled, setMemoryEnabled] = useState(false);
   const [memories, setMemories] = useState<ZaffyMemory[]>([]);
   const [helpOpen, setHelpOpen] = useState(false);
   // Per-bubble thumbs feedback, sent to the existing POST /feedback route.
@@ -473,6 +476,15 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       setMemories((prev) => prev.map((x) => (x.id === m.id ? { ...x, user_approved: true } : x)));
     } catch {
       /* ignore */
+    }
+  }, []);
+
+  const clearAllMemories = useCallback(async () => {
+    try {
+      await zaffyApi.clearMemories();
+      setMemories([]);
+    } catch {
+      /* keep the list so the customer can try again */
     }
   }, []);
 
@@ -1053,6 +1065,25 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text style={styles.memoryNote}>
                 Zaffy remembers only the preferences you approve, and you can delete them anytime.
               </Text>
+              {memories.length > 0 ? (
+                <Pressable
+                  onPress={() => {
+                    Alert.alert(tr.zaffyMemoryClearAll, tr.zaffyMemoryClearAllConfirm, [
+                      { text: tr.cancelBtn, style: 'cancel' },
+                      {
+                        text: tr.zaffyMemoryClearAll,
+                        style: 'destructive',
+                        onPress: () => void clearAllMemories(),
+                      },
+                    ]);
+                  }}
+                  style={styles.memoryClearBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr.zaffyMemoryClearAll}
+                >
+                  <Text style={styles.memoryBtnText}>{tr.zaffyMemoryClearAll}</Text>
+                </Pressable>
+              ) : null}
               {memories.map((m) => (
                 <View key={m.id} style={styles.memoryRow}>
                   <Text style={styles.memoryText}>

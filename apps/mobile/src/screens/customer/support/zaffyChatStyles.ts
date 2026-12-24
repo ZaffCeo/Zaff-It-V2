@@ -403,6 +403,17 @@ export const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   memoryBtnText: { color: BRAND_COLORS.charcoalBlack, fontWeight: '800', fontSize: 11 },
+
+  memoryClearBtn: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    marginBottom: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    borderColor: BRAND_COLORS.charcoalBlack,
+  },
   memoryPromptCard: {
     maxWidth: '88%',
     backgroundColor: 'rgba(255,235,153,0.08)',

@@ -140,6 +140,8 @@ export const en: TranslationDictionary = {
   zaffySuggestionChip: 'Send suggestion',
   zaffyNewChat: 'New chat',
   zaffyOpenChat: 'Open chat',
+  zaffyMemoryClearAll: 'Clear all memories',
+  zaffyMemoryClearAllConfirm: 'Delete every memory Zaffy has about you? This cannot be undone.',
   a11yApproveMemory: 'Approve',
   zaffyChatSettings: 'Zaffy settings',
   zaffyChatRetryA11y: 'Retry sending your message',

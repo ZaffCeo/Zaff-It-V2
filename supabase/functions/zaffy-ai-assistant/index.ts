@@ -44,6 +44,7 @@ import {
   directPlan,
   formatOffersAnswer,
   formatOrderAnswer,
+  formatRepeatAnswer,
   formatWalletAnswer,
 } from '../_shared/directAnswers.ts';
 import {
@@ -928,6 +929,44 @@ const customerTools: ToolDef[] = [
       const { data, error } = await q;
       if (error) throw new Error(error.message);
       return clip(data ?? []);
+    },
+  },
+  {
+    name: 'get_last_order_items',
+    description:
+      "The customer's most recent order with its items, for repeating a shop. Read-only.",
+    actor: 'customer',
+    write: false,
+    args: z.object({}),
+    exec: async (ctx) => {
+      const { data: ord, error } = await ctx.user
+        .from('orders')
+        .select(
+          'order_number, status, total_paise, placed_at, created_at, order_items(qty, unit_price_paise, products(name))',
+        )
+        .neq('status', 'cancelled')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      if (!ord) return { items: [] };
+      /* Flatten the nested row here so the formatter never has to know the
+         PostgREST shape, and so a missing product name is dropped rather than
+         printed as "undefined". */
+      const rows = (ord.order_items ?? []) as Array<Json>;
+      return {
+        order_number: ord.order_number,
+        status: ord.status,
+        total_paise: ord.total_paise,
+        placed_at: ord.placed_at ?? ord.created_at,
+        items: rows
+          .map((r) => {
+            const product = r.products as Json | undefined;
+            const name = typeof product?.name === 'string' ? product.name : '';
+            return { name, qty: r.qty, unit_price_paise: r.unit_price_paise };
+          })
+          .filter((r) => r.name !== ''),
+      };
     },
   },
   {
@@ -2596,7 +2635,9 @@ async function runChat(
             ? formatWalletAnswer(result, answerLanguage)
             : plan === 'get_my_orders'
               ? formatOrderAnswer(result, answerLanguage)
-              : formatOffersAnswer(result, answerLanguage);
+              : plan === 'get_last_order_items'
+                ? formatRepeatAnswer(result, answerLanguage)
+                : formatOffersAnswer(result, answerLanguage);
         if (text) {
           await logTool(admin, ctx.userId, ctx.actorRole, plan, 'read', null, null, {}, 'success');
           if (ctx.accessMode === 'user' && ctx.userId && convId) {

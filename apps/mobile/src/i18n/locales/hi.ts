@@ -138,6 +138,8 @@ export const hi: TranslationDictionary = {
   zaffySuggestionChip: 'सुझाव भेजें',
   zaffyNewChat: 'नई चैट',
   zaffyOpenChat: 'चैट खोलें',
+  zaffyMemoryClearAll: 'सभी यादें हटाएँ',
+  zaffyMemoryClearAllConfirm: 'Zaffy की सारी यादें हटा दें? यह वापस नहीं आएगा।',
   a11yApproveMemory: 'मंज़ूर करें',
   zaffyChatSettings: 'Zaffy सेटिंग्स',
   zaffyChatRetryA11y: 'संदेश फिर से भेजें',

@@ -139,6 +139,8 @@ export const mwr: TranslationDictionary = {
   zaffySuggestionChip: 'सुझाव भेजो',
   zaffyNewChat: 'नवी चैट',
   zaffyOpenChat: 'चैट खोलो',
+  zaffyMemoryClearAll: 'सगळी यादां हटावो',
+  zaffyMemoryClearAllConfirm: 'Zaffy री सगळी यादां हटा द्यावां? यो वापस कोनी आवेगी।',
   a11yApproveMemory: 'मंज़ूर करो',
   zaffyChatSettings: 'Zaffy सेटिंग्स',
   zaffyChatRetryA11y: 'संदेसो फेर भेजो',

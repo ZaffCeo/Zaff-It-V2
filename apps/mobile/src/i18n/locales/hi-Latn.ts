@@ -140,6 +140,8 @@ export const hiLatn: TranslationDictionary = {
   zaffySuggestionChip: 'Suggestion bhejein',
   zaffyNewChat: 'Nayi chat',
   zaffyOpenChat: 'Chat kholein',
+  zaffyMemoryClearAll: 'Saari yaadein hatao',
+  zaffyMemoryClearAllConfirm: 'Zaffy ki saari yaadein delete kar dein? Ye wapas nahi aayengi.',
   a11yApproveMemory: 'Manzoor karein',
   zaffyChatSettings: 'Zaffy settings',
   zaffyChatRetryA11y: 'Message dobara bhejein',

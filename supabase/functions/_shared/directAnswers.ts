@@ -34,7 +34,7 @@ import type { FaqLanguage } from './faq.ts';
 import { matchLiveTopic } from './faq.ts';
 import { inr } from './money.ts';
 
-export type DirectTool = 'get_my_wallet' | 'get_offers' | 'get_my_orders';
+export type DirectTool = 'get_my_wallet' | 'get_offers' | 'get_my_orders' | 'get_last_order_items';
 
 /** How much of an offer description is quoted before it is cut. */
 export const OFFER_DESCRIPTION_LIMIT = 90;
@@ -68,6 +68,9 @@ const HOW_TO =
 export function directPlan(question: string, role: string, accessMode: string): DirectTool | null {
   if (role !== 'customer' || accessMode !== 'user') return null;
   if (HOW_TO.test(question)) return null;
+  /* Repeating a shop is its own topic: "wohi order phir se" is not a tracking
+     question, and it must not depend on the topic list knowing the phrase. */
+  if (repeatOrderQuestion(question)) return 'get_last_order_items';
   switch (matchLiveTopic(question)) {
     case 'wallet_zcoin':
       return 'get_my_wallet';
@@ -94,6 +97,23 @@ export function orderStatusQuestion(question: string): boolean {
   if (!/\border\b|ऑर्डर/i.test(question)) return false;
   return !/\bkaise\b|\bhow\s+(do|can|to)\b|\bkahan\s+se\b/i.test(question);
 }
+
+/**
+ * "wohi order phir se" — the repeat marker is the whole guard.
+ *
+ * Repeating a shop is the one request where guessing is expensive: a wrong
+ * order means the customer pays twice. So the marker must be explicit
+ * ("repeat", "phir se", "wohi", "same order", "pichhla"), and a bare "order"
+ * never reaches here. The tool then reads the caller's own latest order, so the
+ * answer is a fact rather than a memory of one.
+ */
+export function repeatOrderQuestion(question: string): boolean {
+  if (!/\border\b|ऑर्डर|order/i.test(question)) return false;
+  return REPEAT_MARKER.test(question);
+}
+
+const REPEAT_MARKER =
+  /\brepeat\b|\bagain\b|\bre-?order\b|\bsame\s+order\b|\bphir\s*se\b|\bfir\s*se\b|\bwohi\b|\bwahi\b|\bwo\s+hi\b|\bwah[i]\s+hi\b|\bpichhl?[ae]\b|\bpichle\b|\bdobara\b|\bdubara\b|फिर\s*से|दोबारा|वही|वो\s*ही|पिछल|पिछले/i;
 
 interface WalletRow {
   zcoin_spendable?: unknown;
@@ -407,4 +427,100 @@ export function formatOrderAnswer(result: unknown, language: FaqLanguage): strin
   const older = rows.filter((r) => oneLine(r.order_number) !== '').length - 1;
   const tail = older > 0 ? `\n${frame.more(older)}` : '';
   return `${head}\n${statusLine}${when}${tail}`;
+}
+
+/* -------------------------------------------------------------------------
+ * "Order again" — the last order, itemised, so the customer can say yes.
+ * ---------------------------------------------------------------------- */
+interface RepeatItem {
+  name?: unknown;
+  qty?: unknown;
+  unit_price_paise?: unknown;
+}
+
+interface RepeatOrder {
+  order_number?: unknown;
+  status?: unknown;
+  total_paise?: unknown;
+  placed_at?: unknown;
+  items?: unknown;
+}
+
+/** More than this many items is a receipt, not a reminder. */
+export const REPEAT_ITEM_LIMIT = 6;
+
+const REPEAT_COPY: Record<
+  FaqLanguage,
+  {
+    none: string;
+    head: (number: string, total: string) => string;
+    more: (n: number) => string;
+    cta: string;
+  }
+> = {
+  en: {
+    none: 'You have not ordered anything yet, so there is nothing to repeat.',
+    head: (number, total) => `Your last order ${number}${total ? ` · ${total}` : ''}:`,
+    more: (n) => `…and ${n} more item${n === 1 ? '' : 's'}.`,
+    cta: 'Say "haan" and I will put the same items in your cart.',
+  },
+  hi: {
+    none: 'आपने अभी तक कुछ ऑर्डर नहीं किया, इसलिए दोहराने को कुछ नहीं है।',
+    head: (number, total) => `आपका पिछला ऑर्डर ${number}${total ? ` · ${total}` : ''}:`,
+    more: (n) => `…और ${n} चीज़ें।`,
+    cta: '"हाँ" कहिए, मैं वही सामान कार्ट में डाल देता हूँ।',
+  },
+  'hi-Latn': {
+    none: 'Aapne abhi tak kuch order nahi kiya, isliye repeat karne ko kuch nahi hai.',
+    head: (number, total) => `Aapka pichhla order ${number}${total ? ` · ${total}` : ''}:`,
+    more: (n) => `…aur ${n} cheezein.`,
+    cta: '"Haan" boliye, main wahi saaman cart mein daal deta hoon.',
+  },
+  mwr: {
+    none: 'थे अजे तांई कुछ ऑर्डर कोनी कियो, तो दोहरावण जैसी कुछ कोनी।',
+    head: (number, total) => `थारो पिछलो ऑर्डर ${number}${total ? ` · ${total}` : ''}:`,
+    more: (n) => `…अर ${n} चीज़ां।`,
+    cta: '"हाँ" कहो, मैं वही सामान कार्ट में घाल दूं।',
+  },
+};
+
+/**
+ * The last order as a short list, or null when the row is not the shape we
+ * expect (the caller then falls back to the model).
+ *
+ * Prices are printed per line only when the tool sent them; a line whose price
+ * is missing is printed without one rather than with a zero.
+ */
+export function formatRepeatAnswer(result: unknown, language: FaqLanguage): string | null {
+  const copy = REPEAT_COPY[language] ?? REPEAT_COPY.en;
+  if (!result || typeof result !== 'object') return null;
+  const order = result as RepeatOrder;
+  const number = oneLine(order.order_number);
+  if (!number) return copy.none;
+  if (!Array.isArray(order.items)) return null;
+
+  const items = (order.items as RepeatItem[])
+    .map((i) => {
+      const name = oneLine(i.name);
+      const qty = count(i.qty);
+      if (!name || qty === null || qty === 0) return null;
+      const price = Number(i.unit_price_paise);
+      const suffix =
+        Number.isFinite(price) && price > 0 ? ` — ${inr(price, { trimZeros: true })}` : '';
+      return `${qty} × ${name}${suffix}`;
+    })
+    .filter((line): line is string => line !== null);
+
+  /* No readable item means we cannot describe the order; guessing is worse. */
+  if (items.length === 0) return null;
+
+  const total = Number(order.total_paise);
+  const totalText = Number.isFinite(total) && total > 0 ? inr(total, { trimZeros: true }) : '';
+  const shown = items.slice(0, REPEAT_ITEM_LIMIT);
+  const hidden = items.length - shown.length;
+
+  const lines = [copy.head(number, totalText), ...shown.map((i) => `• ${i}`)];
+  if (hidden > 0) lines.push(copy.more(hidden));
+  lines.push(copy.cta);
+  return lines.join('\n');
 }

@@ -235,7 +235,7 @@ export const zaffyApi = {
   deleteConversation: (id: string) =>
     call<{ deleted: boolean }>(`/conversations/${id}`, { method: 'DELETE' }),
 
-  listMemories: () => call<{ memories: ZaffyMemory[] }>('/memory'),
+  listMemories: () => call<{ enabled: boolean; memories: ZaffyMemory[] }>('/memory'),
 
   addMemory: (memory_type: string, memory_content: string) =>
     call<{ memory: { id: string } }>('/memory', {
@@ -243,10 +243,16 @@ export const zaffyApi = {
       body: JSON.stringify({ memory_type, memory_content }),
     }),
 
-  patchMemory: (id: string, patch: { user_approved?: boolean; memory_content?: string }) =>
+  patchMemory: (
+    id: string,
+    patch: { user_approved?: boolean; status?: 'confirmed' | 'rejected'; memory_content?: string },
+  ) =>
     call<{ updated: boolean }>(`/memory/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
 
   deleteMemory: (id: string) => call<{ deleted: boolean }>(`/memory/${id}`, { method: 'DELETE' }),
+
+  /** "Clear all memories" — one call, scoped server-side to this customer. */
+  clearMemories: () => call<{ cleared: boolean }>('/memory', { method: 'DELETE' }),
 
   getSettings: () => call<{ settings: ZaffySettings }>('/settings'),
 
