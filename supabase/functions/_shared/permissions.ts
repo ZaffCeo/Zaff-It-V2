@@ -52,6 +52,12 @@ export const LEVEL_1_TOOLS = new Set([
   'get_my_wallet',
   'get_offers',
   'explain_policy',
+  /*
+   * Read-only: searches ReUse listings. It was registered without a tier, which
+   * fails `check-permissions` at build time and would have been refused at
+   * runtime — the customer would read that as "Zaffy is broken".
+   */
+  'search_reuse_listings',
 ]);
 
 /** Reversible, user-scoped writes the customer asked for by name. */

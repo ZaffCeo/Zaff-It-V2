@@ -19,8 +19,9 @@
  * same match list, with the same steppers, and the same "Add N items" button —
  * which is why quantity lives on the match rows rather than on the input.
  */
-import React from 'react';
+import React, { useRef } from 'react';
 import { useAppStore } from '@/store/useAppStore';
+import { getSpeechRecognition } from '@/core/voice/speechRecognition';
 import { translateTemplate } from '@/i18n/phrases';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -88,6 +89,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
    * still English. One dictionary, read once. */
   const tr = getTranslation(language);
   const surface = SURFACE_CREAM;
+  const inputRef = useRef<TextInput | null>(null);
 
   return (
     <BottomSheetModal
@@ -233,6 +235,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
       ) : (
         <View>
           <TextInput
+            ref={inputRef}
             value={text}
             onChangeText={setText}
             multiline
@@ -249,12 +252,19 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
             ]}
           />
           <Pressable
-            onPress={() =>
+            onPress={() => {
+              // Native has no SpeechRecognition: the phone keyboard's own mic does
+              // the voice typing, so open the keyboard and say so.
+              if (!getSpeechRecognition()) {
+                inputRef.current?.focus();
+                setNote(tr.voiceKeyboardHint);
+                return;
+              }
               startVoice(
                 (heard) => setText(text ? `${text}\n${heard}` : heard),
                 (message) => setNote(message),
-              )
-            }
+              );
+            }}
             accessibilityRole="button"
             accessibilityLabel={tr.parchiSpeakA11y}
             style={[

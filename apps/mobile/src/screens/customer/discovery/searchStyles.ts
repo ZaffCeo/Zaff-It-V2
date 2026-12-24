@@ -75,6 +75,12 @@ export const styles = StyleSheet.create({
     fontWeight: '700',
     paddingVertical: 0,
   },
+  voiceHint: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '600',
+    marginTop: SPACING.xs,
+    marginHorizontal: SPACING.xs,
+  },
   scrollContent: { padding: SPACING.screenPadding, paddingBottom: SPACING.xxl },
   sectionBlock: { marginBottom: SPACING.lg },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

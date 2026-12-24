@@ -15,7 +15,7 @@ export type ZaffyLocale = 'en-IN' | 'hi' | 'hinglish';
  * be a type error here rather than a silent no-op at runtime.
  */
 export type ZaffyScreen =
-  'home' | 'search' | 'product' | 'basket' | 'orders' | 'wallet' | 'request_item' | 'services';
+  'home' | 'search' | 'product' | 'basket' | 'orders' | 'wallet' | 'request_item' | 'services' | 'reuse';
 
 export interface ZaffyProposal {
   id: string;
