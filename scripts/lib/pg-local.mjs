@@ -160,6 +160,16 @@ export async function createLocalDb() {
 }
 
 /**
+ * `create extension pg_cron` cannot run here, and it was taking the whole of 010 down
+ * with it — `get_merchant_daily_insights`, the payment-window sweep and the cart
+ * sweep were missing from every suite. The `cron` schema itself is stubbed above, so
+ * only the statement that installs it is dropped.
+ */
+function withoutPlatformExtensions(sql) {
+  return sql.replace(/create\s+extension\s+(if\s+not\s+exists\s+)?"?pg_cron"?[^;]*;/gi, '');
+}
+
+/**
  * Apply every migration in filename order, exactly as `supabase db push` would.
  * A failing file does not stop the run: one bad migration must not hide the state
  * of the other 120.
@@ -169,7 +179,7 @@ export async function applyMigrations(db, { files = migrationFiles() } = {}) {
   const failed = [];
 
   for (const file of files) {
-    const sql = readFileSync(join(MIGRATIONS_DIR, file), 'utf8');
+    const sql = withoutPlatformExtensions(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'));
     try {
       await db.exec(sql);
       applied.push(file);

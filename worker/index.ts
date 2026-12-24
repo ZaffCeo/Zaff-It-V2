@@ -25,7 +25,14 @@ interface Env {
  */
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  /*
+   * `script-src` must allow the Razorpay checkout bundle (it is a third-party
+   * <script>, not an iframe) and `'wasm-unsafe-eval'` — Razorpay's fraud engine
+   * and other in-page WASM load without it. `connect-src`/`frame-src` already
+   * permitted Razorpay, so payments worked over fetch but the checkout *script*
+   * was silently blocked, which is why the basket emptied with no error surfaced.
+   */
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://api.razorpay.com https://checkout.razorpay.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",

@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import { FlatList, Modal, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -91,6 +91,13 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
   const [selectedReason, setSelectedReason] = useState<string>(REJECT_REASONS[0]);
   const [customReason, setCustomReason] = useState('');
 
+  // Follow the live feed when it resolves or later orders arrive; optimistic
+  // local transitions remain until the parent supplies a newer list.
+  useEffect(() => {
+    setLoadState(initialState);
+    setOrders(initialOrders);
+  }, [initialState, initialOrders]);
+
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -140,7 +147,12 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
       return orders.filter((o) => o.status === 'ready_for_pickup' || o.status === 'cancelled');
     }
     return orders.filter(
-      (o) => o.status === 'pending' || o.status === 'accepted' || o.status === 'packing',
+      (o) =>
+        o.status === 'pending' ||
+        o.status === 'placed' ||
+        o.status === 'payment_pending' ||
+        o.status === 'accepted' ||
+        o.status === 'packing',
     );
   }, [activeTab, orders]);
 
@@ -281,7 +293,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                 ) : null}
 
                 {/* State Transition CTAs (>=44dp / 52dp) */}
-                {item.status === 'pending' && (
+                {item.status === 'placed' && (
                   <View style={styles.ctaRow}>
                     <TouchableOpacity
                       style={styles.rejectBtn}
@@ -301,6 +313,10 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                     </TouchableOpacity>
                   </View>
                 )}
+
+                {item.status === 'payment_pending' ? (
+                  <Text style={styles.slaText}>Awaiting payment — accept once paid</Text>
+                ) : null}
 
                 {item.status === 'accepted' && (
                   <TouchableOpacity
@@ -602,7 +618,15 @@ export const MerchantOrdersScreen: React.FC = () => {
   return (
     <MerchantOrdersView
       t={t}
-      initialState={feed.orders.length === 0 ? 'empty' : 'ready'}
+      initialState={
+        feed.loading && feed.orders.length === 0
+          ? 'loading'
+          : feed.error !== null && feed.orders.length === 0
+            ? 'error'
+            : feed.orders.length === 0
+              ? 'empty'
+              : 'ready'
+      }
       initialOrders={feed.orders}
       feed={{
         error: feed.error,

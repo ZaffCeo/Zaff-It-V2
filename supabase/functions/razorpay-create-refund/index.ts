@@ -93,6 +93,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return fail(401, 'UNAUTHORIZED', 'Invalid or expired Supabase JWT', requestId);
   }
   const callerId = authData.user.id;
+  /* S-5/H-6: per-user DB rate limit before any heavy work. check_rate_limit
+     is authoritative; a transient error fails open (mirrors zaffy-ai-assistant). */
+  const { data: rlAllowed, error: rlError } = await admin.rpc('check_rate_limit', {
+    p_key: 'refund:${callerId}',
+    p_max: 10,
+    p_window_sec: 60,
+  });
+  if (!rlError && rlAllowed === false) {
+    return fail(429, 'RATE_LIMITED', 'Too many refund requests. Try again shortly.', requestId);
+  }
 
   /*
    * Two entry points, one executor:
@@ -271,6 +281,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
      * correct answer is the existing row, not a second API call.
      */
     const returnKey = `ret_${returnId}`;
+    let retryFailedClaim = false;
     const { data: claimed, error: claimError } = await admin
       .from('refunds')
       .insert({
@@ -301,24 +312,56 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .eq('idempotency_key', returnKey)
           .maybeSingle();
         const held = existing as { id: string; razorpay_refund_id: string | null; status: string } | null;
-        return json({
-          ok: true,
-          deduplicated: true,
-          refund_id: held?.id ?? null,
-          razorpay_refund_id: held?.razorpay_refund_id ?? null,
-          status: held?.status ?? 'pending',
-          request_id: requestId,
-        });
+        /*
+         * A definitively refused attempt is marked failed and moved no money,
+         * so it is retryable: reset the same claim row to pending and fall
+         * through to Razorpay with the same idempotency key. Returning
+         * "deduplicated" here (the old behaviour) stranded the return forever.
+         * A pending/processed claim is a real duplicate and returns as before.
+         */
+        if (held?.status === 'failed' && held.id) {
+          const { error: resetErr } = await admin
+            .from('refunds')
+            .update({
+              status: 'pending',
+              razorpay_refund_id: null,
+              initiated_by: callerId,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', held.id)
+            .eq('status', 'failed');
+          if (resetErr) {
+            return fail(500, 'INTERNAL_ERROR', `Refund claim reset failed: ${resetErr.message}`, requestId);
+          }
+          retryFailedClaim = true;
+          idempotencyKey = returnKey;
+          refundId = held.id;
+          amountPaise = returnAmountPaise;
+          orderId = row.order_id;
+          previousStatus = row.status;
+          paymentRow = returnPayment;
+        } else {
+          return json({
+            ok: true,
+            deduplicated: true,
+            refund_id: held?.id ?? null,
+            razorpay_refund_id: held?.razorpay_refund_id ?? null,
+            status: held?.status ?? 'pending',
+            request_id: requestId,
+          });
+        }
       }
       return fail(500, 'INTERNAL_ERROR', `Refund claim failed: ${claimError.message}`, requestId);
     }
 
-    idempotencyKey = returnKey;
-    refundId = (claimed as { id: string }).id;
-    amountPaise = returnAmountPaise;
-    orderId = row.order_id;
-    previousStatus = row.status;
-    paymentRow = returnPayment;
+    if (!retryFailedClaim) {
+      idempotencyKey = returnKey;
+      refundId = (claimed as { id: string }).id;
+      amountPaise = returnAmountPaise;
+      orderId = row.order_id;
+      previousStatus = row.status;
+      paymentRow = returnPayment;
+    }
   }
 
   /* ----------------------------------------------------------- razorpay ---- */
@@ -413,6 +456,43 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   /* ----------------------------------------------------------- record ------ */
+  /*
+   * A `pending` Razorpay refund has been accepted, not settled. Recording it
+   * as processed now would mark the payment/order refunded and post the seller
+   * debit before the money moves — and a later refund.failed would be ignored
+   * as a replay of a terminal row. Hold it pending with its Razorpay id; the
+   * refund.processed webhook runs the same completion below when it settles.
+   */
+  if (rzpBody.status !== 'processed') {
+    if (rzpBody.status === 'pending') {
+      const { error: holdErr } = await admin
+        .from('refunds')
+        .update({
+          razorpay_refund_id: rzpBody.id,
+          status: 'pending',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', refundId);
+      if (holdErr) {
+        return fail(500, 'INTERNAL_ERROR', `Refund ${rzpBody.id} created at Razorpay but the pending record failed: ${holdErr.message}`, requestId);
+      }
+      return json({
+        ok: true,
+        deduplicated,
+        refund_id: refundId,
+        razorpay_refund_id: rzpBody.id,
+        amount_paise: amountPaise,
+        status: 'pending',
+        request_id: requestId,
+      });
+    }
+    await admin
+      .from('refunds')
+      .update({ razorpay_refund_id: rzpBody.id, status: 'failed', updated_at: new Date().toISOString() })
+      .eq('id', refundId);
+    return fail(502, 'PAYMENT_GATEWAY_ERROR', `Razorpay returned refund status '${rzpBody.status ?? 'unknown'}' — recorded as failed`, requestId);
+  }
+
   /*
    * 093: `complete_refund` is the one completion path, shared with the webhook.
    * It marks the refund processed, the payment refunded, the order refunded,

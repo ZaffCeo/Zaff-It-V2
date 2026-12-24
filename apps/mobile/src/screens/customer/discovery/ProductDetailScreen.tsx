@@ -960,8 +960,8 @@ export const ProductDetailScreen: React.FC = () => {
         notifyLabel={t.pdNotifyMe}
         alertOnLabel={t.pdAlertOn}
         onAdd={handleAddToBasket}
-        onIncrement={() => updateItemQuantity(product.product_id, 1)}
-        onDecrement={() => updateItemQuantity(product.product_id, -1)}
+        onIncrement={() => updateItemQuantity(product.product_id, 1, product.store_id)}
+        onDecrement={() => updateItemQuantity(product.product_id, -1, product.store_id)}
         onToggleAlert={() => void toggleAlert()}
       />
 

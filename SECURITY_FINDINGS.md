@@ -125,7 +125,11 @@ fill `audit_logs`, and trigger push/notification work.
 `delivery_tasks_select_scoped` (`002_rls_policies.sql:401`) lets the order’s customer read the rider’s
 `rider_payout_paise`. It is not a payment control, but it discloses rider economics to every customer.
 **Correction:** expose a customer-safe view or move payout to a separate table.
-**Status:** open.
+**Status:** fixed — migration 237: column-level SELECT for `authenticated` excludes
+`rider_payout_paise` (all other columns + RLS row scoping unchanged); the payout is
+reachable only via the definer RPC `rider_task_payout()` scoped to the task's rider
+(or an admin). `useRiderTask` repointed to the RPC. Regression test in
+`scripts/test-backend-delivery.mjs` ("S-8: rider_payout_paise is not customer-readable").
 
 ---
 

@@ -206,6 +206,11 @@ jobs:
           #         ingest job. Each one authenticates its caller with a shared
           #         secret or a signature instead, and a platform gate would turn
           #         every payment and every SMS into a 401.
+          #         razorpay-reconcile (pg_cron + x-reconcile-token secret),
+          #         sku-image-ingest (GitHub OIDC) and health (public uptime
+          #         ping, by design) belong here too — with the gate ON their
+          #         callers got 401 before the function's own auth ever ran
+          #         (row 42).
           #
           # A function that is in neither list gets the gate ON. New code fails
           # closed, and moving it to OFF is a deliberate edit a reviewer sees.
@@ -213,7 +218,8 @@ jobs:
           checkout-create-order checkout-create-ad-order checkout-create-pro-order \
           r2-presign-upload razorpay-create-refund "
           OPEN=" razorpay-webhook send-sms-hook notify-sweep catalog-ingest \
-          catalog-enrich geocode-makrana parchi-ocr order-lifecycle "
+          catalog-enrich geocode-makrana parchi-ocr order-lifecycle \
+          razorpay-reconcile sku-image-ingest health "
 
           deploy_one () {
             echo "::group::$1"

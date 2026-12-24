@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -128,6 +128,15 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
   const [readiness, setReadiness] = useState<DarkStoreReadiness>(initialReadiness);
   const [darkStoreConfirmVisible, setDarkStoreConfirmVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Follow the live board when it resolves after mount. Editing zone rules only
+  // changes local state, so a later parent reload remains the sync point.
+  useEffect(() => {
+    setLoadState(initialState);
+    setExceptions(initialExceptions);
+    setZoneRules(initialZoneRules);
+    setReadiness(initialReadiness);
+  }, [initialState, initialExceptions, initialZoneRules, initialReadiness]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);

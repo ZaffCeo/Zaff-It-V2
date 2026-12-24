@@ -126,6 +126,15 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
   const [assignment, setAssignment] = useState<RiderAssignment | null>(initialAssignment);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Follow the task feed when it resolves after mount, without resurrecting a
+  // task this screen has already released through SOS.
+  useEffect(() => {
+    setLoadState(initialState);
+    if (initialAssignment?.taskId !== releasedTaskIdRef.current) {
+      setAssignment(initialAssignment);
+    }
+  }, [initialState, initialAssignment]);
+
   // W26 #10: push token registration (order pushes matter to riders most)
   useEffect(() => {
     void registerPushToken();
@@ -598,7 +607,15 @@ export const RiderTasksScreen: React.FC<{ onProceedToOtp?: (a: RiderAssignment) 
     <RiderTasksView
       t={t}
       riderPosition={riderPosition}
-      initialState={feed.assignment === null ? 'empty' : 'ready'}
+      initialState={
+        feed.loading
+          ? 'loading'
+          : feed.error !== null
+            ? 'error'
+            : feed.assignment === null
+              ? 'empty'
+              : 'ready'
+      }
       initialAssignment={feed.assignment}
       onProceedToOtp={onProceedToOtp}
       onAcceptOffer={async (id) => {

@@ -104,7 +104,7 @@ export interface ProductCardProps {
   /** Add button (empty cart line). */
   onAdd: (item: CatalogueProduct) => void;
   /** Stepper +/- as one call, same contract as the store. */
-  onChangeQuantity: (productId: string, delta: number) => void;
+  onChangeQuantity: (productId: string, delta: number, storeId?: string | null) => void;
   /** Tapping the tile itself opens the product sheet — it must not add. */
   onOpenDetail: (item: CatalogueProduct) => void;
   cartFlight: CartFlight;
@@ -252,7 +252,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                       productId: item.product_id,
                       glyph: pickProductArt(item.name),
                     });
-                    onChangeQuantity(item.product_id, -1);
+                    onChangeQuantity(item.product_id, -1, item.store_id);
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={translateTemplate('Decrease {x0}', language, {
@@ -273,7 +273,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 <Pressable
                   onPress={() => {
                     tapHaptic();
-                    onChangeQuantity(item.product_id, 1);
+                    onChangeQuantity(item.product_id, 1, item.store_id);
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={translateTemplate('Increase {x0}', language, {

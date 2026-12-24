@@ -198,6 +198,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
    */
   const payloadHash = await sha256Hex(JSON.stringify({ ...payload, quote_id: undefined }));
   const adminClient = createClient(supabaseUrl, serviceKey);
+  /* S-5/H-6: per-user DB rate limit before any heavy work. check_rate_limit
+     is authoritative; a transient error fails open (mirrors zaffy-ai-assistant). */
+  const { data: rlAllowed, error: rlError } = await adminClient.rpc('check_rate_limit', {
+    p_key: 'checkout:${customerId}',
+    p_max: 12,
+    p_window_sec: 60,
+  });
+  if (!rlError && rlAllowed === false) {
+    return jsonError(429, 'RATE_LIMITED', 'Too many checkout attempts. Try again shortly.', requestId, { 'Retry-After': '60' });
+  }
 
   // Check idempotency key for existing order
   const { data: existingOrder } = await adminClient
@@ -238,15 +248,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // items multiset, address, coupon, wallet usage. Never make the
       // replay's hash authoritative (a changed-quantity replay must not
       // poison the original retry), so no backfill write happens here.
+      // order_items.qty is the column (there is no `quantity`): selecting it
+      // 400'd, so every legacy (pre-payload-hash) retry answered 500.
       const { data: itemRows, error: oiErr } = await adminClient
         .from('order_items')
-        .select('product_id, quantity')
+        .select('product_id, qty')
         .eq('order_id', existingOrder.id);
       if (oiErr) {
         return jsonError(500, 'INTERNAL_ERROR', 'Replay identity check failed', requestId);
       }
       const persistedItems = [...(itemRows ?? [])]
-        .map((r) => `${r.product_id}:${r.quantity}`)
+        .map((r) => `${r.product_id}:${r.qty}`)
         .sort()
         .join('|');
       const incomingItems = payload.items
@@ -471,6 +483,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
+    if (msg.includes('COD_NOT_ALLOWED'))
+      return jsonError(
+        403,
+        'COD_NOT_ALLOWED',
+        'Cash on delivery is unavailable for this account right now. Please pay online.',
+        requestId,
+      );
     if (msg.toLowerCase().includes('insufficient stock'))
       return jsonError(409, 'INSUFFICIENT_STOCK', msg, requestId);
     if (msg.toLowerCase().includes('service zone'))

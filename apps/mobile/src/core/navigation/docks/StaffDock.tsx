@@ -241,7 +241,12 @@ const ZaffDisc: React.FC<{
           onLongPress={onLongPress}
           onPressIn={handlePressIn}
           onPressOut={handlePressOut}
-          hitSlop={12}
+          hitSlop={{
+            top: 10,
+            bottom: 10,
+            left: 0,
+            right: 0,
+          }} /* row 46: no horizontal hitSlop — it stole the neighbours' edge */
           style={styles.disc}
         >
           {/* Metallic gold: three stacked gradients, not one flat fill. */}
@@ -702,28 +707,34 @@ export const StaffDock: React.FC<BottomTabBarProps> = ({
           />
           <View style={styles.row} pointerEvents="box-none">
             {leftRoutes.map((route) => renderItem(route, state.routes.indexOf(route)))}
-            {discIndex >= 0 ? <View pointerEvents="none" style={styles.discGutter} /> : null}
+            {discIndex >= 0 ? (
+              <View pointerEvents="box-none" style={styles.discGutter}>
+                {/*
+                  Row 46: the disc is anchored to its GUTTER (its own route's
+                  slot), not the capsule centre. It used to centre on the
+                  capsule while the gutter sat at the disc route's index —
+                  for rider/admin the disc route is LAST, so the disc floated
+                  over the middle neighbours: taps on Handover did nothing
+                  and the middle of Shops opened Vault.
+                */}
+                {discRoute && discVisual && discHandlers ? (
+                  <View style={styles.discAnchor} pointerEvents="box-none">
+                    <ZaffDisc
+                      focused={discFocused}
+                      reduced={reduced}
+                      onPress={discHandlers.onPress}
+                      onLongPress={discHandlers.onLongPress}
+                      accessibilityLabel={
+                        descriptors[discRoute.key].options.tabBarAccessibilityLabel ??
+                        discVisual.label
+                      }
+                    />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
             {rightRoutes.map((route) => renderItem(route, state.routes.indexOf(route)))}
           </View>
-
-          {/*
-            The disc is a child of the capsule so `top: -DISC_RISE` means
-            exactly what it says. It overflows the capsule upward; the capsule
-            deliberately has no `overflow: 'hidden'`, so nothing clips it.
-          */}
-          {discRoute && discVisual && discHandlers ? (
-            <View style={styles.discAnchor} pointerEvents="box-none">
-              <ZaffDisc
-                focused={discFocused}
-                reduced={reduced}
-                onPress={discHandlers.onPress}
-                onLongPress={discHandlers.onLongPress}
-                accessibilityLabel={
-                  descriptors[discRoute.key].options.tabBarAccessibilityLabel ?? discVisual.label
-                }
-              />
-            </View>
-          ) : null}
         </View>
       </View>
     </View>
@@ -772,7 +783,7 @@ const styles = StyleSheet.create({
    * disc (their text was literally being overdrawn by it).
    */
   discGutter: {
-    width: DISC - 18,
+    width: DISC,
     height: CAPSULE_H,
   },
   item: {
@@ -858,9 +869,10 @@ const styles = StyleSheet.create({
    * top rather than at the capsule's.
    */
   /**
-   * Capsule-relative, horizontally centred. `top: -DISC_RISE` puts the disc's
-   * top edge DISC_RISE above the capsule's top edge — no arithmetic, no
-   * ambiguity about which ancestor the offset is measured from.
+   * Gutter-relative, centred in the disc route's own slot (row 46).
+   * `top: -DISC_RISE` puts the disc's top edge DISC_RISE above the gutter's
+   * top edge (= the capsule's top edge). The capsule deliberately has no
+   * `overflow: 'hidden'`, so the overflow above it is never clipped.
    */
   discAnchor: {
     position: 'absolute',

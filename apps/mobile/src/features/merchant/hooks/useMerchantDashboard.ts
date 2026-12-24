@@ -27,124 +27,19 @@
  */
 import { useCallback, useMemo } from 'react';
 
+import { istStartOfDayIso } from '@zaff-it/shared/time';
+
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import type { MerchantDashboardMetrics } from '@/features/merchant/types';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
-
-type StoreRow = {
-  id: string;
-  name: string | null;
-  address_line1: string | null;
-  is_open: boolean | null;
-  city: string | null;
-};
-
-type DayOrderRow = {
-  status: string;
-  payment_method: string | null;
-  total_paise: number | null;
-  placed_at: string;
-};
-
-type Insights = {
-  today_orders?: number;
-  today_revenue_paise?: number;
-  avg_order_paise?: number;
-};
-
-/** Statuses that no longer need kitchen attention. */
-const TERMINAL = new Set(['delivered', 'cancelled', 'rejected', 'refunded']);
-
-/** 12 minutes is the Kwick prep promise; the countdown is measured against it. */
-const TARGET_PREP_MINUTES = 12;
-
-const EMPTY_METRICS: MerchantDashboardMetrics = {
-  storeId: '',
-  storeName: 'Your store',
-  locality: '',
-  isOpen: false,
-  todayOrdersTotal: 0,
-  pendingOrdersCount: 0,
-  packingOrdersCount: 0,
-  dispatchedOrdersCount: 0,
-  deliveredOrdersCount: 0,
-  todayRevenuePaise: 0,
-  upiRevenuePaise: 0,
-  codRevenuePaise: 0,
-  activeSlaSecondsRemaining: 0,
-  targetPrepMinutes: TARGET_PREP_MINUTES,
-  dynamicEtaMin: 22,
-  dynamicEtaMax: 28,
-  lastUpdatedLabel: 'Never',
-};
-
-function buildMetrics(
-  store: StoreRow,
-  insights: Insights,
-  dayOrders: DayOrderRow[],
-  addresses: string,
-): MerchantDashboardMetrics {
-  const counts = { pending: 0, packing: 0, dispatched: 0, delivered: 0 };
-  let upi = 0;
-  let cod = 0;
-  let oldestUnpackedMs: number | null = null;
-
-  for (const o of dayOrders) {
-    if (TERMINAL.has(o.status)) {
-      if (o.status === 'delivered') counts.delivered += 1;
-    } else if (
-      o.status === 'pending' ||
-      o.status === 'confirmed' ||
-      o.status === 'payment_pending'
-    ) {
-      counts.pending += 1;
-    } else if (o.status === 'packing' || o.status === 'preparing') {
-      counts.packing += 1;
-    } else {
-      counts.dispatched += 1;
-    }
-
-    const paise = Math.trunc(o.total_paise ?? 0);
-    if (o.payment_method === 'cod') cod += paise;
-    else upi += paise;
-
-    // The SLA clock is the age of the oldest order that is still waiting to be
-    // packed. Using the *newest* order (or an average) would show a healthy
-    // timer while one order quietly rotted past its promise.
-    if (!TERMINAL.has(o.status) && o.status !== 'packing') {
-      const age = Date.now() - new Date(o.placed_at).getTime();
-      if (oldestUnpackedMs === null || age > oldestUnpackedMs) oldestUnpackedMs = age;
-    }
-  }
-
-  const slaRemaining =
-    oldestUnpackedMs === null
-      ? TARGET_PREP_MINUTES * 60
-      : Math.max(0, TARGET_PREP_MINUTES * 60 - Math.floor(oldestUnpackedMs / 1000));
-
-  const deliveredOrTerminal = dayOrders.length;
-
-  return {
-    storeId: store.id,
-    storeName: store.name ?? 'Your store',
-    locality: addresses,
-    isOpen: store.is_open ?? false,
-    todayOrdersTotal: Math.trunc(insights.today_orders ?? deliveredOrTerminal),
-    pendingOrdersCount: counts.pending,
-    packingOrdersCount: counts.packing,
-    dispatchedOrdersCount: counts.dispatched,
-    deliveredOrdersCount: counts.delivered,
-    todayRevenuePaise: Math.trunc(insights.today_revenue_paise ?? upi + cod),
-    upiRevenuePaise: upi,
-    codRevenuePaise: cod,
-    activeSlaSecondsRemaining: slaRemaining,
-    targetPrepMinutes: TARGET_PREP_MINUTES,
-    dynamicEtaMin: 22,
-    dynamicEtaMax: 28,
-    lastUpdatedLabel: 'Just now',
-  };
-}
+import {
+  buildMetrics,
+  EMPTY_METRICS,
+  type DayOrderRow,
+  type Insights,
+  type StoreRow,
+} from '../merchantDashboardMetrics';
 
 export type MerchantDashboardFeed = {
   metrics: MerchantDashboardMetrics;
@@ -163,15 +58,25 @@ export function useMerchantDashboard(): MerchantDashboardFeed {
         throw new Error(OFFLINE_MESSAGE);
       }
 
-      // A merchant owns exactly one store in this product (registration creates
-      // one). RLS returns only stores they own, plus every active store — so
-      // the owner-scoped RPC below is what proves which one is *theirs*:
-      // get_merchant_daily_insights raises NOT_AUTHORIZED for anybody else.
+      // The caller's OWN stores, resolved through their merchant rows. The
+      // old discovery scanned the first 20 ACTIVE stores (RLS lets any signed
+      // -in user read those) and probed each with the insights RPC — an owner
+      // whose shop ranked past the first 20 saw an empty dashboard (row 36).
+      const { data: sess } = await supabase.auth.getSession();
+      const uid = sess.session?.user?.id;
+      if (!uid) return EMPTY_METRICS;
+      const { data: merchantRows } = await supabase
+        .from('merchants')
+        .select('id')
+        .eq('owner_user_id', uid)
+        .throwOnError();
+      const merchantIds = ((merchantRows ?? []) as { id: string }[]).map((m) => m.id);
+      if (merchantIds.length === 0) return EMPTY_METRICS;
+
       const { data: stores } = await supabase
         .from('stores')
         .select('id, name, address_line1, city, is_open')
-        .eq('is_active', true)
-        .limit(20)
+        .in('merchant_id', merchantIds)
         .throwOnError();
 
       const candidates = (stores ?? []) as unknown as StoreRow[];
@@ -198,14 +103,16 @@ export function useMerchantDashboard(): MerchantDashboardFeed {
         return EMPTY_METRICS;
       }
 
-      const dayStart = new Date();
-      dayStart.setHours(0, 0, 0, 0);
+      // "Today" is the IST business day (shared/time), not the device's
+      // midnight — on a UTC-configured client setHours(0,0,0,0) started the
+      // day at 05:30 IST and filed the morning under yesterday (row 36).
+      const dayStartIso = istStartOfDayIso();
 
       const { data: orders } = await supabase
         .from('orders')
         .select('status, payment_method, total_paise, placed_at')
         .eq('store_id', store.id)
-        .gte('placed_at', dayStart.toISOString())
+        .gte('placed_at', dayStartIso)
         .limit(500)
         .throwOnError();
 

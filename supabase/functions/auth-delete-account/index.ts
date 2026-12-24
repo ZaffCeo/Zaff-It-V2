@@ -114,15 +114,59 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // auth-user delete fails for anyone with financial history, leaving a
   // partially anonymized account. With history: retention path (anonymize +
   // scramble credentials + ban). Without: hard delete.
+  //
+  // Row 22 (2026-12-22 scan): the preflight only knew orders/payments. A
+  // customer with a ReUse deal (179: buyer/seller RESTRICT auth.users) or a
+  // home-service request (033 service_requests/laundry_orders RESTRICT) took
+  // the hard-delete path, failed at deleteUser AFTER addresses/profile were
+  // wiped, and every retry failed the same way. Preflight must cover every
+  // table whose FK to the user is RESTRICT (or NO ACTION), so those accounts
+  // take the retention path instead.
   const anonymizedAt = new Date().toISOString();
-  const [{ data: orderRefs, error: ordRefErr }, { data: paymentRefs, error: payRefErr }] = await Promise.all([
-    adminClient.from('orders').select('id').eq('customer_id', userId).limit(1),
-    adminClient.from('payments').select('id').eq('customer_id', userId).limit(1),
-  ]);
-  if (ordRefErr || payRefErr) {
+  const RETENTION_REFS: Array<[string, string]> = [
+    ['orders', 'customer_id'],
+    ['payments', 'customer_id'],
+    ['reuse_deals', 'buyer_id'],
+    ['reuse_deals', 'seller_id'],
+    ['service_requests', 'customer_id'],
+    ['service_quotes', 'provider_id'],
+    ['laundry_orders', 'customer_id'],
+    ['rider_cod_deposits', 'rider_id'],
+  ];
+  const refChecks = await Promise.all(
+    RETENTION_REFS.map(([table, column]) =>
+      adminClient.from(table).select('id').eq(column, userId).limit(1),
+    ),
+  );
+  if (refChecks.some((c) => c.error)) {
     return jsonError(500, 'INTERNAL_ERROR', 'Retention preflight failed', requestId);
   }
-  const hasFinancialHistory = !!(orderRefs?.length || paymentRefs?.length);
+  const hasFinancialHistory = refChecks.some((c) => (c.data?.length ?? 0) > 0);
+
+  // 1b. A shop owner deleting their account must not leave the shop open and
+  // active with nobody owning it (merchants.owner_user_id is SET NULL on
+  // profile delete, 001:91). Close owned stores first — idempotent on retry,
+  // and done on BOTH paths: a banned retained owner must not keep trading.
+  const { data: ownedMerchants, error: merchErr } = await adminClient
+    .from('merchants')
+    .select('id')
+    .eq('owner_user_id', userId);
+  if (merchErr) {
+    return jsonError(500, 'INTERNAL_ERROR', 'Failed to verify owned shops', requestId);
+  }
+  let storesClosed = 0;
+  const ownedMerchantIds = (ownedMerchants ?? []).map((m: { id: string }) => m.id);
+  if (ownedMerchantIds.length > 0) {
+    const { data: closedStores, error: closeErr } = await adminClient
+      .from('stores')
+      .update({ is_active: false, is_open: false })
+      .in('merchant_id', ownedMerchantIds)
+      .select('id');
+    if (closeErr) {
+      return jsonError(500, 'INTERNAL_ERROR', 'Failed to close owned shops', requestId);
+    }
+    storesClosed = closedStores?.length ?? 0;
+  }
 
   // 2. Remove saved addresses FIRST (error-checked; nothing anonymized yet)
   const { error: addrErr } = await adminClient.from('addresses').delete().eq('user_id', userId);
@@ -154,7 +198,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     entity_type: 'profiles',
     entity_id: userId,
     old_data: null,
-    new_data: { anonymized: true, is_active: false, retained: hasFinancialHistory },
+    new_data: { anonymized: true, is_active: false, retained: hasFinancialHistory, stores_closed: storesClosed },
     metadata: { request_id: requestId, deleted_at: anonymizedAt },
   });
   if (auditErr) {

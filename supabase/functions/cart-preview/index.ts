@@ -25,6 +25,11 @@ const cartPreviewRequestSchema = z
     lng: z.number().min(-180).max(180).optional().nullable(),
     promo_code: z.string().trim().min(1).max(32).toUpperCase().optional().nullable(),
     coupon_code: z.string().trim().min(1).max(32).toUpperCase().optional().nullable(),
+    /* Row 28: the wallet toggle is part of the quote's inputs. The RPC's
+       total depends on it (p_use_wallet), so the preview must price the
+       same flag the order will carry — not always assume coins applied
+       (which made the screen subtract them a second time). */
+    use_wallet: z.boolean().optional().default(false),
     items: z
       .array(
         z.object({
@@ -171,6 +176,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const payload = parsed.data;
   const promoCode = payload.promo_code ?? payload.coupon_code ?? null;
   const adminClient = createClient(supabaseUrl, serviceKey);
+  /* S-5/H-6: per-user DB rate limit before any heavy work. check_rate_limit
+     is authoritative; a transient error fails open (mirrors zaffy-ai-assistant). */
+  const { data: rlAllowed, error: rlError } = await adminClient.rpc('check_rate_limit', {
+    p_key: 'cart-preview:${userId}',
+    p_max: 60,
+    p_window_sec: 60,
+  });
+  if (!rlError && rlAllowed === false) {
+    return jsonError(429, 'RATE_LIMITED', 'Too many price checks. Try again shortly.', requestId, { 'Retry-After': '60' });
+  }
 
   // 1. Resolve coordinates from address_id or explicit lat/lng
   let deliveryLat = payload.lat ?? null;
@@ -378,6 +393,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let discountPaise = 0;
   let couponApplied = false;
   let promoError: string | null = null;
+  /* Row 28: WELCOMEFREE waives the delivery fee (154, inside
+     compute_checkout_pricing). The preview used to price the fee as if
+     the code only discounted products, so the shown total stayed higher
+     than the charged one. */
+  let freeDeliveryWaived = false;
 
   if (promoCode) {
     const nowIso = new Date().toISOString();
@@ -459,6 +479,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
       discountPaise = Math.min(discountPaise, subtotalPaise);
       couponApplied = true;
+      if (WELCOME_CAMPAIGN_CODES.has(promoCode.toUpperCase())) {
+        const { data: codeRow } = await adminClient
+          .from('promo_campaign_codes')
+          .select('benefit_kind')
+          .ilike('code', promoCode)
+          .maybeSingle();
+        if (codeRow?.benefit_kind === 'free_delivery') freeDeliveryWaived = true;
+      }
     }
   }
 
@@ -506,7 +534,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
     walletBalanceCoins = walletBalanceCoins || 0;
     walletUsableCoins = 0;
   }
-  const walletDiscountPreviewPaise = walletUsableCoins * 10;
+  const useWallet = payload.use_wallet === true;
+  const walletDiscountPreviewPaise = useWallet ? walletUsableCoins * 10 : 0;
+
+  /* Row 28: Pro = free delivery + free handling (154's v_is_pro). The preview
+     used to charge both fees to Pro customers the RPC would never charge. */
+  const { data: proRows } = await adminClient
+    .from('pro_memberships')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('plan', 'customer')
+    .eq('status', 'active')
+    .gt('expires_at', new Date().toISOString())
+    .limit(1);
+  const isPro = Array.isArray(proRows) && proRows.length > 0;
 
   /*
    * Fee basis. `create_checkout_order` computes `v_payable_products :=
@@ -519,7 +560,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // 4. Delivery fee — doc §6 distance slabs. Free at >= ₹199 PAYABLE products or in
   //    the launch free-delivery month. Mirrors create_checkout_order's branch order,
   //    including the `distance IS NULL → base fee` case the preview used to ignore.
-  const deliveryFeePaise = zone.launch_free_delivery
+  const deliveryFeePaise = isPro || freeDeliveryWaived || zone.launch_free_delivery
     ? 0
     : payableProductsPaise >= zone.free_delivery_threshold_paise
       ? 0
@@ -533,7 +574,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   // Handling fee — doc §6: ₹5 (cart < ₹199) · ₹10 (cart >= ₹199). The RPC measures
   // this on the raw subtotal, so the preview does too.
-  const handlingFeePaise = subtotalPaise < 19900 ? 500 : 1000;
+  const handlingFeePaise = isPro ? 0 : subtotalPaise < 19900 ? 500 : 1000;
 
   /*
    * The RPC adds tax AFTER the discount, so the preview must not add it before.

@@ -33,6 +33,17 @@ jobs:
       - name: Unit + component tests (node --test, then Jest/RNTL)
         run: npm test
 
+      # The SQL behavioural suite (real Postgres via PGlite): RLS from both
+      # sides, plan limits, checkout maths, coin funding. It rotted unrun
+      # once already (2026-12-22 scan, row 49) — each schema change since
+      # then broke one of its expectations silently. The initplan gate rides
+      # along: it boots the same schema and fails on bare per-row auth calls
+      # in policies.
+      - name: SQL behavioural suite + RLS initplan gate
+        run: |
+          npm run test:sql
+          npm run rls:initplan
+
       # Formatting is now a gate, not a suggestion. The tree was brought to
       # prettier-clean in the P8 sweep, and the sweep was proven non-semantic
       # before it landed: every file's token stream (comments and whitespace

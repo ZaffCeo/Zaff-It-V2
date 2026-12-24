@@ -244,19 +244,36 @@ const selfOffer = await as('authenticated', seller, () =>
 );
 check('a seller cannot offer on their own listing', selfOffer);
 
+/* 229 revoked direct UPDATE on reuse_offers from authenticated: acceptance
+   (and the listing close it must cause) happens only inside
+   reuse_accept_offer. The old expectations — buyer update matches 0 rows,
+   seller update matches 1 — are superseded: both are now privilege refusals,
+   and the seller's acceptance goes through the RPC. */
 const buyerAccept = await as('authenticated', buyer, () =>
-  db.query(`update public.reuse_offers set status = 'accepted' where id = $1 returning id`, [
-    offerId,
-  ]),
+  denied(
+    db.query(`update public.reuse_offers set status = 'accepted' where id = $1 returning id`, [
+      offerId,
+    ]),
+  ),
 );
-check('a buyer cannot accept their own offer', buyerAccept.rows.length === 0);
+check('a buyer cannot accept their own offer', buyerAccept);
+
+const sellerDirect = await as('authenticated', seller, () =>
+  denied(
+    db.query(`update public.reuse_offers set status = 'accepted' where id = $1 returning id`, [
+      offerId,
+    ]),
+  ),
+);
+check('direct offer UPDATE is refused even for the seller (229)', sellerDirect);
 
 const sellerAccept = await as('authenticated', seller, () =>
-  db.query(`update public.reuse_offers set status = 'accepted' where id = $1 returning id`, [
-    offerId,
-  ]),
+  db.query(`select public.reuse_accept_offer($1) as deal_id`, [offerId]),
 );
-check('the seller can accept an offer on their listing', sellerAccept.rows.length === 1);
+check(
+  'the seller accepts via the RPC, which returns the deal',
+  sellerAccept.rows.length === 1 && sellerAccept.rows[0].deal_id != null,
+);
 
 // ---------------------------------------------------------------------------
 console.log('\nreuse_deals and reuse_rentals');

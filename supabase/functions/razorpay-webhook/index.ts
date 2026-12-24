@@ -179,10 +179,145 @@ Deno.serve(async (req: Request): Promise<Response> => {
           },
         });
       }
-      if (payment.status === 'captured') {
+      // The order's current state decides what a capture means. Fetch it up
+      // front: a retry after a partial failure, a late capture on a cancelled
+      // order, and a capture racing a refund all need different handling.
+      const { data: curOrder, error: curOrderLookupErr } = await adminClient
+        .from('orders')
+        .select('status')
+        .eq('id', payment.order_id)
+        .maybeSingle();
+      if (curOrderLookupErr) {
+        return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Order lookup failed: ${curOrderLookupErr.message}`, request_id: requestId } });
+      }
+      const orderStatusAtCapture = (curOrder as { status?: string } | null)?.status ?? 'unknown';
+
+      // A refund already in flight wins over a late/duplicated capture event:
+      // never move the payment back to captured or replace its Razorpay id.
+      // If the order is refund_pending (a cancellation refund), make sure the
+      // refund claim exists — this is also the retry repair if claiming failed
+      // on the first delivery.
+      if (['refunded', 'partially_refunded', 'refund_pending'].includes(payment.status)) {
         deduplicated = true;
+        if (payment.status === 'refund_pending' && orderStatusAtCapture === 'cancelled') {
+          const { error: lateOrderErr } = await adminClient
+            .from('orders')
+            .update({ status: 'refund_pending', updated_at: nowIso })
+            .eq('id', payment.order_id)
+            .eq('status', 'cancelled');
+          if (lateOrderErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture order update failed: ${lateOrderErr.message}`, request_id: requestId } });
+          }
+        }
+        if (
+          payment.status === 'refund_pending' &&
+          (orderStatusAtCapture === 'refund_pending' || orderStatusAtCapture === 'cancelled')
+        ) {
+          const { error: claimErr } = await adminClient.rpc('claim_order_refund', {
+            p_order_id: payment.order_id,
+          });
+          if (claimErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Refund claim failed: ${claimErr.message}`, request_id: requestId } });
+          }
+        }
+      } else if (payment.status === 'captured') {
+        // Retry repair: an earlier delivery may have captured the payment and
+        // then failed the order update. Razorpay's retry must still place the
+        // order, not be waved away as a duplicate.
+        deduplicated = true;
+        if (orderStatusAtCapture === 'cancelled') {
+          // Late capture on a cancelled order: the money arrived after the
+          // order died, so it is a refund claim, not revenue.
+          const { error: latePayErr } = await adminClient
+            .from('payments')
+            .update({
+              razorpay_payment_id: entity.id,
+              razorpay_signature: signature,
+              status: 'refund_pending',
+              webhook_verified: true,
+              webhook_payload: eventBody as unknown as Record<string, unknown>,
+              verified_at: nowIso,
+            })
+            .eq('id', payment.id)
+            .eq('status', 'captured');
+          if (latePayErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture payment update failed: ${latePayErr.message}`, request_id: requestId } });
+          }
+          const { error: lateOrderErr } = await adminClient
+            .from('orders')
+            .update({ status: 'refund_pending', updated_at: nowIso })
+            .eq('id', payment.order_id)
+            .eq('status', 'cancelled');
+          if (lateOrderErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture order update failed: ${lateOrderErr.message}`, request_id: requestId } });
+          }
+          const { error: claimErr } = await adminClient.rpc('claim_order_refund', {
+            p_order_id: payment.order_id,
+          });
+          if (claimErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture refund claim failed: ${claimErr.message}`, request_id: requestId } });
+          }
+        } else if (orderStatusAtCapture === 'refund_pending') {
+          const { error: latePayErr } = await adminClient
+            .from('payments')
+            .update({ status: 'refund_pending', updated_at: nowIso })
+            .eq('id', payment.id)
+            .eq('status', 'captured');
+          if (latePayErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture payment update failed: ${latePayErr.message}`, request_id: requestId } });
+          }
+          const { error: claimErr } = await adminClient.rpc('claim_order_refund', {
+            p_order_id: payment.order_id,
+          });
+          if (claimErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture refund claim failed: ${claimErr.message}`, request_id: requestId } });
+          }
+        } else if (['created', 'payment_pending'].includes(orderStatusAtCapture)) {
+          const { error: orderErr } = await adminClient
+            .from('orders')
+            .update({ status: 'placed', placed_at: nowIso })
+            .eq('id', payment.order_id)
+            .in('status', ['created', 'payment_pending']);
+          if (orderErr) {
+            return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Order update failed: ${orderErr.message}`, request_id: requestId } });
+          }
+        }
+      } else if (orderStatusAtCapture === 'cancelled') {
+        // First sight of this capture, but the order has already expired or
+        // been cancelled. Record the money as refund_pending and claim the
+        // refund instead of leaving a captured payment admin cannot refund.
+        const { error: latePayErr } = await adminClient
+          .from('payments')
+          .update({
+            razorpay_payment_id: entity.id,
+            razorpay_signature: signature,
+            status: 'refund_pending',
+            webhook_verified: true,
+            webhook_payload: eventBody as unknown as Record<string, unknown>,
+            verified_at: nowIso,
+          })
+          .eq('id', payment.id)
+          .not('status', 'in', '("captured","refunded","partially_refunded","refund_pending")');
+        if (latePayErr) {
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture payment update failed: ${latePayErr.message}`, request_id: requestId } });
+        }
+        const { error: lateOrderErr } = await adminClient
+          .from('orders')
+          .update({ status: 'refund_pending', updated_at: nowIso })
+          .eq('id', payment.order_id)
+          .eq('status', 'cancelled');
+        if (lateOrderErr) {
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture order update failed: ${lateOrderErr.message}`, request_id: requestId } });
+        }
+        const { error: claimErr } = await adminClient.rpc('claim_order_refund', {
+          p_order_id: payment.order_id,
+        });
+        if (claimErr) {
+          return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Late-capture refund claim failed: ${claimErr.message}`, request_id: requestId } });
+        }
       } else {
-        // AUDIT H9 fix: monotonic capture — never overwrite refunded/captured.
+        // AUDIT H9 fix: monotonic capture — never overwrite refunded/captured,
+        // and never overwrite a refund already in progress (row 13).
         const { error: payErr } = await adminClient
           .from('payments')
           .update({
@@ -194,12 +329,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
             verified_at: nowIso,
           })
           .eq('id', payment.id)
-          .not('status', 'in', '("captured","refunded","partially_refunded")');
+          .not('status', 'in', '("captured","refunded","partially_refunded","refund_pending")');
         if (payErr) {
           return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Payment update failed: ${payErr.message}`, request_id: requestId } });
         }
 
-        // AUDIT H7 fix: propagate update errors so Razorpay retries.
+        // AUDIT H7 fix: propagate update errors so Razorpay retries. The
+        // captured-payment branch above repairs this on the retry.
         const { data: placedRows, error: orderErr } = await adminClient
           .from('orders')
           .update({ status: 'placed', placed_at: nowIso })
@@ -210,24 +346,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
           return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `Order update failed: ${orderErr.message}`, request_id: requestId } });
         }
 
-        // AUDIT H8 fix: late capture (order already cancelled/expired) must not
-        // silently 200 — flag the payment row for ops reconciliation.
+        // Any other non-placeable state (delivered, refunded, ...) is flagged
+        // for ops, but the payment row is left monotonic.
         if (!placedRows || placedRows.length === 0) {
-          const { data: curOrder, error: curOrderLookupErr } = await adminClient
-            .from('orders')
-            .select('status')
-            .eq('id', payment.order_id)
-            .maybeSingle();
-    if (curOrderLookupErr) {
-      return jsonResponse(500, { error: { code: 'INTERNAL_ERROR', message: `curOrder lookup failed: ${curOrderLookupErr.message}`, request_id: requestId } });
-    }
           const { error: flagErr } = await adminClient
             .from('payments')
             .update({
               webhook_payload: {
                 ...(eventBody as unknown as Record<string, unknown>),
                 late_capture_reconciliation: true,
-                order_status_at_capture: curOrder?.status ?? 'unknown',
+                order_status_at_capture: orderStatusAtCapture,
               } as unknown as Record<string, unknown>,
             })
             .eq('id', payment.id);
