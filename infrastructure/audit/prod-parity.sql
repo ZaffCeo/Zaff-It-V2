@@ -347,6 +347,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'trg_order_handover_snapshot', '200_address_handover_preference.sql'),
   ('function', 'get_food_menu', '206_food_dish_catalogue.sql'),
   ('function', 'merchant_add_food_dish', '206_food_dish_catalogue.sql'),
+  ('function', 'zaffy_memory_audit', '210_zaffy_shopping_memory.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),

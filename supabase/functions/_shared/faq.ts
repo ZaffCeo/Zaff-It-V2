@@ -642,10 +642,10 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     /* Active offers live in the promotions table — never canned. */
     patterns: [
       'coupon',
+      'discount',
       'promo code',
       'promocode',
       'promo',
-      'discount',
       'offer',
       'offers',
       'कूपन',

@@ -29,6 +29,7 @@
 
 import { inr } from './money.ts';
 import type { FaqLanguage } from './faq.ts';
+import { withinBudget } from './shopping.ts';
 
 /** One row of `public.search_products` (see 016_search_synonyms.sql). */
 export interface CatalogueRow {
@@ -54,7 +55,97 @@ const TRAILING_HAI = /\b(hai|hain)\s*[?.!]*\s*$/i;
 
 /** Subjects that are never a catalogue product, whatever the sentence shape. */
 const NOT_A_PRODUCT =
-  /\b(payment|pay|upi|razorpay|cod|wallet|refund|return|cancel|order|delivery|deliver|address|charge|charges|fee|fees|timing|timings|khata|account|bill|invoice|support|help|offer|offers|coupon)\b/i;
+  /\b(payment|pay|upi|razorpay|cod|wallet|refund|return|cancel|order|delivery|deliver|address|charge|charges|fee|fees|timing|timings|khata|account|bill|invoice|support|help|offer|offers|coupon|damaged|fata|toota|missing|expired|complaint|shikayat|galat|replacement)\b/i;
+/* "aata" is both flour and the verb "comes to" — the phrase decides, not the
+   word. "aata kitne ka hai" must stay a catalogue question. */
+const VERB_PHRASE = /\bkaam\s+aata\b|\bkis\s+kaam\b/i;
+
+/**
+ * Words that describe a *question about* a product, never the product itself.
+ *
+ * The stop-list below removes grammar; this list removes concepts. Without it,
+ * "Zaff Coin kya hai" searched the catalogue for "zaff coin" and "Ek item
+ * missing hai" searched for "missing" — a real RPC spent on a complaint, and an
+ * empty result shown as if the shop had nothing. A term made only of these words
+ * is not a product search, so `productQuery` returns null and the question goes
+ * to the path that can answer it.
+ */
+const CONCEPT_WORDS = new Set([
+  'product',
+  'products',
+  'item',
+  'items',
+  'brand',
+  'brands',
+  'size',
+  'quantity',
+  'original',
+  'expiry',
+  'expire',
+  'vegetarian',
+  'veg',
+  'nonveg',
+  'difference',
+  'discount',
+  'offer',
+  'offers',
+  'coupon',
+  'replacement',
+  'refund',
+  'missing',
+  'galat',
+  'bill',
+  'total',
+  'basket',
+  'cart',
+  'order',
+  'delivery',
+  'coin',
+  'coins',
+  'zcoin',
+  'seller',
+  'shop',
+  'shopkeeper',
+  'free',
+  'move',
+  'zaff',
+  'healthy',
+  'khana',
+  'cheez',
+  'cheezein',
+  'cheezon',
+  'bachchon',
+  'bacchon',
+  'bache',
+  'kids',
+  'children',
+  'gift',
+  'sasta',
+  'saste',
+  'mehenga',
+  'mehnga',
+  'best',
+  'quality',
+  'naya',
+  'nayi',
+  /* Follow-up questions that name no product: "isse achha kuch hai", "kis kaam
+     aata hai", "worth buying", "value for money", "zaroori cheezein". */
+  'achha',
+  'accha',
+  'kaam',
+  'worth',
+  'buying',
+  'value',
+  'money',
+  'zaroori',
+  'mann',
+  'man',
+  'hua',
+  'hui',
+  'hai',
+  'kaunsi',
+  'packet',
+]);
 
 /**
  * Words that never belong in a search term: the question, not the product.
@@ -88,6 +179,38 @@ const STOPWORDS = new Set([
   'chahiye',
   'milega',
   'milegi',
+  'kab',
+  'kabtak',
+  'kabhi',
+  'kal',
+  'hoga',
+  'hogi',
+  'lagega',
+  'lagegi',
+  'time',
+  'din',
+  'bahar',
+  'bahut',
+  'zyada',
+  'jyada',
+  'itna',
+  'itni',
+  'itne',
+  'fresh',
+  'budget',
+  'nahi',
+  'nahin',
+  'mat',
+  'bhi',
+  'sirf',
+  'bas',
+  'aur',
+  'tha',
+  'thi',
+  'the',
+  'karne',
+  'kar',
+  'liye',
   'milta',
   'milti',
   'price',
@@ -108,6 +231,67 @@ const STOPWORDS = new Set([
   'abhi',
   'please',
   'pls',
+  /* Pronouns: "mujhe bread chahiye" used to search for "mujhe bread", which
+     matches nothing and made a stocked item look unavailable. */
+  'mujhe',
+  'mujhko',
+  'muje',
+  'mere',
+  'mera',
+  'meri',
+  'hume',
+  'humein',
+  'hame',
+  'hamein',
+  'i',
+  'me',
+  'my',
+  'want',
+  'need',
+  'kripya',
+  'liye',
+  'liya',
+  'li',
+  'khatir',
+  /* Determiners and pronouns that survived the first pass: "ye product" searched
+     for "ye product" and "gift lena" for "gift lena". */
+  'ye',
+  'yeh',
+  'iska',
+  'iske',
+  'iski',
+  'isse',
+  'isme',
+  'inme',
+  'ise',
+  'usme',
+  'dono',
+  'ek',
+  'wala',
+  'wali',
+  'vala',
+  'doosra',
+  'doosri',
+  'kuch',
+  'koi',
+  'sab',
+  'lena',
+  'leni',
+  'lene',
+  'dikhao',
+  'dikha',
+  'suggest',
+  'recommend',
+  'kharidu',
+  'khareed',
+  'banao',
+  'banau',
+  'mangwau',
+  'karna',
+  'karu',
+  'shopping',
+  'kare',
+  'milegi',
   'the',
   'a',
   'an',
@@ -186,7 +370,7 @@ export function productQuery(question: string): string | null {
   /* A task ("cart me daalo", "order karo") is not a lookup, even with a price
      word in it. */
   if (/\b(cart|daal|dal|daalo|add|book|karo|kar\s*do|place)\b/i.test(q)) return null;
-  if (NOT_A_PRODUCT.test(q)) return null;
+  if (NOT_A_PRODUCT.test(q) || VERB_PHRASE.test(q)) return null;
   const strongMarker = ASK_MARKERS.test(q);
   if (!strongMarker && !TRAILING_HAI.test(q)) return null;
 
@@ -194,11 +378,17 @@ export function productQuery(question: string): string | null {
     .toLowerCase()
     .replace(/[?!.,;:"'`()]/g, ' ')
     .split(/\s+/)
-    .filter((w) => w.length > 0 && !STOPWORDS.has(w))
+    /* Two-letter words are postpositions in every language we ship ("ne", "ko",
+       "se", "of") and never a product; "kg" and "g" are quantities the RPC does
+       not need in the term. */
+    .filter((w) => w.length > 2 && !STOPWORDS.has(w) && !CONCEPT_WORDS.has(w))
     .join(' ')
     .trim();
 
   if (term.length === 0 || term.length > MAX_TERM_CHARS) return null;
+  /* Nothing left but grammar and concepts: a question *about* a product, not a
+     search for one ("zaff coin", "missing", "ye product", "gift lena"). */
+  if (term.length === 0) return null;
   /* The weak marker only carries a short, product-shaped term. */
   if (!strongMarker && term.split(' ').length > 3) return null;
   /* Digits alone ("1 kg") are a quantity, not a product. */
@@ -214,6 +404,7 @@ const COPY: Record<
     inStock: string;
     notFoundStore: string;
     more: (n: number) => string;
+    noneInBudget: (label: string, price: string, budget: string) => string;
   }
 > = {
   en: {
@@ -221,24 +412,32 @@ const COPY: Record<
     inStock: 'in stock',
     notFoundStore: 'at',
     more: (n) => `and ${n} more`,
+    noneInBudget: (label, price, budget) =>
+      `Nothing under ${budget} right now. The cheapest option is ${label} at ${price}.`,
   },
   hi: {
     out: 'अभी स्टॉक में नहीं है',
     inStock: 'स्टॉक में है',
     notFoundStore: 'पर',
     more: (n) => `और ${n} और`,
+    noneInBudget: (label, price, budget) =>
+      `${budget} में अभी कुछ नहीं है। सबसे सस्ता ${label} — ${price}।`,
   },
   'hi-Latn': {
     out: 'abhi stock me nahi hai',
     inStock: 'stock me hai',
     notFoundStore: 'par',
     more: (n) => `aur ${n} aur`,
+    noneInBudget: (label, price, budget) =>
+      `${budget} me abhi kuch nahi hai. Sabse sasta ${label} — ${price}.`,
   },
   mwr: {
     out: 'अजे स्टॉक में कोनी',
     inStock: 'स्टॉक में है',
     notFoundStore: 'पर',
     more: (n) => `अर ${n} अजो`,
+    noneInBudget: (label, price, budget) =>
+      `${budget} में अजे कुछ कोनी है। सबसूं सस्तो ${label} — ${price}।`,
   },
 };
 
@@ -273,9 +472,25 @@ export function formatCatalogueAnswer(
   rows: readonly CatalogueRow[],
   language: FaqLanguage,
   limit = 3,
+  budgetPaise: number | null = null,
 ): string | null {
-  const picked = pickRows(rows as CatalogueRow[], limit);
-  if (picked.length === 0) return null;
+  const affordable =
+    budgetPaise === null ? (rows as CatalogueRow[]) : withinBudget(rows, budgetPaise);
+  const picked = pickRows(affordable, limit);
+  if (picked.length === 0) {
+    /* Nothing fits the budget: name the cheapest real option instead of
+       pretending the shop is empty, and never stretch the budget silently. */
+    if (budgetPaise === null) return null;
+    const cheapest = withinBudget(rows, null)[0];
+    if (!cheapest) return null;
+    const copy = COPY[language] ?? COPY.en;
+    const label = [cheapest.name, cheapest.unit_label].filter(Boolean).join(' · ');
+    return copy.noneInBudget(
+      label,
+      inr(cheapest.selling_price_paise, { trimZeros: true }),
+      inr(budgetPaise, { trimZeros: true }),
+    );
+  }
   const copy = COPY[language] ?? COPY.en;
 
   const lines = picked.map((row) => {

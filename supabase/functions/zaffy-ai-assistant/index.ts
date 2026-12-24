@@ -52,6 +52,19 @@ import {
   type CatalogueRow,
 } from '../_shared/productAnswers.ts';
 import { dailyCap, quotaKey, QUOTA_WINDOW_SEC } from '../_shared/quotaLedger.ts';
+import {
+  catalogueTerm,
+  clarifyReply,
+  shoppingCharter,
+  shoppingIntent,
+} from '../_shared/shopping.ts';
+import {
+  looksLikeLiveFact,
+  memoryEnabled,
+  memoryKeyFor,
+  memoryPromptBlock,
+  type MemoryRow,
+} from '../_shared/memoryPolicy.ts';
 import { ProviderCooldown, modelKey } from '../_shared/providerCooldown.ts';
 import { matchIdentity, identityPrompt, enforceIdentity, TAGLINES } from '../_shared/identity.ts';
 import {
@@ -1995,18 +2008,27 @@ async function runChat(
     }
   }
 
-  // 2. Memories (approved only, memory_enabled respected)
+  /*
+   * 2. Memories — only with consent, and only through `memoryPolicy`.
+   *
+   * Consent is OFF unless the customer turned it on (`memoryEnabled` is
+   * fail-closed: no settings row, a null, a string — all OFF). The policy then
+   * decides what may be *stated* (confirmed rows) and what may only be *asked*
+   * (inferred patterns), and refuses anything that reads like a price or a
+   * stock claim, because memory must never outrank a tool result.
+   */
   let memoryBlock = '';
-  if (ctx.accessMode === 'user' && (!settings || settings.memory_enabled !== false)) {
+  if (ctx.accessMode === 'user' && memoryEnabled(settings?.memory_enabled)) {
     const { data: mems } = await ctx.user
       .from('zaffy_user_memories')
-      .select('memory_content')
-      .eq('user_approved', true)
-      .order('updated_at', { ascending: false })
-      .limit(8);
-    if (mems && mems.length > 0) {
-      memoryBlock = `<user_memories>\n${mems.map((m: Json) => `- ${escapeXml(String(m.memory_content))}`).join('\n')}\n</user_memories>\n`;
-    }
+      .select(
+        'id, memory_type, memory_content, source, status, confidence, user_approved, expires_at, last_seen_at, evidence_count',
+      )
+      .in('status', ['confirmed', 'pending'])
+      .order('last_seen_at', { ascending: false })
+      .limit(20);
+    const block = memoryPromptBlock((mems ?? []) as MemoryRow[], new Date(), contentLang(locale));
+    if (block) memoryBlock = `${block}\n`;
   }
 
   // 3. Personality
@@ -2132,6 +2154,7 @@ async function runChat(
      * canned answers cannot drift apart — see the note there. */
     identityPrompt(),
     PERSONALITY_PROMPTS[personality] ?? PERSONALITY_PROMPTS.friendly,
+    shoppingCharter(),
     /* Charter §3: adapt to the active screen. null when the client did not say. */
     screenHint(ctx.screen ?? null),
     /* Charter §7: only present when the database says an invite is permitted. */
@@ -2364,7 +2387,11 @@ async function runChat(
    * ("aata try karo"), which is model work, not formatter work.
    */
   if (cacheableRole(ctx.actorRole) && !needsLiveData(query)) {
-    const term = productQuery(query);
+    /* A budget turns a discovery request into a searchable one: "₹100 ke andar
+       snacks dikhao" has no price marker, so `productQuery` finds no term and
+       the intent supplies the noun plus the ceiling. */
+    const intent = shoppingIntent(query);
+    const term = productQuery(query) ?? (intent?.budgetPaise ? catalogueTerm(intent) : null);
     if (term) {
       let rows: CatalogueRow[] = [];
       try {
@@ -2378,7 +2405,10 @@ async function runChat(
       } catch {
         /* transient search failure: the model path below still answers */
       }
-      const answer = rows.length > 0 ? formatCatalogueAnswer(rows, contentLang(locale)) : null;
+      const answer =
+        rows.length > 0
+          ? formatCatalogueAnswer(rows, contentLang(locale), 3, intent?.budgetPaise ?? null)
+          : null;
       if (answer) {
         if (ctx.accessMode === 'user' && ctx.userId && convId) {
           try {
@@ -2414,6 +2444,59 @@ async function runChat(
           model: `search_products:${term}`,
         };
       }
+    }
+  }
+
+  /*
+   * 4.45 Clarify probe — the one question that makes the next turn answerable.
+   *
+   * "Mujhe bread chahiye" is not a search term; it is a request that needs
+   * "white, brown ya milk bread?" first. The copy lives in `_shared/shopping.ts`
+   * in all four languages, so this costs no model round, and it only fires when
+   * the request is broad *and* carries no budget — a budgeted request is already
+   * answerable by the probe above, and asking a question there wastes the turn.
+   *
+   * Skipped mid-chat when the message is not a question (the same guard the FAQ
+   * and cache probes use): a bare "bread" answering Zaffy's own question must
+   * not be answered with another question.
+   */
+  if (cacheableRole(ctx.actorRole) && !needsLiveData(query)) {
+    const intent = shoppingIntent(query);
+    const clarify = intent ? clarifyReply(intent, contentLang(locale)) : null;
+    if (clarify) {
+      if (ctx.accessMode === 'user' && ctx.userId && convId) {
+        try {
+          await admin.from('zaffy_messages').insert([
+            {
+              conversation_id: convId,
+              user_id: ctx.userId,
+              role: 'user',
+              content: query.slice(0, CFG.maxMessageChars),
+              message_metadata: { locale },
+            },
+            {
+              conversation_id: convId,
+              user_id: ctx.userId,
+              role: 'assistant',
+              content: clarify,
+              provider: 'shopping-intent',
+              model: `clarify:${intent!.discovery}`,
+              message_metadata: { locale, clarify: intent!.discovery },
+            },
+          ]);
+        } catch {
+          /* persistence is best-effort */
+        }
+      }
+      return {
+        reply: clarify,
+        conversationId: convId,
+        proposals: [],
+        toolTrace: [],
+        personality,
+        provider: 'shopping-intent',
+        model: `clarify:${intent!.discovery}`,
+      };
     }
   }
 
@@ -2996,7 +3079,9 @@ async function runChat(
         .from('zaffy_conversations')
         .update({ updated_at: new Date().toISOString() })
         .eq('id', convId);
-      if (!settings || settings.memory_enabled !== false)
+      /* Extraction obeys the same switch as injection: a customer who never
+         opted in must not have rows written about them at all. */
+      if (memoryEnabled(settings?.memory_enabled))
         pendingMemories = await extractMemories(admin, ctx.userId!, query);
     } catch {
       /* persistence best-effort; reply still returned */
@@ -3662,13 +3747,64 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   // ------------------------- /memory -------------------------
+  /*
+   * Consent is a first-class part of the memory API, not a client-side flag.
+   *
+   *   GET    /memory            rows + whether memory is enabled
+   *   POST   /memory            add one (this is itself an opt-in act)
+   *   PATCH  /memory/:id        approve / reject / edit one
+   *   DELETE /memory/:id        forget one
+   *   DELETE /memory            forget everything
+   *   PUT    /memory/settings   { enabled: boolean }
+   *
+   * Every write goes through `userClient`, so RLS (`auth.uid() = user_id`) is
+   * the last line of defence even if a handler is wrong; the audit trigger on
+   * the table records each change without the handler having to remember.
+   */
+  if (route === 'memory/settings') {
+    if (req.method === 'GET') {
+      const { data } = await userClient
+        .from('zaffy_user_settings')
+        .select('memory_enabled')
+        .maybeSingle();
+      return jsonOk({ enabled: memoryEnabled(data?.memory_enabled) });
+    }
+    if (req.method === 'PUT') {
+      const parsed = z
+        .object({ enabled: z.boolean() })
+        .safeParse(await req.json().catch(() => null));
+      if (!parsed.success)
+        return jsonError(400, 'VALIDATION_ERROR', 'enabled must be a boolean', requestId);
+      const { error } = await userClient.from('zaffy_user_settings').upsert(
+        {
+          user_id: userId!,
+          memory_enabled: parsed.data.enabled,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id' },
+      );
+      if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+      return jsonOk({ enabled: parsed.data.enabled });
+    }
+    return jsonError(405, 'VALIDATION_ERROR', 'Method not allowed', requestId);
+  }
   if (route === 'memory' && req.method === 'GET') {
+    const { data: settings } = await userClient
+      .from('zaffy_user_settings')
+      .select('memory_enabled')
+      .maybeSingle();
     const { data } = await userClient
       .from('zaffy_user_memories')
       .select('*')
       .order('updated_at', { ascending: false })
       .limit(50);
-    return jsonOk({ memories: data ?? [] });
+    return jsonOk({ enabled: memoryEnabled(settings?.memory_enabled), memories: data ?? [] });
+  }
+  if (route === 'memory' && req.method === 'DELETE') {
+    /* "Clear shopping memories" — scoped by RLS to this user, never a truncate. */
+    const { error } = await userClient.from('zaffy_user_memories').delete().eq('user_id', userId!);
+    if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+    return jsonOk({ cleared: true });
   }
   if (route === 'memory' && req.method === 'POST') {
     const parsed = z
@@ -3679,18 +3815,38 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .safeParse(await req.json().catch(() => null));
     if (!parsed.success)
       return jsonError(400, 'VALIDATION_ERROR', 'Invalid memory payload', requestId);
+    const content = parsed.data.memory_content;
+    /* A remembered price is a wrong price tomorrow, so the API refuses it at the
+       door rather than filtering it out of the prompt later. */
+    if (looksLikeLiveFact(content))
+      return jsonError(
+        400,
+        'VALIDATION_ERROR',
+        'Memory cannot store prices, stock or delivery times',
+        requestId,
+      );
     const { data, error } = await userClient
       .from('zaffy_user_memories')
       .insert({
         user_id: userId!,
         memory_type: parsed.data.memory_type,
-        memory_content: parsed.data.memory_content,
-        source: 'user_added',
+        memory_content: content,
+        source: 'customer_confirmed',
+        status: 'confirmed',
         user_approved: true,
+        memory_key: memoryKeyFor(parsed.data.memory_type, content),
       })
       .select('id')
       .single();
     if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
+    /* Adding a memory by hand is the customer opting in; leaving the switch off
+       would silently discard what they just asked to remember. */
+    await userClient
+      .from('zaffy_user_settings')
+      .upsert(
+        { user_id: userId!, memory_enabled: true, updated_at: new Date().toISOString() },
+        { onConflict: 'user_id' },
+      );
     return jsonOk({ memory: data }, 201);
   }
   const memMatch = route.match(/^memory\/([0-9a-f-]{36})$/i);
@@ -3700,15 +3856,39 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const parsed = z
         .object({
           user_approved: z.boolean().optional(),
+          status: z.enum(['confirmed', 'rejected']).optional(),
           memory_content: z.string().trim().min(3).max(200).optional(),
         })
         .safeParse(await req.json().catch(() => null));
       if (!parsed.success)
         return jsonError(400, 'VALIDATION_ERROR', 'Invalid memory patch', requestId);
-      const { error } = await userClient
-        .from('zaffy_user_memories')
-        .update({ ...parsed.data, updated_at: new Date().toISOString() })
-        .eq('id', mid);
+      if (parsed.data.memory_content && looksLikeLiveFact(parsed.data.memory_content))
+        return jsonError(
+          400,
+          'VALIDATION_ERROR',
+          'Memory cannot store prices, stock or delivery times',
+          requestId,
+        );
+
+      const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+      if (parsed.data.memory_content !== undefined)
+        patch.memory_content = parsed.data.memory_content;
+
+      /*
+       * Approving an inferred row is the promotion the brief describes: the
+       * source becomes `customer_confirmed` because the customer, not the
+       * system, is now the reason we believe it. Rejecting is final — the row
+       * stays as a tombstone so the extractor does not re-learn it.
+       */
+      if (parsed.data.status === 'confirmed' || parsed.data.user_approved === true) {
+        patch.status = 'confirmed';
+        patch.user_approved = true;
+        patch.source = 'customer_confirmed';
+      } else if (parsed.data.status === 'rejected' || parsed.data.user_approved === false) {
+        patch.status = 'rejected';
+        patch.user_approved = false;
+      }
+      const { error } = await userClient.from('zaffy_user_memories').update(patch).eq('id', mid);
       if (error) return jsonError(400, 'VALIDATION_ERROR', error.message, requestId);
       return jsonOk({ updated: true });
     }
