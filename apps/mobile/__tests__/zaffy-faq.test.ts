@@ -21,16 +21,16 @@ const load = async () => import('../../../supabase/functions/_shared/faq.ts');
 /** ₹ from paise, the way the answer text writes it. */
 const rupees = (paise: number) => `₹${paise / 100}`;
 
-test('the delivery fee and free threshold in the answers match 209', async () => {
+test('the delivery fee and free threshold in the answers match 243', async () => {
   const { FAQ_ENTRIES } = await load();
-  const sql = read('209_delivery_tiers_launch15.sql');
+  const sql = read('243_delivery_tiers_launch15.sql');
 
   /*
-   * 209 sets the uniform three-tier rule in one UPDATE. The test reads the
+   * 243 sets the uniform three-tier rule in one UPDATE. The test reads the
    * numbers from that statement rather than restating them — a fee change
    * lands here as a failing sentence, not a customer argument at the counter.
    * (The old anchor, the 004 MKN-CENTRAL seed row, prices the world that
-   * 209 retired: ₹20 / ₹199.)
+   * 243 retired: ₹20 / ₹199.)
    */
   const upd = /UPDATE public\.service_zones[\s\S]*?;/.exec(sql)?.[0] ?? '';
   const base = Number(/base_delivery_fee_paise\s*=\s*(\d+)/.exec(upd)?.[1]);
@@ -38,7 +38,7 @@ test('the delivery fee and free threshold in the answers match 209', async () =>
   const free2 = Number(/free_delivery_threshold2_paise\s*=\s*(\d+)/.exec(upd)?.[1]);
   assert.ok(
     Number.isFinite(base) && Number.isFinite(mid) && Number.isFinite(free2),
-    `could not read zone fees from 209 (got ${base}/${mid}/${free2})`,
+    `could not read zone fees from 243 (got ${base}/${mid}/${free2})`,
   );
 
   const fee = FAQ_ENTRIES.find((e) => e.id === 'delivery_fee')!;

@@ -1,5 +1,5 @@
 -- ══════════════════════════════════════════════════════════════════════════
--- 209: delivery pricing goes flat three-tier, and the launch month runs on a
+-- 243: delivery pricing goes flat three-tier, and the launch month runs on a
 --      coupon instead of a blanket zone flag.
 --
 -- THE RULE, AS STATED (founder, 2026-12-21)
@@ -61,9 +61,9 @@ ALTER TABLE public.service_zones
         CHECK (free_delivery_threshold2_paise >= 0);
 
 COMMENT ON COLUMN public.service_zones.mid_delivery_fee_paise IS
-    'Fee when the basket clears free_delivery_threshold_paise but not threshold2 (209): ₹15.';
+    'Fee when the basket clears free_delivery_threshold_paise but not threshold2 (243): ₹15.';
 COMMENT ON COLUMN public.service_zones.free_delivery_threshold2_paise IS
-    'Basket at which delivery is free, period (209): ₹299.';
+    'Basket at which delivery is free, period (243): ₹299.';
 
 UPDATE public.service_zones
    SET base_delivery_fee_paise        = 3000,   -- below ₹199
@@ -89,7 +89,7 @@ ALTER TABLE public.promotions
     );
 
 COMMENT ON COLUMN public.promotions.discount_type IS
-    'flat_paise | percent_bps | coins | free_delivery. free_delivery carries no product discount: compute_checkout_pricing zeroes the delivery fee (209).';
+    'flat_paise | percent_bps | coins | free_delivery. free_delivery carries no product discount: compute_checkout_pricing zeroes the delivery fee (243).';
 
 -- ─── 3. coupons → promotions: project free_delivery instead of deactivating ─
 CREATE OR REPLACE FUNCTION public.sync_coupon_to_promotion(p_coupon_id UUID)
@@ -111,7 +111,7 @@ BEGIN
 
     /* Map the coupon vocabulary onto the promotions vocabulary. `free_delivery`
        used to be projected as an inactive row (147) because the pricing body
-       had no equivalent; 209 gave it one — the fee waiver — so it projects as
+       had no equivalent; 243 gave it one — the fee waiver — so it projects as
        itself, with the zero discount the constraint requires. */
     CASE v_c.discount_type
         WHEN 'flat'   THEN v_kind := 'flat_paise';   v_val := v_c.discount_value;
@@ -385,7 +385,7 @@ BEGIN
         IF v_promo.discount_type = 'flat_paise' THEN
             v_discount_paise := v_promo.discount_value;
         ELSIF v_promo.discount_type = 'free_delivery' THEN
-            /* 209: the benefit is the fee, waived below — never a discount on
+            /* 243: the benefit is the fee, waived below — never a discount on
                goods, so `discount_paise` stays 0 and the total cannot go up
                when the fee it waives was smaller than the coupon looked. */
             v_discount_paise := 0;
@@ -422,7 +422,7 @@ BEGIN
     v_payable_products := GREATEST(0, v_subtotal_paise - v_discount_paise - v_wallet_discount_paise);
 
     /* Distance is still measured — the 10 km range check below is
-       serviceability, not pricing — but the FEE no longer reads it (209:
+       serviceability, not pricing — but the FEE no longer reads it (243:
        "30 rupees flat for all"). */
     IF v_addr.lat IS NOT NULL AND v_addr.lng IS NOT NULL AND v_store.lat IS NOT NULL AND v_store.lng IS NOT NULL THEN
         v_distance_m := 6371000 * acos(LEAST(1::NUMERIC, GREATEST(-1::NUMERIC,
@@ -438,7 +438,7 @@ BEGIN
         RAISE EXCEPTION 'Address outside delivery range (> 10 km)';
     END IF;
 
-    -- 209: the rule, on PAYABLE products (same basis as the old threshold —
+    -- 243: the rule, on PAYABLE products (same basis as the old threshold —
     -- a coupon or wallet spend moves the basket across a step).
     IF v_is_pro OR v_zone.launch_free_delivery THEN
         v_delivery_fee_paise := 0; -- P2 Pro benefit / zone flag (both off-path now)
@@ -472,7 +472,7 @@ BEGIN
         END IF;
     END IF;
 
-    /* 209: LAUNCH15 and its kind — a free_delivery promotion waives the fee
+    /* 243: LAUNCH15 and its kind — a free_delivery promotion waives the fee
        itself, after the tiers have priced it (so the waiver reports what the
        customer would have paid, not 0). */
     IF v_coupon IS NOT NULL
@@ -543,6 +543,6 @@ END;
 $function$;
 
 COMMENT ON FUNCTION public.compute_checkout_pricing(UUID, UUID, TEXT, TEXT, BOOLEAN) IS
-    'The only pricing body: quote and order both go through it. 154: WELCOMEFREE waives the fee for an eligible first order. 209: flat three-tier fee (₹30 / ₹15 / free at ₹299 on payable products) and free_delivery promotions (LAUNCH15) waive the fee, reported in delivery_fee_waived_paise.';
+    'The only pricing body: quote and order both go through it. 154: WELCOMEFREE waives the fee for an eligible first order. 243: flat three-tier fee (₹30 / ₹15 / free at ₹299 on payable products) and free_delivery promotions (LAUNCH15) waive the fee, reported in delivery_fee_waived_paise.';
 
 COMMIT;
