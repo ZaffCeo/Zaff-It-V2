@@ -93,35 +93,35 @@ alter table public.zaffy_shopping_list_items enable row level security;
 
 drop policy if exists zaffy_lists_own_select on public.zaffy_shopping_lists;
 create policy zaffy_lists_own_select on public.zaffy_shopping_lists
-    for select using (user_id = auth.uid());
+    for select using (user_id = (select auth.uid()));
 
 drop policy if exists zaffy_lists_own_insert on public.zaffy_shopping_lists;
 create policy zaffy_lists_own_insert on public.zaffy_shopping_lists
-    for insert with check (user_id = auth.uid());
+    for insert with check (user_id = (select auth.uid()));
 
 drop policy if exists zaffy_lists_own_update on public.zaffy_shopping_lists;
 create policy zaffy_lists_own_update on public.zaffy_shopping_lists
-    for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+    for update using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 drop policy if exists zaffy_lists_own_delete on public.zaffy_shopping_lists;
 create policy zaffy_lists_own_delete on public.zaffy_shopping_lists
-    for delete using (user_id = auth.uid());
+    for delete using (user_id = (select auth.uid()));
 
 drop policy if exists zaffy_list_items_own_select on public.zaffy_shopping_list_items;
 create policy zaffy_list_items_own_select on public.zaffy_shopping_list_items
-    for select using (user_id = auth.uid());
+    for select using (user_id = (select auth.uid()));
 
 drop policy if exists zaffy_list_items_own_insert on public.zaffy_shopping_list_items;
 create policy zaffy_list_items_own_insert on public.zaffy_shopping_list_items
-    for insert with check (user_id = auth.uid());
+    for insert with check (user_id = (select auth.uid()));
 
 drop policy if exists zaffy_list_items_own_update on public.zaffy_shopping_list_items;
 create policy zaffy_list_items_own_update on public.zaffy_shopping_list_items
-    for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+    for update using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 
 drop policy if exists zaffy_list_items_own_delete on public.zaffy_shopping_list_items;
 create policy zaffy_list_items_own_delete on public.zaffy_shopping_list_items
-    for delete using (user_id = auth.uid());
+    for delete using (user_id = (select auth.uid()));
 
 -- ---------------------------------------------------------------------------
 -- D. The item's owner is the list's owner (the denormalised copy cannot drift)
@@ -185,7 +185,7 @@ as $$
 begin
     insert into public.audit_logs (actor_id, actor_role, action, entity_type, entity_id, old_data, new_data, metadata)
     values (
-        coalesce(auth.uid(), case when tg_op = 'DELETE' then old.user_id else new.user_id end),
+        coalesce((select auth.uid()), case when tg_op = 'DELETE' then old.user_id else new.user_id end),
         'customer',
         lower(tg_op),
         tg_argv[0],
@@ -221,7 +221,7 @@ security definer
 set search_path = public
 as $$
 declare
-    uid uuid := auth.uid();
+    uid uuid := (select auth.uid());
     list_id uuid;
 begin
     if uid is null then

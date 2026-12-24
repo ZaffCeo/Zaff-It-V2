@@ -70,17 +70,17 @@ alter table public.saved_searches enable row level security;
 drop policy if exists saved_searches_read_own on public.saved_searches;
 create policy saved_searches_read_own on public.saved_searches
   for select to authenticated
-  using (user_id = auth.uid());
+  using (user_id = (select auth.uid()));
 
 drop policy if exists saved_searches_insert_own on public.saved_searches;
 create policy saved_searches_insert_own on public.saved_searches
   for insert to authenticated
-  with check (user_id = auth.uid());
+  with check (user_id = (select auth.uid()));
 
 drop policy if exists saved_searches_delete_own on public.saved_searches;
 create policy saved_searches_delete_own on public.saved_searches
   for delete to authenticated
-  using (user_id = auth.uid());
+  using (user_id = (select auth.uid()));
 
 revoke all on public.saved_searches from anon, authenticated;
 grant select, insert, delete on public.saved_searches to authenticated;
@@ -120,13 +120,13 @@ alter table public.property_reports enable row level security;
 drop policy if exists property_reports_insert_own on public.property_reports;
 create policy property_reports_insert_own on public.property_reports
   for insert to authenticated
-  with check (reporter_id = auth.uid());
+  with check (reporter_id = (select auth.uid()));
 
 /* A reporter may see their own complaints; nobody else's. */
 drop policy if exists property_reports_read_own on public.property_reports;
 create policy property_reports_read_own on public.property_reports
   for select to authenticated
-  using (reporter_id = auth.uid());
+  using (reporter_id = (select auth.uid()));
 
 revoke all on public.property_reports from anon, authenticated;
 grant select, insert on public.property_reports to authenticated;

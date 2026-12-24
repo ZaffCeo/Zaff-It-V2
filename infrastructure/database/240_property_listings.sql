@@ -174,40 +174,40 @@ alter table public.property_leads enable row level security;
 drop policy if exists property_listings_read on public.property_listings;
 create policy property_listings_read on public.property_listings
   for select to anon, authenticated
-  using (status = 'active' or owner_id = auth.uid());
+  using (status = 'active' or owner_id = (select auth.uid()));
 
 drop policy if exists property_listings_insert on public.property_listings;
 create policy property_listings_insert on public.property_listings
   for insert to authenticated
-  with check (owner_id = auth.uid());
+  with check (owner_id = (select auth.uid()));
 
 drop policy if exists property_listings_update on public.property_listings;
 create policy property_listings_update on public.property_listings
   for update to authenticated
-  using (owner_id = auth.uid())
-  with check (owner_id = auth.uid());
+  using (owner_id = (select auth.uid()))
+  with check (owner_id = (select auth.uid()));
 
 drop policy if exists property_listings_delete on public.property_listings;
 create policy property_listings_delete on public.property_listings
   for delete to authenticated
-  using (owner_id = auth.uid());
+  using (owner_id = (select auth.uid()));
 
 /* A seeker reads their own asks; an owner reads the asks on their own listings. */
 drop policy if exists property_leads_read on public.property_leads;
 create policy property_leads_read on public.property_leads
   for select to authenticated
   using (
-    seeker_id = auth.uid()
+    seeker_id = (select auth.uid())
     or exists (
       select 1 from public.property_listings p
-      where p.id = property_leads.listing_id and p.owner_id = auth.uid()
+      where p.id = property_leads.listing_id and p.owner_id = (select auth.uid())
     )
   );
 
 drop policy if exists property_leads_insert on public.property_leads;
 create policy property_leads_insert on public.property_leads
   for insert to authenticated
-  with check (seeker_id = auth.uid());
+  with check (seeker_id = (select auth.uid()));
 
 /* Status lives on the lead, not on the seeker: the owner moves new → contacted. */
 drop policy if exists property_leads_update_owner on public.property_leads;
@@ -216,7 +216,7 @@ create policy property_leads_update_owner on public.property_leads
   using (
     exists (
       select 1 from public.property_listings p
-      where p.id = property_leads.listing_id and p.owner_id = auth.uid()
+      where p.id = property_leads.listing_id and p.owner_id = (select auth.uid())
     )
   )
   with check (true);
