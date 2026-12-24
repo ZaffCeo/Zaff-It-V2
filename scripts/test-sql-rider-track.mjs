@@ -101,8 +101,13 @@ await q(
   [RIDER, MERCHANT_USER],
 );
 await q(
-  `insert into public.service_zones (id, code, name, city, center_lat, center_lng, radius_meters)
-   values ($1, 'makrana-157', 'Makrana', 'Makrana', 27.025, 74.72, 6000)
+  /* Always-open: the order insert below must pass 024's service-hours guard at
+   * any hour of the day this suite runs (the 06:00-21:00 default made it fail
+   * after 21:00 IST in CI, and only then). */
+  `insert into public.service_zones
+     (id, code, name, city, center_lat, center_lng, radius_meters,
+      service_open_time, service_close_time)
+   values ($1, 'makrana-157', 'Makrana', 'Makrana', 27.025, 74.72, 6000, '00:00', '23:59:59')
    on conflict (id) do nothing`,
   [ZONE],
 );
