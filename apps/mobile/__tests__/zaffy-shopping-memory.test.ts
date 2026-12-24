@@ -144,7 +144,7 @@ test('the migration enforces the same rules the prompt does', async () => {
       '..',
       '..',
       '..',
-      'infrastructure/database/210_zaffy_shopping_memory.sql',
+      'infrastructure/database/238_zaffy_shopping_memory.sql',
     ),
     'utf8',
   );

@@ -17,7 +17,7 @@ recommendation; it never states a price, a stock level or a delivery estimate.
 There is no consent switch, no source taxonomy beyond two values, no expiry, no
 audit trail, and no way to say "this is inferred, show it as a question".
 
-## Schema (migration `210_zaffy_shopping_memory.sql`)
+## Schema (migration `238_zaffy_shopping_memory.sql`)
 
 ### 1. Consent — OFF by default
 

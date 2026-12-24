@@ -1,4 +1,4 @@
--- 212 — Zaff Property: jagah, saamaan nahi.
+-- 240 — Zaff Property: jagah, saamaan nahi.
 --
 -- ReUse me cheez haath badalti hai, ek baar ka sauda. Property me rishta hota hai:
 -- kiraya mahino ka, khareed saal-bhar ke contract ka. Isliye apna table, apna route,

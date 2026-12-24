@@ -1,5 +1,5 @@
 -- ============================================================================
--- 211_shopping_list.sql
+-- 239_shopping_list.sql
 -- Smart shopping list, stage 1: one default list per customer, and its items.
 --
 -- The brief's first feature is "monthly grocery list banao" — a list that

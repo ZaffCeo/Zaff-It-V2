@@ -1,4 +1,4 @@
--- 213 — sample property rows, so the screen can be looked at before Makrana lists.
+-- 241 — sample property rows, so the screen can be looked at before Makrana lists.
 --
 -- The same honesty rules as 192 (ReUse demo rows), because a fake house is worse
 -- than a fake cycle: somebody could read a made-up rent, call a number and be told

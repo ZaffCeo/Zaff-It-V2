@@ -1,7 +1,7 @@
 /**
  * Saved searches, matched in the app exactly the way the database matches them.
  *
- * The SQL trigger (`214_saved_searches_and_reports.sql`) decides who gets an alert; this
+ * The SQL trigger (`242_saved_searches_and_reports.sql`) decides who gets an alert; this
  * file decides what the customer sees before that alert arrives ("3 naye match") and what
  * a saved chip does when tapped. Two matchers would drift, so the rules are written once
  * here and mirrored in `property_saved_search_matches` / `reuse_saved_search_matches`,

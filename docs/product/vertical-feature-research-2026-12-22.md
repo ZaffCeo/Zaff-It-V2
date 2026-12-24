@@ -156,7 +156,7 @@ screens** — teen jagah hardcoded navigate nahi.
 
 Research ke §6 ka step 1 aur 2, ek hi din:
 
-**`saved_searches`** (migration 214) — ek table, do verticals. `vertical` batata hai ki
+**`saved_searches`** (migration 242) — ek table, do verticals. `vertical` batata hai ki
 `filters` me kis app ki bhasha hai; SQL matcher per-vertical hai kyunki columns alag hain,
 par Promise ek hi: "jo filter tumne lagaya, wahi match hoga".
 

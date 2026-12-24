@@ -71,8 +71,8 @@ guess karna, ya "FSSAI verified" likhna jab tak license number verify na ho.
 
 | Cheez | File |
 |---|---|
-| Tables + RLS | `infrastructure/database/212_property_listings.sql` |
-| Sample rows (guarded, `is_demo`) | `213_property_demo_listings.sql` |
+| Tables + RLS | `infrastructure/database/240_property_listings.sql` |
+| Sample rows (guarded, `is_demo`) | `241_property_demo_listings.sql` |
 | Model + filters + money lines | `apps/mobile/src/features/property/propertyModel.ts` |
 | Loader + lead write | `apps/mobile/src/features/property/useProperties.ts` |
 | Browse screen | `screens/customer/property/PropertyScreen.tsx` |

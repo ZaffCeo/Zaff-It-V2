@@ -1,5 +1,5 @@
 -- ============================================================================
--- 210_zaffy_shopping_memory.sql
+-- 238_zaffy_shopping_memory.sql
 -- Customer-Controlled Shopping Memory, stage 1.
 --
 -- Approved decision: memory improves a recommendation; it never states a price,

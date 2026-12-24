@@ -202,8 +202,8 @@ hai (partial unique index) — double tap ek visit hai, do nahi.
 
 | Hissa | Status |
 |---|---|
-| `property_listings` + `property_leads` + RLS | bana — `212_property_listings.sql` |
-| Demo rows (guarded, `is_demo`, bina photo) | bana — `213_property_demo_listings.sql` |
+| `property_listings` + `property_leads` + RLS | bana — `240_property_listings.sql` |
+| Demo rows (guarded, `is_demo`, bina photo) | bana — `241_property_demo_listings.sql` |
 | Browse: rent / sale / commercial, locality search, BHK floor | bana — `PropertyScreen` |
 | Item sheet: deposit aur brokerage alag, RERA line, visit lead | bana — `PropertyItemSheet` |
 | Services ask (broker/vakil/typist/stamp) | bana — `PropertyServiceSheet` |
