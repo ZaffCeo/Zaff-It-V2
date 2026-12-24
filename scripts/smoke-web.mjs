@@ -195,8 +195,24 @@ const EXPECT = {
   //
   // `scrollHeight` is unchanged and still trustworthy: it never depended on the
   // anchor.
-  feedOffsetMin: 401,
-  feedOffsetMax: 471,
+  /*
+   * ROUND 164 — the row was real, and it is the Zaffy prompt chips.
+   *
+   * This branch measures **499**, main measures **456** with the same harness,
+   * same viewport, same committed export served the same way. The 43 px is one
+   * block that main does not have: the four Zaffy suggestion chips
+   * ("I need 2 kg mangoes…", "Where can I get the cheapest apple?",
+   * "Where is my order?", "Suggest fruits for today"), top 250 h=32 plus its
+   * 12 px gap, sitting between the filter row and the hero carousel. Read from
+   * the geometry, not guessed: both stacks were dumped and diffed block by block.
+   *
+   * So the window moves with the feature, by the measured amount and no more:
+   * 436 → 499 means 464–534 at the same ±35. A row disappearing is still 40–60 px
+   * and still trips it; there is no version of this number that absorbs a missing
+   * header and also ignores a real one.
+   */
+  feedOffsetMin: 464,
+  feedOffsetMax: 534,
   /*
    * ROUND 159 — and this is the number that proves the harness was lying.
    *
