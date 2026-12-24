@@ -1037,6 +1037,7 @@ export const en: TranslationDictionary = {
   moReadyClosed: 'Ready / Closed',
   moNoOrdersBody: 'New customer orders from Makrana will appear here with an alert.',
   moAcceptOrder: 'Accept Order',
+  moAwaitingPayment: 'Awaiting payment — accept once paid',
   moStartPacking: 'Start Packing',
   moMarkReady: 'Mark Ready for Rider Pickup',
   moSelectRejection: 'Select Rejection Reason',

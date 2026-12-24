@@ -1069,6 +1069,7 @@ export interface TranslationDictionary {
   moReadyClosed: string;
   moNoOrdersBody: string;
   moAcceptOrder: string;
+  moAwaitingPayment: string;
   moStartPacking: string;
   moMarkReady: string;
   moSelectRejection: string;

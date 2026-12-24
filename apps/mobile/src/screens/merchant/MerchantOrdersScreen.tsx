@@ -296,7 +296,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
                 )}
 
                 {item.status === 'payment_pending' ? (
-                  <Text style={styles.slaText}>Awaiting payment — accept once paid</Text>
+                  <Text style={styles.slaText}>{t.moAwaitingPayment}</Text>
                 ) : null}
 
                 {item.status === 'accepted' && (

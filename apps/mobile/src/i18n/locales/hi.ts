@@ -1002,6 +1002,7 @@ export const hi: TranslationDictionary = {
   moReadyClosed: 'तैयार / बंद',
   moNoOrdersBody: 'मकराना से नए ग्राहक ऑर्डर यहाँ अलर्ट के साथ दिखेंगे।',
   moAcceptOrder: 'ऑर्डर स्वीकारें',
+  moAwaitingPayment: 'भुगतान की प्रतीक्षा — भुगतान होने पर स्वीकारें',
   moStartPacking: 'पैकिंग शुरू करें',
   moMarkReady: 'राइडर पिकअप के लिए तैयार',
   moSelectRejection: 'मना करने का कारण चुनें',

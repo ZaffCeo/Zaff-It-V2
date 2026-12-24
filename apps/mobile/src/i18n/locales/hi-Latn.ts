@@ -1029,6 +1029,7 @@ export const hiLatn: TranslationDictionary = {
   moReadyClosed: 'Ready / Closed',
   moNoOrdersBody: 'Makrana se naye customer order yahan alert ke saath dikhenge.',
   moAcceptOrder: 'Order accept karo',
+  moAwaitingPayment: 'Payment ka intezaar — payment hone par accept karo',
   moStartPacking: 'Packing shuru karo',
   moMarkReady: 'Rider pickup ke liye taiyar',
   moSelectRejection: 'Mana karne ka kaaran chuno',

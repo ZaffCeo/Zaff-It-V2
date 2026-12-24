@@ -1001,6 +1001,7 @@ export const mwr: TranslationDictionary = {
   moReadyClosed: 'तैयार / बंद',
   moNoOrdersBody: 'मकराना सूं नवा ग्राहक ऑर्डर इठै अलर्ट कै साथ दिखसी।',
   moAcceptOrder: 'ऑर्डर मान लो',
+  moAwaitingPayment: 'भुगतान रो इंतजार — भुगतान होय जद मान लो',
   moStartPacking: 'पैकिंग चालू करो',
   moMarkReady: 'राइडर पिकअप तैयार',
   moSelectRejection: 'मना करण रो कारण चुणो',
