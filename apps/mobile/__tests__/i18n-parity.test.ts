@@ -96,6 +96,13 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
    * ब्रोकरेज). Translating "brokerage" into a Hinglish homophone would invent a
    * word nobody uses at a registry office. */
   'propertyBadge',
+  /* The compose form's own vocabulary: "Deposit (₹)" and "Brokerage (₹)" are the
+   * words on a Makrana rent receipt, and the two placeholders are an example
+   * locality and an example title — a translated example is a worse example. */
+  'propertyComposeBrokerage',
+  'propertyComposeDeposit',
+  'propertyComposeLocalityPlaceholder',
+  'propertyComposeTitlePlaceholder',
   'propertyBhkLabel',
   'propertyBrokerage',
   'propertyDeposit',

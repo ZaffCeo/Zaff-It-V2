@@ -8,7 +8,10 @@
 import { useCallback } from 'react';
 
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
+
+import type { PropertyRowPayload } from './propertyCompose';
 
 import type { PropertyLeadKind, PropertyListing } from './propertyModel';
 
@@ -103,4 +106,21 @@ export async function reportProperty(input: {
   /* 23505: this person already reported this listing for this reason. One complaint. */
   if (error && error.code !== '23505') return { ok: false, reason: 'failed' };
   return { ok: true };
+}
+
+/**
+ * Insert an owner's listing. Returns the outcome rather than throwing so the sheet can
+ * say what happened; the row goes through the same RLS policy that guarantees
+ * `owner_id = auth.uid()`, so an owner cannot post in somebody else's name.
+ */
+export async function createPropertyListing(
+  payload: PropertyRowPayload,
+): Promise<{ ok: true } | { ok: false; reason: 'login' | 'failed' }> {
+  if (!isSupabaseConfigured()) return { ok: false, reason: 'failed' };
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { ok: false, reason: 'login' };
+  const { error } = await supabase
+    .from('property_listings')
+    .insert({ ...payload, owner_id: auth.user.id });
+  return error ? { ok: false, reason: 'failed' } : { ok: true };
 }

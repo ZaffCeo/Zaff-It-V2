@@ -15,6 +15,7 @@ const uploadRequestSchema = z.object({
     'merchant_kyc',
     'product_image',
     'customer_request_photo',
+    'property_photo',
   ]),
   content_type: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
   file_ext: z.enum(['jpg', 'jpeg', 'png', 'webp', 'pdf']),
@@ -31,6 +32,12 @@ const ALLOWED_ROLES_BY_PURPOSE: Record<z.infer<typeof uploadRequestSchema>['purp
    * lands under the caller's own user id and is never public.
    */
   customer_request_photo: ['customer', 'user', 'admin'],
+  /*
+   * An owner photographing the flat they are listing. Same roles as a support
+   * attachment: a customer listing a property is still a customer, and the object key
+   * carries their user id. Public, because a listing photo is the ad itself.
+   */
+  property_photo: ['customer', 'user', 'admin'],
 };
 
 function jsonError(status: number, code: string, message: string, requestId: string): Response {
@@ -200,7 +207,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
         ? 'kyc'
         : purpose === 'customer_request_photo'
           ? 'requests'
-          : 'catalogue';
+          : purpose === 'property_photo'
+            ? 'property'
+            : 'catalogue';
   const objectKey = `${prefix}/${authData.user.id}/${dateFolder}/${crypto.randomUUID()}.${file_ext}`;
 
   const uploadUrl = await presignR2PutUrl({
@@ -218,7 +227,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       upload_url: uploadUrl,
       object_key: objectKey,
       public_url:
-        purpose === 'product_image' && r2PublicBaseUrl
+        (purpose === 'product_image' || purpose === 'property_photo') && r2PublicBaseUrl
           ? `${r2PublicBaseUrl.replace(/\/$/, '')}/${objectKey}`
           : null,
       expires_in_seconds: EXPIRES_IN_SECONDS,

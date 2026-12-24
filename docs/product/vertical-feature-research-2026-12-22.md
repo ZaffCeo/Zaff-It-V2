@@ -189,3 +189,19 @@ food ka prep-time ETA aur delivered-order-only rating; Zaffy ke property FAQ.
 — teen topics, 4 bhasha, 14 corpus lines. Dev **177/177**, holdout **35/35**, misroute **0**.
 "Kiraynama banwana hai" aur "ghar ka deposit kitna" ab model tak nahi jaate, jaise
 "delivery charge" nahi jaata.
+
+---
+
+## 8. Teesra slice — owner compose (ship ho gaya)
+
+Property me ab owner apni listing daal sakta hai: intent → type → BHK → title → mohalla →
+price → deposit → brokerage → photo. `propertyCompose.ts` pure hai aur 9 tests pin karte
+hain ki BHK plot par `null` jaata hai, sale par deposit kabhi nahi, aur brokerage garbage
+`0` ban jaata hai (NaN nahi).
+
+Photo `r2-presign-upload` ke naye `property_photo` purpose se jaati hai — bucket me
+customer ke liye write policy jaan-boojh kar nahi hai (175), isliye role check presigner me
+hota hai aur object key owner ke user id ke neeche banti hai.
+
+Compose ke bina "property_list" ka FAQ jawab jhooth hota, isliye woh topic ab bhi nahi
+hai — jaise-jaise feature aata hai, waise hi uski line likhi jaayegi.

@@ -64,6 +64,7 @@ import {
 import { useSavedSearches } from '@/features/verticals/useSavedSearches';
 
 import { PropertyItemSheet } from './PropertyItemSheet';
+import { PropertyComposeSheet } from './PropertyComposeSheet';
 import { PropertyServiceSheet } from './PropertyServiceSheet';
 import { propertyStyles as styles } from './propertyStyles';
 
@@ -97,6 +98,7 @@ export const PropertyScreen: React.FC = () => {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'login' | 'failed'>(
     'idle',
   );
+  const [composeOpen, setComposeOpen] = useState(false);
   const [serviceKind, setServiceKind] = useState<PropertyLeadKind | null>(null);
 
   const counts = useMemo(() => countByIntent(data), [data]);
@@ -186,6 +188,18 @@ export const PropertyScreen: React.FC = () => {
 
         <Text style={styles.heroTitle}>{t.propertyTitle}</Text>
         <Text style={styles.heroSub}>{t.propertySub}</Text>
+
+        {/* The owner's door. A portal where only the platform can post is a catalogue,
+            not a marketplace, and the empty-state CTA below is for seekers. */}
+        <Pressable
+          onPress={() => setComposeOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t.propertyComposeCta}
+          style={styles.composeCta}
+        >
+          <Ionicons name="add-circle-outline" size={16} color={WARM.cta} />
+          <Text style={styles.composeCtaText}>{t.propertyComposeCta}</Text>
+        </Pressable>
 
         {error !== null && (
           <ErrorRetryBanner
@@ -420,6 +434,11 @@ export const PropertyScreen: React.FC = () => {
 
       <PropertyItemSheet listing={selected} onClose={() => setSelected(null)} />
       <PropertyServiceSheet kind={serviceKind} onClose={() => setServiceKind(null)} />
+      <PropertyComposeSheet
+        visible={composeOpen}
+        onClose={() => setComposeOpen(false)}
+        onPosted={() => void reload()}
+      />
     </SafeAreaView>
   );
 };
