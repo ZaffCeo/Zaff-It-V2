@@ -1930,6 +1930,7 @@ export interface TranslationDictionary {
   /** Says what actually happens to the money — nothing is charged in-app yet. */
   reuseDealNote: string;
   reuseDealFailed: string;
+  reuseSellerOthers: string;
   reuseChatHint: string;
   reuseChatEmpty: string;
   reuseChatSending: string;
@@ -2063,6 +2064,11 @@ export interface TranslationDictionary {
   foodMealSweet: string;
   foodMealDrink: string;
   foodAddDish: string;
+  foodKitchensTitle: string;
+  foodKitchenDishes: string;
+  foodKitchenFrom: string;
+  foodKitchenClear: string;
+  foodNotStocked: string;
   homeFoodTitle: string;
   homeFoodNote: string;
   apFoodPick: string;

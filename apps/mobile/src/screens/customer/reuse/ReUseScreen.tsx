@@ -805,6 +805,14 @@ export const ReUseScreen: React.FC = () => {
         onChat={() => {
           if (selected) void startThread(selected);
         }}
+        others={
+          selected
+            ? listings.filter(
+                (row) => row.seller_id === selected.seller_id && row.id !== selected.id,
+              )
+            : []
+        }
+        onPick={(next) => setSelected(sortByDistance([next], origin)[0])}
         saveLabels={{ save: t.reuseSaveItem, saved: t.reuseSavedItem }}
         onClose={() => setSelected(null)}
         onDone={(message) => {

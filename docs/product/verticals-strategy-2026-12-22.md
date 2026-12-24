@@ -30,22 +30,29 @@ Properties ka paper hai, eent nahi.**
 
 ## 1. Zaff ReUse — kya kami hai
 
-### 1.1 P0: "held" ek jhooth hai (aaj hi theek karo)
+### 1.1 P0: "held" naam ka jhooth (code me, customer ko nahi)
 
-`reuse_deals.status` ka default `'held'` hai aur `core/reuse/deal.ts` usi ko padh kar
-likhta hai ki paisa ruka hua hai. Par ReUse me ek bhi payment path nahi hai — Razorpay
-functions me `reuse` ka zikr tak nahi. Customer ko "paisa safe hai" dikhana, jab platform
-ne ek rupaya nahi liya, wahi cheez hai jisse repo ka apna niyam rokta hai.
+**Correction, 2026-12-22 (round 2):** pehle likha tha ki app customer ko "paisa safe hai"
+dikhata hai. Wo galat tha. Customer-facing copy pehle se imaandaar hai —
+`reuseDealNote` kehta hai *"Pay at handover — nothing is charged in the app yet"*. Jhooth
+sirf **code ke naam me** hai: `reuse_deals.status` ka default `'held'` hai, aur
+`core/reuse/deal.ts` ka comment usi ko "money is still waiting on a handshake" padhta hai,
+jabki ReUse me ek bhi payment path nahi hai (Razorpay functions me `reuse` ka zikr nahi).
+Yani schema ek din ka naam aage chal raha hai, aur woh naam padhne wale engineer ko
+galat bataata hai ki paisa kahin ruka hai.
 
-Do raste, aur dono theek hain — par ek chunna padega:
+Fix do hisson me: comment aaj theek (status ka matlab "deal agreed, no money moved"), aur
+asli rename tab jab Safe Pay Hold (A rasta) bane. Do raste, dono theek — par ek chunna
+padega:
 
 | Rasta | Kya karna hoga | Kab sahi |
 | --- | --- | --- |
 | **A. Paisa sach me hold karo** | Razorpay order per deal, webhook par `held`, handshake PIN par `released`, dispute window 48 ghante, refund path | jab monthly deals 50+ ho aur support ek insaan ka ho |
-| **B. Hold ka daawa hatao** | deal strip par "paisa platform ke paas nahi — meeting par cash/UPI" aur `status` ka default `'agreed'` | **abhi** |
+| **B. Hold ka naam hatao** | comment + (migration ke saath) `status` ka default `'agreed'` | **abhi** |
 
-Recommendation: **B abhi, A tab** jab ReUse me mahine ke 50 deal ho jaayein. v1 me
-"Safe Pay Hold" ka naam hi hata do — jhooth ke saath launch karna trust ka pehla nuksan hai.
+Recommendation: **B abhi, A tab** jab ReUse me mahine ke 50 deal ho jaayein. Customer copy
+pehle se sahi hai — sirf code ka naam jhooth bol raha hai, aur woh agle engineer ko
+dhoka dega.
 
 ### 1.2 Trust ki teen kami (deal ke baad ka sach)
 

@@ -396,6 +396,24 @@ export const sheetStyles = StyleSheet.create({
     backgroundColor: WARM.ctaSoft,
   },
   sentText: { ...TYPOGRAPHY.bodySm, color: WARM.ink, flex: 1 },
+  sellerRail: { gap: SPACING.sm, paddingVertical: SPACING.xs, paddingRight: SPACING.md },
+  sellerCard: {
+    width: 108,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.canvas,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    overflow: 'hidden',
+    paddingBottom: 6,
+  },
+  sellerPhoto: { width: '100%', height: 72, backgroundColor: WARM.faint },
+  sellerTitle: {
+    ...TYPOGRAPHY.labelMd,
+    color: WARM.ink,
+    paddingHorizontal: 6,
+    marginTop: 4,
+  },
+  sellerPrice: { ...TYPOGRAPHY.labelMd, color: WARM.cta, paddingHorizontal: 6 },
   note: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400', marginTop: SPACING.md },
   /* The conversation is a quiet second option: white ground, gold hairline, gold icon —
      it must not compete with the offer chips above it. */
