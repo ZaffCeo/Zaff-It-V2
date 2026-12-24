@@ -76,7 +76,12 @@ export interface FaqEntry {
     | 'reuse_payment'
     | 'reuse_safety'
     | 'food_menu'
-    | 'list_cart';
+    | 'list_cart'
+    /* Property's routine questions: a rental search, the paperwork asks, and the
+     * money split. All three are answered from here — none of them needs a model. */
+    | 'property_rent'
+    | 'property_services'
+    | 'property_money';
   /**
    * Ordered by specificity: the first entry whose patterns match wins, so
    * "free delivery" must be checked before "delivery".
@@ -1001,6 +1006,92 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       mwr: 'जो चाहीजे वो shopping list में घालो, फेर "list se cart banao" कहो या list पर button दबाओ। Zaff वो एक दुकान चुणे जिणे कने सबसूं ज्यादा सामान है अर cart भर दे; जो उस दुकान पर कोनी वो list में रै जासी।',
       'hi-Latn':
         'Jo chahiye wo shopping list me daalo, phir "list se cart banao" kaho ya list par button dabao. Zaff wo ek dukaan chunta hai jiske paas sabse zyada saman hai aur cart bhar deta hai; jo us dukaan par nahi hai wo list me reh jata hai.',
+    },
+  },
+  {
+    id: 'property_rent',
+    topic: 'property_rent',
+    /* A rental question is not a ReUse question even when both say "kiraye". */
+    priority: 7,
+    patterns: [
+      'ghar kiraye par chahiye',
+      'ghar kiraye pe chahiye',
+      'kiraye ka ghar',
+      'kiraye pe ghar',
+      'ghar rent par chahiye',
+      'flat kiraye par',
+      'flat rent par',
+      'kiraye par kamra',
+      'किराये का घर',
+      'किराये पर घर',
+      'फ्लैट किराये पर',
+      'मकान किराये पर',
+      'कमरा किराये पर',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Open Zaff Property and pick Rent. Set your monthly budget and bedrooms, and add the locality — the list updates as you type. Asking for a visit is free and does not commit you to anything.',
+      hi: 'Zaff Property खोलिए और Rent चुनिए। महीने का बजट और कमरे चुनिए, मोहल्ला लिखिए — लिस्ट वहीं बदलती है। विज़िट माँगना मुफ़्त है और इससे कोई वादा नहीं बनता।',
+      mwr: 'Zaff Property खोलो अर Rent चुणो। म्हीने रो बजट अर कमरा चुणो, मोहल्लो लिखो — लिस्ट वंई बदले। विजिट मांगणो मुफत है अर इसूं कोई वादो कोनी बणे।',
+      'hi-Latn':
+        'Zaff Property kholo aur Rent chuno. Mahine ka budget aur kamre chuno, mohalla likho — list wahin badalti hai. Visit maangna free hai aur isse koi vaada nahi banta.',
+    },
+  },
+  {
+    id: 'property_services',
+    topic: 'property_services',
+    patterns: [
+      'kirayanama banwana',
+      'rent agreement banwana',
+      'kirayanama chahiye',
+      'registry karwana',
+      'registry kaise karaye',
+      'stamp paper chahiye',
+      'property me vakil',
+      'vakil chahiye kirayanama',
+      'broker chahiye ghar ke liye',
+      'किरायानामा बनवाना',
+      'किरायानामा चाहिए',
+      'रजिस्ट्री करवाना',
+      'स्टांप पेपर चाहिए',
+      'वकील चाहिए',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Property has four service tiles: broker, vakil, typing, and stamp or registry help. Each one sends us your number and someone calls you — we do not list lawyers we have not checked, so these are requests, not a directory.',
+      hi: 'Property में चार सर्विस टाइल हैं: ब्रोकर, वकील, टाइपिंग, और स्टांप या रजिस्ट्री की मदद। हर एक पर आपका नंबर हमें जाता है और कोई फ़ोन करता है — बिना जाँचे वकील की लिस्ट हम नहीं दिखाते, इसलिए ये माँग है, डायरेक्टरी नहीं।',
+      mwr: 'Property में चार सर्विस टाइल हैं: ब्रोकर, वकील, टाइपिंग, अर स्टांप या रजिस्ट्री री मदद। हर एक पर थारो नंबर म्हांकूं जावे अर कोई फोन करे — बिना जांचे वकील री लिस्ट म्हैं कोनी दिखावां, इस खातर ये मांग है, डायरेक्टरी कोनी।',
+      'hi-Latn':
+        'Property me chaar service tile hain: broker, vakil, typing, aur stamp ya registry ki madad. Har ek par aapka number humein jaata hai aur koi phone karta hai — bina jaanche vakil ki list hum nahi dikhate, isliye ye maang hai, directory nahi.',
+    },
+  },
+  {
+    id: 'property_money',
+    topic: 'property_money',
+    priority: 7,
+    patterns: [
+      'ghar ka deposit kitna',
+      'flat ka deposit kitna',
+      'property deposit',
+      'kiraye ka advance',
+      'ghar ka advance',
+      'brokerage kitna lagega',
+      'ghar par brokerage',
+      'token dena hai ghar ka',
+      'booking amount ghar',
+      'घर का डिपॉज़िट कितना',
+      'फ्लैट का डिपॉज़िट',
+      'किराये का एडवांस',
+      'ब्रोकरेज कितना',
+      'घर का टोकन',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Deposit and brokerage are shown as separate numbers on every listing, and Zaff takes neither. Deposit goes to the owner, brokerage to the broker — and if brokerage is zero the card says ₹0 instead of hiding it. Zaff never holds your booking amount, token or deposit.',
+      hi: 'डिपॉज़िट और ब्रोकरेज हर लिस्टिंग पर अलग-अलग नंबर में दिखते हैं, और Zaff दोनों में से कुछ नहीं लेता। डिपॉज़िट मालिक को, ब्रोकरेज ब्रोकर को — ब्रोकरेज शून्य हो तो कार्ड ₹0 लिखता है, छिपाता नहीं। बुकिंग रकम, टोकन या डिपॉज़िट Zaff कभी अपने पास नहीं रखता।',
+      mwr: 'डिपॉजिट अर ब्रोकरेज हर लिस्टिंग पर अलग-अलग नंबर में दिखे, अर Zaff दोनों में सूं कांई कोनी लेता। डिपॉजिट मालिक नै, ब्रोकरेज ब्रोकर नै — ब्रोकरेज सूनो होवे तो कार्ड ₹0 लिखे, छिपावे कोनी। बुकिंग रकम, टोकन या डिपॉजिट Zaff कदे अपणे कने कोनी राखे।',
+      'hi-Latn':
+        'Deposit aur brokerage har listing par alag-alag number me dikhte hain, aur Zaff dono me se kuch nahi leta. Deposit malik ko, brokerage broker ko — brokerage zero ho to card ₹0 likhta hai, chhupata nahi. Booking rakam, token ya deposit Zaff kabhi apne paas nahi rakhta.',
     },
   },
 ];

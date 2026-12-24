@@ -1687,7 +1687,7 @@ const merchantTools: ToolDef[] = [
   {
     name: 'explain_policy',
     description:
-      'Explain a published policy — delivery fees, free-delivery threshold, COD, service hours, returns, cancellation, and the ReUse/Food/list rules. Answers from the same written facts the FAQ uses, never generated.',
+      'Explain a published policy — delivery fees, free-delivery threshold, COD, service hours, returns, cancellation, and the ReUse/Food/Property/list rules. Answers from the same written facts the FAQ uses, never generated.',
     actor: 'customer',
     write: false,
     args: z.object({
@@ -1708,6 +1708,11 @@ const merchantTools: ToolDef[] = [
         'reuse_safety',
         'food_menu',
         'list_cart',
+        /* Property: finding a rental, the paperwork asks, and the deposit/brokerage
+         * split. Same entries the FAQ matches, so the two paths cannot disagree. */
+        'property_rent',
+        'property_services',
+        'property_money',
       ]),
     }),
     exec: async (_ctx, a) => {

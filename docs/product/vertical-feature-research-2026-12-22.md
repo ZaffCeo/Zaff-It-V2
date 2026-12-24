@@ -184,3 +184,8 @@ chip label, aur `toPropertyFilters` ka gap-fill.
 
 **Baaki (isi order me):** owner listing compose + photo quality score; property map/radius;
 food ka prep-time ETA aur delivered-order-only rating; Zaffy ke property FAQ.
+
+**Zaffy, teesri vertical ke liye bhi:** `property_rent`, `property_services`, `property_money`
+— teen topics, 4 bhasha, 14 corpus lines. Dev **177/177**, holdout **35/35**, misroute **0**.
+"Kiraynama banwana hai" aur "ghar ka deposit kitna" ab model tak nahi jaate, jaise
+"delivery charge" nahi jaata.

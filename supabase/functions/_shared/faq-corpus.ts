@@ -250,6 +250,22 @@ export const FAQ_CORPUS: FaqCorpusCase[] = [
   { q: 'list se cart kaise banaye', lang: 'hi-Latn', topic: 'list_cart' },
   { q: 'list se order kaise kare', lang: 'hi-Latn', topic: 'list_cart' },
   { q: 'लिस्ट से कार्ट बनाओ', lang: 'hi', topic: 'list_cart' },
+  // ── property (the third vertical; same cheap-path promise as the other two) ──
+  { q: 'ghar kiraye par chahiye', lang: 'hi-Latn', topic: 'property_rent' },
+  { q: 'kiraye ka ghar dhoondhna hai', lang: 'hi-Latn', topic: 'property_rent' },
+  { q: 'flat rent par chahiye makrana me', lang: 'hi-Latn', topic: 'property_rent' },
+  { q: 'किराये का घर चाहिए', lang: 'hi', topic: 'property_rent' },
+  { q: 'मकान किराये पर चाहिए', lang: 'hi', topic: 'property_rent' },
+  { q: 'kirayanama banwana hai', lang: 'hi-Latn', topic: 'property_services' },
+  { q: 'rent agreement banwana hai', lang: 'hi-Latn', topic: 'property_services' },
+  { q: 'registry karwana hai kisse', lang: 'hi-Latn', topic: 'property_services' },
+  { q: 'किरायानामा चाहिए', lang: 'hi', topic: 'property_services' },
+  { q: 'स्टांप पेपर चाहिए', lang: 'hi', topic: 'property_services' },
+  { q: 'ghar ka deposit kitna hota hai', lang: 'hi-Latn', topic: 'property_money' },
+  { q: 'brokerage kitna lagega ghar par', lang: 'hi-Latn', topic: 'property_money' },
+  { q: 'किराये का एडवांस कितना', lang: 'hi', topic: 'property_money' },
+  { q: 'घर का टोकन देना है', lang: 'hi', topic: 'property_money' },
+
 ];
 
 /**
