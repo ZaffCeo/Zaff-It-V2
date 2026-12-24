@@ -140,7 +140,6 @@ export const hiLatn: TranslationDictionary = {
   zaffySuggestionChip: 'Suggestion bhejein',
   zaffyNewChat: 'Nayi chat',
   zaffyOpenChat: 'Chat kholein',
-  a11yApproveMemory: 'Manzoor karein',
   zaffyChatSettings: 'Zaffy settings',
   zaffyChatRetryA11y: 'Message dobara bhejein',
   zaffyChatConfirmA11y: 'Action confirm karein',

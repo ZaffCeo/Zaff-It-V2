@@ -224,7 +224,6 @@ export interface TranslationDictionary {
   zaffySuggestionChip: string;
   zaffyNewChat: string;
   zaffyOpenChat: string;
-  a11yApproveMemory: string;
   zaffyChatSettings: string;
   zaffyChatRetryA11y: string;
   zaffyChatConfirmA11y: string;

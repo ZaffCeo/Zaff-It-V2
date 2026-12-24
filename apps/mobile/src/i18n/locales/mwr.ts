@@ -139,7 +139,6 @@ export const mwr: TranslationDictionary = {
   zaffySuggestionChip: 'सुझाव भेजो',
   zaffyNewChat: 'नवी चैट',
   zaffyOpenChat: 'चैट खोलो',
-  a11yApproveMemory: 'मंज़ूर करो',
   zaffyChatSettings: 'Zaffy सेटिंग्स',
   zaffyChatRetryA11y: 'संदेसो फेर भेजो',
   zaffyChatConfirmA11y: 'काम पक्को करो',

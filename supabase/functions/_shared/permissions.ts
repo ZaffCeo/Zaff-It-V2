@@ -49,6 +49,7 @@ export const LEVEL_1_TOOLS = new Set([
   'search_my_products',
   'get_sales_summary',
   'search_services',
+  'search_reuse_listings',
   'get_my_wallet',
   'get_offers',
   'explain_policy',

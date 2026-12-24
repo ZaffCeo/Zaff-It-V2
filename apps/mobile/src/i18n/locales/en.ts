@@ -140,7 +140,6 @@ export const en: TranslationDictionary = {
   zaffySuggestionChip: 'Send suggestion',
   zaffyNewChat: 'New chat',
   zaffyOpenChat: 'Open chat',
-  a11yApproveMemory: 'Approve',
   zaffyChatSettings: 'Zaffy settings',
   zaffyChatRetryA11y: 'Retry sending your message',
   zaffyChatConfirmA11y: 'Confirm action',
