@@ -693,7 +693,7 @@ interface ToolCtx {
 interface ToolDef {
   name: string;
   description: string;
-  actor: 'customer' | 'merchant';
+  actor: 'customer' | 'merchant' | 'rider';
   write: boolean;
   args: z.ZodTypeAny;
   exec: (ctx: ToolCtx, args: Json) => Promise<unknown>;
@@ -1542,12 +1542,102 @@ const merchantTools: ToolDef[] = [
   },
 ];
 
-export const ALL_TOOLS = [...customerTools, ...merchantTools];
+/*
+ * Rider tools — read-only, and the rider's own rows only.
+ *
+ * The delivery writes a rider makes (accept/decline, pickup, handover OTP, COD
+ * deposit) all live behind RPCs that enforce the transition and the OTP vault.
+ * None of them is a Zaffy tool, on purpose: a rider asking "mera payout kitna
+ * hai" gets a true answer from the same server-computed RPC the Earnings screen
+ * uses, and anything that moves a task or cash stays a button on that screen.
+ *
+ * `ctx.user` is the RLS-scoped client and the queries also filter on
+ * `rider_id = ctx.userId` explicitly — the policy alone is not the only guard.
+ */
+const RIDER_ACTIVE_TASK_STATUSES = [
+  'assigned',
+  'accepted',
+  'arrived_store',
+  'picked_up',
+  'arrived_customer',
+] as const;
+
+const riderTools: ToolDef[] = [
+  {
+    name: 'get_my_delivery_tasks',
+    description:
+      "List the signed-in rider's own delivery tasks (active by default, or one exact status) and whether they are on duty. Returns task status, payout in paise, and the order number, status, payment method and drop locality.",
+    actor: 'rider',
+    write: false,
+    args: z.object({
+      status: z
+        .enum([
+          'unassigned',
+          'assigned',
+          'accepted',
+          'arrived_store',
+          'picked_up',
+          'arrived_customer',
+          'delivered',
+          'failed',
+          'cancelled',
+        ])
+        .optional(),
+      limit: z.number().int().min(1).max(10).optional(),
+    }),
+    exec: async (ctx, a) => {
+      if (!ctx.userId) return { error: 'sign in required' };
+      let q = ctx.user
+        .from('delivery_tasks')
+        .select(
+          'id, order_id, status, distance_meters, rider_payout_paise, assigned_at, picked_up_at, delivered_at, orders(order_number, status, payment_method, total_paise, delivery_address_id, delivery_address:delivery_address_id(line1, city), stores:store_id(name))',
+        )
+        .eq('rider_id', ctx.userId)
+        .order('created_at', { ascending: false })
+        .limit(Math.min(Number(a.limit ?? 5), 10));
+      if (a.status) q = q.eq('status', a.status);
+      else q = q.in('status', [...RIDER_ACTIVE_TASK_STATUSES]);
+      const [{ data: tasks, error }, { data: duty }] = await Promise.all([
+        q,
+        ctx.user
+          .from('rider_duty_state')
+          .select('is_on_duty, updated_at')
+          .eq('rider_id', ctx.userId)
+          .maybeSingle(),
+      ]);
+      if (error) throw new Error(error.message);
+      const dutyRow = (duty ?? null) as Json | null;
+      return clip({
+        on_duty: dutyRow ? Boolean(dutyRow.is_on_duty) : false,
+        duty_updated_at: dutyRow ? (dutyRow.updated_at ?? null) : null,
+        tasks: tasks ?? [],
+      });
+    },
+  },
+  {
+    name: 'get_my_rider_earnings',
+    description:
+      "The signed-in rider's own payout from the server: today's and this week's earnings, lifetime payout, today's delivery count, and cash-on-delivery (COD) still to deposit.",
+    actor: 'rider',
+    write: false,
+    args: z.object({}),
+    exec: async (ctx) => {
+      const { data, error } = await ctx.user.rpc('my_rider_earnings');
+      if (error) throw new Error(error.message);
+      return clip(data);
+    },
+  },
+];
+
+export const ALL_TOOLS = [...customerTools, ...merchantTools, ...riderTools];
 
 function toolDocFor(role: string, accessMode: string): string {
   const usable = ALL_TOOLS.filter((t) => {
     if (accessMode === 'anon') return t.actor === 'customer' && !t.write;
-    if (role === 'merchant') return true; // merchant may use customer browse tools too
+    /* Merchant and rider may use customer browse tools too, but never each
+     * other's tools: a merchant has no delivery tasks and a rider has no shop. */
+    if (role === 'merchant') return t.actor !== 'rider';
+    if (role === 'rider') return t.actor !== 'merchant';
     return t.actor === 'customer';
   });
   return usable
@@ -2104,7 +2194,9 @@ async function runChat(
       toolDocFor(ctx.actorRole, ctx.accessMode),
     ctx.actorRole === 'merchant'
       ? 'Merchant writes (price/stock/availability/bulk) ALWAYS become proposals for the merchant to confirm — never executed by you.'
-      : 'Only place_order requires confirmation via a proposal. add_to_cart / update_cart_item / remove_cart_item execute immediately.',
+      : ctx.actorRole === 'rider'
+        ? 'Rider mode: use only your own delivery-task and earnings tools. Accepting an offer, pickup, handover OTP and cash deposit are NOT tools — send the rider to the Duty / Handover / Earnings screen for those.'
+        : 'Only place_order requires confirmation via a proposal. add_to_cart / update_cart_item / remove_cart_item execute immediately.',
     /*
      * Charter §2, in the prompt as well as in the gate.
      *

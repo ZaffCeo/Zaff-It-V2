@@ -53,6 +53,8 @@ export const LEVEL_1_TOOLS = new Set([
   'get_my_wallet',
   'get_offers',
   'explain_policy',
+  'get_my_delivery_tasks',
+  'get_my_rider_earnings',
 ]);
 
 /** Reversible, user-scoped writes the customer asked for by name. */
