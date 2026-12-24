@@ -25,7 +25,7 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, BRAND_FAMILY } from '@zaff-it/shared/tokens';
 import type { RiderStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
@@ -133,7 +133,7 @@ export const RiderZaffyScreen: React.FC<Props> = ({ navigation }) => {
             accessibilityRole="button"
             accessibilityLabel={t.rzBackA11y}
           >
-            <Ionicons name="arrow-back" size={20} color={BRAND_COLORS.charcoalBlack} />
+            <Ionicons name="arrow-back" size={20} color={BRAND_FAMILY.onBrand} />
           </Pressable>
           <View style={styles.headerCenter}>
             <Text style={styles.headerTitle}>{t.rzTitle}</Text>

@@ -5,7 +5,14 @@
  * docs/CODE_STRUCTURE.md). Tokens only — no raw colour literals.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  BRAND_FAMILY,
+  RADII,
+  SPACING,
+  SURFACE_DARK,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BRAND_COLORS.goldenYellow },
@@ -24,17 +31,17 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: SURFACE_DARK.frostedGlass,
+    backgroundColor: 'rgba(255,255,255,0.35)',
   },
   headerCenter: { flex: 1, marginLeft: SPACING.xxs },
   headerTitle: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
   },
   headerSub: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_FAMILY.onBrand,
     fontWeight: '600',
   },
   listContent: { padding: SPACING.md, paddingBottom: SPACING.lg, flexGrow: 1 },
