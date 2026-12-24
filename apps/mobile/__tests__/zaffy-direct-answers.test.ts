@@ -26,15 +26,16 @@ test('the wallet question maps to the wallet tool, and only for a customer', asy
   assert.equal(directPlan('mera wallet kitna hai', 'customer', 'user'), 'get_my_wallet');
   assert.equal(directPlan('wallet me kitne coin hai', 'customer', 'user'), 'get_my_wallet');
   assert.equal(directPlan('aaj kya offer hai', 'customer', 'user'), 'get_offers');
-  assert.equal(directPlan('coupon kaise lagaye', 'customer', 'user'), 'get_offers');
+  /* "kaise" makes it a how-to, which is FAQ copy or the model — not a list. */
+  assert.equal(directPlan('coupon kaise lagaye', 'customer', 'user'), null);
 
   /* No wallet exists without a signed-in user, and a merchant's "wallet" is a
    * different table. Both must fall through to the normal path. */
   assert.equal(directPlan('mera wallet kitna hai', 'customer', 'anon'), null);
   assert.equal(directPlan('mera wallet kitna hai', 'merchant', 'user'), null);
-  /* Questions that need a choice stay with the model. */
-  assert.equal(directPlan('mera order kahan hai', 'customer', 'user'), null);
+  /* A question with no single row behind it stays with the model. */
   assert.equal(directPlan('delivery charge kitna hai', 'customer', 'user'), null);
+  assert.equal(directPlan('sabse accha atta kaunsa hai', 'customer', 'user'), null);
 });
 
 test('the spendable number is printed exactly, in every language', async () => {
@@ -110,4 +111,88 @@ test('a long description is cut, not summarised', async () => {
   assert.ok(answer);
   assert.ok(answer.includes('…'), 'a cut must be visible as a cut');
   assert.ok(!answer.includes(long), 'the whole description must not be pasted');
+});
+
+test('a first-person order question maps to the caller own orders', async () => {
+  const { directPlan } = await load();
+  for (const q of ['mera order kahan hai', 'where is my order', 'mera order kab tak aayega']) {
+    assert.equal(directPlan(q, 'customer', 'user'), 'get_my_orders', q);
+  }
+  /* No possessive: could be about someone else's order, so the model decides. */
+  assert.equal(directPlan('order kahan hai', 'customer', 'user'), null);
+  /* A guest has no orders to look up. */
+  assert.equal(directPlan('mera order kahan hai', 'customer', 'anon'), null);
+  /* Merchants and riders read a different book. */
+  assert.equal(directPlan('mera order kahan hai', 'merchant', 'user'), null);
+});
+
+test('how-to and troubleshooting questions never get a value printed at them', async () => {
+  const { directPlan } = await load();
+  /* These used to be answered by printing the live offers list — a confident
+     answer to a question nobody asked. */
+  for (const q of [
+    'order track kaise kare',
+    'zcoin kaise use kare',
+    'coupon lag gaya nahi',
+    'promo code kaise lagaye',
+    'mera order nahi aaya',
+  ]) {
+    assert.equal(directPlan(q, 'customer', 'user'), null, q);
+  }
+});
+
+test('the latest order is printed with its stage, number and total', async () => {
+  const { formatOrderAnswer } = await load();
+  const rows = [
+    {
+      order_number: 'ZAF-1042',
+      status: 'out_for_delivery',
+      total_paise: 45000,
+      payment_method: 'cod',
+      placed_at: '2026-12-24T13:10:00Z',
+    },
+    {
+      order_number: 'ZAF-0981',
+      status: 'delivered',
+      total_paise: 19900,
+      payment_method: 'razorpay',
+    },
+  ];
+  for (const lang of LANGS) {
+    const answer = formatOrderAnswer(rows, lang);
+    assert.ok(answer, lang);
+    assert.match(answer, /ZAF-1042/);
+    assert.match(answer, /₹450/);
+    assert.match(answer, /COD/);
+    /* The older order is counted, not listed: two statuses in one answer is noise. */
+    assert.doesNotMatch(answer, /ZAF-0981/);
+  }
+});
+
+test('every order status maps to a stage, and an unmapped one is echoed', async () => {
+  const { formatOrderAnswer } = await load();
+  const stages: Record<string, RegExp> = {
+    payment_pending: /pending/i,
+    placed: /shop|dukaan/i,
+    preparing: /pack/i,
+    out_for_delivery: /rider/i,
+    delivered: /delivered/i,
+    cancelled: /cancel/i,
+    refunded: /refund/i,
+  };
+  for (const [status, expected] of Object.entries(stages)) {
+    const answer = formatOrderAnswer([{ order_number: 'ZAF-1', status }], 'en');
+    assert.ok(answer, status);
+    assert.match(answer, expected, status);
+  }
+  /* A status this file has never seen is printed, not guessed into a stage. */
+  const unknown = formatOrderAnswer([{ order_number: 'ZAF-1', status: 'held_at_hub' }], 'en');
+  assert.match(String(unknown), /held_at_hub/);
+});
+
+test('no orders is an answer, and a row we cannot read is not', async () => {
+  const { formatOrderAnswer } = await load();
+  assert.equal(formatOrderAnswer([], 'hi-Latn'), 'Aapne abhi tak koi order nahi kiya.');
+  assert.equal(formatOrderAnswer(null, 'en'), null);
+  assert.equal(formatOrderAnswer([{ status: 'delivered' }], 'en'), null);
 });

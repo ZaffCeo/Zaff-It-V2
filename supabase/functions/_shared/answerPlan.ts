@@ -44,6 +44,7 @@ import {
 import { matchIdentity, type IdentityLanguage } from './identity.ts';
 import { routeTier, type ModelTier } from './modelRouting.ts';
 import { productQuery } from './productAnswers.ts';
+import { directPlan, type DirectTool } from './directAnswers.ts';
 
 export type FreeVia = 'greeting' | 'identity' | 'faq';
 
@@ -118,6 +119,11 @@ export interface AnswerPlan {
   toolTopic: ReturnType<typeof matchLiveTopic>;
   /** The catalogue search term, when `route === 'catalogue'`. */
   catalogueTerm: string | null;
+  /**
+   * When set, the `tool` route is answered by a formatter instead of a model
+   * round (`directAnswers.ts`): wallet, offers, and the caller's own order.
+   */
+  directTool: DirectTool | null;
   /** The model tier, when `route === 'model'`. */
   tier: ModelTier;
 }
@@ -132,21 +138,45 @@ export interface AnswerPlan {
  */
 export function routeAnswer(query: string, ctx: PlanContext): AnswerPlan {
   const free = freeAnswer(query, ctx);
-  if (free) return { route: 'free', free, toolTopic: null, catalogueTerm: null, tier: 'cheap' };
+  if (free) {
+    return {
+      route: 'free',
+      free,
+      toolTopic: null,
+      catalogueTerm: null,
+      directTool: null,
+      tier: 'cheap',
+    };
+  }
 
   const term = cacheableRole(ctx.role) ? productQuery(query) : null;
   if (term)
-    return { route: 'catalogue', free: null, toolTopic: null, catalogueTerm: term, tier: 'cheap' };
+    return {
+      route: 'catalogue',
+      free: null,
+      toolTopic: null,
+      catalogueTerm: term,
+      directTool: null,
+      tier: 'cheap',
+    };
 
   const toolTopic = matchLiveTopic(query);
   if (toolTopic)
-    return { route: 'tool', free: null, toolTopic, catalogueTerm: null, tier: 'quality' };
+    return {
+      route: 'tool',
+      free: null,
+      toolTopic,
+      catalogueTerm: null,
+      directTool: directPlan(query, ctx.role, 'user'),
+      tier: 'quality',
+    };
 
   return {
     route: 'model',
     free: null,
     toolTopic: null,
     catalogueTerm: null,
+    directTool: null,
     tier: routeTier(query, false),
   };
 }

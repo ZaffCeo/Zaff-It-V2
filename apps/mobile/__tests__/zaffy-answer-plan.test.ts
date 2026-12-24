@@ -131,9 +131,26 @@ test('a price question becomes one catalogue lookup, a task does not', () => {
   }
 });
 
+test('the tool bucket is split: seven questions are formatted, not phrased', () => {
+  /* A tool answer used to cost a model round to turn rows into a sentence. These
+     are the corpus questions where the row *is* the answer (`directAnswers.ts`):
+     the caller's own order, their wallet. The rest still need the model because
+     they need a choice (which order? which shop?) or an explanation. */
+  const all = [...FAQ_CORPUS, ...FAQ_CORPUS_HOLDOUT];
+  const direct = all.filter((c) => routeAnswer(c.q, customer({ language: c.lang })).directTool);
+  assert.ok(direct.length >= 7, `only ${direct.length} questions avoid the phrasing round`);
+  /* And nothing personalised is formatted for a role that does not own the row. */
+  for (const q of ['mera order kahan hai', 'wallet me kitna paisa hai']) {
+    assert.equal(routeAnswer(q, customer({ role: 'merchant' })).directTool, null, q);
+  }
+});
+
 test('the catalogue probe runs before the model and is a single RPC', () => {
   const probe = EDGE.indexOf('productQuery(query)');
-  const modelCall = EDGE.indexOf('generateWithFallback(', EDGE.indexOf('resp = await generateWithFallback'));
+  const modelCall = EDGE.indexOf(
+    'generateWithFallback(',
+    EDGE.indexOf('resp = await generateWithFallback'),
+  );
   assert.ok(probe > 0, 'the catalogue probe is not wired into the edge function');
   assert.ok(probe < modelCall, 'the catalogue probe must run before the model call');
   assert.match(EDGE, /rpc\('search_products'/, 'the probe must use the same search the tool uses');

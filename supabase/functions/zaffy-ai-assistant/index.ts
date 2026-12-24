@@ -40,7 +40,12 @@ import {
   normaliseLanguageTag,
 } from '../_shared/answerCache.ts';
 import { matchFaq, mayAnswerMidChat, needsLiveData } from '../_shared/faq.ts';
-import { directPlan, formatOffersAnswer, formatWalletAnswer } from '../_shared/directAnswers.ts';
+import {
+  directPlan,
+  formatOffersAnswer,
+  formatOrderAnswer,
+  formatWalletAnswer,
+} from '../_shared/directAnswers.ts';
 import {
   formatCatalogueAnswer,
   productQuery,
@@ -2506,7 +2511,9 @@ async function runChat(
         const text =
           plan === 'get_my_wallet'
             ? formatWalletAnswer(result, answerLanguage)
-            : formatOffersAnswer(result, answerLanguage);
+            : plan === 'get_my_orders'
+              ? formatOrderAnswer(result, answerLanguage)
+              : formatOffersAnswer(result, answerLanguage);
         if (text) {
           await logTool(admin, ctx.userId, ctx.actorRole, plan, 'read', null, null, {}, 'success');
           if (ctx.accessMode === 'user' && ctx.userId && convId) {
