@@ -364,6 +364,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'property_notify_saved_searches', '242_saved_searches_and_reports.sql'),
   ('function', 'reuse_saved_search_matches', '242_saved_searches_and_reports.sql'),
   ('function', 'reuse_notify_saved_searches', '242_saved_searches_and_reports.sql'),
+  ('function', 'product_events_prune', '249_product_events.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -542,7 +543,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'property_listings', '240_property_listings.sql'),
   ('table', 'property_leads', '240_property_listings.sql'),
   ('table', 'saved_searches', '242_saved_searches_and_reports.sql'),
-  ('table', 'property_reports', '242_saved_searches_and_reports.sql')
+  ('table', 'property_reports', '242_saved_searches_and_reports.sql'),
+  ('table', 'product_events', '249_product_events.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

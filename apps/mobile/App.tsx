@@ -27,6 +27,7 @@ import { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import Constants from 'expo-constants';
 
 import { track } from './src/core/analytics/index.ts';
+import { installAnalyticsRelay } from './src/core/analytics/relaySink.ts';
 import { setLogSink } from './src/core/logging/logger.ts';
 import { createCrashTransport } from './src/core/logging/sentrySink.ts';
 import { installRelaySink } from './src/core/logging/relaySink.ts';
@@ -59,15 +60,19 @@ installRelaySink();
 /*
  * The first real call site. One event, at boot, so the analytics seam is exercised by
  * the app rather than only by its tests — a module nobody calls is dead code with a
- * README. The rest of the vocabulary (`view_item`, `add_to_cart`, `search`,
- * `search_no_results`, `checkout_started`, `order_placed`) is wired where those
- * actions happen, which is the next slice; each one is a two-line change now that
- * the seam exists.
+ * README. The rest of the vocabulary is wired where those actions happen.
  */
 track('app_open', {
   variant: Constants?.expoConfig?.slug ?? 'customer',
   cold_start: true,
 });
+/*
+ * …and then the destination. Installed *after* the boot event on purpose: the sink
+ * replays what is already buffered, so `app_open` is uploaded once instead of twice.
+ * Without this line the whole eight-event vocabulary lived and died in memory —
+ * `checkout_started` and `order_placed` could never be compared in production.
+ */
+installAnalyticsRelay(Constants?.expoConfig?.version ?? null);
 import { AppLockGate } from './src/core/security/AppLockGate';
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
