@@ -18,8 +18,9 @@
 -- The event name (closed set, mirrored from `EVENT_NAMES` at write time), the
 -- payload the client already scrubbed (`track()` redacts phone numbers before
 -- this runs, and the 2 KB CHECK stops a caller dumping an order into the row),
--- when the device says it happened, and `auth.uid()`. Never a phone, a name, an
--- address or an order id — the same rule migration 185 states.
+-- when the device says it happened, and `auth.uid()` — never a phone, a name, an
+-- address or an order id. The same rule migration 185 states, and the id is
+-- written by a trigger so the device cannot choose whose funnel it lands in.
 --
 -- ## Who can write
 --
@@ -42,8 +43,40 @@ CREATE TABLE IF NOT EXISTS public.product_events (
   payload     jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (pg_column_size(payload) <= 2048),
   platform    text CHECK (platform IS NULL OR char_length(platform) <= 16),
   build       text CHECK (build IS NULL OR char_length(build) <= 32),
-  user_id     uuid DEFAULT auth.uid() REFERENCES auth.users (id) ON DELETE SET NULL
+  user_id     uuid REFERENCES auth.users (id) ON DELETE SET NULL
 );
+
+/*
+ * Attribution is the database's decision, not the device's.
+ *
+ * A column `DEFAULT auth.uid()` looks right and is not: the default is evaluated
+ * as the inserting role, which holds no USAGE on schema `auth`, so the insert
+ * fails with a permission error that reads like a policy problem. A `SECURITY
+ * DEFINER` trigger runs as the table owner and can read the JWT claim.
+ *
+ * It also settles the trust question the other way round from a refusal: a client
+ * that sends someone else's id is corrected silently rather than losing its event,
+ * so a client bug perturbs one row instead of the funnel. The service role, which
+ * has no `auth.uid()`, may still insert unattributed rows (jobs, fixtures).
+ */
+CREATE OR REPLACE FUNCTION public.product_events_attribute()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $$
+BEGIN
+  new.user_id := coalesce(auth.uid(), new.user_id);
+  RETURN new;
+END
+$$;
+
+REVOKE ALL ON FUNCTION public.product_events_attribute() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS product_events_attribute ON public.product_events;
+CREATE TRIGGER product_events_attribute
+  BEFORE INSERT ON public.product_events
+  FOR EACH ROW EXECUTE FUNCTION public.product_events_attribute();
 
 COMMENT ON TABLE public.product_events IS
   'Product funnel (migration 249). Insert-only for a signed-in device, admin-readable.';
@@ -79,6 +112,9 @@ CREATE POLICY product_events_admin_read ON public.product_events
   USING (public.is_admin());
 
 -- No UPDATE or DELETE policy on purpose: a funnel that can be edited is not one.
+-- No SELECT policy for a customer either, which is why the app never asks for the
+-- row back: `INSERT ... RETURNING` needs SELECT on the new row and fails here by
+-- design, so the sink sends and forgets.
 
 /*
  * Retention: 90 days, service-role only.
