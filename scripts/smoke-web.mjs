@@ -160,11 +160,23 @@ async function assertSectionAlignment(page, failures, tag) {
       .map((e) => e.getBoundingClientRect())
       .filter((r) => inFeed(r) && r.width >= 100 && r.width <= 130)
       .map((r) => Math.round(r.left));
-    return { heads, tile: tiles.length ? Math.min(...tiles) : null };
+    const bar = document.querySelector('[data-testid="home-address-bar"]');
+    return {
+      heads,
+      tile: tiles.length ? Math.min(...tiles) : null,
+      bar: bar ? Math.round(bar.getBoundingClientRect().left) : null,
+    };
   });
   if (m.tile === null || m.heads.length === 0) {
     failures.push(`${tag}: could not measure the headings (${m.heads.length}) or the tiles`);
     return m;
+  }
+  /* The header row is a column too. It carried the page gutter a second time, so the
+   * address bar began one gutter inside the search capsule directly beneath it. */
+  if (m.bar === null) {
+    failures.push(`${tag}: home address bar not found (testID home-address-bar)`);
+  } else if (Math.abs(m.bar - m.tile) > 1) {
+    failures.push(`${tag}: address bar starts at x=${m.bar} but the tile column is at x=${m.tile}`);
   }
   for (const h of m.heads) {
     if (Math.abs(h.x - m.tile) > 1) {
@@ -174,7 +186,7 @@ async function assertSectionAlignment(page, failures, tag) {
     }
   }
   console.log(
-    `[smoke-web] ${tag}: ${m.heads.length} headings at x=${m.heads.map((h) => h.x).join('/')}, tiles x=${m.tile}`,
+    `[smoke-web] ${tag}: ${m.heads.length} headings at x=${m.heads.map((h) => h.x).join('/')}, tiles x=${m.tile}, address bar x=${m.bar}`,
   );
   return m;
 }

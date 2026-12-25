@@ -390,7 +390,18 @@ const styles = StyleSheet.create({
   bellDotText: { color: SURFACE_DARK.background, fontSize: 11, fontWeight: '800' },
   wrap: {
     paddingTop: HEADER_METRICS.topPad,
-    paddingHorizontal: HEADER_METRICS.inset,
+    /*
+     * No horizontal padding: the feed container this header renders into already
+     * applies the page gutter. Adding it again put the brand row and the address bar
+     * at x=32 while the search capsule directly below them began at x=16 — measured
+     * at 385 dp in the committed export: logo 32, avatar right edge 353, search
+     * 16..369. Two gutters 30 dp apart on the first screen is the one alignment
+     * error a customer sees before reading a single word.
+     *
+     * The ambient wash still reaches the screen edges because `ambient` and `glow`
+     * are offset by `-HEADER_METRICS.inset` from this box, not from the content.
+     */
+    paddingHorizontal: 0,
     /* `zIndex` so the menu floats above the rails that follow the header. */
     zIndex: 20,
   },

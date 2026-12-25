@@ -132,6 +132,9 @@ export function AddressBar({
 
   return (
     <View
+      /* The smoke harness measures this row against the tile column: the address bar
+         and the search capsule below it must share one left edge. */
+      testID="home-address-bar"
       style={[
         styles.bar,
         compact && styles.barCompact,
