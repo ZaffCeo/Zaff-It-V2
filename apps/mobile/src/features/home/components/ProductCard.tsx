@@ -57,6 +57,7 @@ import { Text } from '@/components/LocalizedText';
 import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
+  BRAND_FAMILY,
   NUMERIC,
   RADII,
   RADIUS_ROLE,
@@ -430,13 +431,15 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   discountBadge: {
-    backgroundColor: WARM.mintBg,
+    // A discount is an offer, not an action: terracotta, always. Matches the
+    // list card's rowCardBadge; the grid card had kept a green pill.
+    backgroundColor: WARM.offer,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 8,
+    borderRadius: RADII.sm,
   },
   discountText: {
-    color: WARM.mintInk,
+    color: BRAND_FAMILY.onBrand,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.1,
