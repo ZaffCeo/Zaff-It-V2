@@ -32,7 +32,6 @@
   "apps/mobile/src/screens/customer/orders/RatingTipScreen.tsx": 10,
   "apps/mobile/src/screens/customer/services/LaundryScreen.tsx": 3,
   "apps/mobile/src/screens/customer/services/ServicesScreen.tsx": 4,
-  "apps/mobile/src/screens/customer/support/ZaffyChatScreen.tsx": 8,
   "apps/mobile/src/screens/merchant/MerchantAdsScreen.tsx": 2,
   "packages/shared/src/money/convertCurrency.ts": 1
 }

@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, ActivityIndicator, ScrollView, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { useNavigation } from '@react-navigation/native';
@@ -114,6 +114,11 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
   const [completed, setCompleted] = useState(false);
   /** Distinguishes a real handover from a successful failure report. */
   const [failureSheetWasSubmitted, setFailureSheetWasSubmitted] = useState(false);
+
+  // The handover feed resolves after mount; do not leave the skeleton on screen.
+  useEffect(() => {
+    setLoadState(initialState);
+  }, [initialState]);
 
   const handleOtpChange = useCallback((text: string) => {
     const digitsOnly = text.replace(/[^0-9]/g, '').slice(0, 4);

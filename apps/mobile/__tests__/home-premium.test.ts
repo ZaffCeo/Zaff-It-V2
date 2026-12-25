@@ -53,8 +53,8 @@ test('the grid is two-up, and the tile is sized like a shop, not a thumbnail', (
 
 test('the rails grew with the grid', () => {
   assert.match(STYLES, /export const RAIL_CARD_W = 152;/);
-  assert.match(STYLES, /rowCardVisual: \{\s*height: 104,/, 'a 104 dp photograph');
-  assert.match(STYLES, /rowCardPrice: \{ fontSize: 17/, 'and the same price hierarchy');
+  assert.match(STYLES, /rowCardVisual: \{\s*height: 112,/, 'a 112 dp photograph');
+  assert.match(STYLES, /rowCardPrice: \{ fontSize: 18/, 'and the same price hierarchy');
 });
 
 test('no container frame wraps the ReUse block', () => {

@@ -56,6 +56,10 @@ paths = [
   '''BACKEND_CONNECT\.md''',
   # The regression gate contains fake patterns by design.
   '''scripts/security-check\.mjs''',
+  # Backend harness: the Razorpay fixtures sign with a throwaway secret held in
+  # the process (WEBHOOK_SECRET), never a live key. `scripts/lib/edge-local.mjs`
+  # starts the function locally so the signature path is exercised end to end.
+  '''scripts/test-backend-payments\.mjs''',
   # This config file quotes every rule's own regex, so it always matches itself.
   # Exempting the file is narrower than exempting the pattern text, which would
   # have hidden a real "role":"service_role" JWT anywhere else in the tree.

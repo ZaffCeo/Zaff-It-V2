@@ -126,16 +126,24 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
     void (async () => {
       try {
         const ext = attachmentName.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
+        // S-6: declare the exact size — it is signed into the presigned URL,
+        // and R2 rejects the PUT if the bytes sent differ from it.
+        const bytes = decodeBase64(attachment);
         const { data, error } = await supabase.functions.invoke('r2-presign-upload', {
-          body: { purpose: 'customer_request_photo', content_type: `image/${ext}`, file_ext: ext },
+          body: {
+            purpose: 'customer_request_photo',
+            content_type: `image/${ext}`,
+            file_ext: ext,
+            size_bytes: bytes.byteLength,
+          },
         });
         const presign = data as { upload_url?: string; object_key?: string } | null;
         if (error || !presign?.upload_url || !presign.object_key)
           throw error ?? new Error('no url');
         const put = await fetch(presign.upload_url, {
           method: 'PUT',
-          headers: { 'Content-Type': `image/${ext}` },
-          body: decodeBase64(attachment),
+          headers: { 'Content-Type': `image/${ext}`, 'Content-Length': String(bytes.byteLength) },
+          body: bytes,
         });
         if (!put.ok) throw new Error(`upload ${put.status}`);
         if (!cancelled) setAttachmentKey(presign.object_key);

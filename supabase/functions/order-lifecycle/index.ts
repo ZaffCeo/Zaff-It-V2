@@ -222,7 +222,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   let rawBody: unknown;
   try {
-    rawBody = await req.json();
+    const text = await req.text();
+    /* S-5: cap the body before parsing. Lifecycle payloads are a few hundred
+       bytes; anything past 64 KB is not a lifecycle action. */
+    if (new TextEncoder().encode(text).length > 65536) {
+      return jsonError(413, 'PAYLOAD_TOO_LARGE', 'Request body too large', requestId);
+    }
+    rawBody = JSON.parse(text);
   } catch {
     return jsonError(400, 'VALIDATION_ERROR', 'Invalid JSON body', requestId);
   }
@@ -236,6 +242,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const payload = parsed.data;
   const adminClient = createClient(supabaseUrl, serviceKey);
+  /* S-5/H-6: per-user DB rate limit before any heavy work. check_rate_limit
+     is authoritative; a transient error fails open (mirrors zaffy-ai-assistant). */
+  const { data: rlAllowed, error: rlError } = await adminClient.rpc('check_rate_limit', {
+    p_key: `lifecycle:${actorId}`,
+    p_max: 30,
+    p_window_sec: 60,
+  });
+  if (!rlError && rlAllowed === false) {
+    return jsonError(429, 'RATE_LIMITED', 'Too many order updates. Try again shortly.', requestId, { 'Retry-After': '60' });
+  }
+
 
   // Fetch active user roles
   const { data: roleRows, error: rolesErr } = await adminClient
@@ -598,7 +615,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
      * as one of the transitions above.
      */
     if (payload.action === 'record_failure') {
-      const { data: failureResult, error: failureErr } = await adminClient.rpc(
+      // record_delivery_failure derives the actor from auth.uid() and only allows
+      // the assigned rider (or an admin), so call it as the rider, like COD.
+      const { data: failureResult, error: failureErr } = await userClient.rpc(
         'record_delivery_failure',
         {
           p_order_id: order.id,
@@ -640,7 +659,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
 
     const riderNextStatus = payload.action as OrderStatus;
-    if (!canTransitionOrderStatus(currentStatus, riderNextStatus)) {
+    /*
+     * A rider delivers in one tap: the handover screen sends only `delivered`
+     * with the OTP. There is no UI step for "picked up" vs "at the door", so the
+     * status machine's intermediate states (rider_assigned → picked_up →
+     * out_for_delivery → delivered) must be fast-forwarded, not enforced against a
+     * single tap. Rejecting `rider_assigned → delivered` as an illegal transition
+     * stranded real deliveries; the block below advances the skipped pickup
+     * states before the handover is recorded.
+     */
+    const canDeliverOneTap =
+      payload.action === 'delivered' &&
+      ['rider_assigned', 'picked_up', 'out_for_delivery'].includes(currentStatus);
+    if (!canDeliverOneTap && !canTransitionOrderStatus(currentStatus, riderNextStatus)) {
       return jsonError(
         400,
         'VALIDATION_ERROR',
@@ -651,33 +682,82 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
     if (payload.action === 'delivered') {
       /*
-       * Verification moved into the database (migration 085) instead of being
-       * reimplemented here. Three reasons:
-       *
-       *   1. The comparison is now against a SHA-256 hash, so this function never
-       *      loads the plaintext OTP into memory for the rider's path.
-       *   2. Expiry and the attempt cap are enforced by the same transaction that
-       *      reads the OTP, so a stale client build cannot talk past the limit.
-       *   3. A successful verification CONSUMES the code, which is what makes a
-       *      replay attack impossible rather than merely unlikely.
-       *
-       * The function returns a verdict object and never raises, so every rejection
-       * reason reaches the rider as a usable message.
+       * Verification lives in the database (085): the comparison is against a
+       * SHA-256 hash, expiry and the attempt cap are enforced by the same
+       * transaction that reads the OTP, and a successful verification
+       * CONSUMES the code, which is what makes a replay attack impossible
+       * rather than merely unlikely. The verdict object never raises, so
+       * every rejection reason reaches the rider as a usable message.
        */
-      const { data: otpVerdict, error: otpErr } = await adminClient.rpc('verify_delivery_otp', {
-        p_order_id: order.id,
-        p_otp: payload.otp,
-      });
+      /*
+       * H-5: the handover is ONE transaction now (migration 234,
+       * complete_delivery). The OTP is verified and CONSUMED inside it,
+       * together with the COD collection and the delivered flips — so a
+       * failure anywhere below rolls the consumption back and the rider
+       * retries with the same code, instead of the old sequence burning the
+       * five-digit code before the order update even ran. A wrong code still
+       * returns a verdict (and commits only the attempt increment).
+       *
+       * The amount is validated BEFORE the call (against orders.total_paise,
+       * which is immutable and never supplied by this request): a missing
+       * amount must not consume the code. A shortfall is RECORDED rather than
+       * refused — the customer should not lose their groceries because the
+       * rider was ₹50 short; the difference becomes a reconciliation
+       * exception against the rider. `payments.status` then marks the ORDER
+       * paid (the rider has the cash); it deliberately does NOT mean the cash
+       * is reconciled — shield_cod_collections.status owns that.
+       */
+      const collectedPaise =
+        order.payment_method !== 'cod'
+          ? null
+          : typeof payload.cash_collected_paise === 'number'
+            ? payload.cash_collected_paise
+            : payload.cod_cash_collected === true
+              ? order.total_paise // legacy client: assertion of full collection
+              : null;
 
-      if (otpErr) {
-        return jsonError(500, 'INTERNAL_ERROR', 'Could not verify the handover OTP', requestId);
+      if (order.payment_method === 'cod' && collectedPaise === null) {
+        return jsonError(
+          400,
+          'VALIDATION_ERROR',
+          'Confirm the cash amount collected before marking delivered',
+          requestId,
+          { expected_paise: order.total_paise },
+        );
       }
 
-      const verdict = (otpVerdict ?? {}) as {
+      // Called as the rider: complete_delivery derives the actor from
+      // auth.uid() (OTP gate + COD record), and the service-role client has
+      // no user subject.
+      const { data: completion, error: completionErr } = await userClient.rpc('complete_delivery', {
+        p_order_id: order.id,
+        p_otp: payload.otp,
+        p_collected_paise: collectedPaise,
+        p_shortfall_reason: payload.shortfall_reason ?? null,
+      });
+
+      if (completionErr) {
+        // A rider may not silently amend an amount already recorded. The RPC
+        // raises unique_violation with this wording; the rollback has already
+        // restored the OTP, so the rider can retry against the recorded amount.
+        if (/already recorded/i.test(completionErr.message ?? '')) {
+          return jsonError(
+            409,
+            'COD_ALREADY_RECORDED',
+            completionErr.message || 'COD collection could not be recorded',
+            requestId,
+            { expected_paise: order.total_paise },
+          );
+        }
+        return jsonError(500, 'INTERNAL_ERROR', 'Could not complete the delivery', requestId);
+      }
+
+      const verdict = (completion ?? {}) as {
         ok?: boolean;
         code?: string;
         message?: string;
         attempts_remaining?: number;
+        discrepancy_paise?: number;
       };
 
       if (verdict.ok !== true) {
@@ -693,109 +773,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
         );
       }
 
-      if (order.payment_method === 'cod') {
-        /*
-         * ── THE OLD RULE, AND WHY IT WAS WRONG ────────────────────────────────
-         * This used to accept `cod_cash_collected === true` as proof of payment,
-         * with no amount. A rider who collected ₹800 on an ₹850 order had exactly
-         * two options: lie ("collected in full") or abandon the delivery. The
-         * ledger could only ever represent the first.
-         *
-         * Now the rider states what they actually took, and a shortfall is
-         * RECORDED rather than refused. The delivery still completes — a customer
-         * should not lose their groceries because the rider was ₹50 short — and the
-         * difference becomes a reconciliation exception against the rider.
-         *
-         * The amount is validated against `orders.total_paise`, which is immutable
-         * (migration 081) and never supplied by this request.
-         */
-        const collectedPaise =
-          typeof payload.cash_collected_paise === 'number'
-            ? payload.cash_collected_paise
-            : payload.cod_cash_collected === true
-              ? order.total_paise // legacy client: assertion of full collection
-              : null;
-
-        if (collectedPaise === null) {
-          return jsonError(
-            400,
-            'VALIDATION_ERROR',
-            'Confirm the cash amount collected before marking delivered',
-            requestId,
-            { expected_paise: order.total_paise },
-          );
-        }
-
-        const { data: collectionResult, error: collectionErr } = await adminClient.rpc(
-          'record_cod_collection',
-          {
-            p_order_id: order.id,
-            p_collected_paise: collectedPaise,
-            p_shortfall_reason: payload.shortfall_reason ?? null,
-            p_note: null,
-          },
+      if (verdict.discrepancy_paise) {
+        // Visible in the rider's ledger and the Control Center, not a silent delta.
+        console.warn(
+          JSON.stringify({
+            event: 'cod_shortfall',
+            order_id: order.id,
+            rider_id: task.rider_id,
+            expected_paise: order.total_paise,
+            collected_paise: collectedPaise,
+            discrepancy_paise: verdict.discrepancy_paise,
+          }),
         );
-
-        if (collectionErr) {
-          // A rider may not silently amend an amount already recorded.
-          return jsonError(
-            409,
-            'COD_ALREADY_RECORDED',
-            collectionErr.message || 'COD collection could not be recorded',
-            requestId,
-            { expected_paise: order.total_paise },
-          );
-        }
-
-        const collection = (collectionResult ?? {}) as {
-          status?: string;
-          discrepancy_paise?: number;
-        };
-
-        /*
-         * `payments.status` marks the ORDER as paid, which is true — the rider has
-         * the cash. It deliberately does NOT mean the cash is reconciled: that is
-         * `shield_cod_collections.status`, and only a verified deposit or an admin
-         * resolution moves it. Keeping the two apart is what stops unverified cash
-         * being counted as settled revenue.
-         */
-        await adminClient
-          .from('payments')
-          .update({
-            status: 'captured',
-            verified_at: nowIso,
-            ...(collection.discrepancy_paise ? { amount_paise: collectedPaise } : {}),
-          })
-          .eq('order_id', order.id)
-          .eq('provider', 'cod');
-
-        if (collection.discrepancy_paise) {
-          // Visible in the rider's ledger and the Control Center, not a silent delta.
-          console.warn(
-            JSON.stringify({
-              event: 'cod_shortfall',
-              order_id: order.id,
-              rider_id: task.rider_id,
-              expected_paise: order.total_paise,
-              collected_paise: collectedPaise,
-              discrepancy_paise: collection.discrepancy_paise,
-            }),
-          );
-        }
-      }
-
-      await adminClient
-        .from('delivery_tasks')
-        .update({ status: 'delivered', delivered_at: nowIso })
-        .eq('id', task.id);
-
-      const { error: updErr } = await adminClient
-        .from('orders')
-        .update({ status: 'delivered', delivered_at: nowIso })
-        .eq('id', order.id);
-
-      if (updErr) {
-        return jsonError(500, 'INTERNAL_ERROR', updErr.message, requestId);
       }
     } else if (payload.action === 'picked_up') {
       await adminClient

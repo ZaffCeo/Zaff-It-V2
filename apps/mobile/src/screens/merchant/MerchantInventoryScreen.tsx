@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useCallback, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import { FlatList, RefreshControl, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -98,6 +98,13 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
   const [photos, setPhotos] = useState<PhotoState>(EMPTY_PHOTOS);
   /** The add-product sheet: the one write this screen can perform on the shelf. */
   const [addOpen, setAddOpen] = useState(false);
+
+  // Follow the feed when it resolves after mount; local stock edits remain in
+  // place until the parent supplies a newer product list.
+  useEffect(() => {
+    setLoadState(initialState);
+    setProducts(initialProducts);
+  }, [initialState, initialProducts]);
   const handlePhotoUploaded = useCallback((productId: string, url: string | null) => {
     setPhotos((prev) => photosAfterUpload(prev, productId, url));
   }, []);
@@ -476,7 +483,15 @@ export const MerchantInventoryScreen: React.FC = () => {
   return (
     <MerchantInventoryView
       t={t}
-      initialState={feed.products.length === 0 ? 'empty' : 'ready'}
+      initialState={
+        feed.loading
+          ? 'loading'
+          : feed.error !== null
+            ? 'error'
+            : feed.products.length === 0
+              ? 'empty'
+              : 'ready'
+      }
       initialProducts={feed.products}
       onAdjustStock={async (inventoryId, nextOnHand) => {
         await feed.adjustStock(inventoryId, nextOnHand);

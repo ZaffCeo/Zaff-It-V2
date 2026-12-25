@@ -41,7 +41,6 @@ type DeliveryTaskRow = {
   order_id: string;
   status: string;
   distance_meters: number | null;
-  rider_payout_paise: number | null;
   created_at: string;
   picked_up_at: string | null;
   orders: {
@@ -128,7 +127,7 @@ function etaRange(distanceMeters: number): { min: number; max: number } {
   return { min: Math.max(4, Math.round(base * 0.75)), max: Math.max(6, Math.round(base * 1.25)) };
 }
 
-function mapRow(row: DeliveryTaskRow): RiderAssignment | null {
+function mapRow(row: DeliveryTaskRow, payoutPaise: number): RiderAssignment | null {
   const phase = toPhase(String(row.status), row.picked_up_at);
   if (phase === null) return null;
 
@@ -149,7 +148,7 @@ function mapRow(row: DeliveryTaskRow): RiderAssignment | null {
       phase === 'offer'
         ? Math.max(0, 45 - Math.floor((Date.now() - new Date(row.created_at).getTime()) / 1000))
         : 0,
-    payoutPaise: Math.trunc(row.rider_payout_paise ?? 0),
+    payoutPaise,
     distanceKm: Math.round((meters / 1000) * 10) / 10,
     etaMin: eta.min,
     etaMax: eta.max,
@@ -202,7 +201,6 @@ export function useRiderTask(): RiderFeed {
           order_id,
           status,
           distance_meters,
-          rider_payout_paise,
           created_at,
           picked_up_at,
           orders (
@@ -231,7 +229,15 @@ export function useRiderTask(): RiderFeed {
       if (error) throw new Error(error.message);
 
       const rows = (data ?? []) as unknown as DeliveryTaskRow[];
-      return rows.length > 0 ? mapRow(rows[0]) : null;
+      if (rows.length === 0) return null;
+      /* S-8 (migration 237): rider_payout_paise is no longer readable off the
+       * task row by any client role — it is rider economics and the same row
+       * is customer-readable for tracking. The payout comes from the scoped
+       * definer RPC instead (own task or admin only). */
+      const { data: payout } = await supabase.rpc('rider_task_payout', {
+        p_task_id: rows[0].id,
+      });
+      return mapRow(rows[0], Math.trunc(Number(payout ?? 0)));
     }, []),
   });
 

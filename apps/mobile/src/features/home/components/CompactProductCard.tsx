@@ -48,7 +48,7 @@ export interface CompactProductCardProps {
   /** Resolved by the caller: the cart line for `item`, if any. */
   inCart: ProductCardCartLine | undefined;
   onAdd: (item: CatalogueProduct) => void;
-  onChangeQuantity: (productId: string, delta: number) => void;
+  onChangeQuantity: (productId: string, delta: number, storeId?: string | null) => void;
   onOpenDetail: (item: CatalogueProduct) => void;
   surface?: typeof SURFACE_CREAM;
 }
@@ -159,7 +159,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
         ) : inCart && inCart.quantity > 0 ? (
           <View style={[styles.rowCardStepper, { backgroundColor: BRAND_COLORS.goldenYellow }]}>
             <Pressable
-              onPress={() => onChangeQuantity(item.product_id, -1)}
+              onPress={() => onChangeQuantity(item.product_id, -1, item.store_id)}
               accessibilityRole="button"
               accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
               style={styles.rowCardStepBtn}

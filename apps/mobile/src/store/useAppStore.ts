@@ -178,7 +178,7 @@ export interface AppState {
   setReuseRadiusKm: (km: ReuseRadius) => void;
 
   addToCart: (item: Omit<CartItem, 'quantity'>) => void;
-  updateItemQuantity: (productId: string, delta: number) => void;
+  updateItemQuantity: (productId: string, delta: number, storeId?: string | null) => void;
   clearCart: () => void;
   /** Drop one shop's lines — what "this part of the basket is now an order" means. */
   removeCartStore: (storeId: string) => void;
@@ -386,7 +386,12 @@ export const useAppStore = create<AppState>()(
           mrpPaise: Math.trunc(incoming.mrpPaise),
         };
 
-        const existingIndex = state.cartItems.findIndex((i) => i.productId === safeItem.productId);
+        // Row 32: a cart line is (product, shop). Matching product alone merged
+        // the same catalogue product from a second shop into the first shop's
+        // line (its price, its store) instead of adding a second line.
+        const existingIndex = state.cartItems.findIndex(
+          (i) => i.productId === safeItem.productId && i.storeId === safeItem.storeId,
+        );
         const nextItems = [...state.cartItems];
         if (existingIndex >= 0) {
           const existing = nextItems[existingIndex];
@@ -408,19 +413,32 @@ export const useAppStore = create<AppState>()(
         });
       },
 
-      updateItemQuantity: (productId, delta) => {
+      updateItemQuantity: (productId, delta, storeId) => {
         const state = get();
+        // Row 32: adjust ONE line — the (product, shop) line. The old map hit
+        // every line sharing the productId, and the derived cartStoreId was
+        // carried over stale: after the minus button emptied one shop's last
+        // line, cartStoreId still named that shop (or stayed null forever),
+        // which stopped the price preview. Recompute it from what remains.
+        const targetIndex = state.cartItems.findIndex(
+          (item) =>
+            item.productId === productId &&
+            (storeId === undefined || storeId === null || item.storeId === storeId),
+        );
+        if (targetIndex < 0) return;
         const nextItems = state.cartItems
-          .map((item) => {
-            if (item.productId !== productId) return item;
-            return { ...item, quantity: Math.trunc(item.quantity + delta) };
-          })
+          .map((item, idx) =>
+            idx === targetIndex ? { ...item, quantity: Math.trunc(item.quantity + delta) } : item,
+          )
           .filter((item) => item.quantity > 0);
+
+        const storeIds = new Set(nextItems.map((i) => i.storeId));
+        const single = storeIds.size === 1 ? nextItems[0] : null;
 
         set({
           cartItems: nextItems,
-          cartStoreId: nextItems.length > 0 ? state.cartStoreId : null,
-          cartStoreName: nextItems.length > 0 ? state.cartStoreName : null,
+          cartStoreId: single?.storeId ?? null,
+          cartStoreName: single?.storeName ?? null,
           // Basket khali hui to coupon/promo bhi clear — warna stale code
           // agli cart me galat discount laga dega (clearCart parity).
           couponCode: nextItems.length > 0 ? state.couponCode : null,

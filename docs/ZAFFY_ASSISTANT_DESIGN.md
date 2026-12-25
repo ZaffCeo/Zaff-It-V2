@@ -72,12 +72,22 @@ Sign-in ke bina bhi customer catalogue dhoondh sakta hai (aam product search,
 daam compare). Guest ka data save nahi hota; order, wallet, Request-It aur
 history ke liye sign-in chahiye. Header me "Guest mode" dikhta hai.
 
-### 2.5 Abhi plan me hai ⛔
+### 2.5 Rider mode ✅
 
-- ReUse listings ko Zaffy se dhoondhna ("cycle kahan milegi?") ✅ — `search_reuse_listings` tool + `reuse` navigate target added.
+Rider ke liye do read-only tools hain (L1):
+
+| Kaam | Tool | Kya deta hai |
+| --- | --- | --- |
+| Mere delivery tasks | `get_my_delivery_tasks` | Apne active tasks (ya ek exact status), payout paise, order number, payment method, drop locality, aur on-duty status |
+| Meri earnings | `get_my_rider_earnings` | Aaj / 7 din / lifetime payout, aaj ke deliveries, COD cash jo abhi deposit karna hai — wahi `my_rider_earnings()` RPC jo Earnings screen use karti hai |
+
+Rider ke asli writes (offer accept/decline, pickup, handover OTP, COD deposit) Zaffy ke tools nahi hain — wo Duty / Handover / Earnings screen ke button hi rehte hain. Role `user_roles` se aata hai; merchant tools rider ko nahi dikhte aur rider tools merchant ko nahi.
+
+### 2.6 Abhi plan me hai ⛔
+
 - Voice input.
-- Lambe sawaalon ka streaming jawab.
-- Rider ke liye tools (abhi deny-by-default).
+- Lambe sawaalon ka streaming jawab. (Block: model JSON envelope me jawab deta hai aur identity/tagline/grounding enforcement poora jawab aane ke baad chalti hai — token streaming ke liye pehle enforcement ka design badalna hoga.)
+- Rider app me Zaffy ka entry point (tools server par taiyaar hain; rider tree me customer UI import nahi karna, isliye ek chhota rider-specific entry chahiye).
 
 ## 3. Kaise kaam karta hai
 
@@ -120,7 +130,7 @@ sirf prompt ke bharose nahi. Har tool teen level me se ek me hai:
 
 | Level | Matlab | Kaunse tools | Kaun chalata hai |
 | --- | --- | --- | --- |
-| **L1 — Read** | Kuch nahi badalta | search_products, compare_seller_prices, check_product_availability, get_recommendations, get_my_orders, get_my_order_details, track_my_order, get_my_cart, prepare_checkout, get_my_shop, get_my_inventory, search_my_products, get_sales_summary, search_services, get_my_wallet, get_offers, explain_policy | Zaffy turant |
+| **L1 — Read** | Kuch nahi badalta | search_products, compare_seller_prices, check_product_availability, get_recommendations, get_my_orders, get_my_order_details, track_my_order, get_my_cart, prepare_checkout, get_my_shop, get_my_inventory, search_my_products, get_sales_summary, search_services, search_reuse_listings, get_my_wallet, get_offers, explain_policy, get_my_delivery_tasks, get_my_rider_earnings | Zaffy turant |
 | **L2 — Prepare / reversible** | User-scoped aur wapas badla ja sakta hai | add_to_cart, update_cart_item, remove_cart_item, set_preference, navigate_to, request_item | Zaffy turant, user ke kehne par |
 | **L3 — Restricted** | Paisa, obligation ya delete | place_order, create_order, checkout, pay, initiate_payment, confirm_payment, cancel_order, initiate_refund, process_refund, withdraw, transfer_money, delete_account, delete_address, logout, merchant_billing, subscribe_plan | **Zaffy kabhi nahi** — server call reject karta hai |
 
@@ -206,12 +216,9 @@ me check hota hai, model ke mood par nahi chhoda.
 
 ## 9. Abhi kya bana hua hai (2026-12-23)
 
-- Edge function `zaffy-ai-assistant` **v40 ACTIVE** (isi round ka code deploy hone
-  par v41+), provider `gemini-3.5-flash-lite` par success test hue (18 calls,
-  Dec 22 tak). Route: chat, conversations, memory, settings, feedback, waitlist,
-  actions confirm.
-- 17 read tools + 6 prepare tools (L1/L2), 10 merchant tools, 8 Zaffy tables,
-  RLS policies, proposal flow, cache + FAQ, model routing, provider fallback.
+- Edge function `zaffy-ai-assistant` **v47 ACTIVE** (2026-12-24 07:08 UTC; deploy apne aap CI se hota hai). Provider `gemini-3.5-flash-lite` par success test hue (18 calls, Dec 22 tak). Route: chat, conversations, memory, settings, feedback, waitlist, actions confirm.
+- 20 read tools (L1) + 6 prepare tools (L2) — customer, merchant aur rider; 16 restricted naam (L3) jo server reject karta hai. 8 Zaffy tables, RLS policies, proposal flow, cache + FAQ, model routing, provider fallback.
+- Rider tools: `get_my_delivery_tasks`, `get_my_rider_earnings` (read-only, sirf apne rows).
 - App: `ZaffyChatScreen` (history, settings, memory approve/delete, proposals,
   Help sheet, yaad rakhne ka toggle, thumbs feedback, waitlist button), Ask Zaffy
   card, search mascot, home chips.
@@ -228,10 +235,6 @@ me check hota hai, model ke mood par nahi chhoda.
 
 ## 10. Agla kaam (priority order)
 
-1. ReUse ke liye Zaffy tools (listings search + "cycle chahiye" jaisa sawaal).
-2. Voice input (jo app pehle se support karta hai, usi flow se).
-3. FAQ grown from real-chat candidates: 3 new static topics (how_to_order,
-   guest_mode, contact_support) + ~25 new phrasings; candidate extractor at
-   scripts/extract-faq-candidates.mjs.
-4. Naye sawaal jo model par ja rahe hain, unme se static wale FAQ/identity me
-   daalna (LLM call aur kam) — next round via the candidate script.
+1. Rider app me Zaffy ka chhota entry point (tools server par ready hain — upar 2.5 dekho).
+2. Streaming long answers: pehle enforcement design tay karo (JSON envelope vs enforcement), phir SSE route + client reader.
+3. FAQ grown from real-chat candidates: prod me abhi `zaffy_messages` me 0 rows hain, isliye pehle asli chat traffic chahiye; phir `scripts/extract-faq-candidates.mjs` chalao aur naye static wale FAQ/identity me daalo (LLM call aur kam).

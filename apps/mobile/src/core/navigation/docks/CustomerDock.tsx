@@ -144,6 +144,10 @@ const TAB_VISUALS: Record<string, TabVisual> = {
     labelKey: 'navAccount',
     label: 'Account',
   },
+  /* The console, as a tab inside the customer app (see BusinessTabs). Every other
+   * navigator's routes are in TAB_VISUALS except this one, so without it the
+   * Business tab rendered a blank circle. */
+  BusinessTab: { icon: 'business-outline', iconActive: 'business', label: 'Business' },
   /* Merchant */
   MerchantOrders: { icon: 'receipt-outline', iconActive: 'receipt', label: 'Orders' },
   MerchantCatalog: { icon: 'cube-outline', iconActive: 'cube', label: 'Stock' },
@@ -432,6 +436,8 @@ export function CustomerDock({
         reduceMotion={reduced}
         onPressFeedback={() => tapHaptic(Haptics.ImpactFeedbackStyle.Light)}
         compact={barWidth < 340}
+        index={index}
+        focusedIndex={state.index}
       />
     );
   };
@@ -591,33 +597,37 @@ export function CustomerDock({
             {discIndex >= 0 ? (
               <View
                 style={{ width: isPill ? DISC_SIZE - 6 : DISC_SIZE - 24 }}
-                pointerEvents="none"
-              />
+                pointerEvents="box-none"
+              >
+                {/*
+                  Row 46: the disc anchors to its gutter (its route's slot),
+                  not the capsule centre. Centring on the capsule only agreed
+                  with the gutter when the disc route sat mid-bar (customer
+                  AccountTab); in the merchant navigator the disc route is
+                  last, so the centred disc floated over Catalog/Khata and
+                  stole their taps.
+                */}
+                {discRoute && discVisual && discHandlers ? (
+                  <View style={[styles.discAnchor, { top: -discRise }]} pointerEvents="box-none">
+                    <ZaffDisc
+                      focused={discFocused}
+                      tone="gold"
+                      reduceMotion={reduced}
+                      onPress={discHandlers.onPress}
+                      onLongPress={discHandlers.onLongPress}
+                      accessibilityLabel={
+                        descriptors[discRoute.key].options.tabBarAccessibilityLabel ??
+                        discVisual.label
+                      }
+                      onPressFeedback={() => tapHaptic(Haptics.ImpactFeedbackStyle.Medium)}
+                    />
+                  </View>
+                ) : null}
+              </View>
             ) : null}
 
             {rightRoutes.map(renderItem)}
           </View>
-
-          {/*
-            The disc. Anchored so its centre lands on the cradle's centre: the
-            cradle centre is `geo.cy` below the bar's top edge, so the disc's top
-            is `geo.cy - DISC_SIZE / 2` — which is exactly `-geo.discRise`.
-          */}
-          {discRoute && discVisual && discHandlers ? (
-            <View style={[styles.discAnchor, { top: -discRise }]} pointerEvents="box-none">
-              <ZaffDisc
-                focused={discFocused}
-                tone="gold"
-                reduceMotion={reduced}
-                onPress={discHandlers.onPress}
-                onLongPress={discHandlers.onLongPress}
-                accessibilityLabel={
-                  descriptors[discRoute.key].options.tabBarAccessibilityLabel ?? discVisual.label
-                }
-                onPressFeedback={() => tapHaptic(Haptics.ImpactFeedbackStyle.Medium)}
-              />
-            </View>
-          ) : null}
         </View>
       </Animated.View>
     </>

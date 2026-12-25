@@ -970,11 +970,11 @@ export const ProductDetailScreen: React.FC = () => {
         onAdd={handleAddToBasket}
         onViewBasket={handleViewBasket}
         onIncrement={() => {
-          if (inCartQty > 0) updateItemQuantity(product.product_id, 1);
+          if (inCartQty > 0) updateItemQuantity(product.product_id, 1, product.store_id);
           else setPendingQty((q) => Math.min(20, q + 1));
         }}
         onDecrement={() => {
-          if (inCartQty > 0) updateItemQuantity(product.product_id, -1);
+          if (inCartQty > 0) updateItemQuantity(product.product_id, -1, product.store_id);
           else setPendingQty((q) => Math.max(1, q - 1));
         }}
         onToggleAlert={() => void toggleAlert()}

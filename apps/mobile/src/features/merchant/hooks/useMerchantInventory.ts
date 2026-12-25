@@ -102,9 +102,29 @@ export function useMerchantInventory(): InventoryFeed {
       if (!isSupabaseConfigured()) {
         throw new Error(OFFLINE_MESSAGE);
       }
-      // RLS scopes inventory to stores this merchant owns; no client-side
-      // ownership filter, for the same reason as merchant orders — two copies
-      // of a rule is how they drift.
+      // The inventory read policy is PUBLIC for active stores (customers need
+      // availability), so RLS does NOT scope this list to the shop — unlike
+      // orders. Resolve the signed-in merchant's own stores and filter to
+      // them explicitly, or the Stock screen lists every shop's items
+      // (row 19 of the 2026-12-22 scan).
+      const { data: sess } = await supabase.auth.getSession();
+      const uid = sess.session?.user?.id;
+      if (!uid) throw new Error(OFFLINE_MESSAGE);
+      const { data: merchantRows } = await supabase
+        .from('merchants')
+        .select('id')
+        .eq('owner_user_id', uid)
+        .throwOnError();
+      const merchantIds = ((merchantRows ?? []) as { id: string }[]).map((m) => m.id);
+      if (merchantIds.length === 0) return [];
+      const { data: storeRows } = await supabase
+        .from('stores')
+        .select('id')
+        .in('merchant_id', merchantIds)
+        .throwOnError();
+      const storeIds = ((storeRows ?? []) as { id: string }[]).map((s) => s.id);
+      if (storeIds.length === 0) return [];
+
       const { data } = await supabase
         .from('inventory')
         .select(
@@ -124,6 +144,7 @@ export function useMerchantInventory(): InventoryFeed {
           )
         `,
         )
+        .in('store_id', storeIds)
         .order('updated_at', { ascending: false })
         .limit(200)
         .throwOnError();

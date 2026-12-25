@@ -74,6 +74,18 @@ function jsonOk(body: Record<string, unknown>): Response {
   });
 }
 
+// S-7: constant-time secret comparison (same shape as razorpay-webhook) —
+// `a !== b` leaks the first divergent byte by timing.
+function secretsEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) diff |= ab[i] ^ bb[i];
+  return diff === 0;
+}
+
 function jsonError(status: number, code: string, message: string): Response {
   return new Response(JSON.stringify({ error: { code, message } }), {
     status,
@@ -226,11 +238,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return jsonError(405, 'METHOD_NOT_ALLOWED', 'POST only');
     }
 
-    // 1. scoped credential check — BEFORE any claim or data access
+    // 1. scoped credential check — BEFORE any claim or data access.
+    // S-7: constant-time comparison (same helper shape as razorpay-webhook);
+    // `bearer !== sweepSecret` leaked the first divergent byte by timing.
     const sweepSecret = Deno.env.get('NOTIFY_SWEEP_SECRET') ?? '';
     const authHeader = req.headers.get('Authorization') ?? '';
     const bearer = authHeader.startsWith('Bearer ') ? authHeader.slice('Bearer '.length) : '';
-    if (!sweepSecret || bearer !== sweepSecret) {
+    if (!sweepSecret || !secretsEqual(bearer, sweepSecret)) {
       return jsonError(401, 'UNAUTHORIZED', 'Missing or invalid sweep credential');
     }
 

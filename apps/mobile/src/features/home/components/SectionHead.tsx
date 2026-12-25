@@ -19,10 +19,13 @@
  *
  * ## The numbers
  *
- * - disc 28 dp — smaller than a card's icon and bigger than a chip's glyph, so a
- *   head is recognisable at a glance without competing with the row under it;
- * - title 17/800 at −0.2 tracking — the size the rails already used, which is why
- *   the migration did not move a single card;
+ * - disc 24 dp — a *sign*, not a button. At 28 with a 15 dp glyph it competed
+ *   with the add control on the card below it, which is the only round gold
+ *   thing on the page that should catch the eye;
+ * - title `TYPOGRAPHY.headlineMd` (20/26, display, −0.2) — a section name is a
+ *   heading in a page hierarchy, not a label on a widget. At 17/800 the six heads
+ *   on Home sat at the same weight as the product names under them, so the page
+ *   had no second level between the header and thirty cards;
  * - subtitle 13/600, indented under the title rather than spanning the row, so it
  *   reads as belonging to the heading instead of to the cards;
  * - gap above `RHYTHM.sectionGap` (24) and below `RHYTHM.insideSection` (12) —
@@ -42,10 +45,10 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
-import { BRAND_COLORS, RADII, SPACING } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { RHYTHM, brandAlpha } from '@zaff-it/shared/premium';
 
-const DISC_SIZE = 28;
+const DISC_SIZE = 24;
 
 export interface SectionHeadProps {
   title: string;
@@ -93,7 +96,7 @@ export const SectionHead: React.FC<SectionHeadProps> = ({
       <View style={styles.lead}>
         {icon ? (
           <View style={[styles.disc, { backgroundColor: accent?.disc ?? brandAlpha(0.1) }]}>
-            <Ionicons name={icon} size={15} color={accent?.ink ?? BRAND_COLORS.goldInkDeep} />
+            <Ionicons name={icon} size={13} color={accent?.ink ?? BRAND_COLORS.goldInkDeep} />
           </View>
         ) : null}
         <Text
@@ -158,9 +161,7 @@ const styles = StyleSheet.create({
    * problem, not a layout one.
    */
   title: {
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '800',
+    ...TYPOGRAPHY.headlineMd,
     letterSpacing: -0.2,
     flexShrink: 1,
     minWidth: 0,

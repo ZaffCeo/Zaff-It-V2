@@ -63,11 +63,16 @@ type MerchantOrderRow = {
  * must not appear in "active" as if it still needs prep — the null return says
  * "not an active row" and the mapper drops it.
  */
-function toScreenStatus(dbStatus: string): MerchantOrderStatus | null {
+export function toScreenStatus(dbStatus: string): MerchantOrderStatus | null {
   switch (dbStatus) {
     case 'pending':
-    case 'payment_pending':
       return 'pending';
+    case 'placed':
+      // A paid, confirmed order the shop can act on (Accept / Pack).
+      return 'placed';
+    case 'payment_pending':
+      // Not yet paid: show in the feed but with no Accept CTA (accepting 403s).
+      return 'payment_pending';
     case 'confirmed':
     case 'accepted':
       return 'accepted';

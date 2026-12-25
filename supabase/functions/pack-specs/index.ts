@@ -87,6 +87,47 @@ Deno.serve(async (req: Request) => {
     return jsonError(400, 'VALIDATION_ERROR', 'product_id is required', requestId);
   }
 
+  /*
+   * Row 39: holding the merchant role is not enough — the caller must sell
+   * THIS product. Products are shared catalogue rows, so without this check
+   * any merchant could overwrite another shop's allergen/nutrition text via
+   * the service-role update below. Checked before the rate limiter and the
+   * paid vision call. Admins may enrich any product.
+   */
+  const isAdminCaller = (roleRows ?? []).some((r: { role: string }) => r.role === 'admin');
+  if (!isAdminCaller) {
+    const { data: myMerchants } = await admin
+      .from('merchants')
+      .select('id')
+      .eq('owner_user_id', authData.user.id);
+    const myMerchantIds = ((myMerchants ?? []) as { id: string }[]).map((m) => m.id);
+    let ownsProduct = false;
+    if (myMerchantIds.length > 0) {
+      const { data: myStores } = await admin
+        .from('stores')
+        .select('id')
+        .in('merchant_id', myMerchantIds);
+      const myStoreIds = ((myStores ?? []) as { id: string }[]).map((s) => s.id);
+      if (myStoreIds.length > 0) {
+        const { data: shelf } = await admin
+          .from('store_products')
+          .select('id')
+          .eq('product_id', productId)
+          .in('store_id', myStoreIds)
+          .limit(1);
+        ownsProduct = (shelf ?? []).length > 0;
+      }
+    }
+    if (!ownsProduct) {
+      return jsonError(
+        403,
+        'NOT_YOUR_PRODUCT',
+        'You can only send pack details for a product your shop sells.',
+        requestId,
+      );
+    }
+  }
+
   const { data: limited, error: rlErr } = await admin.rpc('check_rate_limit', {
     p_key: `pack-specs:${authData.user.id}`,
     p_max: 6,

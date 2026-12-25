@@ -1017,17 +1017,29 @@ check('a seller cannot call the admin report', sellerReport.ok, sellerReport.mes
 /* ───────────────────────────────────── 11. RLS on payout tables */
 console.log('\nRLS');
 await db.query(`set role authenticated`);
-const rlsAccount = await rows(`select store_id from public.seller_payout_accounts`);
-check(
-  'the owner can read their own beneficiary row',
-  rlsAccount.length === 1,
-  `${rlsAccount.length} rows`,
+/* 145 revokes every privilege on seller_payout_accounts from authenticated
+   (180 re-asserts it): bank details are reached only through the definer
+   RPCs, never by direct table read — not even the owner's. This suite used
+   to expect a readable row here; that grant has not existed since 145. */
+const rlsAccount = await expectError(
+  db.query(`select store_id from public.seller_payout_accounts`),
+  'permission denied',
 );
-const rlsOther = await db.query(`select count(*)::int n from public.seller_payouts`);
 check(
-  'payouts are readable by their owner',
-  rlsOther.rows[0].n === 3,
-  `${rlsOther.rows[0].n} rows`,
+  'beneficiary rows are not directly readable by authenticated (145/180)',
+  rlsAccount.ok,
+  rlsAccount.message,
+);
+/* Same posture for the payouts table: no direct authenticated read (180);
+   the owner's view is my_seller_payouts, asserted above. */
+const rlsOther = await expectError(
+  db.query(`select count(*)::int n from public.seller_payouts`),
+  'permission denied',
+);
+check(
+  'payout rows are not directly readable by authenticated (180)',
+  rlsOther.ok,
+  rlsOther.message,
 );
 const rlsWrite = await expectError(
   db.query(
@@ -1046,8 +1058,11 @@ await db.query(`reset role`);
 
 await setUser(OUTSIDER);
 await db.query(`set role authenticated`);
-const otherSees = await db.query(`select count(*)::int n from public.seller_payouts`);
-check('a stranger sees no payouts', otherSees.rows[0].n === 0, `${otherSees.rows[0].n} rows`);
+const otherSees = await expectError(
+  db.query(`select count(*)::int n from public.seller_payouts`),
+  'permission denied',
+);
+check('a stranger cannot read payouts at all (180)', otherSees.ok, otherSees.message);
 await db.query(`reset role`);
 
 /* ───────────────────────────────────────────────────── summary */

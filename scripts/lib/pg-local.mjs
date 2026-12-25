@@ -160,6 +160,16 @@ export async function createLocalDb() {
 }
 
 /**
+ * `create extension pg_cron` cannot run here, and it was taking the whole of 010 down
+ * with it — `get_merchant_daily_insights`, the payment-window sweep and the cart
+ * sweep were missing from every suite. The `cron` schema itself is stubbed above, so
+ * only the statement that installs it is dropped.
+ */
+function withoutPlatformExtensions(sql) {
+  return sql.replace(/create\s+extension\s+(if\s+not\s+exists\s+)?"?pg_cron"?[^;]*;/gi, '');
+}
+
+/**
  * Apply every migration in filename order, exactly as `supabase db push` would.
  * A failing file does not stop the run: one bad migration must not hide the state
  * of the other 120.
@@ -169,7 +179,7 @@ export async function applyMigrations(db, { files = migrationFiles() } = {}) {
   const failed = [];
 
   for (const file of files) {
-    const sql = readFileSync(join(MIGRATIONS_DIR, file), 'utf8');
+    const sql = withoutPlatformExtensions(readFileSync(join(MIGRATIONS_DIR, file), 'utf8'));
     try {
       await db.exec(sql);
       applied.push(file);
@@ -178,6 +188,22 @@ export async function applyMigrations(db, { files = migrationFiles() } = {}) {
       await db.exec('rollback').catch(() => undefined);
     }
   }
+
+  // Fixtures insert zones with the production window (06:00-21:00 IST) and the
+  // service-hours guard reads the clock, so after 21:00 every direct order
+  // insert is refused as if a constraint were missing. Open it for the test
+  // database, both for seeded rows and for zones a fixture creates later; a
+  // suite that tests the guard sets its own hours.
+  await db
+    .exec(
+      `alter table public.service_zones
+         alter column service_open_time set default '00:00:00',
+         alter column service_close_time set default '23:59:59';
+       update public.service_zones
+          set service_open_time = '00:00:00', service_close_time = '23:59:59',
+              night_close_time = null;`,
+    )
+    .catch(() => undefined);
 
   return { applied, failed };
 }

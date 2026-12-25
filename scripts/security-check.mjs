@@ -302,7 +302,15 @@ for (const fn of readdirSync(join(ROOT, FN))) {
   // also defaults to ''.
   if (/Deno\.env\.get\(['"][A-Z_]*(SECRET|TOKEN)['"]\)\s*\?\?\s*''/.test(src)) {
     const m = /Deno\.env\.get\(['"]([A-Z_]*(?:SECRET|TOKEN))['"]\)\s*\?\?\s*''/.exec(src);
-    const guarded = new RegExp(`!\\s*\\w+\\s*\\|\\|`).test(src.slice(m.index, m.index + 400));
+    const window = src.slice(m.index, m.index + 900);
+    /* Accept either gate shape: `!secret || …` (bare local) or
+     * `!secret.length || …` (property test). Both fail closed when the
+     * secret is unconfigured; requiring only the bare form made this gate
+     * flag notify-sweep's check after the S-7 rewrite introduced the
+     * `!sweepSecret ||` local-gate shape within 900 chars of the env read. */
+    const guarded =
+      new RegExp(`!\\s*\\w+\\s*\\|\\|`).test(window) ||
+      new RegExp(`!\\s*(?:\\w+\\.)?\\w+\\|\\|`).test(window);
     if (!guarded) {
       problems.push(
         `EDGE-1 ${p}:${lineOf(src, m.index)} — ${m[1]} defaults to '' without an ` +

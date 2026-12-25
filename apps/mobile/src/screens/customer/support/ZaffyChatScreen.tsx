@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -28,6 +29,8 @@ import {
   type ZaffyProposal,
   type ZaffyConversation,
 } from '@/integrations/ai/zaffy';
+import { ZaffyThinkingBubble } from '@/components/ZaffyThinkingBubble';
+import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import { styles } from './zaffyChatStyles';
 import { formatPaise } from '@zaff-it/shared/money';
 
@@ -176,7 +179,9 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const localeForApp = (l: string): ZaffyLocale =>
     l === 'en' ? 'en-IN' : l === 'hi-Latn' ? 'hinglish' : 'hi';
   const [locale, setLocale] = useState<ZaffyLocale>(() => localeForApp(appLanguage));
-  const [memoryEnabled, setMemoryEnabled] = useState(true);
+  /* Fail-closed until the server says otherwise: the switch must never read ON
+     for a customer who has not opted in. */
+  const [memoryEnabled, setMemoryEnabled] = useState(false);
   const [memories, setMemories] = useState<ZaffyMemory[]>([]);
   const [helpOpen, setHelpOpen] = useState(false);
   // Per-bubble thumbs feedback, sent to the existing POST /feedback route.
@@ -474,6 +479,15 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
     }
   }, []);
 
+  const clearAllMemories = useCallback(async () => {
+    try {
+      await zaffyApi.clearMemories();
+      setMemories([]);
+    } catch {
+      /* keep the list so the customer can try again */
+    }
+  }, []);
+
   const removeMemory = useCallback(async (m: ZaffyMemory) => {
     try {
       await zaffyApi.deleteMemory(m.id);
@@ -637,8 +651,10 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       <View style={styles.zaffyRow}>
         <View style={styles.zaffyBubble}>
           <View style={styles.zaffyHead}>
+            {/* The founder's mark, not an emoji: the assistant's face is the
+                brand, and a robot emoji is a placeholder that shipped. */}
             <View style={styles.zaffyAvatar}>
-              <Text style={styles.zaffyAvatarText}>🤖</Text>
+              <ZaffyMark size={13} color={BRAND_COLORS.charcoalBlack} />
             </View>
             <Text style={styles.zaffyName}>Zaffy</Text>
             {item.degraded ? (
@@ -822,9 +838,17 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
           onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+          /*
+           * The wait, made visible. A model-backed answer takes one to three
+           * seconds; before this the transcript was simply frozen, and the only
+           * feedback was a spinner inside the send button — off the eye's path.
+           * The bubble scrolls with the list, so it sits exactly where the reply
+           * will appear.
+           */
+          ListFooterComponent={sending ? <ZaffyThinkingBubble /> : undefined}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
-              <Text style={styles.emptyMascot}>🤖</Text>
+              <ZaffyMark size={56} color={BRAND_COLORS.goldenYellow} />
               <Text style={styles.emptyTitle}>{tr.zaffyChatGreeting}</Text>
               <Text style={styles.emptySub}>
                 {translateTemplate(
@@ -1041,6 +1065,25 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Text style={styles.memoryNote}>
                 Zaffy remembers only the preferences you approve, and you can delete them anytime.
               </Text>
+              {memories.length > 0 ? (
+                <Pressable
+                  onPress={() => {
+                    Alert.alert(tr.zaffyMemoryClearAll, tr.zaffyMemoryClearAllConfirm, [
+                      { text: tr.cancelBtn, style: 'cancel' },
+                      {
+                        text: tr.zaffyMemoryClearAll,
+                        style: 'destructive',
+                        onPress: () => void clearAllMemories(),
+                      },
+                    ]);
+                  }}
+                  style={styles.memoryClearBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={tr.zaffyMemoryClearAll}
+                >
+                  <Text style={styles.memoryBtnText}>{tr.zaffyMemoryClearAll}</Text>
+                </Pressable>
+              ) : null}
               {memories.map((m) => (
                 <View key={m.id} style={styles.memoryRow}>
                   <Text style={styles.memoryText}>
@@ -1052,9 +1095,9 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                         onPress={() => void approveMemory(m)}
                         style={styles.memoryBtn}
                         accessibilityRole="button"
-                        accessibilityLabel={tr.zaffyMemoryApprove}
+                        accessibilityLabel={tr.a11yApproveMemory}
                       >
-                        <Text style={styles.memoryBtnText}>Approve</Text>
+                        <Text style={styles.memoryBtnText}>{tr.a11yApproveMemory}</Text>
                       </Pressable>
                     ) : null}
                     {/* Icon-only: without a name the reader announces "button" twice

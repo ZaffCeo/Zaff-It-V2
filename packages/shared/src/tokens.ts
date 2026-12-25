@@ -225,6 +225,21 @@ export const ORDER_STATUS_TOKENS = {
     bgDark: STATUS_COLORS.warningBgDark,
     bgLight: STATUS_COLORS.warningBgLight,
   },
+  // A paid order awaiting nothing from the shop to act on. Maps from the DB
+  // `placed` status so it surfaces in the active feed with an Accept CTA.
+  placed: {
+    color: STATUS_COLORS.warningBright,
+    bgDark: STATUS_COLORS.warningBgDark,
+    bgLight: STATUS_COLORS.warningBgLight,
+  },
+  // Payment not yet captured. The shop must NOT accept these — doing so 403s on
+  // `merchant_set_order_status` — so the screen shows an "awaiting payment" state
+  // with no CTA instead of a button that fails.
+  payment_pending: {
+    color: STATUS_COLORS.info,
+    bgDark: STATUS_COLORS.infoBgDark,
+    bgLight: STATUS_COLORS.infoBgLight,
+  },
   accepted: {
     color: STATUS_COLORS.info,
     bgDark: STATUS_COLORS.infoBgDark,

@@ -26,7 +26,8 @@ import { useShieldCodStatus } from '@/features/customer/hooks/useShieldCodStatus
 import { CodAppealModal } from './CodAppealModal';
 import { useCodAppeal } from '@/features/customer/hooks/useCodAppeal';
 import { ForgotRail, type ForgotSuggestion } from './ForgotRail';
-import { applyLocalPromoTotals, promoFeedback as promoFeedbackFor } from './cartPromo';
+import { applyLocalPromoTotals } from './cartPromo';
+import { useAddressBookPress, useCartPromoActions } from './useCartPromoActions';
 import {
   computeLocalCartTotalsPaise,
   formatPaise,
@@ -161,10 +162,23 @@ export const CartCheckoutScreen: React.FC = () => {
         .join('|'),
     [cartItems],
   );
-  const [idempotencyKey, setIdempotencyKey] = useState<string>(generateUuidV4);
+  /*
+   * One stable key PER STORE, not per basket: the basket loop places one order
+   * per shop, and the server binds a key to a single payload. Reusing the
+   * basket key for the second shop 409'd ("already used with different
+   * payload"); a fresh key per tap would lose retry-safety for that shop.
+   */
+  const idempotencyKeysByStoreRef = useRef<Map<string, string>>(new Map());
+  const keyForStore = useCallback((storeId: string) => {
+    const existing = idempotencyKeysByStoreRef.current.get(storeId);
+    if (existing) return existing;
+    const key = generateUuidV4();
+    idempotencyKeysByStoreRef.current.set(storeId, key);
+    return key;
+  }, []);
 
   useEffect(() => {
-    setIdempotencyKey(generateUuidV4());
+    idempotencyKeysByStoreRef.current.clear();
     // EXTAUDIT-7 fix (client): applyWallet changes the order intent — the
     // retry key must change with it (server now also compares payload_hash).
   }, [cartSignature, effectivePaymentMethod, selectedAddressId, promoCode, applyWallet]);
@@ -283,6 +297,7 @@ export const CartCheckoutScreen: React.FC = () => {
           store_id: cartStoreId,
           address_id: selectedAddressId,
           coupon_code: promoCode,
+          use_wallet: applyWallet,
           items: cartItems.map((i) => ({
             product_id: i.productId,
             quantity: i.quantity,
@@ -415,6 +430,7 @@ export const CartCheckoutScreen: React.FC = () => {
     localTotals,
     t.errorGeneric,
     setPromoCode,
+    applyWallet,
   ]);
 
   useEffect(() => {
@@ -458,42 +474,16 @@ export const CartCheckoutScreen: React.FC = () => {
   // never overwrite newer totals (display-only guard; server always re-prices).
   const previewSeqRef = useRef(0);
 
-  const handleApplyPromo = () => {
-    const cleaned = promoInput.trim().toUpperCase();
-    if (cleaned.length === 0) {
-      setPromoCode(null);
-      setPromoFeedback(null);
-      return;
-    }
-    setPromoCode(cleaned);
-    /* The wording, the threshold and the saving all come from `cartPromo`, which
-     * is what actually applies the discount — retyping them here is how the
-     * feedback ends up disagreeing with the bill. */
-    if (!isSupabaseConfigured()) {
-      const base = computeLocalCartTotalsPaise(cartItems, zone);
-      setPromoFeedback(promoFeedbackFor({ code: cleaned, subtotalPaise: base.subtotalPaise }));
-    } else {
-      setPromoFeedback(promoFeedbackFor({ code: cleaned }));
-    }
-  };
+  const { handleApplyPromo, handleRemovePromo } = useCartPromoActions({
+    promoInput,
+    cartItems,
+    zone,
+    setPromoInput,
+    setPromoCode,
+    setPromoFeedback,
+  });
 
-  const handleRemovePromo = () => {
-    setPromoInput('');
-    setPromoCode(null);
-    setPromoFeedback(null);
-  };
-
-  const handleSelectAddressPress = () => {
-    // AUDIT H16 fix: AddressBook lives in the PARENT customer stack (this
-    // screen is a tab) — the old tab-level route check always failed and fell
-    // back to a hard-coded address id. Navigate via the parent stack.
-    const parent = navigation.getParent() as { navigate: (name: never) => void } | undefined;
-    if (parent?.navigate) {
-      parent.navigate('AddressBook' as never);
-      return;
-    }
-    setErrorMsg('Address book unavailable. Restart the app and try again.');
-  };
+  const handleSelectAddressPress = useAddressBookPress(navigation, setErrorMsg);
   /* The screen owns the callbacks; `placeOrderFlow` owns the order. */
   const placeOrderForGroup = async (
     group: (typeof storeGroups)[number],
@@ -511,7 +501,7 @@ export const CartCheckoutScreen: React.FC = () => {
       useWallet: applyWallet,
       razorpayPrefill: paySheet.pendingPrefillRef.current,
       paymentMethod: paySheet.pendingMethodRef.current ?? effectivePaymentMethod,
-      idempotencyKey,
+      idempotencyKey: keyForStore(group.storeId),
       supabaseConfigured: isSupabaseConfigured(),
       dev: __DEV__,
       setErrorMsg: (message) => {
@@ -527,7 +517,9 @@ export const CartCheckoutScreen: React.FC = () => {
         if (isLast) setCelebrate(value);
       },
       setPriceChange,
-      setIdempotencyKey,
+      setIdempotencyKey: (key) => {
+        idempotencyKeysByStoreRef.current.set(group.storeId, key);
+      },
       clearCart: () => removeCartStore(group.storeId),
       onRequireLogin: () => navigation.navigate('LoginOtp'),
       onNativeRazorpay: (handoff) => navigation.navigate('RazorpayCheckout', handoff),
@@ -558,7 +550,14 @@ export const CartCheckoutScreen: React.FC = () => {
         Math.max(0, activeTotals.subtotalPaise - activeTotals.discountPaise),
       )
     : 0;
-  const payableTotalPaise = Math.max(0, activeTotals.grandTotalPaise - walletDiscountPaise);
+  /* Row 28: with a server quote the wallet is ALREADY inside grandTotalPaise
+     (the preview now prices the same use_wallet flag the order carries), so
+     subtracting the estimate again discounted twice. The local estimate only
+     applies to the offline/local bill. */
+  const payableTotalPaise =
+    serverTotals !== null
+      ? activeTotals.grandTotalPaise
+      : Math.max(0, activeTotals.grandTotalPaise - walletDiscountPaise);
   // True savings vs MRP (independent of promo discounts) — shown in bill summary.
   const mrpSavingsPaise = cartItems.reduce(
     (sum, i) => sum + Math.max(0, i.mrpPaise - i.unitPricePaise) * i.quantity,
@@ -576,6 +575,7 @@ export const CartCheckoutScreen: React.FC = () => {
             onExplore={() => navigation.navigate('CategoryDeepDive')}
             onOrders={() => navigation.navigate('TrackingTab', {})}
             onDiscover={() => navigation.navigate('ExploreTab')}
+            onList={() => navigation.navigate('ShoppingList')}
           />
         </>
       ) : (

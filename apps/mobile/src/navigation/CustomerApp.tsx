@@ -123,6 +123,12 @@ const VipConciergeScreen = lazy(() =>
     default: m.VipConciergeScreen,
   })),
 );
+const ShoppingListScreen = lazy(() =>
+  import('@/screens/customer/account/ShoppingListScreen').then((m) => ({
+    default: m.ShoppingListScreen,
+  })),
+);
+
 const ZaffyChatScreen = lazy(() =>
   import('@/screens/customer/support/ZaffyChatScreen').then((m) => ({
     default: m.ZaffyChatScreen,
@@ -159,6 +165,11 @@ const ServicesScreen = lazy(() =>
 );
 const ReUseScreen = lazy(() =>
   import('@/screens/customer/reuse/ReUseScreen').then((m) => ({ default: m.ReUseScreen })),
+);
+const PropertyScreen = lazy(() =>
+  import('@/screens/customer/property/PropertyScreen').then((m) => ({
+    default: m.PropertyScreen,
+  })),
 );
 const ReuseChatThreadScreen = lazy(() =>
   import('@/screens/customer/reuse/ReuseChatThreadScreen').then((m) => ({
@@ -230,6 +241,7 @@ const LazyNotificationCenterScreen = withRouteFallback(
 const LazyRequestItScreen = withRouteFallback(RequestItScreen, 'RequestItScreen');
 const LazyVipConciergeScreen = withRouteFallback(VipConciergeScreen, 'VipConciergeScreen');
 const LazyZaffyChatScreen = withRouteFallback(ZaffyChatScreen, 'ZaffyChatScreen');
+const LazyShoppingListScreen = withRouteFallback(ShoppingListScreen, 'ShoppingListScreen');
 const LazyRazorpayCheckoutScreen = withRouteFallback(
   RazorpayCheckoutScreen,
   'RazorpayCheckoutScreen',
@@ -243,6 +255,7 @@ const LazyMedicineScreen = withRouteFallback(MedicineScreen, 'MedicineScreen');
 const LazyFoodScreen = withRouteFallback(FoodScreen, 'FoodScreen');
 const LazyServicesScreen = withRouteFallback(ServicesScreen, 'ServicesScreen');
 const LazyReUseScreen = withRouteFallback(ReUseScreen, 'ReUseScreen');
+const LazyPropertyScreen = withRouteFallback(PropertyScreen, 'PropertyScreen');
 const LazyReuseChatThreadScreen = withRouteFallback(ReuseChatThreadScreen, 'ReuseChatThreadScreen');
 const LazyBusinessTabs = withRouteFallback(BusinessTabsScreen, 'BusinessTabs');
 const LazyServiceJobsScreen = withRouteFallback(ServiceJobsScreen, 'ServiceJobsScreen');
@@ -506,6 +519,7 @@ export const CustomerStack: React.FC = () => (
     <CustomerStackNav.Screen name="RequestIt" component={LazyRequestItScreen} />
     <CustomerStackNav.Screen name="VipConcierge" component={LazyVipConciergeScreen} />
     <CustomerStackNav.Screen name="ZaffyChat" component={LazyZaffyChatScreen} />
+    <CustomerStackNav.Screen name="ShoppingList" component={LazyShoppingListScreen} />
     <CustomerStackNav.Screen name="RazorpayCheckout" component={LazyRazorpayCheckoutScreen} />
     <CustomerStackNav.Screen name="RatingTip" component={LazyRatingTipScreen} />
     <CustomerStackNav.Screen name="Invite" component={LazyInviteScreen} />
@@ -516,6 +530,7 @@ export const CustomerStack: React.FC = () => (
     <CustomerStackNav.Screen name="Food" component={LazyFoodScreen} />
     <CustomerStackNav.Screen name="Services" component={LazyServicesScreen} />
     <CustomerStackNav.Screen name="ReUse" component={LazyReUseScreen} />
+    <CustomerStackNav.Screen name="Property" component={LazyPropertyScreen} />
     <CustomerStackNav.Screen name="ReUseChat" component={LazyReuseChatThreadScreen} />
     <CustomerStackNav.Screen name="ServiceJobs" component={LazyServiceJobsScreen} />
     <CustomerStackNav.Screen name="ZaffMove" component={LazyZaffMoveScreen} />

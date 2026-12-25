@@ -146,7 +146,7 @@ test('a model-leaking reply is replaced with the canned identity answer', async 
   );
 });
 
-test('capability and greeting have their own answers', async () => {
+test('capability and how-are-you have their own answers', async () => {
   const { matchIdentity } = await load();
   assert.equal(matchIdentity('tum kya kar sakti ho', 'hi')?.entry.topic, 'what_can_you_do');
   assert.equal(matchIdentity('what can you do', 'en')?.entry.topic, 'what_can_you_do');
@@ -267,11 +267,13 @@ test('the seeded cache rows hash to the same keys the code computes', async () =
     ...sql.matchAll(/^\s*\('([0-9a-f]{16})',\s*'([^']+)',\s*'customer',\s*'([^']*)'/gm),
   ].map((m) => ({ hash: m[1], language: m[2], question: m[3] }));
   /* Every topic in every language — derived, because a hard-coded 20 silently
-   * stopped covering the file the moment a sixth topic was added. */
+   * stopped covering the file the moment a sixth topic was added. Every entry
+   * here is context-free, so every one is safe to serve on any turn. */
+  const seededTopics = IDENTITY_ENTRIES;
   assert.equal(
     rows.length,
-    IDENTITY_ENTRIES.length * 4,
-    `expected ${IDENTITY_ENTRIES.length * 4} seeded rows (topics x 4 languages), found ${rows.length}`,
+    seededTopics.length * 4,
+    `expected ${seededTopics.length * 4} seeded rows (topics x 4 languages), found ${rows.length}`,
   );
 
   for (const row of rows) {
@@ -283,10 +285,10 @@ test('the seeded cache rows hash to the same keys the code computes', async () =
         'Regenerate 076 from identity.ts — do not edit the hash.',
     );
   }
-  /* Every identity topic must have a seeded row in every language, or the
-   * matcher serves an answer that the DB cache can never reproduce. */
+  /* Every seeded topic must have a row in every language, or the matcher serves
+   * an answer that the DB cache can never reproduce. */
   const topics = [...sql.matchAll(/'(identity:[a-z_]+)'/g)].map((m) => m[1]);
-  for (const entry of IDENTITY_ENTRIES) {
+  for (const entry of seededTopics) {
     assert.ok(topics.includes(`identity:${entry.topic}`), `076 has no rows for ${entry.topic}`);
   }
 });

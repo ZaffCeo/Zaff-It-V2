@@ -15,9 +15,14 @@ const uploadRequestSchema = z.object({
     'merchant_kyc',
     'product_image',
     'customer_request_photo',
+    'property_photo',
   ]),
   content_type: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
   file_ext: z.enum(['jpg', 'jpeg', 'png', 'webp', 'pdf']),
+  /* S-6: the caller declares the exact byte size up front. It is capped per
+     type below and signed into the URL as content-length, so R2 itself
+     rejects a PUT that tries to store more (or less) than declared. */
+  size_bytes: z.number().int().min(1).max(10 * 1024 * 1024),
 });
 
 const ALLOWED_ROLES_BY_PURPOSE: Record<z.infer<typeof uploadRequestSchema>['purpose'], string[]> = {
@@ -31,6 +36,12 @@ const ALLOWED_ROLES_BY_PURPOSE: Record<z.infer<typeof uploadRequestSchema>['purp
    * lands under the caller's own user id and is never public.
    */
   customer_request_photo: ['customer', 'user', 'admin'],
+  /*
+   * An owner photographing the flat they are listing. Same roles as a support
+   * attachment: a customer listing a property is still a customer, and the object key
+   * carries their user id. Public, because a listing photo is the ad itself.
+   */
+  property_photo: ['customer', 'user', 'admin'],
 };
 
 function jsonError(status: number, code: string, message: string, requestId: string): Response {
@@ -71,6 +82,7 @@ async function presignR2PutUrl(params: {
   accessKeyId: string;
   secretAccessKey: string;
   contentType: string;
+  contentLength: number;
   expiresInSeconds: number;
 }): Promise<string> {
   const host = `${params.accountId}.r2.cloudflarestorage.com`;
@@ -85,17 +97,17 @@ async function presignR2PutUrl(params: {
     'X-Amz-Credential': `${params.accessKeyId}/${credentialScope}`,
     'X-Amz-Date': amzDate,
     'X-Amz-Expires': String(params.expiresInSeconds),
-    'X-Amz-SignedHeaders': 'content-type;host',
+    'X-Amz-SignedHeaders': 'content-length;content-type;host',
   });
   query.sort();
 
-  const canonicalHeaders = `content-type:${params.contentType}\nhost:${host}\n`;
+  const canonicalHeaders = `content-length:${params.contentLength}\ncontent-type:${params.contentType}\nhost:${host}\n`;
   const canonicalRequest = [
     'PUT',
     canonicalUri,
     query.toString(),
     canonicalHeaders,
-    'content-type;host',
+    'content-length;content-type;host',
     'UNSIGNED-PAYLOAD',
   ].join('\n');
 
@@ -168,7 +180,19 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonError(400, 'VALIDATION_ERROR', 'Invalid upload request payload', requestId);
   }
 
-  const { purpose, content_type, file_ext } = parsed.data;
+  const { purpose, content_type, file_ext, size_bytes } = parsed.data;
+
+  /* S-6 caps: 5 MB images, 10 MB PDF (KYC). The declared size is also signed
+     into the URL below, so this cap cannot be dodged by under-declaring. */
+  const maxBytes = content_type === 'application/pdf' ? 10 * 1024 * 1024 : 5 * 1024 * 1024;
+  if (size_bytes > maxBytes) {
+    return jsonError(
+      400,
+      'VALIDATION_ERROR',
+      `File exceeds the ${maxBytes / (1024 * 1024)} MB limit for this upload type`,
+      requestId,
+    );
+  }
   if (purpose !== 'merchant_kyc' && content_type === 'application/pdf') {
     return jsonError(
       400,
@@ -180,6 +204,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   // Authorize caller role from user_roles
   const adminClient = createClient(supabaseUrl, serviceKey);
+
+  /* S-5/H-6: per-user DB rate limit (fails open on transient error). */
+  const { data: rlAllowed, error: rlError } = await adminClient.rpc('check_rate_limit', {
+    p_key: `r2presign:${authData.user.id}`,
+    p_max: 30,
+    p_window_sec: 60,
+  });
+  if (!rlError && rlAllowed === false) {
+    return jsonError(429, 'RATE_LIMITED', 'Too many upload requests. Try again shortly.', requestId);
+  }
   const { data: roles } = await adminClient
     .from('user_roles')
     .select('role')
@@ -187,7 +221,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .eq('is_active', true);
 
   const allowedRoles = ALLOWED_ROLES_BY_PURPOSE[purpose];
-  const hasRole = (roles ?? []).some((r) => allowedRoles.includes(r.role));
+  /*
+   * Customers normally have NO row in user_roles (roles are granted for
+   * merchant/rider/admin personas), so for customer_request_photo an empty
+   * role list is the expected customer case and must be allowed — requiring
+   * an explicit 'customer' row refused every Request-It photo with 403
+   * (row 20). The caller is still authenticated above and the object lands
+   * under the caller's own user id. A user who does hold staff roles is
+   * still checked against the allowed list.
+   */
+  const hasRole =
+    (roles ?? []).some((r) => allowedRoles.includes(r.role)) ||
+    (purpose === 'customer_request_photo' && (roles ?? []).length === 0);
   if (!hasRole) {
     return jsonError(403, 'FORBIDDEN', 'Insufficient role for requested upload purpose', requestId);
   }
@@ -200,7 +245,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
         ? 'kyc'
         : purpose === 'customer_request_photo'
           ? 'requests'
-          : 'catalogue';
+          : purpose === 'property_photo'
+            ? 'property'
+            : 'catalogue';
   const objectKey = `${prefix}/${authData.user.id}/${dateFolder}/${crypto.randomUUID()}.${file_ext}`;
 
   const uploadUrl = await presignR2PutUrl({
@@ -210,6 +257,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     accessKeyId: r2AccessKeyId,
     secretAccessKey: r2SecretAccessKey,
     contentType: content_type,
+    contentLength: size_bytes,
     expiresInSeconds: EXPIRES_IN_SECONDS,
   });
 
@@ -218,10 +266,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
       upload_url: uploadUrl,
       object_key: objectKey,
       public_url:
-        purpose === 'product_image' && r2PublicBaseUrl
+        (purpose === 'product_image' || purpose === 'property_photo') && r2PublicBaseUrl
           ? `${r2PublicBaseUrl.replace(/\/$/, '')}/${objectKey}`
           : null,
       expires_in_seconds: EXPIRES_IN_SECONDS,
+      /* S-6: the PUT must carry exactly these headers — content-length is
+         part of the signature, so R2 rejects any other byte count. */
+      required_headers: {
+        'Content-Type': content_type,
+        'Content-Length': String(size_bytes),
+      },
     }),
     { status: 200, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
   );

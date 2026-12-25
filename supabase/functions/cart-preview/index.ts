@@ -25,6 +25,11 @@ const cartPreviewRequestSchema = z
     lng: z.number().min(-180).max(180).optional().nullable(),
     promo_code: z.string().trim().min(1).max(32).toUpperCase().optional().nullable(),
     coupon_code: z.string().trim().min(1).max(32).toUpperCase().optional().nullable(),
+    /* Row 28: the wallet toggle is part of the quote's inputs. The RPC's
+       total depends on it (p_use_wallet), so the preview must price the
+       same flag the order will carry — not always assume coins applied
+       (which made the screen subtract them a second time). */
+    use_wallet: z.boolean().optional().default(false),
     items: z
       .array(
         z.object({
@@ -37,8 +42,7 @@ const cartPreviewRequestSchema = z
   })
   .refine(
     (data) =>
-      Boolean(data.address_id) ||
-      (typeof data.lat === 'number' && typeof data.lng === 'number'),
+      Boolean(data.address_id) || (typeof data.lat === 'number' && typeof data.lng === 'number'),
     {
       message: 'Either address_id or both lat and lng coordinates are required',
       path: ['address_id'],
@@ -89,8 +93,7 @@ function isPointInPolygon(lat: number, lng: number, geojson: Record<string, unkn
     const [xi, yi] = ring[i];
     const [xj, yj] = ring[j];
     const intersect =
-      yi > lat !== yj > lat &&
-      lng < ((xj - xi) * (lat - yi)) / (yj - yi + Number.EPSILON) + xi;
+      yi > lat !== yj > lat && lng < ((xj - xi) * (lat - yi)) / (yj - yi + Number.EPSILON) + xi;
     if (intersect) inside = !inside;
   }
   return inside;
@@ -141,7 +144,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
         if (done) break;
         totalBytes += value.byteLength;
         if (totalBytes > 200_000) {
-          try { await reader.cancel('payload too large'); } catch { /* ignore */ }
+          try {
+            await reader.cancel('payload too large');
+          } catch {
+            /* ignore */
+          }
           return jsonError(413, 'VALIDATION_ERROR', 'Request body too large', requestId);
         }
         rawBodyText += decoder.decode(value, { stream: true });
@@ -150,7 +157,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
     } catch {
       // CR-W19r3: a rejected read must still answer with the controlled
       // JSON envelope + CORS headers, not an unwrapped handler rejection.
-      try { await reader.cancel('read failed'); } catch { /* ignore */ }
+      try {
+        await reader.cancel('read failed');
+      } catch {
+        /* ignore */
+      }
       return jsonError(400, 'VALIDATION_ERROR', 'Invalid request body', requestId);
     }
   }
@@ -171,6 +182,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const payload = parsed.data;
   const promoCode = payload.promo_code ?? payload.coupon_code ?? null;
   const adminClient = createClient(supabaseUrl, serviceKey);
+  /* S-5/H-6: per-user DB rate limit before any heavy work. check_rate_limit
+     is authoritative; a transient error fails open (mirrors zaffy-ai-assistant). */
+  const { data: rlAllowed, error: rlError } = await adminClient.rpc('check_rate_limit', {
+    p_key: `cart-preview:${userId}`,
+    p_max: 60,
+    p_window_sec: 60,
+  });
+  if (!rlError && rlAllowed === false) {
+    return jsonError(429, 'RATE_LIMITED', 'Too many price checks. Try again shortly.', requestId, {
+      'Retry-After': '60',
+    });
+  }
 
   // 1. Resolve coordinates from address_id or explicit lat/lng
   let deliveryLat = payload.lat ?? null;
@@ -192,7 +215,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   if (deliveryLat === null || deliveryLng === null) {
-    return jsonError(400, 'VALIDATION_ERROR', 'Delivery coordinates could not be resolved', requestId);
+    return jsonError(
+      400,
+      'VALIDATION_ERROR',
+      'Delivery coordinates could not be resolved',
+      requestId,
+    );
   }
 
   // 2. Fetch store and its service_zone
@@ -206,7 +234,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     return jsonError(404, 'NOT_FOUND', 'Store not found', requestId);
   }
   if (!store.is_active || !store.is_open) {
-    return jsonError(422, 'OUT_OF_SERVICE_ZONE', 'Store is currently closed or inactive', requestId);
+    return jsonError(
+      422,
+      'OUT_OF_SERVICE_ZONE',
+      'Store is currently closed or inactive',
+      requestId,
+    );
   }
 
   const { data: zone, error: zoneErr } = await adminClient
@@ -241,22 +274,42 @@ Deno.serve(async (req: Request): Promise<Response> => {
       store.fulfillment_type === 'dark_store' &&
       (nowMin >= openMin || nowMin < nightMin));
   if (!withinHours) {
-    return jsonError(422, 'STORE_CLOSED', 'Store is currently outside service hours (IST ' + zone.service_open_time + ' to ' + zone.service_close_time + ')', requestId);
+    return jsonError(
+      422,
+      'STORE_CLOSED',
+      'Store is currently outside service hours (IST ' +
+        zone.service_open_time +
+        ' to ' +
+        zone.service_close_time +
+        ')',
+      requestId,
+    );
   }
 
   const inPolygon =
     zone.geojson_polygon && typeof zone.geojson_polygon === 'object'
       ? isPointInPolygon(deliveryLat, deliveryLng, zone.geojson_polygon as Record<string, unknown>)
       : false;
-  const distanceMeters = haversineMeters(deliveryLat, deliveryLng, zone.center_lat, zone.center_lng);
+  const distanceMeters = haversineMeters(
+    deliveryLat,
+    deliveryLng,
+    zone.center_lat,
+    zone.center_lng,
+  );
   const serviceable = zone.geojson_polygon ? inPolygon : distanceMeters <= zone.radius_meters;
 
   if (!serviceable) {
-    return jsonError(422, 'OUT_OF_SERVICE_ZONE', 'Delivery location is outside the store service zone', requestId, {
-      zone_id: zone.id,
-      zone_name: zone.name,
-      distance_meters: Math.round(distanceMeters),
-    });
+    return jsonError(
+      422,
+      'OUT_OF_SERVICE_ZONE',
+      'Delivery location is outside the store service zone',
+      requestId,
+      {
+        zone_id: zone.id,
+        zone_name: zone.name,
+        distance_meters: Math.round(distanceMeters),
+      },
+    );
   }
 
   // 3. Fetch live store_products, products, and inventory.available_to_sell
@@ -313,7 +366,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
 
   if (spMap.size !== productIds.length) {
-    return jsonError(404, 'NOT_FOUND', 'One or more products were not found in this store', requestId);
+    return jsonError(
+      404,
+      'NOT_FOUND',
+      'One or more products were not found in this store',
+      requestId,
+    );
   }
 
   let subtotalPaise = 0;
@@ -381,6 +439,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let couponApplied = false;
   let promoFreeDelivery = false;
   let promoError: string | null = null;
+  /* Row 28: WELCOMEFREE waives the delivery fee (154, inside
+     compute_checkout_pricing). The preview used to price the fee as if
+     the code only discounted products, so the shown total stayed higher
+     than the charged one. */
+  let freeDeliveryWaived = false;
 
   if (promoCode) {
     const nowIso = new Date().toISOString();
@@ -408,10 +471,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // One call, so the rule is not restated here and in the order write. The
       // function returns `{eligible, reason}`; `reason` is one of
       // campaign_inactive / not_first_order / already_redeemed / no_customer.
-      const { data: gate, error: gateError } = await adminClient.rpc(
-        'welcome_offer_eligible',
-        { p_customer: userId },
-      );
+      const { data: gate, error: gateError } = await adminClient.rpc('welcome_offer_eligible', {
+        p_customer: userId,
+      });
 
       if (gateError) {
         // Cannot verify → do not grant.
@@ -467,6 +529,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
       discountPaise = Math.min(discountPaise, subtotalPaise);
       couponApplied = true;
+      if (WELCOME_CAMPAIGN_CODES.has(promoCode.toUpperCase())) {
+        const { data: codeRow } = await adminClient
+          .from('promo_campaign_codes')
+          .select('benefit_kind')
+          .ilike('code', promoCode)
+          .maybeSingle();
+        if (codeRow?.benefit_kind === 'free_delivery') freeDeliveryWaived = true;
+      }
     }
   }
 
@@ -514,7 +584,20 @@ Deno.serve(async (req: Request): Promise<Response> => {
     walletBalanceCoins = walletBalanceCoins || 0;
     walletUsableCoins = 0;
   }
-  const walletDiscountPreviewPaise = walletUsableCoins * 10;
+  const useWallet = payload.use_wallet === true;
+  const walletDiscountPreviewPaise = useWallet ? walletUsableCoins * 10 : 0;
+
+  /* Row 28: Pro = free delivery + free handling (154's v_is_pro). The preview
+     used to charge both fees to Pro customers the RPC would never charge. */
+  const { data: proRows } = await adminClient
+    .from('pro_memberships')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('plan', 'customer')
+    .eq('status', 'active')
+    .gt('expires_at', new Date().toISOString())
+    .limit(1);
+  const isPro = Array.isArray(proRows) && proRows.length > 0;
 
   /*
    * Fee basis. `create_checkout_order` computes `v_payable_products :=
@@ -522,26 +605,30 @@ Deno.serve(async (req: Request): Promise<Response> => {
    * threshold. Wallet coins are capped at 10% of product value, so they can flip the
    * threshold too — including them here keeps the preview on the same basis.
    */
-  const payableProductsPaise = Math.max(0, subtotalPaise - discountPaise - walletDiscountPreviewPaise);
+  const payableProductsPaise = Math.max(
+    0,
+    subtotalPaise - discountPaise - walletDiscountPreviewPaise,
+  );
 
-  // 4. Delivery fee — 209's flat three-tier rule, on PAYABLE products, mirroring
-  //    compute_checkout_pricing's branch order: free at >= ₹299, ₹15 at >= ₹199,
-  //    ₹30 below. Distance no longer prices the fee (the 10 km range check in the
-  //    RPC still does serviceability). Before 209's migration lands the zone row
-  //    has no tier columns, and the preview keeps the two-step rule those rows
-  //    used to carry — this function must never be the thing that breaks carts.
+  // 4. Delivery fee — 243's flat three-tier rule on PAYABLE products (free at >= ₹299,
+  //    ₹15 at >= ₹199, ₹30 below), waived for Pro or a free_delivery promo, mirroring
+  //    compute_checkout_pricing's branch order. Distance no longer prices the fee; the
+  //    10 km range check in the RPC still does serviceability. A zone row without the
+  //    tier columns keeps the old two-step rule, so the preview never breaks carts
+  //    before 243 lands.
   const hasTiers = typeof zone.free_delivery_threshold2_paise === 'number';
-  let deliveryFeePaise = zone.launch_free_delivery
-    ? 0
-    : hasTiers
-      ? payableProductsPaise >= zone.free_delivery_threshold2_paise
-        ? 0
+  let deliveryFeePaise =
+    isPro || freeDeliveryWaived || zone.launch_free_delivery
+      ? 0
+      : hasTiers
+        ? payableProductsPaise >= zone.free_delivery_threshold2_paise
+          ? 0
+          : payableProductsPaise >= zone.free_delivery_threshold_paise
+            ? zone.mid_delivery_fee_paise
+            : zone.base_delivery_fee_paise
         : payableProductsPaise >= zone.free_delivery_threshold_paise
-          ? zone.mid_delivery_fee_paise
-          : zone.base_delivery_fee_paise
-      : payableProductsPaise >= zone.free_delivery_threshold_paise
-        ? 0
-        : zone.base_delivery_fee_paise;
+          ? 0
+          : zone.base_delivery_fee_paise;
 
   if (couponApplied && promoFreeDelivery) {
     deliveryFeePaise = 0;
@@ -549,7 +636,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   // Handling fee — doc §6: ₹5 (cart < ₹199) · ₹10 (cart >= ₹199). The RPC measures
   // this on the raw subtotal, so the preview does too.
-  const handlingFeePaise = subtotalPaise < 19900 ? 500 : 1000;
+  const handlingFeePaise = isPro ? 0 : subtotalPaise < 19900 ? 500 : 1000;
 
   /*
    * The RPC adds tax AFTER the discount, so the preview must not add it before.
@@ -560,7 +647,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
    */
   const totalPaise = Math.max(
     0,
-    subtotalPaise + deliveryFeePaise + handlingFeePaise - discountPaise - walletDiscountPreviewPaise,
+    subtotalPaise +
+      deliveryFeePaise +
+      handlingFeePaise -
+      discountPaise -
+      walletDiscountPreviewPaise,
   );
 
   /*
