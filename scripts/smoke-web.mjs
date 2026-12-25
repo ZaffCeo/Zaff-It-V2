@@ -156,9 +156,22 @@ async function assertSectionAlignment(page, failures, tag) {
         text: (e.textContent || '').trim().slice(0, 24),
         x: Math.round(e.getBoundingClientRect().left),
       }));
+    /*
+     * A tile is a TALL card, not a control of a particular width.
+     *
+     * The width window here used to be 100–130 because that was the category tile
+     * of the day. The header redesign made those 81×137, so the only 100–130
+     * controls left in the band are the result-filter chips in a horizontal
+     * scroller — "Products, 56 results" sits at x=105 because the "All" chip
+     * before it ends there. Measuring that chip reported the whole page as
+     * misaligned while every heading, every category tile and the address bar
+     * were on the same 16dp gutter.
+     *
+     * Height is what a tile redesign keeps: the chip row is 38dp, a tile is 137.
+     */
     const tiles = [...document.querySelectorAll('[role="button"],button')]
       .map((e) => e.getBoundingClientRect())
-      .filter((r) => inFeed(r) && r.width >= 100 && r.width <= 130)
+      .filter((r) => inFeed(r) && r.height >= 100 && r.width >= 60)
       .map((r) => Math.round(r.left));
     const bar = document.querySelector('[data-testid="home-address-bar"]');
     return {
@@ -505,11 +518,18 @@ async function tapTab(page, label) {
 async function activeTabs(page) {
   return page.evaluate(() =>
     [...document.querySelectorAll('[role="tab"]')].map((t) => {
+      /*
+       * The active marker is the 28×3 amber bar above the icon. It used to be a
+       * cream capsule wide enough to wrap the icon and the label, and this check
+       * required a filled element wider than 30px — which the new 28px bar is
+       * not, so every tab read as inactive and a working dock was reported as
+       * 0/4. The bar is the state; the threshold is its width, not the capsule's.
+       */
       const on = [...t.querySelectorAll('*')].some(
         (k) =>
           getComputedStyle(k).opacity === '1' &&
           getComputedStyle(k).backgroundColor !== 'rgba(0, 0, 0, 0)' &&
-          k.getBoundingClientRect().width > 30,
+          k.getBoundingClientRect().width >= 20,
       );
       return (t.getAttribute('aria-label') || '') + (on ? '*' : '');
     }),
@@ -809,6 +829,30 @@ async function main() {
        same number twice, 250 ms apart, up to 6 s, and reports the
        last height it saw if it never settles. */
     await waitFor(page, () => [...document.images].every((img) => img.complete), 15_000);
+    /*
+     * "Stopped moving" is not "finished arriving".
+     *
+     * The endless feed appends a second page once `onEndReachedThreshold` fires,
+     * and the number this gate checks depends on whether that page came back: the
+     * same export measured 7020 on a cold CI runner and 9593 here, both stable for
+     * the whole settle window. Waiting for stability cannot tell those apart — it
+     * is stable at 7020 for as long as the fetch is in flight.
+     *
+     * So wait for the floor itself, bounded at 12 s. A feed that never reaches it
+     * still fails, and reports the height it actually had, which is the whole
+     * point of the assertion.
+     */
+    const feedHeight = () =>
+      page.evaluate(() => {
+        const scroller =
+          document.scrollingElement ||
+          [...document.querySelectorAll('div')].find((d) => d.scrollHeight > d.clientHeight + 8);
+        return scroller ? scroller.scrollHeight : document.body.scrollHeight;
+      });
+    for (let i = 0; i < 24; i += 1) {
+      if ((await feedHeight()) >= EXPECT.scrollHeightMin) break;
+      await sleep(500);
+    }
     await waitFor(
       page,
       () => {
