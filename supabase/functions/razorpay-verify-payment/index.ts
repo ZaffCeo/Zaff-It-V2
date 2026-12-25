@@ -106,6 +106,26 @@ Deno.serve(async (req: Request): Promise<Response> => {
   }
   const callerId = authData.user.id;
 
+  /* Per-user sliding window, the same fail-CLOSED shape every money path uses:
+   * the request proceeds only on an explicit `true`, and a limiter that cannot
+   * answer is a 503 rather than an unpaid-for open door. */
+  const { data: rlAllowed, error: rlErr } = await admin.rpc('check_rate_limit', {
+    p_key: `razorpay-verify:${callerId}`,
+    p_max: 20,
+    p_window_sec: 60,
+  });
+  if (rlErr) {
+    return fail(
+      503,
+      'RATE_LIMIT_UNAVAILABLE',
+      'Rate limiter unreachable — thodi der baad try karein',
+      requestId,
+    );
+  }
+  if (rlAllowed !== true) {
+    return fail(429, 'RATE_LIMITED', 'Too many requests — thodi der baad try karein', requestId);
+  }
+
   /*
    * `.strict()` is the point, not a style choice: with a default zod object a
    * `{ amount: 100 }` field would be stripped and ignored. Here it is refused,

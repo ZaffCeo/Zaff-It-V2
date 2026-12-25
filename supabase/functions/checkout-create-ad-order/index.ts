@@ -12,10 +12,10 @@ const schema = z.object({
 });
 
 function jsonError(status: number, code: string, message: string, requestId: string): Response {
-  return new Response(
-    JSON.stringify({ error: { code, message, request_id: requestId } }),
-    { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
-  );
+  return new Response(JSON.stringify({ error: { code, message, request_id: requestId } }), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  });
 }
 
 /**
@@ -67,6 +67,31 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let adOrder = null as Record<string, unknown> | null;
   const adminClient = createClient(supabaseUrl, serviceKey);
 
+  /* Per-user sliding window, the same fail-CLOSED shape every money path uses:
+   * the request proceeds only on an explicit `true`, and a limiter that cannot
+   * answer is a 503 rather than an unpaid-for open door. */
+  const { data: rlAllowed, error: rlErr } = await adminClient.rpc('check_rate_limit', {
+    p_key: `ad-order:${merchantId}`,
+    p_max: 10,
+    p_window_sec: 60,
+  });
+  if (rlErr) {
+    return jsonError(
+      503,
+      'RATE_LIMIT_UNAVAILABLE',
+      'Rate limiter unreachable — thodi der baad try karein',
+      requestId,
+    );
+  }
+  if (rlAllowed !== true) {
+    return jsonError(
+      429,
+      'RATE_LIMITED',
+      'Too many requests — thodi der baad try karein',
+      requestId,
+    );
+  }
+
   const { data: adData, error: adErr } = await userClient.rpc('create_ad_campaign_order', {
     p_campaign_id: parsed.data.campaign_id,
   });
@@ -96,7 +121,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
         rzp_order_id: (existingTx as { rzp_order_id: string | null }).rzp_order_id,
       };
     } else {
-      return jsonError(400, 'VALIDATION_ERROR', adErr?.message ?? 'Failed to create ad payment order', requestId);
+      return jsonError(
+        400,
+        'VALIDATION_ERROR',
+        adErr?.message ?? 'Failed to create ad payment order',
+        requestId,
+      );
     }
   } else {
     adOrder = adData as unknown as Record<string, unknown>;
@@ -110,9 +140,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const rzpKeyId = Deno.env.get('RAZORPAY_KEY_ID');
   const rzpKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
   if (!rzpKeyId || !rzpKeySecret) {
-    return jsonError(500, 'INTERNAL_ERROR', 'Razorpay server credentials not configured', requestId);
+    return jsonError(
+      500,
+      'INTERNAL_ERROR',
+      'Razorpay server credentials not configured',
+      requestId,
+    );
   }
-
 
   // CR fix: if the open transaction already carries a saved Razorpay order
   // reference, return it instead of creating a second Razorpay order.
@@ -162,7 +196,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // AUDIT H7 fix: unsaved Razorpay reference => unmatched webhook.
     // Retry with the SAME campaign — the reuse path returns this transaction
     // and its saved reference without reserving anything.
-    return jsonError(500, 'INTERNAL_ERROR', `Ad payment reference save failed: ${adRefErr.message}`, requestId);
+    return jsonError(
+      500,
+      'INTERNAL_ERROR',
+      `Ad payment reference save failed: ${adRefErr.message}`,
+      requestId,
+    );
   }
 
   return new Response(

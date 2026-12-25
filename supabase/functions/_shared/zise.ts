@@ -246,6 +246,12 @@ export type ZiseErrorCode =
   | 'CHECKSUM_INVALID'
   | 'IDEMPOTENCY_INVALID'
   | 'QUOTA_EXCEEDED'
+  /* Admission control, added when the gateway gained a per-user sliding window.
+   * `RATE_LIMITED` is the customer hitting the limit; `RATE_LIMIT_UNAVAILABLE` is
+   * the limiter itself unreadable — the gateway fails closed, so it says 503
+   * rather than letting the upload through unchecked. */
+  | 'RATE_LIMITED'
+  | 'RATE_LIMIT_UNAVAILABLE'
   | 'NOT_OWNER'
   | 'UPLOAD_MISSING'
   | 'UPLOAD_MISMATCH'

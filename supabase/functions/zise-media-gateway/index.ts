@@ -263,7 +263,12 @@ async function handleInit(env: Env, admin: any, userId: string, body: Json, requ
     .select('id, status, expires_at')
     .single();
   if (assetErr || !asset) {
-    return fail(500, 'INTERNAL_ERROR', `Could not reserve the asset: ${assetErr?.message}`, requestId);
+    return fail(
+      500,
+      'INTERNAL_ERROR',
+      `Could not reserve the asset: ${assetErr?.message}`,
+      requestId,
+    );
   }
 
   const { data: session, error: sessionErr } = await admin
@@ -363,16 +368,25 @@ async function handleConfirm(env: Env, admin: any, userId: string, body: Json, r
   const head = await adapter.head(asset.object_key);
 
   if (!head.exists) {
-    await admin.from('media_upload_sessions').update({ status: 'aborted' }).eq('asset_id', asset.id);
+    await admin
+      .from('media_upload_sessions')
+      .update({ status: 'aborted' })
+      .eq('asset_id', asset.id);
     return fail(409, 'UPLOAD_MISSING', 'Nothing arrived at the storage provider', requestId);
   }
 
   if (head.byteSize !== null && head.byteSize !== Number(asset.byte_size)) {
     await admin
       .from('media_assets')
-      .update({ status: 'rejected', rejection_reason: `size mismatch: declared ${asset.byte_size}, stored ${head.byteSize}` })
+      .update({
+        status: 'rejected',
+        rejection_reason: `size mismatch: declared ${asset.byte_size}, stored ${head.byteSize}`,
+      })
       .eq('id', asset.id);
-    await admin.from('media_upload_sessions').update({ status: 'aborted' }).eq('asset_id', asset.id);
+    await admin
+      .from('media_upload_sessions')
+      .update({ status: 'aborted' })
+      .eq('asset_id', asset.id);
     return fail(
       409,
       'UPLOAD_MISMATCH',
@@ -384,10 +398,21 @@ async function handleConfirm(env: Env, admin: any, userId: string, body: Json, r
   if (head.contentType && !head.contentType.startsWith(asset.mime_type)) {
     await admin
       .from('media_assets')
-      .update({ status: 'rejected', rejection_reason: `type mismatch: declared ${asset.mime_type}, stored ${head.contentType}` })
+      .update({
+        status: 'rejected',
+        rejection_reason: `type mismatch: declared ${asset.mime_type}, stored ${head.contentType}`,
+      })
       .eq('id', asset.id);
-    await admin.from('media_upload_sessions').update({ status: 'aborted' }).eq('asset_id', asset.id);
-    return fail(409, 'UPLOAD_MISMATCH', `Declared ${asset.mime_type}, provider has ${head.contentType}`, requestId);
+    await admin
+      .from('media_upload_sessions')
+      .update({ status: 'aborted' })
+      .eq('asset_id', asset.id);
+    return fail(
+      409,
+      'UPLOAD_MISMATCH',
+      `Declared ${asset.mime_type}, provider has ${head.contentType}`,
+      requestId,
+    );
   }
 
   /*
@@ -420,7 +445,12 @@ async function handleConfirm(env: Env, admin: any, userId: string, body: Json, r
             .from('media_upload_sessions')
             .update({ status: 'aborted' })
             .eq('asset_id', asset.id);
-          return fail(409, 'UPLOAD_MISMATCH', 'Checksum does not match the declared sha256', requestId);
+          return fail(
+            409,
+            'UPLOAD_MISMATCH',
+            'Checksum does not match the declared sha256',
+            requestId,
+          );
         }
         checksumVerified = true;
       }
@@ -503,7 +533,13 @@ async function handleRead(
   if (asset.visibility === 'public') {
     const url = adapter.publicUrl(asset.object_key);
     if (!url) return fail(500, 'INTERNAL_ERROR', 'Public asset has no CDN base URL', requestId);
-    return json(200, { request_id: requestId, asset_id: asset.id, url, kind: 'public', expires_in: null });
+    return json(200, {
+      request_id: requestId,
+      asset_id: asset.id,
+      url,
+      kind: 'public',
+      expires_in: null,
+    });
   }
 
   const url = await adapter.signedRead({
@@ -577,6 +613,7 @@ function adapterFor(env: Env, provider: 'r2' | 'supabase_private'): StorageAdapt
     });
   }
   const admin = createClient(env.supabaseUrl, env.serviceKey);
+
   return supabasePrivateAdapter({ serviceClient: admin, bucket: env.privateBucket });
 }
 
@@ -632,6 +669,26 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const admin = createClient(env.supabaseUrl, env.serviceKey);
   const userId = authData.user.id;
+
+  /* Per-user sliding window, the same fail-CLOSED shape every money path uses:
+   * the request proceeds only on an explicit `true`, and a limiter that cannot
+   * answer is a 503 rather than an unpaid-for open door. */
+  const { data: rlAllowed, error: rlErr } = await admin.rpc('check_rate_limit', {
+    p_key: `media:${userId}`,
+    p_max: 60,
+    p_window_sec: 60,
+  });
+  if (rlErr) {
+    return fail(
+      503,
+      'RATE_LIMIT_UNAVAILABLE',
+      'Rate limiter unreachable — thodi der baad try karein',
+      requestId,
+    );
+  }
+  if (rlAllowed !== true) {
+    return fail(429, 'RATE_LIMITED', 'Too many requests — thodi der baad try karein', requestId);
+  }
   const action = String(body.action ?? '');
 
   switch (action) {

@@ -12,10 +12,10 @@ const schema = z.object({
 });
 
 function jsonError(status: number, code: string, message: string, requestId: string): Response {
-  return new Response(
-    JSON.stringify({ error: { code, message, request_id: requestId } }),
-    { status, headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' } },
-  );
+  return new Response(JSON.stringify({ error: { code, message, request_id: requestId } }), {
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+  });
 }
 
 /**
@@ -65,6 +65,31 @@ Deno.serve(async (req: Request): Promise<Response> => {
   let proOrder = null as Record<string, unknown> | null;
   const adminClient = createClient(supabaseUrl, serviceKey);
 
+  /* Per-user sliding window, the same fail-CLOSED shape every money path uses:
+   * the request proceeds only on an explicit `true`, and a limiter that cannot
+   * answer is a 503 rather than an unpaid-for open door. */
+  const { data: rlAllowed, error: rlErr } = await adminClient.rpc('check_rate_limit', {
+    p_key: `pro-order:${customerId}`,
+    p_max: 10,
+    p_window_sec: 60,
+  });
+  if (rlErr) {
+    return jsonError(
+      503,
+      'RATE_LIMIT_UNAVAILABLE',
+      'Rate limiter unreachable — thodi der baad try karein',
+      requestId,
+    );
+  }
+  if (rlAllowed !== true) {
+    return jsonError(
+      429,
+      'RATE_LIMITED',
+      'Too many requests — thodi der baad try karein',
+      requestId,
+    );
+  }
+
   const { data: proData, error: proErr } = await userClient.rpc('create_pro_membership_order', {
     p_plan: parsed.data.plan,
   });
@@ -87,7 +112,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
         payment_ref: (existingPro as { payment_ref: string | null }).payment_ref,
       };
     } else {
-      return jsonError(400, 'VALIDATION_ERROR', proErr?.message ?? 'Failed to create Pro order', requestId);
+      return jsonError(
+        400,
+        'VALIDATION_ERROR',
+        proErr?.message ?? 'Failed to create Pro order',
+        requestId,
+      );
     }
   } else {
     proOrder = proData as unknown as Record<string, unknown>;
@@ -100,7 +130,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   const rzpKeyId = Deno.env.get('RAZORPAY_KEY_ID');
   const rzpKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
   if (!rzpKeyId || !rzpKeySecret) {
-    return jsonError(500, 'INTERNAL_ERROR', 'Razorpay server credentials not configured', requestId);
+    return jsonError(
+      500,
+      'INTERNAL_ERROR',
+      'Razorpay server credentials not configured',
+      requestId,
+    );
   }
 
   const receipt = `PRO-${membershipId.slice(0, 8).toUpperCase()}`;
@@ -151,7 +186,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     .eq('id', membershipId);
   if (proRefErr) {
     // AUDIT H7 fix: unsaved Razorpay reference => unmatched webhook.
-    return jsonError(500, 'INTERNAL_ERROR', `Pro payment reference save failed: ${proRefErr.message}`, requestId);
+    return jsonError(
+      500,
+      'INTERNAL_ERROR',
+      `Pro payment reference save failed: ${proRefErr.message}`,
+      requestId,
+    );
   }
 
   return new Response(
