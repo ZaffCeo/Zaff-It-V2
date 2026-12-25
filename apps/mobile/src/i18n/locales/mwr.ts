@@ -898,6 +898,7 @@ export const mwr: TranslationDictionary = {
   rvOffline: 'समीक्षा वास्ते इंटरनेट चाहीजे।',
   rvAlready: 'समीक्षा हो गई',
   pdSimilarPicks: 'ए जैसा ताजो विकल्प',
+  pdRecentlyViewed: 'हाल में देख्या',
   pdAdd: 'जोड़ो',
   pdAddToBasket: 'बास्केट में घालो',
   pdNotifyMe: 'बताओ जद आवे',

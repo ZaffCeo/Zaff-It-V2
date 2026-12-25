@@ -932,6 +932,7 @@ export const en: TranslationDictionary = {
   rvOffline: 'Reviews need a connection.',
   rvAlready: 'Already reviewed',
   pdSimilarPicks: 'Similar Fresh Picks',
+  pdRecentlyViewed: 'Recently viewed',
   pdAdd: 'Add',
   pdAddToBasket: 'Add to Basket',
   pdNotifyMe: 'Notify Me',

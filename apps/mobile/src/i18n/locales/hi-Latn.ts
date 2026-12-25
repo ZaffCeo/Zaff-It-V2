@@ -924,6 +924,7 @@ export const hiLatn: TranslationDictionary = {
   rvOffline: 'Sameeksha ke liye internet chahiye.',
   rvAlready: 'Sameeksha ho chuki',
   pdSimilarPicks: 'Milte-julte fresh options',
+  pdRecentlyViewed: 'Haal me dekhe gaye',
   pdAdd: 'Jodo',
   pdAddToBasket: 'Basket me daalo',
   pdNotifyMe: 'Batao jab aaye',

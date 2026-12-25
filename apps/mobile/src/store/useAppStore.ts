@@ -7,6 +7,7 @@ import type { ColorSchemeMode } from '@zaff-it/shared/tokens';
 import type { AppLanguage } from '@/i18n';
 import { detectDeviceLanguage } from '@/i18n/detect';
 import { resetCartQuote } from '@/core/cart/quote/cartQuoteStore';
+import { recordRecentlyViewed, type ViewedProduct } from '@/features/recentlyViewed/recentlyViewed';
 
 export type UserRole = 'customer' | 'merchant' | 'rider' | 'admin';
 
@@ -145,6 +146,8 @@ export interface AppState {
   cartStoreId: string | null;
   cartStoreName: string | null;
   cartItems: CartItem[];
+  /** Product-view history, persisted; newest first (see features/recentlyViewed). */
+  recentlyViewed: ViewedProduct[];
   couponCode: string | null;
   promoCode: string | null;
   /** bump to make Home open the Parchi list modal (cross-screen trigger) */
@@ -182,6 +185,8 @@ export interface AppState {
   clearCart: () => void;
   /** Drop one shop's lines — what "this part of the basket is now an order" means. */
   removeCartStore: (storeId: string) => void;
+  /** Record a product the customer opened; dedupes and caps (see recentlyViewed). */
+  recordProductView: (item: Omit<ViewedProduct, 'viewedAt'>) => void;
   signOutReset: () => void;
 }
 
@@ -288,6 +293,7 @@ export const useAppStore = create<AppState>()(
       cartStoreId: null,
       cartStoreName: null,
       cartItems: [],
+      recentlyViewed: [],
       couponCode: null,
       promoCode: null,
       activeOrderId: null,
@@ -466,6 +472,9 @@ export const useAppStore = create<AppState>()(
         });
       },
 
+      recordProductView: (item) =>
+        set({ recentlyViewed: recordRecentlyViewed(get().recentlyViewed, item, Date.now()) }),
+
       /*
        * A basket can be placed in parts when it spans shops (the platform turns
        * it into one order per shop). When one part is ordered, only that shop's
@@ -578,6 +587,7 @@ export const useAppStore = create<AppState>()(
         cartStoreId: state.cartStoreId,
         cartStoreName: state.cartStoreName,
         cartItems: state.cartItems,
+        recentlyViewed: state.recentlyViewed,
         couponCode: state.couponCode,
         promoCode: state.promoCode,
         zone: state.zone,

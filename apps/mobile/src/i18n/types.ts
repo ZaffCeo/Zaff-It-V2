@@ -965,6 +965,7 @@ export interface TranslationDictionary {
   rvOffline: string;
   rvAlready: string;
   pdSimilarPicks: string;
+  pdRecentlyViewed: string;
   pdAdd: string;
   pdAddToBasket: string;
   pdNotifyMe: string;

@@ -899,6 +899,7 @@ export const hi: TranslationDictionary = {
   rvOffline: 'समीक्षा के लिए इंटरनेट चाहिए।',
   rvAlready: 'समीक्षा हो चुकी',
   pdSimilarPicks: 'मिलते-जुलते ताज़ा विकल्प',
+  pdRecentlyViewed: 'हाल में देखे गए',
   pdAdd: 'जोड़ें',
   pdAddToBasket: 'बास्केट में डालें',
   pdNotifyMe: 'सूचना दें',
