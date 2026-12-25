@@ -36,7 +36,7 @@ export const sellerStyles = StyleSheet.create({
     right: 3,
     width: 26,
     height: 26,
-    borderRadius: 13,
+    borderRadius: RADII.full,
     backgroundColor: WARM.ink,
     alignItems: 'center',
     justifyContent: 'center',
