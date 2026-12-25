@@ -332,8 +332,29 @@ const EXPECT = {
    * and still trips it; there is no version of this number that absorbs a missing
    * header and also ignores a real one.
    */
-  feedOffsetMin: 464,
-  feedOffsetMax: 534,
+  /*
+   * ROUND 171 — the heading moved up because the design said so, and the number
+   * follows the design.
+   *
+   * `e4f85dd` "put Shop-by-category above the promise carousel". That is a product
+   * decision, not an accident: the aisle rail is the thing a customer taps, so it
+   * went above the carousel that used to sit there. The hero block it displaced is
+   * exactly the 179 px round 156 added — measured, not assumed: main measures 491
+   * with this harness, this branch 316, and 491 − 316 = 175, the carousel card plus
+   * its progress pill and the section gap that no longer precede the heading.
+   *
+   * So the window moves by the measured amount and no more: 464–534 → 281–351 at the
+   * same ±35. What the metric exists to catch is unchanged and still above the
+   * heading — the header block (location row, filter chips, Zaffy prompt chips). A
+   * header row that disappears is still 40–60 px and still trips it.
+   *
+   * The carousel itself is no longer this number's business because it now renders
+   * *below* the anchor; `scrollHeight` covers it, and the window there is 1400 px
+   * wide, so a section vanishing from the feed still fails this gate — just by the
+   * number that is allowed to see it.
+   */
+  feedOffsetMin: 281,
+  feedOffsetMax: 351,
   /*
    * ROUND 159 — and this is the number that proves the harness was lying.
    *
