@@ -166,7 +166,7 @@ export function resolveCartPillVisibility(input: CartPillVisibilityInput): CartP
 export type CartPillMode =
   /** Ready to check out; CTA opens the basket. */
   | 'ready'
-  /** Something is wrong with the basket (invalid line, multi-store, short of the minimum). */
+  /** Something is wrong with the basket (invalid line, short of the minimum). */
   | 'blocked'
   /** The device is offline; totals are cached and checkout is not claimed. */
   | 'offline';

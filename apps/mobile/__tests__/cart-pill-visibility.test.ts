@@ -222,10 +222,17 @@ test('broken lines are excluded from the total instead of priced at zero', () =>
   assert.equal(result.checkoutReady, false);
 });
 
-test('a basket spanning two shops cannot be placed, so it is not ready', () => {
+test('a basket spanning two shops is placeable — one order per shop', () => {
   const result = validity.deriveCartValidity([line(), line({ productId: 'p2', storeId: 's2' })]);
-  assert.deepEqual(result.problems, ['multi-store']);
-  assert.equal(result.checkoutReady, false);
+  assert.deepEqual(result.problems, []);
+  assert.equal(result.subtotalPaise, 20000);
+  assert.equal(result.checkoutReady, true);
+  // The pill must not paint a valid multi-shop basket red: the backend places
+  // one order per shop (migration 244 + placeBasketFlow).
+  assert.equal(
+    rules.resolveCartPillMode({ offline: false, checkoutReady: result.checkoutReady }),
+    'ready',
+  );
 });
 
 test('verified means the server answered for every line, and nothing less', () => {
