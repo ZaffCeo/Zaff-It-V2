@@ -2,6 +2,7 @@ import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 import { z } from 'npm:zod@^4.6.7';
 
 import { withRequestLog } from '../_shared/log.ts';
+import { CircuitBreaker, fetchWithTimeout } from '../_shared/resilience.ts';
 
 /**
  * The three welcome codes.
@@ -12,6 +13,21 @@ import { withRequestLog } from '../_shared/log.ts';
  * priced without the campaign's rules.
  */
 const WELCOME_CAMPAIGN_CODES = new Set(['WELCOME30', 'WELCOME50', 'WELCOMEFREE']);
+
+/**
+ * Razorpay answers an order create in well under a second; eight is already
+ * generous. Without a deadline the request waits on the socket, and the order
+ * and its payment row sit `created` with stock reserved until someone notices.
+ */
+const RAZORPAY_TIMEOUT_MS = 8_000;
+const RAZORPAY_ORDERS_URL = 'https://api.razorpay.com/v1/orders';
+
+/* Per-isolate, like `providerCooldown.ts`: four failures in a row and the next
+ * requests fail fast for 20 s instead of each paying the same 8 s deadline. */
+const razorpayBreaker = new CircuitBreaker('razorpay', {
+  failureThreshold: 4,
+  cooldownMs: 20_000,
+});
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -312,30 +328,42 @@ Deno.serve(
         const rzpKeyId = Deno.env.get('RAZORPAY_KEY_ID');
         const rzpKeySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
         if (rzpKeyId && rzpKeySecret) {
-          const rzpRetry = await fetch('https://api.razorpay.com/v1/orders', {
-            method: 'POST',
-            headers: {
-              Authorization: `Basic ${btoa(`${rzpKeyId}:${rzpKeySecret}`)}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              amount: existingOrder.total_paise,
-              currency: 'INR',
-              receipt: existingOrder.order_number,
-              notes: { order_id: existingOrder.id, customer_id: customerId, retry: 'true' },
-            }),
-          });
-          if (!rzpRetry.ok) {
+          let rzpRetry: Response | null = null;
+          let rzpRetryError = '';
+          try {
+            rzpRetry = await razorpayBreaker.run(() =>
+              fetchWithTimeout(
+                RAZORPAY_ORDERS_URL,
+                {
+                  method: 'POST',
+                  headers: {
+                    Authorization: `Basic ${btoa(`${rzpKeyId}:${rzpKeySecret}`)}`,
+                    'Content-Type': 'application/json',
+                  },
+                  body: JSON.stringify({
+                    amount: existingOrder.total_paise,
+                    currency: 'INR',
+                    receipt: existingOrder.order_number,
+                    notes: { order_id: existingOrder.id, customer_id: customerId, retry: 'true' },
+                  }),
+                },
+                RAZORPAY_TIMEOUT_MS,
+              ),
+            );
+          } catch (err) {
+            rzpRetryError = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+          }
+          if (!rzpRetry || !rzpRetry.ok) {
             /* The stored order has no Razorpay order id and Razorpay will not give
              * us one. The previous release swallowed this and answered 200 with
              * `razorpay_order_id: null`, which the app then handed to the popup —
              * a dead end that reads as "checkout is broken". Say it instead, with
              * a code the app knows how to explain. The order is left alone: it is
              * the customer's, and a later retry with a working rail can pay it. */
-            const detail = await rzpRetry.text().catch(() => '');
+            const detail = rzpRetry ? await rzpRetry.text().catch(() => '') : rzpRetryError;
             log.error('razorpay order retry failed', {
               orderId: existingOrder.id,
-              status: rzpRetry.status,
+              status: rzpRetry?.status ?? 0,
               detail: detail.slice(0, 300),
             });
             return jsonError(
@@ -603,31 +631,46 @@ Deno.serve(
         );
       }
 
-      const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
-        method: 'POST',
-        headers: {
-          Authorization: `Basic ${btoa(`${rzpKeyId}:${rzpKeySecret}`)}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          amount: rpcOrder.total_paise,
-          currency: 'INR',
-          receipt: rpcOrder.order_number,
-          notes: { order_id: orderId, customer_id: customerId, payload_hash: payloadHash },
-        }),
-      });
+      let rzpRes: Response | null = null;
+      let rzpError = '';
+      try {
+        rzpRes = await razorpayBreaker.run(() =>
+          fetchWithTimeout(
+            RAZORPAY_ORDERS_URL,
+            {
+              method: 'POST',
+              headers: {
+                Authorization: `Basic ${btoa(`${rzpKeyId}:${rzpKeySecret}`)}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                amount: rpcOrder.total_paise,
+                currency: 'INR',
+                receipt: rpcOrder.order_number,
+                notes: { order_id: orderId, customer_id: customerId, payload_hash: payloadHash },
+              }),
+            },
+            RAZORPAY_TIMEOUT_MS,
+          ),
+        );
+      } catch (err) {
+        /* A deadline or an open breaker lands here, not in `!rzpRes.ok`. It used
+         * to be an unhandled throw, which skipped the compensation below and left
+         * the order and its payment row `created` with the stock still reserved. */
+        rzpError = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+      }
 
-      if (!rzpRes.ok) {
+      if (!rzpRes || !rzpRes.ok) {
         /* The order and its payment row were committed before Razorpay was called.
          * Leaving them behind is exactly how production collected four `created`
          * razorpay payments whose orders were cancelled days later: the customer
          * saw an error, the order looked real, and the reservation held stock.
          * Undo it through the order-cancel RPC so inventory comes back, then say
          * what happened in a code the app can translate. */
-        const detail = await rzpRes.text().catch(() => '');
+        const detail = rzpRes ? await rzpRes.text().catch(() => '') : rzpError;
         log.error('razorpay order create failed', {
           orderId,
-          status: rzpRes.status,
+          status: rzpRes?.status ?? 0,
           detail: detail.slice(0, 300),
         });
         const { error: cancelErr } = await userClient.rpc('cancel_order_and_release_stock', {
