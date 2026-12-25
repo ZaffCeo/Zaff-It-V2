@@ -11,10 +11,14 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, SURFACE_DARK, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
+import { APP_VARIANT } from '@/core/config/variant';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { ScreenHeader, SectionCard, type ChromeMode } from '@/components/Chrome';
 import { getTranslation } from '@/i18n';
+import { SellerOnboardingCard } from '@/features/merchant/components/SellerOnboardingCard';
+import { SellerAccountCard } from '@/features/merchant/components/SellerAccountCard';
+import { useSellerOnboardingStatus } from '@/features/merchant/hooks/useSellerOnboardingStatus';
 import { styles } from './merchantStoreStyles';
 import {
   PAISE_PER_RUPEE,
@@ -45,11 +49,13 @@ type ZoneRow = { id: string; code: string; name: string | null };
 
 export const MerchantStoreScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
-  const t = getTranslation(useAppStore((st) => st.language));
+  const t = getTranslation(language);
 
   const navigation = useNavigation<any>();
   const colorScheme = useAppStore((s) => s.colorScheme);
   const setRole = useAppStore((s) => s.setRole);
+  const setActivePersona = useAppStore((s) => s.setActivePersona);
+  const onboarding = useSellerOnboardingStatus();
   const mode: ChromeMode = colorScheme;
   const surface = colorScheme === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
@@ -267,11 +273,24 @@ export const MerchantStoreScreen: React.FC = () => {
       <ScreenHeader
         mode={mode}
         title="My Stores"
-        onBack={() => navigation.goBack()}
+        onBack={
+          navigation.canGoBack?.()
+            ? () => navigation.goBack()
+            : APP_VARIANT === 'customer' || APP_VARIANT === 'web'
+              ? () => {
+                  setActivePersona('customer');
+                  setRole('customer');
+                  navigation.getParent()?.navigate('HomeTab');
+                }
+              : undefined
+        }
         subtitle="Timings, min order & open status"
         right={
           <Pressable
-            onPress={() => void loadData()}
+            onPress={() => {
+              void loadData();
+              void onboarding.reload();
+            }}
             accessibilityRole="button"
             accessibilityLabel={t.msRefreshStoresA11y}
             style={[
@@ -284,27 +303,39 @@ export const MerchantStoreScreen: React.FC = () => {
         }
       />
       <ScrollView contentContainerStyle={styles.scroll}>
-        {/* Customer-mode switch — same account, 1-tap (persona workspace) */}
-        <Pressable
-          onPress={() => setRole('customer')}
-          accessibilityRole="button"
-          accessibilityLabel={t.msSwitchA11y}
-          style={[
-            styles.customerSwitchCard,
-            { backgroundColor: surface.surface2, borderColor: BRAND_COLORS.goldBorder },
-          ]}
-        >
-          <Ionicons name="cart-outline" size={18} color={BRAND_COLORS.goldenYellow} />
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.customerSwitchTitle, { color: surface.textPrimary }]}>
-              {t.msShoppingMode}
-            </Text>
-            <Text style={[styles.customerSwitchSub, { color: surface.textSecondary }]}>
-              {t.msSwitchToCustomerHint}
-            </Text>
-          </View>
-          <Ionicons name="swap-horizontal" size={18} color={BRAND_COLORS.goldenYellow} />
-        </Pressable>
+        {/* Store verification & onboarding readiness checklist */}
+        <SellerOnboardingCard
+          status={onboarding}
+          onGoToInventory={() => navigation.navigate('MerchantCatalog')}
+        />
+
+        {/* Customer-mode switch — only shown inside multi-role Customer / Web shell */}
+        {APP_VARIANT === 'customer' || APP_VARIANT === 'web' ? (
+          <Pressable
+            onPress={() => {
+              setActivePersona('customer');
+              setRole('customer');
+              navigation.getParent()?.navigate('HomeTab');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={t.msSwitchA11y}
+            style={[
+              styles.customerSwitchCard,
+              { backgroundColor: surface.surface2, borderColor: BRAND_COLORS.goldBorder },
+            ]}
+          >
+            <Ionicons name="cart-outline" size={18} color={BRAND_COLORS.goldenYellow} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.customerSwitchTitle, { color: surface.textPrimary }]}>
+                {t.msShoppingMode}
+              </Text>
+              <Text style={[styles.customerSwitchSub, { color: surface.textSecondary }]}>
+                {t.msSwitchToCustomerHint}
+              </Text>
+            </View>
+            <Ionicons name="swap-horizontal" size={18} color={BRAND_COLORS.goldenYellow} />
+          </Pressable>
+        ) : null}
         {note !== null ? (
           <View
             style={[
@@ -432,6 +463,7 @@ export const MerchantStoreScreen: React.FC = () => {
             </SectionCard>
           );
         })}
+        <SellerAccountCard />
       </ScrollView>
 
       {/* Store settings edit modal (backlog #5) */}
@@ -554,10 +586,10 @@ export const MerchantStoreScreen: React.FC = () => {
             </View>
 
             <View>
-              <Text style={[styles.editLabel, { color: surface.textMuted }]}>GSTIN (optional)</Text>
+              <Text style={[styles.editLabel, { color: surface.textMuted }]}>{t.msGstinLabel}</Text>
               <TextInput
                 value={editForm.gstin}
-                onChangeText={(t) => setEditForm((f) => ({ ...f, gstin: t.toUpperCase() }))}
+                onChangeText={(txt) => setEditForm((f) => ({ ...f, gstin: txt.toUpperCase() }))}
                 placeholder="08ABCDE1234F1Z5"
                 placeholderTextColor={surface.textMuted}
                 autoCapitalize="characters"
@@ -570,10 +602,7 @@ export const MerchantStoreScreen: React.FC = () => {
                   },
                 ]}
               />
-              <Text style={[styles.editHint, { color: surface.textMuted }]}>
-                GSTIN is stored for records only. A line-wise GST breakup on invoices arrives in
-                Phase 2.
-              </Text>
+              <Text style={[styles.editHint, { color: surface.textMuted }]}>{t.msGstinHint}</Text>
             </View>
 
             {editErr !== null ? <Text style={styles.editErr}>{editErr}</Text> : null}
@@ -586,7 +615,7 @@ export const MerchantStoreScreen: React.FC = () => {
                 style={[styles.editCancelBtn, { borderColor: surface.border }]}
               >
                 <Text style={[styles.editCancelText, { color: surface.textSecondary }]}>
-                  Cancel
+                  {t.cancelBtn}
                 </Text>
               </Pressable>
               <Pressable
@@ -600,7 +629,7 @@ export const MerchantStoreScreen: React.FC = () => {
                 ]}
               >
                 <Text style={[styles.editSaveText, { color: BRAND_COLORS.charcoalBlack }]}>
-                  {savingEdit ? 'Saving…' : 'Save'}
+                  {savingEdit ? t.msSavingBtn : t.msSaveBtn}
                 </Text>
               </Pressable>
             </View>

@@ -104,13 +104,22 @@ const PAYLOAD_LABELS: Record<string, string> = {
   services: 'Services',
   id_type: 'ID type',
   govt_id_last4: 'ID last-4',
+  aadhaar_last4: 'Aadhaar last-4',
   dl_last4: 'DL last-4',
+  pan_last4: 'PAN last-4',
+  vehicle_type: 'Vehicle type',
+  vehicle_number: 'Vehicle no.',
   vehicle: 'Vehicle',
+  zone: 'Zone',
   city: 'City',
+  pincode: 'Pincode',
   experience: 'Experience',
   business_name: 'Business',
+  store_name: 'Store',
+  upi_id: 'UPI ID',
   fssai: 'FSSAI',
   gstin: 'GSTIN',
+  kyc_doc_asset_id: 'KYC doc uploaded',
 };
 
 const STATUS_LABEL: Record<VStatus, string> = {

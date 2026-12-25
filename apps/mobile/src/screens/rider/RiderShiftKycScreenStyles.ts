@@ -21,15 +21,6 @@ import {
 export const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: SURFACE_DARK.background },
   container: { padding: SPACING.screenPadding, gap: SPACING.lg, paddingBottom: SPACING.xxl },
-  backChip: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(18,20,22,0.10)',
-    marginRight: 8,
-  },
   headerCard: {
     backgroundColor: SURFACE_DARK.surface1,
     borderRadius: RADII.lg,
@@ -100,15 +91,4 @@ export const styles = StyleSheet.create({
     color: STATUS_COLORS.warningBright,
     textAlign: 'center',
   },
-  goOnlineBtn: {
-    minHeight: TOUCH_TARGETS.riderActionHeight,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.electricGreen,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.lg,
-  },
-  goOnlineBtnLocked: { backgroundColor: SURFACE_DARK.surface3, opacity: 0.65 },
-  goOnlineBtnActive: { backgroundColor: BRAND_COLORS.electricGreen },
-  goOnlineBtnText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.onSuccess },
 });

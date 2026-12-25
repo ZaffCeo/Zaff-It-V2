@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
@@ -20,6 +21,11 @@ import { MerchantInsightsCard } from '@/features/merchant/components/MerchantIns
 import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
 import { MerchantSettlementCard } from '@/features/merchant/components/MerchantSettlementCard';
 import { SellerPlanCard } from '@/features/merchant/components/SellerPlanCard';
+import { SellerDashboardBanner } from '@/features/merchant/components/SellerOnboardingCard';
+import {
+  useSellerOnboardingStatus,
+  type SellerOnboardingStatus,
+} from '@/features/merchant/hooks/useSellerOnboardingStatus';
 
 /* The plan ladder is four cards x four terms: a lot of layout that a shopkeeper
    does not need on a cold start. Lazy, like the add-product sheet. */
@@ -40,9 +46,11 @@ export interface MerchantDashboardScreenProps {
   t: ReturnType<typeof getTranslation>;
   initialState?: ScreenLoadState;
   initialMetrics?: MerchantDashboardMetrics;
+  onboardingStatus?: SellerOnboardingStatus;
   onToggleStore?: (nextOpen: boolean) => Promise<void> | void;
   onOpenOrders?: () => void;
   onOpenInventory?: () => void;
+  onOpenStoreSetup?: () => void;
   onRefresh?: () => Promise<MerchantDashboardMetrics | void> | void;
 }
 
@@ -85,9 +93,11 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
   t,
   initialState = 'ready',
   initialMetrics = EMPTY_METRICS,
+  onboardingStatus,
   onToggleStore,
   onOpenOrders,
   onOpenInventory,
+  onOpenStoreSetup,
   onRefresh,
 }) => {
   const language = useAppStore((s) => s.language);
@@ -280,6 +290,9 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
 
         {/* Plan & trial — what the 5% becomes once a plan is on */}
         <SellerPlanCard storeId={metrics.storeId} onOpen={() => setPlanOpen(true)} />
+        {onboardingStatus && onOpenStoreSetup ? (
+          <SellerDashboardBanner status={onboardingStatus} onPress={onOpenStoreSetup} />
+        ) : null}
 
         {/* Today ledger (live settlement + order summary) */}
         <MerchantKhataCard />
@@ -451,20 +464,27 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
 };
 
 export const MerchantDashboardScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
   const language = useAppStore((st) => st.language);
   const t = getTranslation(language);
   const feed = useMerchantDashboard();
+  const onboarding = useSellerOnboardingStatus();
 
   return (
     <MerchantDashboardView
       t={t}
       initialState={feed.loading ? 'loading' : feed.error !== null ? 'error' : 'ready'}
       initialMetrics={feed.metrics}
+      onboardingStatus={onboarding}
       onToggleStore={async (nextOpen) => {
         await feed.toggleStore(nextOpen);
+        await onboarding.reload();
       }}
+      onOpenOrders={() => navigation.navigate('MerchantOrders')}
+      onOpenInventory={() => navigation.navigate('MerchantCatalog')}
+      onOpenStoreSetup={() => navigation.navigate('MerchantStore')}
       onRefresh={async () => {
-        await feed.reload();
+        await Promise.all([feed.reload(), onboarding.reload()]);
       }}
     />
   );

@@ -1122,7 +1122,6 @@ export interface TranslationDictionary {
   rkNoKycDocsBody: string;
   rkRefreshKyc: string;
   rkKycUnlockBody: string;
-  rkBackToDuty: string;
   rkCaptureSelfie: string;
   // Rider earnings — the screen the rider app was missing.
   reTitle: string;
@@ -2238,6 +2237,114 @@ export interface TranslationDictionary {
   otViewReceipt: string;
   otCallUnavailableMsg: string;
   searchSortBestMatch: string;
+
+  /* ── Seller & Rider Onboarding / KYC Completeness ── */
+  lsOrNewShop: string;
+  lsRegisterCta: string;
+  lsRegisterHint: string;
+  lsPhoneLabel: string;
+  lsA11yClaim: string;
+  lsA11yRegister: string;
+  lsA11ySignOut: string;
+
+  mrTitle: string;
+  mrSubtitle: string;
+  mrOwnerName: string;
+  mrOwnerPlaceholder: string;
+  mrBizName: string;
+  mrBizPlaceholder: string;
+  mrStoreName: string;
+  mrStorePlaceholder: string;
+  mrPhone: string;
+  mrPhonePlaceholder: string;
+  mrPhoneHint: string;
+  mrZone: string;
+  mrAddress: string;
+  mrAddressPlaceholder: string;
+  mrPincode: string;
+  mrKycSection: string;
+  mrKycSectionHint: string;
+  mrGstin: string;
+  mrFssai: string;
+  mrPanLast4: string;
+  mrUpi: string;
+  mrUpiPlaceholder: string;
+  mrSubmitting: string;
+  mrDoneTitle: string;
+  mrDoneBody: string;
+  mrOpenDashboard: string;
+  mrErrFields: string;
+  mrErrPincode: string;
+  mrErrZone: string;
+  mrErrGeneric: string;
+
+  soTitle: string;
+  soKycVerified: string;
+  soKycPending: string;
+  soKycRejected: string;
+  soKycNone: string;
+  soStepProfile: string;
+  soStepKyc: string;
+  soStepPayout: string;
+  soStepCatalog: string;
+  soStepOpen: string;
+  soPayoutVerified: string;
+  soPayoutPending: string;
+  soPayoutMissing: string;
+  soCatalogCount: string;
+  soAddProductsCta: string;
+  soStoreLive: string;
+  soStoreClosed: string;
+  soResubmitCta: string;
+  soUploadKycDoc: string;
+  soKycDocUploaded: string;
+  soUploadPendingHint: string;
+  soSubmitKycBtn: string;
+  soSubmittedOk: string;
+  soSubmittedErr: string;
+  soPendingLocked: string;
+  soDashBannerPending: string;
+  soDashBannerAction: string;
+
+  msGstinLabel: string;
+  msGstinHint: string;
+  msSaveBtn: string;
+  msSavingBtn: string;
+  msSignOut: string;
+  msSignOutHint: string;
+
+  raVehicleTypeLabel: string;
+  raVehicleBike: string;
+  raVehicleEv: string;
+  raVehicleAuto: string;
+  raZoneLabel: string;
+  raAadhaarLabel: string;
+  raAadhaarPlaceholder: string;
+  raUpiLabel: string;
+  raUpiPlaceholder: string;
+  raErrAadhaar: string;
+
+  rkHeaderEyebrow: string;
+  rkBadgeAllVerified: string;
+  rkBadgeActionNeeded: string;
+  rkSelfiePassed: string;
+  rkSelfieRequired: string;
+  rkRetakeSelfie: string;
+  rkSelfieFailed: string;
+  rkDocsTitle: string;
+  rkEditKycBtn: string;
+  rkSubmitKycBtn: string;
+  rkKycUpdateSaved: string;
+  rkKycUpdateErr: string;
+  rkPendingUpdateNote: string;
+  rkLabelDl: string;
+  rkLabelRc: string;
+  rkLabelAadhaar: string;
+  rkLabelUpi: string;
+  rkDetailMissing: string;
+  rkDetailVerified: string;
+  rkDetailUnderReview: string;
+  rkSignOutTitle: string;
 }
 
 /**
