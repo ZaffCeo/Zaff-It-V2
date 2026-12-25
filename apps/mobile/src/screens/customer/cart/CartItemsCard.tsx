@@ -17,6 +17,8 @@ import {
 } from '@zaff-it/shared/tokens';
 import { CARD_RADIUS, CARD_SHADOW, TABULAR, WARM } from '@zaff-it/shared/warm';
 
+import { CartSponsoredTile } from '@/features/cart/sponsored/CartSponsoredTile';
+
 import type { PriceDrift } from './priceDrift';
 import { PriceDriftLineMeta } from './PriceDriftBanner';
 
@@ -132,6 +134,8 @@ export const CartItemsCard: React.FC<CartItemsCardProps> = ({
           accessibilityLabel={t.cartSubToggleA11y}
         />
       </View>
+
+      <CartSponsoredTile />
     </View>
   );
 };
