@@ -106,6 +106,15 @@ export const en: TranslationDictionary = {
   addrSearchOsm: 'Search for a delivery address',
   addrRecipient: 'Recipient Name',
   addrPhone: 'Phone (+91...)',
+  addrErrSearchShort: 'Enter at least 3 characters — e.g. Station Road, Marble Mandi.',
+  addrErrNoMatch:
+    'No match found. Try the street or locality name, or enter the address manually below.',
+  addrErrLookupDown:
+    'Location lookup is unavailable right now. Enter the street details manually below.',
+  addrErrLine1: 'Please enter house/shop number and street name.',
+  addrErrPhone: 'Enter a 10-digit mobile number.',
+  addrErrPincode: 'Enter a 6-digit pincode.',
+  addrErrSave: 'Could not save address. Please try again.',
   addrHouse: 'House / Shop No., Street, Mohalla *',
   addrLandmark: 'Nearby Landmark (optional)',
   addrInstructions: 'Delivery instructions (e.g. Ring bell twice)',

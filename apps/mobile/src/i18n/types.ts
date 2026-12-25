@@ -199,6 +199,13 @@ export interface TranslationDictionary {
   addrSearchOsm: string;
   addrRecipient: string;
   addrPhone: string;
+  addrErrSearchShort: string;
+  addrErrNoMatch: string;
+  addrErrLookupDown: string;
+  addrErrLine1: string;
+  addrErrPhone: string;
+  addrErrPincode: string;
+  addrErrSave: string;
   addrHouse: string;
   addrLandmark: string;
   addrInstructions: string;
