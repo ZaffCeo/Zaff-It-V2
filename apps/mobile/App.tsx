@@ -145,6 +145,9 @@ export default function App(): React.JSX.Element {
       if (!isMounted) return;
       const user = data.session?.user ?? null;
       if (user) {
+        if (APP_VARIANT === 'seller' || APP_VARIANT === 'rider') {
+          useAppStore.getState().completeOnboarding();
+        }
         const metaRole = user.app_metadata?.role as UserRole | undefined;
         setSession(user.id, user.phone ?? null, metaRole ?? 'customer');
       }
@@ -153,6 +156,9 @@ export default function App(): React.JSX.Element {
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       const user = session?.user ?? null;
       if (user) {
+        if (APP_VARIANT === 'seller' || APP_VARIANT === 'rider') {
+          useAppStore.getState().completeOnboarding();
+        }
         const metaRole = user.app_metadata?.role as UserRole | undefined;
         setSession(user.id, user.phone ?? null, metaRole ?? 'customer');
       } else {

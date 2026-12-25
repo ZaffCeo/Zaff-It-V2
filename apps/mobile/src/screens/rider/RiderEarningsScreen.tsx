@@ -30,11 +30,13 @@
  */
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { APP_VARIANT } from '@/core/config/variant';
 import { formatPaise } from '@zaff-it/shared/money';
 import { getTranslation } from '@/i18n';
 import type { AppLanguage } from '@/i18n/types';
@@ -149,6 +151,7 @@ export const RiderEarningsView: React.FC<RiderEarningsScreenProps> = ({
   now,
   language = 'en',
 }) => {
+  const navigation = useNavigation<any>();
   /* Both of these are props: the wrapper owns the load, so duplicating them into
    * state would need an effect to re-sync them — a re-render for every refresh and
    * a second source of truth for money. */
@@ -206,7 +209,15 @@ export const RiderEarningsView: React.FC<RiderEarningsScreenProps> = ({
 
   const header = (
     <View style={styles.headerRow}>
-      <ScreenBackChip />
+      <ScreenBackChip
+        fallback={() => {
+          if (APP_VARIANT === 'rider') {
+            navigation.navigate('RiderDuty');
+          } else {
+            useAppStore.getState().setRole('customer');
+          }
+        }}
+      />
       <View style={styles.headerText}>
         <Text style={styles.title}>{t.reTitle}</Text>
         <Text style={styles.subtitle}>{t.reSubtitle}</Text>

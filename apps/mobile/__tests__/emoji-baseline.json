@@ -28,7 +28,6 @@
   "apps/mobile/src/screens/customer/discovery/SearchResultCard.tsx": 1,
   "apps/mobile/src/screens/customer/discovery/UniversalSearchScreen.tsx": 1,
   "apps/mobile/src/screens/customer/discovery/searchData.ts": 6,
-  "apps/mobile/src/screens/customer/merchant/MerchantRegistrationScreen.tsx": 1,
   "apps/mobile/src/screens/customer/orders/RatingTipScreen.tsx": 10,
   "apps/mobile/src/screens/customer/services/LaundryScreen.tsx": 3,
   "apps/mobile/src/screens/customer/services/ServicesScreen.tsx": 4,

@@ -203,7 +203,7 @@ const ZaffMedsScreen = lazy(() =>
   })),
 );
 const MerchantRegistrationScreen = lazy(() =>
-  import('@/screens/customer/merchant/MerchantRegistrationScreen').then((m) => ({
+  import('@/screens/merchant/MerchantRegistrationScreen').then((m) => ({
     default: m.MerchantRegistrationScreen,
   })),
 );

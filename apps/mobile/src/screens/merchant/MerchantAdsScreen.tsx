@@ -1,10 +1,12 @@
 import React, { useCallback, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
+import { useNavigation } from '@react-navigation/native';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, SEMANTIC, SURFACE_DARK, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
+import { APP_VARIANT } from '@/core/config/variant';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
@@ -97,6 +99,7 @@ const formatsFor = (t: ReturnType<typeof getTranslation>): AdFormat[] => [
  * Spend stays Rs0 until founder sets CPC/CPM; budget = prepaid amount by construction.
  */
 export const MerchantAdsScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
   const language = useAppStore((s) => s.language);
   const colorScheme = useAppStore((s) => s.colorScheme);
   const t = getTranslation(useAppStore((s) => s.language));
@@ -303,7 +306,17 @@ export const MerchantAdsScreen: React.FC = () => {
       style={[styles.screen, { backgroundColor: surface.background }]}
       edges={['top', 'left', 'right']}
     >
-      <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
+      <ScreenBackChip
+        fallback={() => {
+          if (APP_VARIANT === 'seller') {
+            navigation.navigate('MerchantDashboard');
+          } else {
+            useAppStore.getState().setActivePersona('customer');
+            useAppStore.getState().setRole('customer');
+            navigation.getParent()?.navigate('HomeTab');
+          }
+        }}
+      />
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>

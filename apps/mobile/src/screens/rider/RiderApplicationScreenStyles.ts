@@ -137,4 +137,23 @@ export const styles = StyleSheet.create({
   areaText: { flex: 1, gap: SPACING.xs },
   areaMap: { flexBasis: 148, flexGrow: 0, flexShrink: 1, width: 148 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACING.sm },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
+  chip: {
+    minHeight: TOUCH_TARGETS.minSize,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: SURFACE_DARK.border,
+    backgroundColor: SURFACE_DARK.surface2,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  chipActive: {
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    borderColor: BRAND_COLORS.goldenYellow,
+  },
+  chipText: { ...TYPOGRAPHY.captionMin, fontWeight: '700', color: SURFACE_DARK.textSecondary },
+  chipTextActive: { color: SURFACE_DARK.canvasLowest },
+  row: { flexDirection: 'row', gap: SPACING.sm },
+  col: { flex: 1, gap: SPACING.xs },
 });

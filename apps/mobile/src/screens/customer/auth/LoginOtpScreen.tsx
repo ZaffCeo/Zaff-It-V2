@@ -70,6 +70,7 @@ export const LoginOtpScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const setLanguage = useAppStore((s) => s.setLanguage);
   const setSession = useAppStore((s) => s.setSession);
+  const completeOnboarding = useAppStore((s) => s.completeOnboarding);
   /*
    * Untyped on purpose. This screen is shared by all three apps, whose stacks
    * have different route lists, and the only thing it does with `navigation` is
@@ -148,6 +149,7 @@ export const LoginOtpScreen: React.FC = () => {
    * as a second route. Root-level (non-guest) usage has nothing to pop.
    */
   const completeSignIn = (id: string, phone: string, nextRole: UserRole) => {
+    completeOnboarding();
     setSession(id, phone, nextRole);
     if (navigation.canGoBack()) {
       navigation.goBack();

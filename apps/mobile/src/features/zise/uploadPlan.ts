@@ -41,7 +41,8 @@ export interface PickedAsset {
   mimeType?: string | null;
 }
 
-export type PhotoPurpose = 'product_image' | 'shop_logo' | 'shop_banner';
+export type PhotoPurpose =
+  'product_image' | 'shop_logo' | 'shop_banner' | 'merchant_kyc' | 'rider_shift_selfie';
 
 export interface UploadPlan {
   purpose: PhotoPurpose;

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
+import { useNavigation } from '@react-navigation/native';
 import { FlatList, Modal, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +14,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { APP_VARIANT } from '@/core/config/variant';
 import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
 import { ErrorRetryBanner } from '@/components/StateViews';
@@ -81,6 +83,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
   onRefresh,
   feed,
 }) => {
+  const navigation = useNavigation<any>();
   const language = useAppStore((s) => s.language);
   const [loadState, setLoadState] = useState<OrdersLoadState>(initialState);
   const [orders, setOrders] = useState<MerchantOrderRecord[]>(initialOrders);
@@ -174,7 +177,17 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
+      <ScreenBackChip
+        fallback={() => {
+          if (APP_VARIANT === 'seller') {
+            navigation.navigate('MerchantDashboard');
+          } else {
+            useAppStore.getState().setActivePersona('customer');
+            useAppStore.getState().setRole('customer');
+            navigation.getParent()?.navigate('HomeTab');
+          }
+        }}
+      />
       {feed?.error != null ? (
         <ErrorRetryBanner
           message={feed.error}
