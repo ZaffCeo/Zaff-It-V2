@@ -575,7 +575,7 @@ export const StoreDetailScreen: React.FC = () => {
             else navigation.navigate('CustomerTabs' as never);
           }}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t.a11yBack}
           style={styles.backBtn}
         >
           <Ionicons name="arrow-back" size={22} color={D.textPrimary} />

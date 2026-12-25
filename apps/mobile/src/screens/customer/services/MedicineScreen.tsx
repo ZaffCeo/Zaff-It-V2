@@ -336,7 +336,7 @@ export const MedicineScreen: React.FC = () => {
             <Pressable
               onPress={() => navigation.goBack()}
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={t.a11yBack}
               hitSlop={10}
               style={styles.backBtn}
             >

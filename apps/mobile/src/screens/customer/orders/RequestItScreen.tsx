@@ -270,7 +270,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
         <Pressable
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t.a11yBack}
           style={styles.backBtn}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >

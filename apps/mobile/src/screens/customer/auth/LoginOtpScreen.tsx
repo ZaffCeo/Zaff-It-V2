@@ -679,7 +679,7 @@ export const LoginOtpScreen: React.FC = () => {
                     <Pressable
                       onPress={goToOptions}
                       accessibilityRole="button"
-                      accessibilityLabel="Back"
+                      accessibilityLabel={t.a11yBack}
                       style={styles.backLink}
                       hitSlop={8}
                     >
@@ -934,7 +934,7 @@ export const LoginOtpScreen: React.FC = () => {
               <Pressable
                 onPress={handleBack}
                 accessibilityRole="button"
-                accessibilityLabel="Back"
+                accessibilityLabel={t.a11yBack}
                 style={styles.hiddenBack}
                 hitSlop={10}
               >

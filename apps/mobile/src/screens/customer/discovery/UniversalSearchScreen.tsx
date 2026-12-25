@@ -455,7 +455,7 @@ export const UniversalSearchScreen: React.FC = () => {
         <Pressable
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t.a11yBack}
           style={styles.backBtn}
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
@@ -515,7 +515,7 @@ export const UniversalSearchScreen: React.FC = () => {
       {errorMsg ? (
         <ErrorRetryBanner
           message={errorMsg}
-          retryLabel="Retry"
+          retryLabel={t.retryBtn}
           onRetry={() => runSearch(query)}
           mode="light"
         />
@@ -543,7 +543,7 @@ export const UniversalSearchScreen: React.FC = () => {
                     accessibilityLabel={t.a11yClearRecents}
                   >
                     <Text style={[styles.clearText, { color: BRAND_COLORS.goldenYellow }]}>
-                      Clear
+                      {t.searchClearHistory}
                     </Text>
                   </Pressable>
                 </View>

@@ -219,7 +219,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           hitSlop={4}
           onPress={() => navigation.goBack()}
           style={styles.backBtn}
-          accessibilityLabel="Back"
+          accessibilityLabel={t.a11yBack}
         >
           <Ionicons name="arrow-back" size={20} color={surface.textPrimary} />
         </Pressable>

@@ -330,7 +330,7 @@ export const AddressBookScreen: React.FC = () => {
         {errorMsg !== null ? (
           <ErrorRetryBanner
             message={errorMsg}
-            retryLabel="Retry"
+            retryLabel={t.retryBtn}
             onRetry={loadAddresses}
             mode="light"
           />
