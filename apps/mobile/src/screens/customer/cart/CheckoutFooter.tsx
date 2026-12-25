@@ -1,35 +1,41 @@
 /**
- * The checkout footer: the price-movement notice and the swipe that pays.
+ * The checkout footer: the price-movement notice and the fixed primary pay button.
  *
- * Extracted from `CartCheckoutScreen` for two reasons. The screen had reached its
- * line budget (950, see `docs/CODE_STRUCTURE.md`), and this block is the one part
- * of it that is pure presentation: it decides nothing about the order, it only
- * carries what the screen already decided — whether the quote drifted, whether the
- * payment is in flight, and what the swipe should say.
- *
- * The amount arrives formatted rather than as paise: the app has exactly one money
- * formatter and a footer that formatted its own number would be the second.
+ * Replaces the swipe slider with a responsive, accessible Obsidian & Gold button
+ * pinned to the bottom of checkout so one clean tap proceeds directly to Cash order
+ * placement or ZAFF-IT's Payment Page without accidental drag failures.
  */
 import React from 'react';
-import { View } from 'react-native';
-import { Text } from '@/components/LocalizedText';
-import type { SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { InfinitySplitLoopSlider } from '@/features/checkout/components/InfinitySplitLoopSlider';
+import { Text } from '@/components/LocalizedText';
+import {
+  BRAND_COLORS,
+  BRAND_GRADIENTS,
+  RADII,
+  SPACING,
+  TOUCH_TARGETS,
+  type SURFACE_CREAM,
+} from '@zaff-it/shared/tokens';
+import { PILL_RADIUS, PILL_SHADOW, TABULAR, WARM } from '@zaff-it/shared/warm';
+
 import { PriceDriftBanner } from './PriceDriftBanner';
 import { styles } from './styles';
 
 export interface CheckoutFooterProps {
   /** The amount, already formatted by the screen's formatter. */
   amountLabel: string;
-  /** Accessibility verb, e.g. "Slide to Pay". */
+  /** Primary action verb, e.g. "Proceed to Pay" / "Place Cash Order". */
   ctaLabel: string;
-  /** Retained for caller compatibility; slider shows spinner automatically while submitting. */
+  /** Optional micro-context below the primary verb, e.g. "UPI (Fastest)". */
+  subLabel?: string;
+  /** Label shown while an order/payment request is in flight. */
   waitingLabel?: string;
-  /** Prompt left of infinity glyph, e.g. "Slide ∞". */
-  promptLabel?: string;
-  /** Prompt suffix right of infinity glyph, e.g. "to Pay". */
-  promptSuffix?: string;
+  /** Payment context badge icon. */
+  mode?: 'online' | 'cod' | 'guest';
   /** Confirmed state, e.g. "Order Confirmed". */
   confirmedLabel: string;
   onSubmit: () => void;
@@ -41,9 +47,7 @@ export interface CheckoutFooterProps {
   formatPaise: (paise: number) => string;
   /** Optional bottom margin inset when tabs are shown. */
   bottomInset?: number;
-  /**
-   * Why the slider is dimmed, shown in the footer itself.
-   */
+  /** Why the button is dimmed, shown cleanly above the CTA. */
   blockedReason?: string | null;
   /** Reports the footer's height so the list can pad for it. */
   onHeight?: (height: number) => void;
@@ -53,8 +57,9 @@ export interface CheckoutFooterProps {
 export function CheckoutFooter({
   amountLabel,
   ctaLabel,
-  promptLabel = 'Slide ∞',
-  promptSuffix = 'to Pay',
+  subLabel,
+  waitingLabel = ctaLabel,
+  mode = 'online',
   confirmedLabel,
   onSubmit,
   submitting,
@@ -67,6 +72,10 @@ export function CheckoutFooter({
   onHeight,
   surface,
 }: CheckoutFooterProps): React.ReactElement {
+  const insets = useSafeAreaInsets();
+  const isDisabled = blocked || submitting || paid;
+  const badgeIcon = mode === 'cod' ? 'cash-outline' : mode === 'guest' ? 'person-outline' : 'flash';
+
   return (
     <>
       <PriceDriftBanner drift={drift} formatPaise={formatPaise} />
@@ -75,33 +84,218 @@ export function CheckoutFooter({
         onLayout={(event) => onHeight?.(event.nativeEvent.layout.height)}
         style={[
           styles.bottomBar,
+          localStyles.footerShell,
           {
             backgroundColor: surface.surface1,
-            borderTopColor: surface.border,
+            borderTopColor: WARM.sandBorder,
             marginBottom: bottomInset,
+            paddingBottom: Math.max(SPACING.md, insets.bottom),
           },
         ]}
       >
         {blocked && blockedReason ? (
-          <Text style={[styles.blockedReason, { color: surface.textMuted }]}>{blockedReason}</Text>
+          <View style={localStyles.reasonPill}>
+            <Ionicons
+              name="information-circle-outline"
+              size={15}
+              color={BRAND_COLORS.goldPressedText}
+            />
+            <Text style={localStyles.reasonText} numberOfLines={2}>
+              {blockedReason}
+            </Text>
+          </View>
         ) : null}
+
         <View style={styles.bottomCtaWrap}>
-          <InfinitySplitLoopSlider
-            amountLabel={amountLabel}
-            promptLabel={promptLabel}
-            promptSuffix={promptSuffix}
-            confirmedLabel={confirmedLabel}
-            accessibilityLabel={`${ctaLabel} ${amountLabel}`}
-            onComplete={onSubmit}
-            disabled={blocked}
-            isLoading={submitting}
-            paid={paid}
-            testID="checkout-pay-button"
-          />
+          {paid ? (
+            <View
+              testID="checkout-cta-confirmed"
+              accessibilityRole="button"
+              accessibilityState={{ disabled: true }}
+              accessibilityLiveRegion="polite"
+              accessibilityLabel={`${confirmedLabel} ${amountLabel}`}
+              style={[localStyles.ctaBase, localStyles.ctaPaid]}
+            >
+              <View style={localStyles.paidIconWrap} accessibilityElementsHidden>
+                <Ionicons name="checkmark" size={18} color={WARM.mintInk} />
+              </View>
+              <Text style={localStyles.paidText} numberOfLines={1}>
+                {confirmedLabel} • {amountLabel}
+              </Text>
+            </View>
+          ) : (
+            <Pressable
+              testID="checkout-pay-button"
+              onPress={onSubmit}
+              disabled={isDisabled}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: blocked, busy: submitting }}
+              accessibilityLabel={`${ctaLabel} ${amountLabel}`}
+              style={({ pressed }) => [
+                localStyles.ctaBase,
+                localStyles.ctaObsidian,
+                blocked ? localStyles.ctaBlocked : null,
+                pressed && !isDisabled ? localStyles.ctaPressed : null,
+              ]}
+            >
+              <LinearGradient
+                colors={[...BRAND_GRADIENTS.goldWarm]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={localStyles.leadBadge}
+              >
+                {submitting ? (
+                  <ActivityIndicator size="small" color={WARM.ink} />
+                ) : (
+                  <Ionicons name={badgeIcon} size={18} color={WARM.ink} />
+                )}
+              </LinearGradient>
+
+              <View style={localStyles.labelCol}>
+                <Text style={localStyles.ctaTitle} numberOfLines={1}>
+                  {submitting ? waitingLabel : ctaLabel}
+                </Text>
+                {!submitting && subLabel ? (
+                  <Text style={localStyles.ctaSub} numberOfLines={1}>
+                    {subLabel}
+                  </Text>
+                ) : null}
+              </View>
+
+              <LinearGradient
+                colors={[...BRAND_GRADIENTS.goldWarm]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={localStyles.amountPill}
+              >
+                <Text style={localStyles.amountText} numberOfLines={1}>
+                  {amountLabel}
+                </Text>
+                <Ionicons name="arrow-forward" size={15} color={WARM.ink} />
+              </LinearGradient>
+            </Pressable>
+          )}
         </View>
       </View>
     </>
   );
 }
+
+const localStyles = StyleSheet.create({
+  footerShell: {
+    shadowColor: WARM.shadow,
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: -4 },
+    elevation: 6,
+  },
+  reasonPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: 6,
+    marginBottom: SPACING.sm,
+    borderRadius: RADII.md,
+    backgroundColor: WARM.sandTint,
+    borderWidth: 1,
+    borderColor: BRAND_COLORS.goldBorder,
+  },
+  reasonText: {
+    flexShrink: 1,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
+    color: BRAND_COLORS.goldPressedText,
+    textAlign: 'center',
+  },
+  ctaBase: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: TOUCH_TARGETS.primaryCtaHeight + 4,
+    paddingVertical: 8,
+    paddingLeft: 10,
+    paddingRight: 10,
+    borderRadius: PILL_RADIUS,
+    gap: SPACING.sm,
+    ...PILL_SHADOW,
+  },
+  ctaObsidian: {
+    backgroundColor: WARM.ink,
+    borderWidth: 1.5,
+    borderColor: WARM.gold,
+  },
+  ctaPaid: {
+    justifyContent: 'center',
+    backgroundColor: WARM.mintInk,
+    borderWidth: 1.5,
+    borderColor: WARM.mintDot,
+  },
+  ctaBlocked: {
+    opacity: 0.52,
+  },
+  ctaPressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.99 }],
+  },
+  leadBadge: {
+    width: 38,
+    height: 38,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  labelCol: {
+    flex: 1,
+    minWidth: 0,
+    justifyContent: 'center',
+  },
+  ctaTitle: {
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '800',
+    color: WARM.surface,
+  },
+  ctaSub: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '600',
+    color: BRAND_COLORS.goldenYellowLight,
+    marginTop: 1,
+  },
+  amountPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 40,
+    paddingHorizontal: 14,
+    borderRadius: PILL_RADIUS,
+    flexShrink: 0,
+  },
+  amountText: {
+    fontSize: 15,
+    lineHeight: 19,
+    fontWeight: '900',
+    color: WARM.ink,
+    ...TABULAR,
+  },
+  paidIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paidText: {
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '800',
+    color: WARM.surface,
+    ...TABULAR,
+  },
+});
 
 export default CheckoutFooter;
