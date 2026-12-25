@@ -1,0 +1,43 @@
+# Uptime probe — is the live web app answering?
+#
+# `verify-live.yml` already checks, once a day, that the deployed bundle matches
+# the committed one. That answers "is it the right build"; it does not answer
+# "is it up right now". A Worker that 500s on every request still fails that
+# check slowly, a day later. This one hits the cheap `/healthz` route the Worker
+# answers before touching the asset store, so a broken deploy or a bad
+# redirect shows up within ~15 minutes and GitHub notifies the repo.
+#
+# `/healthz` is a fixed JSON 200 with no build hash or binding name, so this
+# probe is safe to point a third-party monitor at too.
+name: Uptime probe
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+
+permissions: {}
+
+concurrency:
+  group: uptime-probe
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    name: GET /healthz
+    runs-on: ubuntu-latest
+    steps:
+      - name: Live web app answers 200 with ok:true (3 tries)
+        run: |
+          url="https://zaff-it-v2.ripplebitceo.workers.dev/healthz"
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o /tmp/health.json -w '%{http_code}' --max-time 10 "$url" || true)
+            if [ "$code" = "200" ] && grep -q '"ok":true' /tmp/health.json; then
+              echo "healthy: $code $(cat /tmp/health.json)"
+              exit 0
+            fi
+            echo "attempt $attempt failed (code=${code:-none}); retrying in 20s"
+            sleep 20
+          done
+          echo "::error::$url not healthy after 3 attempts"
+          exit 1

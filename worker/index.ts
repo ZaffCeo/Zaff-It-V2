@@ -99,6 +99,19 @@ const INTERNAL_ERROR_BODY = 'Zaff-It: internal error. Please retry in a moment.'
 
 export default {
   async fetch(request, env): Promise<Response> {
+    // Uptime probe. Answered before the asset lookup so a monitor gets a fast,
+    // cacheless 200 even while a deploy is swapping assets, and so the body
+    // carries no build hash or binding name an attacker could fingerprint.
+    if (new URL(request.url).pathname === '/healthz') {
+      return new Response(JSON.stringify({ ok: true, service: 'zaff-it-web' }), {
+        status: 200,
+        headers: {
+          'content-type': 'application/json; charset=utf-8',
+          'cache-control': 'no-store',
+          ...SECURITY_HEADERS,
+        },
+      });
+    }
     try {
       const response = await env.ASSETS.fetch(request);
       // Immutable hashed assets keep the client's cache; HTML must revalidate.
