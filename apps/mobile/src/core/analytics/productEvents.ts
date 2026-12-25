@@ -38,3 +38,9 @@ export function trackCheckoutStarted(itemCount: number, subtotalPaise: number): 
   if (itemCount <= 0) return;
   track('checkout_started', { item_count: itemCount, subtotal_paise: subtotalPaise });
 }
+
+/** The funnel's last step. Per store-group order: a split basket places several. */
+export function trackOrderPlaced(itemCount: number): void {
+  if (itemCount <= 0) return;
+  track('order_placed', { item_count: itemCount });
+}

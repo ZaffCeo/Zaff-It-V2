@@ -60,8 +60,9 @@ installRelaySink();
  * The first real call site. One event, at boot, so the analytics seam is exercised by
  * the app rather than only by its tests — a module nobody calls is dead code with a
  * README. The rest of the vocabulary (`view_item`, `add_to_cart`, `search`,
- * `search_no_results`, `checkout_started`) is wired where those actions happen, which
- * is the next slice; each one is a two-line change now that the seam exists.
+ * `search_no_results`, `checkout_started`, `order_placed`) is wired where those
+ * actions happen, which is the next slice; each one is a two-line change now that
+ * the seam exists.
  */
 track('app_open', {
   variant: Constants?.expoConfig?.slug ?? 'customer',

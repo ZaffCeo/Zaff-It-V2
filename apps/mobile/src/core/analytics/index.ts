@@ -20,6 +20,7 @@ export type { AnalyticsSink } from './analytics.ts';
 export {
   trackAddToCart,
   trackCheckoutStarted,
+  trackOrderPlaced,
   trackProductView,
   trackSearch,
 } from './productEvents.ts';
