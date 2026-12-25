@@ -29,6 +29,7 @@ import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
+import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { formatPaise } from '@zaff-it/shared/money';
 
@@ -264,6 +265,7 @@ export const StoreDetailScreen: React.FC = () => {
 
   const openProduct = (row: CatalogueRow) => {
     navigation.navigate('ProductDetail', {
+      productId: row.product_id,
       product: {
         product_id: row.product_id,
         store_id: storeId,
@@ -354,7 +356,7 @@ export const StoreDetailScreen: React.FC = () => {
           </View>
         </Pressable>
         <Pressable
-          hitSlop={5}
+          hitSlop={8}
           onPress={() => quickAdd(row)}
           disabled={oos || isOwnStore}
           accessibilityRole="button"
@@ -395,7 +397,7 @@ export const StoreDetailScreen: React.FC = () => {
   }, [visibleRows]);
 
   const sortChips: Array<{ id: SortMode; label: string }> = [
-    { id: 'suggested', label: '✨ Suggested' },
+    { id: 'suggested', label: 'Suggested' },
     { id: 'price_up', label: '₹ Price ↑' },
     { id: 'price_down', label: '₹ Price ↓' },
   ];
@@ -504,11 +506,17 @@ export const StoreDetailScreen: React.FC = () => {
                 style={[
                   styles.sortChip,
                   {
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 5,
                     backgroundColor: active ? BRAND_COLORS.goldenYellow : D.surface1,
                     borderColor: active ? BRAND_COLORS.goldenYellow : D.border,
                   },
                 ]}
               >
+                {chip.id === 'suggested' ? (
+                  <ZaffyMark size={13} color={active ? D.onPrimary : D.textPrimary} />
+                ) : null}
                 <Text
                   style={[styles.sortChipText, { color: active ? D.onPrimary : D.textPrimary }]}
                 >

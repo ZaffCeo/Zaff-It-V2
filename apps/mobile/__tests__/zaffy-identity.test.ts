@@ -260,7 +260,7 @@ test('the seeded cache rows hash to the same keys the code computes', async () =
   const { IDENTITY_ENTRIES } = await load();
 
   const sql = readFileSync(
-    new URL('../../../infrastructure/database/076_identity_answers_seed.sql', import.meta.url),
+    new URL('../../../infrastructure/database/245_zaffy_identity_answers_v2.sql', import.meta.url),
     'utf8',
   );
   const rows = [
@@ -281,15 +281,15 @@ test('the seeded cache rows hash to the same keys the code computes', async () =
     assert.equal(
       row.hash,
       expected,
-      `076 seeds ${row.language}/"${row.question}" with ${row.hash}, but cacheHash gives ${expected}. ` +
-        'Regenerate 076 from identity.ts — do not edit the hash.',
+      `245 seeds ${row.language}/"${row.question}" with ${row.hash}, but cacheHash gives ${expected}. ` +
+        'Regenerate 245 from identity.ts — do not edit the hash.',
     );
   }
   /* Every seeded topic must have a row in every language, or the matcher serves
    * an answer that the DB cache can never reproduce. */
   const topics = [...sql.matchAll(/'(identity:[a-z_]+)'/g)].map((m) => m[1]);
   for (const entry of seededTopics) {
-    assert.ok(topics.includes(`identity:${entry.topic}`), `076 has no rows for ${entry.topic}`);
+    assert.ok(topics.includes(`identity:${entry.topic}`), `245 has no rows for ${entry.topic}`);
   }
 });
 

@@ -13,6 +13,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 
 import { styles } from './styles';
 
@@ -45,25 +46,31 @@ export const AddressCard: React.FC<AddressCardProps> = ({
     onPress={onPress}
     accessibilityRole="button"
     accessibilityLabel={a11yLabel}
-    style={[
+    style={({ pressed }) => [
       styles.addressCard,
+      CARD_SHADOW,
       {
-        backgroundColor: surface.surface1,
-        borderColor: hasAddress ? BRAND_COLORS.electricGreen : BRAND_COLORS.goldenYellow,
+        backgroundColor: WARM.surface,
+        borderColor: hasAddress ? WARM.sandBorder : BRAND_COLORS.goldenYellow,
+        borderRadius: CARD_RADIUS,
+        borderWidth: hasAddress ? 1 : 1.5,
+        opacity: pressed ? 0.9 : 1,
       },
     ]}
   >
     <View style={styles.addressIconCircle}>
-      <Ionicons name="location" size={20} color={BRAND_COLORS.charcoalBlack} />
+      <Ionicons name="location" size={19} color={BRAND_COLORS.goldInkDeep} />
     </View>
     <View style={styles.addressTextWrap}>
-      <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]}>
-        {hasAddress ? titleWithAddress : titleWithoutAddress}
+      <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]} numberOfLines={1}>
+        {hasAddress && label !== null ? label : titleWithoutAddress}
       </Text>
-      <Text style={[styles.addressSubText, { color: surface.textMuted }]} numberOfLines={2}>
-        {hasAddress && label !== null ? label : hint}
+      <Text style={[styles.addressSubText, { color: surface.textMuted }]} numberOfLines={1}>
+        {hasAddress && label !== null ? titleWithAddress : hint}
       </Text>
     </View>
-    <Text style={styles.changeLinkText}>{hasAddress ? changeLabel : selectLabel}</Text>
+    <Text style={[styles.changeLinkText, { color: BRAND_COLORS.goldPressedText }]}>
+      {hasAddress ? changeLabel : selectLabel}
+    </Text>
   </Pressable>
 );

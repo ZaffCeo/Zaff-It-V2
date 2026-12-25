@@ -19,11 +19,11 @@
  * layout pass.
  */
 import { Dimensions, StyleSheet } from 'react-native';
-import { RADII } from '@zaff-it/shared/tokens';
+import { RADII, SPACING } from '@zaff-it/shared/tokens';
 
-import { GRID_GAP, cardWidthFor, columnsFor } from '../gridMath';
+import { GRID_GAP, cardWidthFor, columnsFor, rowCardWidthFor } from '../gridMath';
 
-export { GRID_GAP, cardWidthFor, columnsFor };
+export { GRID_GAP, cardWidthFor, columnsFor, rowCardWidthFor };
 
 /** Fallback only — the grid itself is fluid. See the note above. */
 export const CARD_WIDTH = Dimensions.get('window').width / 4;
@@ -33,6 +33,17 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: GRID_GAP,
+  },
+  rowOuterBleed: {
+    marginHorizontal: -SPACING.screenPadding,
+  },
+  rowContent: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: GRID_GAP,
+  },
+  rowContentBleed: {
+    paddingHorizontal: SPACING.screenPadding,
   },
 
   /* ── card ─────────────────────────────────────────────────────────────── */

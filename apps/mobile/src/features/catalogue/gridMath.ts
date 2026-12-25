@@ -21,8 +21,8 @@
 export const GRID_GAP = 8;
 const COLUMNS = 4;
 
-/** Measured threshold: 390dp (iPhone 14) still holds every label at four across. */
-const NARROW_BELOW = 380;
+/** Measured threshold: 360dp (336pt row) uses 3 cols; 390dp+ (358pt+ row) fits all 4 tiles per row. */
+const NARROW_BELOW = 350;
 const COLUMNS_NARROW = 3;
 
 /** Used for the single frame before the row has laid out. */
@@ -42,4 +42,26 @@ export const cardWidthFor = (rowWidth: number, fallback: number = FALLBACK_CARD_
   if (!Number.isFinite(rowWidth) || rowWidth <= 0) return fallback;
   const columns = columnsFor(rowWidth);
   return (rowWidth - GRID_GAP * (columns - 1)) / columns;
+};
+
+/**
+ * Single-line horizontal row card width: shows 4 cards plus a clear peek of the
+ * 5th on standard phones (380dp+), 3 cards plus a peek on compact phones, and
+ * scales cleanly on tablets.
+ */
+export const rowCardWidthFor = (
+  viewportWidth: number,
+  gutter: number = 16,
+  fallback: number = 82,
+): number => {
+  if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) return fallback;
+  if (viewportWidth >= 720) {
+    const fit8 = (viewportWidth - gutter * 2 - GRID_GAP * 7) / 8;
+    return Math.min(108, Math.max(82, fit8));
+  }
+  if (viewportWidth < 380) {
+    return Math.max(82, (viewportWidth - gutter - 36 - GRID_GAP * 3) / 3);
+  }
+  const width = (viewportWidth - gutter - 20 - GRID_GAP * 4) / 4;
+  return Math.max(80, Math.min(98, width));
 };

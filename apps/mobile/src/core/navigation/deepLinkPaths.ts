@@ -61,7 +61,11 @@ export const CUSTOMER_LINK_SCREENS: NonNullable<
     parse: { tier: parseTierParam },
   },
   CategoryDeepDive: { path: 'category/:category' },
-  ProductDetail: { path: 'product/:productId' },
+  ProductDetail: {
+    path: 'product/:productId',
+    stringify: { product: () => 'undefined' },
+  },
+  OrderTracking: { path: 'track/:orderId' },
   ReUse: { path: 'reuse' },
   UniversalSearch: { path: 'search' },
 };

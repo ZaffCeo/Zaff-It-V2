@@ -7,6 +7,7 @@
     "./types": "./src/types.ts",
     "./validation": "./src/validation.ts",
     "./tokens": "./src/tokens.ts",
+    "./warm": "./src/warm.ts",
     "./premium": "./src/premium.ts",
     "./money": "./src/money/index.ts",
     "./zise": "./src/zise.ts",

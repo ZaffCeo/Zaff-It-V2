@@ -11,7 +11,12 @@
  */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { GRID_GAP, cardWidthFor, columnsFor } from '../src/features/catalogue/gridMath.ts';
+import {
+  GRID_GAP,
+  cardWidthFor,
+  columnsFor,
+  rowCardWidthFor,
+} from '../src/features/catalogue/gridMath.ts';
 
 /** 360dp phone minus the 12pt screen padding on each side. */
 const NARROW_ROW = 360 - 24;
@@ -38,4 +43,19 @@ test('widths and gaps add back up to the row, at both densities', () => {
 
 test('an unmeasured row falls back to a positive width instead of NaN', () => {
   assert.ok(Number.isFinite(cardWidthFor(0)) && cardWidthFor(0) > 0);
+  assert.ok(Number.isFinite(rowCardWidthFor(0)) && rowCardWidthFor(0) > 0);
 });
+
+test('single-line category rows show 4 cards plus a peek of the 5th on phones', () => {
+  const w390 = rowCardWidthFor(390, 16);
+  assert.ok(w390 >= 80 && w390 <= 90, `390dp row card is ${w390}pt`);
+  const fifthStartsAt = 16 + w390 * 4 + GRID_GAP * 4;
+  assert.ok(fifthStartsAt < 380 && fifthStartsAt > 340, `5th card peek starts at ${fifthStartsAt}`);
+
+  const w360 = rowCardWidthFor(360, 16);
+  assert.ok(w360 >= 82, `360dp horizontal card stays wide enough for whole words (${w360}pt)`);
+
+  const wTablet = rowCardWidthFor(768, 16);
+  assert.ok(wTablet * 8 + GRID_GAP * 7 <= 768 - 32 + 0.01, 'all 8 tiles fit in one tablet row');
+});
+

@@ -16,10 +16,12 @@
  * and the screen owns `promoFeedback` because that message is also read by the
  * summary card above.
  */
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Text, TextInput } from '@/components/LocalizedText';
-import { Pressable, View } from 'react-native';
-import { BRAND_COLORS, STATUS_COLORS } from '@zaff-it/shared/tokens';
+import { Pressable, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { BRAND_COLORS, RADII, SPACING, STATUS_COLORS, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
+import { CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { styles } from './styles';
@@ -64,21 +66,62 @@ export const PromoCodeCard: React.FC<Props> = ({
   onFillPromo,
   surface,
 }) => {
-  /*
-   * The card reads the language itself rather than taking it as a prop: the checkout
-   * screen only hands it `surface` for theme, and threading a dictionary through every
-   * leaf would put the same line in five parents. It is the same store read the sheet
-   * and the account screen use.
-   */
   const t = getTranslation(useAppStore((s) => s.language));
+  const [expanded, setExpanded] = useState(appliedCode !== null || feedback !== null);
+
+  useEffect(() => {
+    if (appliedCode !== null || feedback !== null) {
+      setExpanded(true);
+    }
+  }, [appliedCode, feedback]);
+
+  if (!expanded) {
+    return (
+      <Pressable
+        onPress={() => setExpanded(true)}
+        accessibilityRole="button"
+        accessibilityLabel={t.cartHaveCoupon}
+        style={({ pressed }) => [localStyles.collapsedCard, pressed ? localStyles.pressed : null]}
+      >
+        <View style={localStyles.ticketBadge}>
+          <Ionicons name="pricetag" size={16} color={BRAND_COLORS.goldInkDeep} />
+        </View>
+        <Text style={localStyles.collapsedTitle} numberOfLines={1}>
+          {t.cartHaveCoupon}
+        </Text>
+        <Ionicons name="chevron-forward" size={18} color={WARM.muted} />
+      </Pressable>
+    );
+  }
+
   return (
     <View
       style={[
         styles.sectionCard,
-        { backgroundColor: surface.surface1, borderColor: surface.border },
+        localStyles.expandedCard,
+        { backgroundColor: surface.surface1, borderColor: WARM.sandBorder },
       ]}
     >
-      <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>{t.promoCardTitle}</Text>
+      <Pressable
+        onPress={() => {
+          if (appliedCode === null && feedback === null) setExpanded(false);
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={t.promoCardTitle}
+        style={localStyles.headerRow}
+      >
+        <View style={localStyles.ticketBadge}>
+          <Ionicons name="pricetag" size={15} color={BRAND_COLORS.goldInkDeep} />
+        </View>
+        <Text
+          style={[styles.sectionTitle, localStyles.headerTitle, { color: surface.textPrimary }]}
+        >
+          {t.promoCardTitle}
+        </Text>
+        {appliedCode === null && feedback === null ? (
+          <Ionicons name="chevron-up" size={18} color={WARM.muted} />
+        ) : null}
+      </Pressable>
       <View style={styles.promoRow}>
         <TextInput
           value={value}
@@ -122,9 +165,9 @@ export const PromoCodeCard: React.FC<Props> = ({
           onPress={() => onFillPromo(launchCoupon)}
           accessibilityRole="button"
           accessibilityLabel={t.promoLaunchOffer.replace('{code}', launchCoupon)}
-          style={[styles.promoLaunch, { borderColor: BRAND_COLORS.electricGreen }]}
+          style={[styles.promoLaunch, { borderColor: WARM.mintInk, backgroundColor: WARM.mintBg }]}
         >
-          <Text style={[styles.promoLaunchText, { color: BRAND_COLORS.electricGreen }]}>
+          <Text style={[styles.promoLaunchText, { color: WARM.mintInk }]}>
             {t.promoLaunchOffer.replace('{code}', launchCoupon)}
           </Text>
         </Pressable>
@@ -133,7 +176,7 @@ export const PromoCodeCard: React.FC<Props> = ({
         <Text
           style={[
             styles.promoFeedback,
-            { color: discountApplied ? BRAND_COLORS.electricGreen : surface.textMuted },
+            { color: discountApplied ? WARM.mintInk : surface.textMuted },
           ]}
         >
           {feedback}
@@ -142,3 +185,49 @@ export const PromoCodeCard: React.FC<Props> = ({
     </View>
   );
 };
+
+const localStyles = StyleSheet.create({
+  collapsedCard: {
+    minHeight: TOUCH_TARGETS.recommendedSize + 4,
+    backgroundColor: WARM.surface,
+    borderRadius: CARD_RADIUS,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    ...CARD_SHADOW,
+  },
+  expandedCard: {
+    borderRadius: CARD_RADIUS,
+    ...CARD_SHADOW,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  ticketBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: RADII.full,
+    backgroundColor: BRAND_COLORS.goldenYellowGlow,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  collapsedTitle: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '700',
+    color: WARM.ink,
+  },
+  headerRow: {
+    minHeight: TOUCH_TARGETS.minSize,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  headerTitle: {
+    flex: 1,
+  },
+});

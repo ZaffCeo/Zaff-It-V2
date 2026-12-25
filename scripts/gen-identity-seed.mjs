@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Regenerate `infrastructure/database/076_identity_answers_seed.sql` from
+ * Regenerate `infrastructure/database/245_zaffy_identity_answers_v2.sql` from
  * `supabase/functions/_shared/identity.ts`.
  *
  * ── WHY A GENERATOR AND NOT A HAND-WRITTEN FILE ─────────────────────────────
@@ -28,7 +28,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(ROOT, 'infrastructure/database/076_identity_answers_seed.sql');
+const OUT = join(ROOT, 'infrastructure/database/245_zaffy_identity_answers_v2.sql');
 
 const { IDENTITY_ENTRIES, TAGLINES } = await import(
   join(ROOT, 'supabase/functions/_shared/identity.ts')
@@ -68,7 +68,7 @@ const values = rows
   )
   .join(',\n');
 
-const file = `-- 076_identity_answers_seed.sql — Zaffy's own identity answers, pre-cached
+const file = `-- 245_zaffy_identity_answers_v2.sql — Zaffy's own identity answers, pre-cached
 --
 -- ⚠️  GENERATED FILE — do not edit by hand.
 --     Source: ${'`'}supabase/functions/_shared/identity.ts${'`'}

@@ -112,6 +112,7 @@ export default function ReorderRail() {
             accessibilityLabel={translateTemplate('Reorder {x0}', language, { x0: item.name })}
             onPress={() =>
               navigation.navigate('ProductDetail', {
+                productId: item.product_id,
                 product: {
                   product_id: item.product_id,
                   store_id: item.store_id,

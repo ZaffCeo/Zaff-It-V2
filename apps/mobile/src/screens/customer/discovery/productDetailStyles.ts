@@ -67,3 +67,26 @@ export const stylesSocial = StyleSheet.create({
   },
   text: { ...TYPOGRAPHY.bodySm, color: WARM.muted },
 });
+
+export const offerSheetStyles = StyleSheet.create({
+  list: { gap: 10, paddingBottom: 12 },
+  title: { ...TYPOGRAPHY.headlineMd, color: WARM.ink, marginBottom: 4 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: CARD_RADIUS,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    backgroundColor: WARM.surface,
+  },
+  rowActive: {
+    borderColor: BRAND_COLORS.goldenYellow,
+    backgroundColor: WARM.canvas,
+  },
+  info: { flex: 1, gap: 2, paddingRight: 10 },
+  store: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
+  stock: { ...TYPOGRAPHY.captionMin, color: WARM.muted },
+  price: { ...TYPOGRAPHY.headlineMd, color: WARM.ink, fontVariant: ['tabular-nums'] },
+});

@@ -364,7 +364,7 @@ export const UniversalSearchScreen: React.FC = () => {
       available_to_sell: row.available_to_sell,
       image_url: row.image_url,
     };
-    navigation.navigate('ProductDetail', { product: payload });
+    navigation.navigate('ProductDetail', { productId: payload.product_id, product: payload });
   };
 
   const openSponsored = (ad: SponsoredRow) => {
@@ -387,7 +387,7 @@ export const UniversalSearchScreen: React.FC = () => {
       available_to_sell: ad.available_to_sell,
       image_url: null,
     };
-    navigation.navigate('ProductDetail', { product: payload });
+    navigation.navigate('ProductDetail', { productId: payload.product_id, product: payload });
   };
 
   const formatPrice = (paise: number) => formatPaise(paise);

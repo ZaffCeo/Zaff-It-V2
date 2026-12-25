@@ -19,26 +19,19 @@
  *   3. Numbers are in dp. A radius or a shadow that differs by screen is how a
  *      "design system" quietly becomes twelve designs.
  */
+import { DARK_BASE } from './palette.ts';
 import { BRAND_FAMILY, RADIUS_ROLE, SPACING, SURFACE_CREAM, SURFACE_LIGHT } from './tokens.ts';
 
 /**
- * Leaf green — the brief's `#609E31`.
- *
- * Measured: white on it is **3.26:1**, so it may never carry a label. It is the
- * tint/fill/border/icon green: category tiles, the "+ ADD" pill's text colour
- * on white at 3.26:1… no — on white it is 3.26:1 as *text*, which is why the
- * additive action uses `cta` (`#4C7F27`, 4.80:1 with white, 5.47:1 as text on
- * white) and `leaf` is only ever a shape.
+ * Status Mint dot green (`#22C55E`, decorative check dots & progress rail).
+ * For Mint text labels use `WARM.mintInk` (`#137333`, 5.24:1 on `#E6F4EA`).
  */
-export const LEAF = '#609E31';
+export const LEAF = '#22C55E';
 
 /**
- * Soft sand — dividers, location-pill tint, highlight borders.
- *
- * 1.75:1 on the page: decoration only. A caption in sand is unreadable in
- * sunlight, which is the whole reason this file documents its own refusals.
+ * Hairline card border (`#EFECE6`) — clean 1dp separator on cream & white cards.
  */
-export const SAND = '#C7B3A2';
+export const SAND = '#EFECE6';
 
 /**
  * Warm terracotta — "offer / low stock / urgency" badges, white ink (4.73:1).
@@ -48,12 +41,10 @@ export const SAND = '#C7B3A2';
 export const OFFER = '#C74B13';
 
 /**
- * Muted gold — the brand mark, the ZAFF button's ring, premium accents.
- *
- * On the ink surface it is 5.96:1, which is where it is meant to live. On the
- * page it is a hairline, never a label.
+ * Amber Gold — `#F5A623` (`#FFD600 -> #F5A623` gradient brand stop).
+ * On Obsidian `#181A20` it measures 8.58:1 (AAA).
  */
-export const GOLD = '#BFAE56';
+export const GOLD = '#F5A623';
 
 /**
  * The ReUse band's colours, sampled from the founder's own sheet.
@@ -85,47 +76,46 @@ export const REUSE_ART = {
 } as const;
 
 /**
- * Ink gradient for the raised ZAFF button: olive-charcoal → deep leaf.
- *
- * **Three** stops, not two: `ZaffDisc` interpolates at `[0, 0.52, 1]`, and a
- * two-colour array against three locations renders as a single flat colour on
- * web (expo-linear-gradient pads rather than interpolates). The middle stop is
- * also the honest one — a two-stop ramp is a lit circle, three stops is a
- * moulded button, which is the same argument the gold disc's header makes.
+ * Obsidian gradient for dark chrome: `#181A20` → `#23262F` → `#2E323D`.
  */
-export const INK_GRADIENT = ['#31310F', '#3B4F17', '#4A6B22'] as const;
+export const INK_GRADIENT = ['#181A20', '#23262F', '#2E323D'] as const;
 
 /** The warm role map. Prefer these names over a literal anywhere else. */
 export const WARM = {
-  /** Page behind every card. Pinned by the palette (`#F1EEEA`). */
+  /** Page behind every card. Pinned by the palette (`#FDFBF7`). */
   canvas: SURFACE_CREAM.background,
   /** Card / sheet surface. Pure white, no tint: the cards are the quiet part. */
   surface: SURFACE_CREAM.surface1,
-  /** Ink, headings, prices. `#31310F` via the palette's ink pin. */
-  ink: SURFACE_CREAM.textPrimary,
-  /** Secondary text. */
-  muted: SURFACE_CREAM.textSecondary,
-  /** Tertiary / strikethrough / timestamps (AA on the page, not on a tint). */
+  /** Ink, headings, prices. Obsidian `#181A20`. */
+  ink: DARK_BASE,
+  /** Secondary text (`#5C5F66`, 6.19:1 on `#FDFBF7`). */
+  muted: '#5C5F66',
+  /** Tertiary / strikethrough / metadata floor (`>= 4.5:1` on cream/white). */
   faint: SURFACE_LIGHT.textMuted,
-  /** Primary action fill, white ink (AA). */
-  cta: BRAND_FAMILY.brand,
-  /** The action's pressed/hover shade, and its tint family. */
-  ctaHover: BRAND_FAMILY.brandHover,
-  ctaSoft: BRAND_FAMILY.brandSoft,
+  /** High-contrast primary action fill, white ink (17.39:1). */
+  cta: DARK_BASE,
+  /** The action's pressed/hover shade, and its soft mint/gold family. */
+  ctaHover: '#262932',
+  ctaSoft: '#E6F4EA',
   leaf: LEAF,
+  mintBg: '#E6F4EA',
+  mintInk: '#137333',
+  mintDot: '#22C55E',
   sand: SAND,
-  /** 18–22% sand, for banner/hero tints and the location pill. */
-  sandTint: 'rgba(199, 179, 162, 0.20)',
-  /** 35% sand, for 1dp dividers and card outlines. */
-  sandBorder: 'rgba(199, 179, 162, 0.35)',
+  /** Warm tint for chip fills & aurora highlights. */
+  sandTint: '#FFF6E0',
+  /** 1dp card outline / hairline (`#EFECE6`). */
+  sandBorder: '#EFECE6',
   offer: OFFER,
   gold: GOLD,
-  /** The one shadow colour: warm ink, never black. */
-  shadow: '#31310F',
+  goldStart: '#FFD600',
+  brand: BRAND_FAMILY.brand,
+  /** The one shadow colour: Obsidian warm ink. */
+  shadow: DARK_BASE,
 } as const;
 
-/** Card / sheet geometry. Two numbers, because the brief uses two. */
-export const CARD_RADIUS = 18;
+/** Card / sheet geometry. */
+export const CARD_RADIUS = 20;
 export const SHEET_RADIUS = 20;
 /** Full-pill radius for buttons, search, chips and badges. */
 export const PILL_RADIUS = RADIUS_ROLE.pill ?? 9999;
@@ -135,19 +125,14 @@ export const GUTTER = SPACING.lg;
 export const CARD_GAP = SPACING.md;
 
 /**
- * The card shadow, in one place.
- *
- * `shadowColor` is the warm ink at 6% — on the alabaster page a neutral grey
- * shadow reads dirty, and a stronger one would put a grey halo under white
- * cards. `elevation` is the Android equivalent; without it the cards are flat
- * there and the whole hierarchy disappears.
+ * The card shadow (`0 4px 16px rgba(24, 26, 32, 0.04)`).
  */
 export const CARD_SHADOW = {
   shadowColor: WARM.shadow,
-  shadowOpacity: 0.06,
-  shadowRadius: 12,
-  shadowOffset: { width: 0, height: 6 },
-  elevation: 3,
+  shadowOpacity: 0.04,
+  shadowRadius: 16,
+  shadowOffset: { width: 0, height: 4 },
+  elevation: 2,
 } as const;
 
 /** Same shadow, tighter — chips, floating pills, the sticky cart bar. */

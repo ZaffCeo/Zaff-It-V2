@@ -72,6 +72,8 @@ export function useShieldCodStatus(): {
     if (!isSupabaseConfigured()) return;
     setLoading(true);
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      if (!sessionData.session?.access_token) return;
       const { data, error } = await withTimeout(supabase.rpc('my_cod_status')).catch(() => ({
         data: null,
         error: new Error('timeout'),

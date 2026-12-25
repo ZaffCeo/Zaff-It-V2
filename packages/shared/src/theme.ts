@@ -204,28 +204,49 @@ export function deriveCreamSurfaces(spec: PaletteSpec) {
    * is allowed to borrow the brand hue.
    */
   const pinned = spec.canvas;
+  const isV2Cream = pinned?.toUpperCase() === '#FDFBF7';
   const background = pinned ?? oklchToHex({ l: 0.968, c: warm, h });
-  const cream = pinned
-    ? blend(background, WHITE, 0.42)
-    : oklchToHex({ l: 0.978, c: warm * 1.25, h });
+  const cream = isV2Cream
+    ? '#FFFDF9'
+    : pinned
+      ? blend(background, WHITE, 0.42)
+      : oklchToHex({ l: 0.978, c: warm * 1.25, h });
   const creamDeep = pinned ? shade(background, 0.05) : oklchToHex({ l: 0.955, c: warm * 1.6, h });
 
   const light = deriveLightSurfaces(spec);
 
   return {
     background,
-    heroTop: pinned
-      ? blend(background, spec.brand, 0.1)
-      : oklchToHex({ l: 0.94, c: warm * 1.9, h }),
-    heroBottom: pinned ? blend(background, WHITE, 0.5) : oklchToHex({ l: 0.972, c: warm * 1.1, h }),
+    heroTop: isV2Cream
+      ? '#FAF0D1'
+      : pinned
+        ? blend(background, spec.brand, 0.1)
+        : oklchToHex({ l: 0.94, c: warm * 1.9, h }),
+    heroBottom: isV2Cream
+      ? '#FDFBF7'
+      : pinned
+        ? blend(background, WHITE, 0.5)
+        : oklchToHex({ l: 0.972, c: warm * 1.1, h }),
     canvasLowest: WHITE,
     surface1: WHITE,
-    surface2: pinned ? shade(background, 0.05) : oklchToHex({ l: 0.949, c: warm * 0.5, h }),
+    surface2: isV2Cream
+      ? '#F7F4EE'
+      : pinned
+        ? shade(background, 0.05)
+        : oklchToHex({ l: 0.949, c: warm * 0.5, h }),
     surface3: pinned ? shade(background, 0.09) : oklchToHex({ l: 0.925, c: warm * 0.7, h }),
     cream,
     creamDeep,
-    creamBorder: pinned ? shade(background, 0.07) : oklchToHex({ l: 0.925, c: warm * 1.3, h }),
-    border: pinned ? shade(background, 0.08) : oklchToHex({ l: 0.922, c: warm * 0.9, h }),
+    creamBorder: isV2Cream
+      ? '#EFECE6'
+      : pinned
+        ? shade(background, 0.07)
+        : oklchToHex({ l: 0.925, c: warm * 1.3, h }),
+    border: isV2Cream
+      ? '#EFECE6'
+      : pinned
+        ? shade(background, 0.08)
+        : oklchToHex({ l: 0.922, c: warm * 0.9, h }),
     borderStrong: pinned ? shade(background, 0.15) : oklchToHex({ l: 0.882, c: warm * 1.1, h }),
     textPrimary: light.textPrimary,
     textSecondary: light.textSecondary,
@@ -387,7 +408,7 @@ export function deriveGlow(spec: PaletteSpec) {
  * Screens should ask for `SEMANTIC_RAMPS.success.textOnLight`, not a hex.
  */
 export function deriveSemanticRamp(base: string) {
-  const surface = tint(base, 0.86);
+  const surface = base === SEMANTIC.success ? '#E6F4EA' : tint(base, 0.86);
   return {
     base,
     hover: shade(base, 0.12),
@@ -398,7 +419,10 @@ export function deriveSemanticRamp(base: string) {
     /** On a light page. */
     textOnLight: ensureContrast(shade(base, 0.18), WHITE, AA_TEXT),
     /** On the tinted surface above. */
-    textOnSurface: ensureContrast(shade(base, 0.32), surface, AA_TEXT),
+    textOnSurface:
+      base === SEMANTIC.success
+        ? ensureContrast('#137333', surface, AA_TEXT)
+        : ensureContrast(shade(base, 0.32), surface, AA_TEXT),
     /** On charcoal. */
     textOnDark: ensureContrast(tint(base, 0.34), DARK_BASE, AA_TEXT),
     onBase: bestForeground(base, INK_CANDIDATES, AA_TEXT),

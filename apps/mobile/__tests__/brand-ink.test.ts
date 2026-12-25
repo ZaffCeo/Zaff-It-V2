@@ -29,6 +29,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, '../../..');
 
 const BRAND_FILL = /backgroundColor:\s*(BRAND_COLORS\.goldenYellow|BRAND_FAMILY\.brand)\b/;
+const WHITE_INK = /color:\s*BRAND_COLORS\.pureWhite\b/;
 const CHARCOAL_INK = /color:\s*BRAND_COLORS\.charcoalBlack\b/;
 const INK_SUFFIXES = ['Text', 'Txt', 'Label', 'Title', 'Ink', 'TextStyle'];
 
@@ -87,27 +88,33 @@ function sourceFiles(): string[] {
     );
 }
 
-test('the pair this rule exists for really does fail AA', () => {
+test('onBrand clears AA on the active brand while the opposite pole fails', () => {
+  const wrongInk =
+    BRAND_FAMILY.onBrand === BRAND_COLORS.pureWhite
+      ? BRAND_COLORS.charcoalBlack
+      : BRAND_COLORS.pureWhite;
   assert.ok(
     contrast(BRAND_FAMILY.onBrand, BRAND_FAMILY.brand) >= 4.5,
     'onBrand must clear AA on the brand fill',
   );
   assert.ok(
-    contrast(BRAND_COLORS.charcoalBlack, BRAND_FAMILY.brand) < 4.5,
-    'charcoal on brand is the failing pair',
+    contrast(wrongInk, BRAND_FAMILY.brand) < 4.5,
+    'opposite polarity ink must fail AA on the active brand fill',
   );
 });
 
-test('no style fills with the brand and inks with charcoal', () => {
+test('no style fills with the brand and inks with the failing pole', () => {
+  const expectWhite = BRAND_FAMILY.onBrand === BRAND_COLORS.pureWhite;
+  const badInkRe = expectWhite ? CHARCOAL_INK : WHITE_INK;
   const offenders: string[] = [];
   for (const file of sourceFiles()) {
     const blocks = styleBlocks(readFileSync(join(REPO, file), 'utf8'));
     for (const [key, body] of blocks) {
       if (!BRAND_FILL.test(body)) continue;
-      if (CHARCOAL_INK.test(body)) offenders.push(`${file}: ${key} (same object)`);
+      if (badInkRe.test(body)) offenders.push(`${file}: ${key} (same object)`);
       for (const suffix of INK_SUFFIXES) {
         const sibling = blocks.get(key + suffix);
-        if (sibling && CHARCOAL_INK.test(sibling))
+        if (sibling && badInkRe.test(sibling))
           offenders.push(`${file}: ${key + suffix} (ink for ${key})`);
       }
     }
@@ -115,20 +122,23 @@ test('no style fills with the brand and inks with charcoal', () => {
   assert.deepEqual(
     offenders,
     [],
-    `charcoal on a brand fill measures 3.84:1 — use BRAND_FAMILY.onBrand:\n${offenders.join('\n')}`,
+    `failing ink on a brand fill — use BRAND_FAMILY.onBrand instead:\n${offenders.join('\n')}`,
   );
 });
 
 test('the scan can see a violation it is given', () => {
+  const expectWhite = BRAND_FAMILY.onBrand === BRAND_COLORS.pureWhite;
+  const sampleInk = expectWhite ? 'charcoalBlack' : 'pureWhite';
+  const badInkRe = expectWhite ? CHARCOAL_INK : WHITE_INK;
   const sample = `export const styles = StyleSheet.create({
   pill: {
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
   pillText: {
-    color: BRAND_COLORS.charcoalBlack,
+    color: BRAND_COLORS.${sampleInk},
   },
 });`;
   const blocks = styleBlocks(sample);
   assert.ok(BRAND_FILL.test(blocks.get('pill') ?? ''));
-  assert.ok(CHARCOAL_INK.test(blocks.get('pillText') ?? ''));
+  assert.ok(badInkRe.test(blocks.get('pillText') ?? ''));
 });

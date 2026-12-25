@@ -79,8 +79,8 @@ export const TrackCenterPrompt: React.FC<TrackCenterPromptProps> = ({
         <ActivityIndicator color={C.spinner} size="small" />
       ) : (
         <Text style={sliderStyles.labelText}>
-          {promptLabel.replace('∞', '')}
-          <Text style={sliderStyles.infinityGlyph}>∞</Text> {promptSuffix} {amountLabel}
+          {promptLabel.replace('∞', '').trim()} <Text style={sliderStyles.infinityGlyph}>∞</Text>
+          {promptSuffix ? ` ${promptSuffix}` : ''} {amountLabel}
         </Text>
       )}
     </Animated.View>

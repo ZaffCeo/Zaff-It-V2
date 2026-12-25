@@ -114,8 +114,9 @@ test('the reporter buffer is bounded and returns copies', () => {
 });
 
 test('the retry button is a labelled, pressable control', () => {
+  assert.match(boundary, /getTranslation\(/);
   assert.match(boundary, /accessibilityRole="button"/);
-  assert.match(boundary, /accessibilityLabel=\{COPY\.retry\}/);
+  assert.match(boundary, /accessibilityLabel=\{t\[COPY\.retry\]\}/);
 });
 
 test('every colour comes from tokens', () => {
