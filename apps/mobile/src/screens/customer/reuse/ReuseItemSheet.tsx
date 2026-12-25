@@ -28,6 +28,7 @@ import { firstAsset } from '@zaff-it/shared/media';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withBusy } from '@/shared/utils/withBusy';
 import {
   distanceLabel,
   offerPresets,
@@ -120,17 +121,17 @@ export const ReuseItemSheet: React.FC<Props> = ({
       onDone(t.reuseSignIn);
       return;
     }
-    setBusy(true);
-    /* The database's INSERT policy re-checks the seller's floor and refuses a lowball
-     * that a modified client tries to send; this sheet only promises not to offer one. */
-    const { error } = await supabase.from('reuse_offers').insert({
-      listing_id: listing.id,
-      buyer_id: userId,
-      amount_paise: amountPaise,
-      kind,
-    });
-    setBusy(false);
-    if (error) {
+    /* The INSERT policy re-checks the seller's floor; this sheet only promises not to
+     * offer one. `withBusy` keeps the Send button alive when the insert rejects. */
+    const result = await withBusy(setBusy, async () =>
+      supabase.from('reuse_offers').insert({
+        listing_id: listing.id,
+        buyer_id: userId,
+        amount_paise: amountPaise,
+        kind,
+      }),
+    );
+    if (!result.ok || result.value.error) {
       onDone(t.reuseOfferFailed);
       return;
     }

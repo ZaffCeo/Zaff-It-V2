@@ -12,6 +12,7 @@
  */
 
 import { track } from './analytics.ts';
+import type { PaymentErrorKind } from '@/core/errors/paymentErrors';
 
 export function trackProductView(productId: string): void {
   track('view_item', { product_id: productId });
@@ -43,4 +44,9 @@ export function trackCheckoutStarted(itemCount: number, subtotalPaise: number): 
 export function trackOrderPlaced(itemCount: number): void {
   if (itemCount <= 0) return;
   track('order_placed', { item_count: itemCount });
+}
+
+/** A payment that did not complete, as the classifier's kind — never a sentence. */
+export function trackPaymentFailed(reason: PaymentErrorKind): void {
+  track('payment_failed', { reason });
 }

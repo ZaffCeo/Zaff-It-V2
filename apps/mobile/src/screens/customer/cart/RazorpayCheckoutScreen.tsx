@@ -11,6 +11,7 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { getRazorpayKeyId, isCheckoutConfigured } from '@/integrations/razorpay/checkout';
 import { verifyRazorpayPayment } from '@/core/api/payments';
+import { trackPaymentFailed } from '@/core/analytics';
 import {
   describePaymentError,
   paymentErrorCopy,
@@ -65,6 +66,10 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
    * happened to the money — a UPI daily limit used to read exactly like a decline.
    */
   const [failure, setFailure] = useState<PaymentErrorInfo | null>(null);
+  const fail = (info: PaymentErrorInfo) => {
+    trackPaymentFailed(info.kind);
+    setFailure(info);
+  };
   const [reloadKey, setReloadKey] = useState(0);
   const failureCopy = failure ? paymentErrorCopy(failure, t) : null;
 
@@ -146,7 +151,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
           return;
         }
         if (verification.reason === 'provider_failed') {
-          setFailure(
+          fail(
             describePaymentError({
               stage: 'failed',
               code: verification.providerErrorCode,
@@ -155,12 +160,12 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
           );
           return;
         }
-        setFailure(describePaymentError({ stage: 'unconfirmed' }));
+        fail(describePaymentError({ stage: 'unconfirmed' }));
       })();
       return;
     }
     if (data.type === 'failed') {
-      setFailure(
+      fail(
         describePaymentError({
           stage: 'failed',
           code: data.code,
@@ -172,7 +177,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     }
     if (data.type === 'dismissed') {
       /* Closed the window. Not a failure, and nothing was charged. */
-      setFailure(describePaymentError({ stage: 'dismissed' }));
+      fail(describePaymentError({ stage: 'dismissed' }));
       return;
     }
   };

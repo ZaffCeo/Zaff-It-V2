@@ -21,6 +21,7 @@ export {
   trackAddToCart,
   trackCheckoutStarted,
   trackOrderPlaced,
+  trackPaymentFailed,
   trackProductView,
   trackSearch,
 } from './productEvents.ts';

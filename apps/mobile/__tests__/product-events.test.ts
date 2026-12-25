@@ -8,7 +8,11 @@ import { beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { bufferedEvents, resetAnalyticsForTests } from '../src/core/analytics/index.ts';
-import { trackCheckoutStarted, trackOrderPlaced } from '../src/core/analytics/productEvents.ts';
+import {
+  trackCheckoutStarted,
+  trackOrderPlaced,
+  trackPaymentFailed,
+} from '../src/core/analytics/productEvents.ts';
 
 beforeEach(() => resetAnalyticsForTests());
 
@@ -34,4 +38,11 @@ test('order_placed carries only the item count', () => {
 test('an empty order records no order_placed', () => {
   trackOrderPlaced(0);
   assert.equal(bufferedEvents().length, 0);
+});
+
+test('payment_failed carries the reason code, not a message', () => {
+  trackPaymentFailed('upi_limit');
+  const [event] = bufferedEvents();
+  assert.equal(event?.name, 'payment_failed');
+  assert.deepEqual(event?.payload, { reason: 'upi_limit' });
 });

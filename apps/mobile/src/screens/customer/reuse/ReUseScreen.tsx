@@ -40,6 +40,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
+import { withBusy } from '@/shared/utils/withBusy';
 import { CrossLinkRow } from '@/components/CrossLinkRow';
 import { crossLinksFor } from '@/features/verticals/crossLinks';
 import {
@@ -369,12 +370,10 @@ export const ReUseScreen: React.FC = () => {
       setToast(t.reuseSignIn);
       return;
     }
-    setPosting(true);
-    const { error } = await supabase
-      .from('reuse_listings')
-      .insert(draftToRow(draft, userId, zone?.id ?? null));
-    setPosting(false);
-    if (error) {
+    const result = await withBusy(setPosting, async () =>
+      supabase.from('reuse_listings').insert(draftToRow(draft, userId, zone?.id ?? null)),
+    );
+    if (!result.ok || result.value.error) {
       setToast(t.reuseCouldNotPost);
       return;
     }
