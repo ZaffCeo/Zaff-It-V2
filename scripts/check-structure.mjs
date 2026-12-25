@@ -167,6 +167,22 @@ const SCREEN_LINE_BUDGET = {
 
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
   'screens/customer/orders/OrdersAndSupportScreen.tsx': 660, // paging to useOrderPaging/PagingFooter, card to OrderCard, order types to orderStatus
+
+  // round 75: closed the ratchet gap. The 2026-12-07 audit found 13 screens over
+  // 600 lines with no ceiling; these 11 are the ones still over. Budgeted at the
+  // measured value so growth fails and each extraction lowers a number — no
+  // refactor today, just the ceiling the other screens already had.
+  'screens/customer/reuse/ReUseScreen.tsx': 1158,
+  'screens/customer/support/ZaffyChatScreen.tsx': 1122,
+  'screens/customer/cart/PaymentMethodsPage.tsx': 926,
+  'screens/customer/orders/OrderTrackingScreen.tsx': 833,
+  'screens/customer/services/MedicineScreen.tsx': 698,
+  'screens/admin/AdminOpsBoardScreen.tsx': 652,
+  'screens/rider/RiderTasksScreen.tsx': 651,
+  'screens/merchant/MerchantOrdersScreen.tsx': 637,
+  'screens/customer/discovery/StoreDetailScreen.tsx': 630,
+  'screens/rider/RiderDeliveryOtpScreen.tsx': 628,
+  'screens/customer/orders/OrderTrackingSections.tsx': 607,
 };
 const OVER_BUDGET_SLACK = 0; // any growth fails
 for (const [relPath, budget] of Object.entries(SCREEN_LINE_BUDGET)) {

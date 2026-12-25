@@ -189,7 +189,12 @@ function TokenView({ event, target, reduceMotion, onDone }: TokenViewProps): Rea
   return (
     <Animated.View pointerEvents="none" style={[styles.token, animatedStyle]}>
       {event.imageUri ? (
-        <Image source={{ uri: event.imageUri }} style={styles.tokenImage} resizeMode="cover" />
+        <Image
+          source={{ uri: event.imageUri }}
+          style={styles.tokenImage}
+          resizeMode="cover"
+          accessible={false}
+        />
       ) : (
         <Text style={styles.tokenGlyph} allowFontScaling={false}>
           {event.glyph ?? '🛒'}
