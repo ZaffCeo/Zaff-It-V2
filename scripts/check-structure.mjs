@@ -177,7 +177,9 @@ const SCREEN_LINE_BUDGET = {
   'screens/customer/cart/PaymentMethodsPage.tsx': 926,
   'screens/customer/orders/OrderTrackingScreen.tsx': 833,
   'screens/customer/services/MedicineScreen.tsx': 698,
-  'screens/admin/AdminOpsBoardScreen.tsx': 652,
+  // 652 -> 608: the Dark Store readiness card moved to AdminReadinessCard so the
+  // funnel card could land without the board growing (see `AdminFunnelCard` note).
+  'screens/admin/AdminOpsBoardScreen.tsx': 609,
   'screens/rider/RiderTasksScreen.tsx': 651,
   'screens/merchant/MerchantOrdersScreen.tsx': 637,
   'screens/customer/discovery/StoreDetailScreen.tsx': 630,

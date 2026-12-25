@@ -1,16 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Modal,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Switch,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Modal, Pressable, RefreshControl, ScrollView, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS } from '@zaff-it/shared/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
@@ -40,6 +32,9 @@ import type {
 import { styles } from './adminOpsBoardStyles';
 import { formatPaise } from '@zaff-it/shared/money';
 import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { AdminReadinessCard } from './AdminReadinessCard';
+import { FunnelCard } from '@/features/admin/components/FunnelCard';
+import { useProductFunnel } from '@/features/admin/hooks/useProductFunnel';
 
 export interface AdminOpsBoardScreenProps {
   initialState?: AdminLoadState;
@@ -130,6 +125,8 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
   const [readiness, setReadiness] = useState<DarkStoreReadiness>(initialReadiness);
   const [darkStoreConfirmVisible, setDarkStoreConfirmVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const funnel = useProductFunnel();
+  const reloadFunnel = funnel.reload;
 
   // Follow the live board when it resolves after mount. Editing zone rules only
   // changes local state, so a later parent reload remains the sync point.
@@ -143,14 +140,14 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
-      if (onRefresh) await onRefresh();
+      await Promise.all([onRefresh?.(), reloadFunnel()]);
       setLoadState('ready');
     } catch {
       setLoadState('error');
     } finally {
       setRefreshing(false);
     }
-  }, [onRefresh]);
+  }, [onRefresh, reloadFunnel]);
 
   const filteredExceptions = useMemo(() => {
     if (severityFilter === 'all') return exceptions;
@@ -263,64 +260,24 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
         </View>
 
         {/* 1. Dark Store 500 Orders/Day Readiness Meter & Feature Flags */}
-        <View style={styles.sectionCard}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Dark Store Readiness (500/day Gate)</Text>
-            <Text style={styles.readinessPct}>{readinessPercent}%</Text>
-          </View>
+        <AdminReadinessCard
+          readiness={readiness}
+          percent={readinessPercent}
+          onToggleDarkStore={handleDarkStoreToggle}
+          onToggleP1Verticals={(nextVal) => {
+            setReadiness((prev) => ({ ...prev, enableP1Verticals: nextVal }));
+            if (onToggleFeatureFlag) void onToggleFeatureFlag('enableP1Verticals', nextVal);
+          }}
+          t={t}
+        />
 
-          <Text style={styles.readinessCount}>
-            {readiness.currentDailyOrders} / {readiness.targetDailyOrders} orders/day
-          </Text>
-
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${readinessPercent}%` }]} />
-          </View>
-
-          <View style={styles.readinessMetaRow}>
-            <Text style={styles.metaChip}>{readiness.activeMerchantsCount} Active Merchants</Text>
-            <Text style={styles.metaChip}>{readiness.activeRidersCount} Active Riders</Text>
-          </View>
-
-          <View style={styles.flagRow}>
-            <View style={styles.flagTextCol}>
-              <Text style={styles.flagLabel}>enable_dark_store</Text>
-              <Text style={styles.flagSub}>
-                Unlocks Dark Store & Batch Picker modules (recommended at 500/day)
-              </Text>
-            </View>
-            <View style={styles.switchBox}>
-              <Switch
-                value={readiness.enableDarkStore}
-                onValueChange={handleDarkStoreToggle}
-                trackColor={{ false: SURFACE_DARK.surface3, true: BRAND_COLORS.electricGreen }}
-                thumbColor={BRAND_COLORS.pureWhite}
-                accessibilityLabel={t.opsToggleDarkStoreA11y}
-              />
-            </View>
-          </View>
-
-          <View style={styles.flagRow}>
-            <View style={styles.flagTextCol}>
-              <Text style={styles.flagLabel}>enable_p1_verticals</Text>
-              <Text style={styles.flagSub}>
-                Enables Mohalla Group Orders & Request-It reverse bidding
-              </Text>
-            </View>
-            <View style={styles.switchBox}>
-              <Switch
-                value={readiness.enableP1Verticals}
-                onValueChange={(nextVal) => {
-                  setReadiness((prev) => ({ ...prev, enableP1Verticals: nextVal }));
-                  if (onToggleFeatureFlag) void onToggleFeatureFlag('enableP1Verticals', nextVal);
-                }}
-                trackColor={{ false: SURFACE_DARK.surface3, true: BRAND_COLORS.electricGreen }}
-                thumbColor={BRAND_COLORS.pureWhite}
-                accessibilityLabel={t.opsToggleP1A11y}
-              />
-            </View>
-          </View>
-        </View>
+        {/* 2. The product funnel, last 7 days (250 `admin_funnel_daily`) */}
+        <FunnelCard
+          model={funnel.model}
+          loading={funnel.loading}
+          error={funnel.error}
+          onRetry={() => void funnel.reload()}
+        />
 
         {/* 2. Live Order Exception Board */}
         <View style={styles.sectionCard}>
