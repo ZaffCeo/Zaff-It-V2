@@ -2031,6 +2031,8 @@ export const en: TranslationDictionary = {
   cartItemsEtaChip: '{n} Items • 25 min',
   cartFreeUnlockedSave: 'Free delivery unlocked! You saved {amount}',
   cartIfUnavailable: 'If unavailable:',
+  cartUndoRemoved: 'Item removed',
+  cartUndoAction: 'Undo',
   cartSendSimilar: 'Send similar item',
   cartSubToggleA11y: 'Toggle send similar item if unavailable',
   cartHaveCoupon: 'Have a coupon? Apply & Save',

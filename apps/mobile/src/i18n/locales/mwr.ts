@@ -1965,6 +1965,8 @@ export const mwr: TranslationDictionary = {
   cartItemsEtaChip: '{n} आइटम • 25 मिणट',
   cartFreeUnlockedSave: 'मुफ़्त डिलीवरी अनलॉक हुई! थे {amount} बचाया',
   cartIfUnavailable: 'चीज नां मिल्यां:',
+  cartUndoRemoved: 'चीज हटा दी',
+  cartUndoAction: 'वापस ल्याओ',
   cartSendSimilar: 'मिलतो-जुलतो सामान भेज्यो',
   cartSubToggleA11y: 'सामान नां मिल्यां विकल्प भेजण रो स्विच बदलो',
   cartHaveCoupon: 'कूपन है? लगाओ अनि बचाओ',

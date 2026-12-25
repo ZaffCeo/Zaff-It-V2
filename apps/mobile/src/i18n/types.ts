@@ -2206,6 +2206,8 @@ export interface TranslationDictionary {
   cartItemsEtaChip: string;
   cartFreeUnlockedSave: string;
   cartIfUnavailable: string;
+  cartUndoRemoved: string;
+  cartUndoAction: string;
   cartSendSimilar: string;
   cartSubToggleA11y: string;
   cartHaveCoupon: string;

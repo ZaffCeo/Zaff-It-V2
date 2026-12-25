@@ -1964,6 +1964,8 @@ export const hi: TranslationDictionary = {
   cartItemsEtaChip: '{n} आइटम • 25 मिनट',
   cartFreeUnlockedSave: 'मुफ़्त डिलीवरी अनलॉक! आपने {amount} बचाए',
   cartIfUnavailable: 'सामान न मिलने पर:',
+  cartUndoRemoved: 'सामान हटा दिया',
+  cartUndoAction: 'वापस लाएँ',
   cartSendSimilar: 'मिलता-जुलता सामान भेजें',
   cartSubToggleA11y: 'सामान न मिलने पर विकल्प भेजने का स्विच बदलें',
   cartHaveCoupon: 'कूपन है? लगाएँ और बचाएँ',

@@ -2025,6 +2025,8 @@ export const hiLatn: TranslationDictionary = {
   cartItemsEtaChip: '{n} Samaan • 25 Min',
   cartFreeUnlockedSave: 'Free delivery mil gayi! Aapne {amount} bachaye',
   cartIfUnavailable: 'Agar na mile:',
+  cartUndoRemoved: 'Saaman hata diya',
+  cartUndoAction: 'Wapas laayein',
   cartSendSimilar: 'Milta-julta samaan bhejo',
   cartSubToggleA11y: 'Samaan na milne par dusra option switch badlo',
   cartHaveCoupon: 'Coupon hai? Lagao aur bachao',
