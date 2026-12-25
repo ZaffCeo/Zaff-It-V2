@@ -135,7 +135,9 @@ export const CartItemsCard: React.FC<CartItemsCardProps> = ({
         />
       </View>
 
-      <CartSponsoredTile />
+      <View style={styles.sponsoredDivider}>
+        <CartSponsoredTile />
+      </View>
     </View>
   );
 };
@@ -233,6 +235,13 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.xs,
+    borderTopWidth: 1,
+    borderTopColor: WARM.sandBorder,
+  },
+  /* A paid block gets its own hairline so it never reads as a cart line. */
+  sponsoredDivider: {
+    marginTop: SPACING.sm,
+    paddingTop: SPACING.sm,
     borderTopWidth: 1,
     borderTopColor: WARM.sandBorder,
   },
