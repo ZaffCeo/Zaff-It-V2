@@ -273,15 +273,30 @@ type Props = {
         onZaffyPress={() => openZaffyWithPrompt('')}
       />
 
-      {/* The four questions Zaffy answers for free, one tap from the field. */}
-      <ZaffyPromptRail t={t} surface={surface} onAsk={openZaffyWithPrompt} />
+      {/*
+        ── Shop by category ─────────────────────────────────────────────────
+        The fastest way into the catalogue sits directly under the search field:
+        two taps to any shelf. It used to sit below a three-slide promise
+        carousel, which pushed the first real shopping tile down the fold.
+      */}
+      <ShopByCategorySection
+        t={t}
+        surface={surface}
+        selectedCategoryId={selectedCategory}
+        onExploreAll={() => navigation.navigate('ShopByCategory', { tier: homeTier })}
+        onSelectCategory={(categoryId) => {
+          setSearchQuery('');
+          setSelectedCategory(categoryId);
+        }}
+        onSearchFor={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
+      />
 
       {/*
-        ── The hero carousel ────────────────────────────────────────────────
+        ── The promise carousel ─────────────────────────────────────────────
         Three of the shop's own promises, one page at a time, with the next card
         peeking so the row reads as "there is more" without an arrow. It sits
-        directly under the search bar: the first thing under the fold is what the
-        customer gets for buying here, not another grid of the same groceries.
+        below the category grid now: reassurance belongs after the customer has
+        seen where the groceries are, not before them.
 
         Motion lives inside `PeekingBannerCarousel` (Reanimated, UI thread, and a
         reduced-motion path) — this file only hands it slides and colours.
@@ -300,17 +315,8 @@ type Props = {
         />
       </View>
 
-      <ShopByCategorySection
-        t={t}
-        surface={surface}
-        selectedCategoryId={selectedCategory}
-        onExploreAll={() => navigation.navigate('ShopByCategory', { tier: homeTier })}
-        onSelectCategory={(categoryId) => {
-          setSearchQuery('');
-          setSelectedCategory(categoryId);
-        }}
-        onSearchFor={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
-      />
+      {/* The four questions Zaffy answers for free, one tap from the field. */}
+      <ZaffyPromptRail t={t} surface={surface} onAsk={openZaffyWithPrompt} />
 
       {/* Active text filter chip — searchbar removed, but store/sponsored taps
                 still set a hidden catalogue filter; isko clear karna zaroori hai. */}
