@@ -1,4 +1,4 @@
--- 184 — the Same-Day shelves: modest wear, tech, hardware, gifts, fashion,
+-- 248 — the Same-Day shelves: modest wear, tech, hardware, gifts, fashion,
 -- kitchen, study, toys.
 --
 -- These eight tiles have always shown a "Soon" pill because their
