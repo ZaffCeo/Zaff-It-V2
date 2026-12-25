@@ -150,6 +150,13 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   'homeFoodTitle',
   'foodComboChip',
   'comboRailTitle',
+  /* App switcher (top of Home): "Food", "Services" and "ReUse" are the four
+   * apps' own names — a Hinglish speaker says them in Latin script, and the
+   * Devanagari columns carry फ़ूड / सेवाएँ / रीयूज़. "Grocery" is the one that
+   * transliterates, so it is not here. */
+  'appFood',
+  'appServices',
+  'appReuse',
   /* Rider application: the brand, the platform's own verb ('Sign out'), and two
    * format examples (a number plate and four digits) say the same thing in
    * Hinglish — translating them would be inventing a word, not translating one. */

@@ -28,6 +28,7 @@ import { homeBannerSlides } from './banner/homeBannerSlides';
 import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
 import { HomeHeaderTop } from './header/HomeHeaderTop';
+import { AppSwitcher } from './header/AppSwitcher';
 import { dailyEssentials, under99 } from '../railBuilders';
 import { BuyAgainRail } from './BuyAgainRail';
 import { ShopByCategorySection } from './ShopByCategorySection';
@@ -224,6 +225,8 @@ type Props = {
         tier={homeTier}
         onSelectTier={setHomeTier}
       />
+
+      <AppSwitcher navigation={navigation} />
 
       {/* ✦ Founder search design (Wave 16) — suggestions synon-p aware, Parchi
                 scan button live: photo-OCR modal. Parchi strip retired. */}

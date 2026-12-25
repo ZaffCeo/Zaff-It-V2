@@ -2156,6 +2156,12 @@ export interface TranslationDictionary {
   apMasterPick: string;
   apMasterSearch: string;
   apMasterEmpty: string;
+
+  /* ── Top app switcher ── */
+  appGrocery: string;
+  appFood: string;
+  appServices: string;
+  appReuse: string;
   apFoodSearch: string;
   apFoodNone: string;
 

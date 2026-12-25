@@ -131,6 +131,34 @@ const codeFromMessage = (message: string | undefined): AddProductErrorCode => {
   return 'unknown';
 };
 
+/**
+ * The whole master catalogue, paged.
+ *
+ * `get_master_catalogue` is ordered by category, so a single 60-row page is only
+ * the grocery shelves — the Same-Day SKUs sit past row 100 and would never appear
+ * for a seller to pick. The catalogue is small (hundreds of rows) and the pictures
+ * are bundled, so loading every page once is cheaper than a search box that cannot
+ * find half the shelf.
+ */
+const MASTER_PAGE = 100;
+const MASTER_MAX = 600;
+async function fetchAllMasterItems(): Promise<MasterItem[]> {
+  const out: MasterItem[] = [];
+  for (let offset = 0; offset < MASTER_MAX; offset += MASTER_PAGE) {
+    const { data, error } = await supabase.rpc('get_master_catalogue', {
+      p_category_id: null,
+      p_search: null,
+      p_limit: MASTER_PAGE,
+      p_offset: offset,
+    });
+    if (error) return [];
+    const rows = Array.isArray(data) ? (data as MasterItem[]) : [];
+    out.push(...rows);
+    if (rows.length < MASTER_PAGE) break;
+  }
+  return out;
+}
+
 export interface AddProductApi {
   stores: MerchantStoreOption[];
   categories: CategoryOption[];
@@ -173,12 +201,7 @@ export function useAddProduct(): AddProductApi {
         supabase.rpc('merchant_my_stores'),
         supabase.from('categories').select('id, name').eq('is_active', true).order('sort_order'),
         supabase.rpc('get_food_menu'),
-        supabase.rpc('get_master_catalogue', {
-          p_category_id: null,
-          p_search: null,
-          p_limit: 60,
-          p_offset: 0,
-        }),
+        fetchAllMasterItems(),
       ]);
 
       if (cancelled) return;
@@ -210,11 +233,7 @@ export function useAddProduct(): AddProductApi {
 
       /* Master catalogue: a convenience like the rest — a failed read leaves the
          picker empty, and the shop can still add a free-form item. */
-      if (masterRes.error) {
-        setMasterItems([]);
-      } else {
-        setMasterItems(Array.isArray(masterRes.data) ? (masterRes.data as MasterItem[]) : []);
-      }
+      setMasterItems(Array.isArray(masterRes) ? masterRes : []);
 
       setStores(
         ((storeRes.data ?? []) as { id: string; name: string; slug: string }[]).map((s) => ({

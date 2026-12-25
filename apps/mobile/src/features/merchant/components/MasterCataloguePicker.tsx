@@ -21,7 +21,7 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { formatPaise } from '@zaff-it/shared/money';
-import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, pickProductArt } from '@zaff-it/shared/tokens';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 
 import type { MasterItem } from '../hooks/useAddProduct';
@@ -103,7 +103,9 @@ export const MasterCataloguePicker: React.FC<MasterCataloguePickerProps> = ({
                     transition={null}
                   />
                 ) : (
-                  <View style={styles.dishThumb} />
+                  <View style={[styles.dishThumb, styles.dishGlyphWrap]}>
+                    <Text style={styles.dishGlyph}>{pickProductArt(item.name)}</Text>
+                  </View>
                 )}
                 <View style={styles.dishTextCol}>
                   <Text style={styles.dishName} numberOfLines={1}>
