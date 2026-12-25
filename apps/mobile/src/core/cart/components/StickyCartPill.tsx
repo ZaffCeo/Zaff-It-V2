@@ -140,10 +140,19 @@ export function StickyCartPill({
    * The SVG path is derived from the width, so measuring would paint the capsule
    * one frame late at the wrong shape — visible as a flash on mount and on every
    * rotation. The dock's gutters are the same gutters, so the two edges line up
-   * by construction.
+   * by construction. On native the window *is* this layer's parent, so it holds.
+   *
+   * On web it does not: the app renders inside a centred column narrower than the
+   * browser window, so a window-sized shell overflowed that column. There the
+   * layer's own laid-out width is the truth; measure it. A single frame of the
+   * window fallback on web is an acceptable cost, and native is untouched.
    */
   const { width: windowWidth } = useWindowDimensions();
-  const pillWidth = Math.max(0, windowWidth - SADDLE_MARGIN * 2);
+  const [measuredW, setMeasuredW] = useState(0);
+  const pillWidth =
+    Platform.OS === 'web' && measuredW > 0
+      ? measuredW
+      : Math.max(0, windowWidth - SADDLE_MARGIN * 2);
 
   /*
    * Two independent reductions, deliberately kept apart.
@@ -358,6 +367,14 @@ export function StickyCartPill({
   return (
     <Animated.View
       ref={containerRef}
+      onLayout={
+        Platform.OS === 'web'
+          ? (e) => {
+              const w = e.nativeEvent.layout.width;
+              if (w > 0) setMeasuredW((prev) => (Math.abs(prev - w) > 1 ? w : prev));
+            }
+          : undefined
+      }
       style={[
         styles.layer,
         {
