@@ -148,7 +148,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'ReSha Modest\nWear',
     icon: 'shirt',
     backdrop: 'blush',
-    catalogueCategories: [],
+    catalogueCategories: ['Modest Wear'],
   },
   {
     id: 'zaff-tech',
@@ -156,7 +156,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Zaff Tech\n& Gadgets',
     icon: 'phone-portrait',
     backdrop: 'sky',
-    catalogueCategories: [],
+    catalogueCategories: ['Tech & Gadgets'],
   },
   {
     id: 'zaff-hardware',
@@ -164,7 +164,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Zaff\nHardware',
     icon: 'construct',
     backdrop: 'sun',
-    catalogueCategories: [],
+    catalogueCategories: ['Hardware'],
   },
   {
     id: 'zaff-gifts',
@@ -172,7 +172,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Zaff Gifts',
     icon: 'gift',
     backdrop: 'sun',
-    catalogueCategories: [],
+    catalogueCategories: ['Gifts'],
   },
   {
     id: 'mens-fashion',
@@ -180,7 +180,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: "Men's\nFashion",
     icon: 'shirt-outline',
     backdrop: 'sun',
-    catalogueCategories: [],
+    catalogueCategories: ["Men's Fashion"],
   },
   {
     id: 'kitchen-cookware',
@@ -188,7 +188,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Kitchen &\nCookware',
     icon: 'restaurant',
     backdrop: 'sun',
-    catalogueCategories: [],
+    catalogueCategories: ['Kitchen & Cookware'],
   },
   {
     id: 'zaff-study',
@@ -196,7 +196,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Zaff Study\n& Books',
     icon: 'pencil',
     backdrop: 'sun',
-    catalogueCategories: [],
+    catalogueCategories: ['Study & Books'],
   },
   {
     id: 'toys-games',
@@ -204,7 +204,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Toys &\nGames',
     icon: 'game-controller',
     backdrop: 'sun',
-    catalogueCategories: [],
+    catalogueCategories: ['Toys & Games'],
   },
 ];
 
