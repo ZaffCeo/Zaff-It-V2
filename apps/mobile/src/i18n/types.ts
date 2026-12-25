@@ -2152,6 +2152,10 @@ export interface TranslationDictionary {
   homeFoodTitle: string;
   homeFoodNote: string;
   apFoodPick: string;
+  /** Master-catalogue picker (the general shelf, not only food). */
+  apMasterPick: string;
+  apMasterSearch: string;
+  apMasterEmpty: string;
   apFoodSearch: string;
   apFoodNone: string;
 
