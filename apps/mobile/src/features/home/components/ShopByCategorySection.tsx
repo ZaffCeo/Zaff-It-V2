@@ -165,8 +165,10 @@ export function ShopByCategorySection({
       />
 
       <CategoryGrid
-        tiles={KWICK_CATEGORIES.slice(0, 4)}
+        tiles={KWICK_CATEGORIES}
         density="compact"
+        layout="row"
+        bleed
         t={t}
         accent={TIER_ACCENTS.kwick}
         soonLabel={t.shopSoonChip}
@@ -182,8 +184,10 @@ export function ShopByCategorySection({
       />
 
       <CategoryGrid
-        tiles={SAME_DAY_CATEGORIES.slice(0, 4)}
+        tiles={SAME_DAY_CATEGORIES}
         density="compact"
+        layout="row"
+        bleed
         t={t}
         accent={TIER_ACCENTS['same-day']}
         soonLabel={t.shopSoonChip}

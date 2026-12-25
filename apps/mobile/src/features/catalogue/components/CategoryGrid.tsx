@@ -27,19 +27,33 @@
  */
 import React, { useCallback, useState } from 'react';
 import { WARM } from '@zaff-it/shared/warm';
-import { Image, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  Image,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, BRAND_GRADIENTS, SURFACE_CREAM, SURFACE_DARK } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  BRAND_GRADIENTS,
+  SPACING,
+  SURFACE_CREAM,
+  SURFACE_DARK,
+} from '@zaff-it/shared/tokens';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type CategoryTile } from '@/features/catalogue/categoryTiles';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import type { CategoryTitleKey } from '@/features/catalogue/categoryMeta';
 import { NOT_LIVE_TILE_IDS, REQUEST_IT_TILE } from '@/features/catalogue/categoryMeta';
-import { cardWidthFor, styles } from './categoryGridStyles';
+import { cardWidthFor, rowCardWidthFor, styles } from './categoryGridStyles';
 
 export type CategoryDensity = 'compact' | 'full';
+export type CategoryLayout = 'grid' | 'row';
 
 /** Per-tier accent. The disc colour is the only thing that changes. */
 export interface TierAccent {
@@ -69,6 +83,10 @@ export const TIER_ACCENTS: Record<'kwick' | 'same-day', TierAccent> = {
 export interface CategoryGridProps {
   tiles: CategoryTile[];
   density: CategoryDensity;
+  /** 'grid' wraps rows (default); 'row' renders all tiles on a single horizontal strip. */
+  layout?: CategoryLayout;
+  /** Pulls a horizontal row past screen padding so edge tiles peek smoothly. */
+  bleed?: boolean;
   /** Show the Request-It door as the last tile. */
   showRequestIt?: boolean;
   onSelectTile: (tile: CategoryTile) => void;
@@ -288,6 +306,8 @@ const RequestItCard: React.FC<{ width: number; onPress?: () => void }> = ({ widt
 export const CategoryGrid: React.FC<CategoryGridProps> = ({
   tiles,
   density,
+  layout = 'grid',
+  bleed = false,
   showRequestIt = false,
   onSelectTile,
   onRequestIt,
@@ -307,10 +327,14 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
     setRowWidth((prev) => (Math.abs(prev - next) > 0.5 ? next : prev));
   }, []);
 
-  const width = cardWidth ?? cardWidthFor(rowWidth);
+  const width =
+    cardWidth ??
+    (layout === 'row'
+      ? rowCardWidthFor(rowWidth, bleed ? SPACING.screenPadding : 0)
+      : cardWidthFor(rowWidth));
 
-  return (
-    <View style={styles.grid} onLayout={onLayout}>
+  const cards = (
+    <>
       {tiles.map((item) => (
         <CategoryCard
           key={item.id}
@@ -324,6 +348,28 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
         />
       ))}
       {showRequestIt ? <RequestItCard width={width} onPress={onRequestIt} /> : null}
+    </>
+  );
+
+  if (layout === 'row') {
+    return (
+      <View style={bleed ? styles.rowOuterBleed : undefined} onLayout={onLayout}>
+        <ScrollView
+          horizontal
+          nestedScrollEnabled
+          keyboardShouldPersistTaps="handled"
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={[styles.rowContent, bleed && styles.rowContentBleed]}
+        >
+          {cards}
+        </ScrollView>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.grid} onLayout={onLayout}>
+      {cards}
     </View>
   );
 };

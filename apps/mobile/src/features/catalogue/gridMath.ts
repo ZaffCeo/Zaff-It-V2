@@ -43,3 +43,25 @@ export const cardWidthFor = (rowWidth: number, fallback: number = FALLBACK_CARD_
   const columns = columnsFor(rowWidth);
   return (rowWidth - GRID_GAP * (columns - 1)) / columns;
 };
+
+/**
+ * Single-line horizontal row card width: shows 4 cards plus a clear peek of the
+ * 5th on standard phones (380dp+), 3 cards plus a peek on compact phones, and
+ * scales cleanly on tablets.
+ */
+export const rowCardWidthFor = (
+  viewportWidth: number,
+  gutter: number = 16,
+  fallback: number = 82,
+): number => {
+  if (!Number.isFinite(viewportWidth) || viewportWidth <= 0) return fallback;
+  if (viewportWidth >= 720) {
+    const fit8 = (viewportWidth - gutter * 2 - GRID_GAP * 7) / 8;
+    return Math.min(108, Math.max(82, fit8));
+  }
+  if (viewportWidth < 380) {
+    return Math.max(82, (viewportWidth - gutter - 36 - GRID_GAP * 3) / 3);
+  }
+  const width = (viewportWidth - gutter - 20 - GRID_GAP * 4) / 4;
+  return Math.max(80, Math.min(98, width));
+};

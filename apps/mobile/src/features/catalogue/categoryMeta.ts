@@ -102,7 +102,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
   {
     id: 'drinks-chai',
     titleKey: 'catDrinksChai',
-    title: 'Chai &\nSnacks',
+    title: 'Drinks &\nChai',
     icon: 'cafe',
     backdrop: 'sun',
     catalogueCategories: ['Dairy & Breakfast'],
