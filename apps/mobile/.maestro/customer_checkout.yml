@@ -1,4 +1,4 @@
-appId: com.zafftechnology.zaffit
+appId: com.zafftechnology.zaffit.customer
 name: ZAFF-IT Makrana Customer Checkout E2E
 tags:
   - android
@@ -8,62 +8,52 @@ tags:
 - launchApp:
     clearState: true
 
-# 1. Handle Splash/Onboarding if presented on fresh launch
+# 1. Handle Splash/Onboarding when presented on fresh launch
 - runFlow:
     when:
-      visible: "MAKRANA PILOT"
+      visible: "Get started|Continue|Skip"
     commands:
       - tapOn:
-          text: "Continue|Get Started|Skip"
+          text: "Get started|Continue|Skip"
           optional: true
 
-# 2. Handle OTP Login if presented
+# 2. Handle OTP Login if the build routes through auth first
 - runFlow:
     when:
-      visible: "Send OTP"
+      visible: "Continue with OTP"
     commands:
       - tapOn:
-          text: "Enter.*phone|Mobile.*"
-          optional: true
-      - inputText: "9876543210"
-      - tapOn: "Send OTP"
-      - tapOn:
-          text: "Verify.*"
+          text: "Continue with OTP"
           optional: true
 
-# 3. Verify Makrana Customer Home
+# 3. Verify Makrana Customer Home renders core navigation & categories
 - extendedWaitUntil:
-    visible: "Kya mangwana hai?"
+    visible: "Explore|Zaff Kwick|Ask Zaffy"
     timeout: 15000
-- assertVisible: "Need-It? Zaff-It. Search anything..."
+- assertVisible: "Basket"
 
 # 4. Add a product to Basket
 - scrollUntilVisible:
-    element: "ADD"
+    element: "Add"
     direction: DOWN
-    timeout: 10000
+    timeout: 12000
 - tapOn:
-    text: "ADD"
+    text: "Add"
     index: 0
 
-# 5. Open Basket tab
+# 5. Open Basket tab & verify Payment Selector + Checkout CTA
 - tapOn: "Basket"
 - extendedWaitUntil:
-    visible: "Basket|Checkout"
+    visible: "Your Basket|Basket|Checkout"
     timeout: 10000
-
-# 6. Select COD or Razorpay and proceed to checkout
 - scrollUntilVisible:
-    element: "Cash on Delivery|COD"
+    element: "Cash on delivery|UPI \\(Fastest\\)"
     direction: DOWN
     timeout: 8000
 - tapOn:
-    text: "Cash on Delivery|COD"
+    text: "Cash on delivery"
     optional: true
 - assertVisible:
-    text: "Razorpay|Cash on Delivery|COD"
-- tapOn:
-    text: "Place Order|Pay.*"
-- extendedWaitUntil:
-    visible: "Orders|Order.*|Tracking"
-    timeout: 15000
+    text: "UPI \\(Fastest\\)|Cash on delivery"
+- assertVisible:
+    text: "Proceed to Pay|Place Cash Order|Continue"

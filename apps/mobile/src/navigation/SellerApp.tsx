@@ -25,6 +25,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useAppStore } from '@/store/useAppStore';
 import { StaffDock } from '@/core/navigation/docks/StaffDock';
+import { ScreenSkeleton } from '@/shared/ui';
 
 import { LoginOtpScreen } from '@/screens/customer/auth/LoginOtpScreen';
 import { MerchantDashboardScreen } from '@/screens/merchant/MerchantDashboardScreen';
@@ -111,14 +112,14 @@ export const SellerApp: React.FC = () => {
         <SellerStackNav.Group>
           <SellerStackNav.Screen name="LinkShop">
             {() => (
-              <Suspense fallback={null}>
+              <Suspense fallback={<ScreenSkeleton back={false} />}>
                 <LinkShopScreen />
               </Suspense>
             )}
           </SellerStackNav.Screen>
           <SellerStackNav.Screen name="MerchantRegister">
             {() => (
-              <Suspense fallback={null}>
+              <Suspense fallback={<ScreenSkeleton back={false} />}>
                 <MerchantRegistrationScreen />
               </Suspense>
             )}
