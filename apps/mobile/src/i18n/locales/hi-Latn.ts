@@ -2220,4 +2220,22 @@ export const hiLatn: TranslationDictionary = {
   reuseStillAvailableOk: 'Listing 48 ghante ke liye phir live hai.',
   reuseMarkSoldOk: 'Bik gaya mark ho gaya.',
   reuseMyListingFailed: 'Listing update nahi hui. Phir try karo.',
+  reuseDealDone: 'Sauda poora',
+  reuseDealDoneNote: 'Dono taraf se confirm ho gaya. Sauda poora.',
+  reuseHandoverShowPin: 'Handover PIN dikhao',
+  reuseHandoverPinNote:
+    'Handover par ye PIN zor se padho. Doosra insaan ise daal kar confirm karega.',
+  reuseHandoverReceived: 'Saaman mil gaya',
+  reuseHandoverEnterPin: 'Handover PIN daalo',
+  reuseHandoverPinPlaceholder: 'Chaar digit PIN',
+  reuseHandoverConfirm: 'Handover confirm karo',
+  reuseHandoverCancel: 'Rehne do',
+  reuseHandoverWaitingBuyer: 'PIN sahi hai. Buyer ke confirm karne ka intezaar.',
+  reuseHandoverWaitingSeller:
+    'Aapki taraf se confirm ho gaya. Doosre insaan ko abhi confirm karna hai.',
+  reuseHandoverFailed: 'Handover confirm nahi hua. Phir try karo.',
+  reuseHandoverWorking: 'Check ho raha hai…',
+  reusePinWrong: 'PIN galat hai. Chaar digit check karke phir try karo.',
+  reusePinLocked: 'Kai baar galat PIN. 10 minute baad try karo.',
+  reusePinNoPin: 'Pehle buyer se PIN dikhane ko kaho.',
 };

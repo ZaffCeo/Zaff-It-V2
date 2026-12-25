@@ -2383,6 +2383,22 @@ export interface TranslationDictionary {
   reuseStillAvailableOk: string;
   reuseMarkSoldOk: string;
   reuseMyListingFailed: string;
+  reuseDealDone: string;
+  reuseDealDoneNote: string;
+  reuseHandoverShowPin: string;
+  reuseHandoverPinNote: string;
+  reuseHandoverReceived: string;
+  reuseHandoverEnterPin: string;
+  reuseHandoverPinPlaceholder: string;
+  reuseHandoverConfirm: string;
+  reuseHandoverCancel: string;
+  reuseHandoverWaitingBuyer: string;
+  reuseHandoverWaitingSeller: string;
+  reuseHandoverFailed: string;
+  reuseHandoverWorking: string;
+  reusePinWrong: string;
+  reusePinLocked: string;
+  reusePinNoPin: string;
 }
 
 /**
@@ -2399,6 +2415,7 @@ export interface TranslationDictionary {
  * legacy phrases while the picker said otherwise. Optional is what let that
  * happen, so it is required now: a missing Marwari string is a compile error.
  */
+
 export type UiTranslation = { hi: string; 'hi-Latn': string; mwr: string };
 
 export type TranslationKey = keyof TranslationDictionary;

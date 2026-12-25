@@ -58,6 +58,7 @@ import {
   type ThreadParty,
 } from '@/core/reuse/deal';
 import { formatPaise } from '@/store/useAppStore';
+import { ReuseHandoverStrip } from './ReuseHandoverStrip';
 import type { CustomerStackParamList } from '@/navigation/types';
 
 /** The conversation so far, oldest first. Offline or signed out is an empty list. */
@@ -202,6 +203,10 @@ export const ReuseChatThreadScreen: React.FC = () => {
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
   };
 
+  const refreshStrip = async () => {
+    setStrip(await fetchDealStrip(threadId, userId));
+  };
+
   /**
    * Say yes. The RPC owns every rule — seller-only, pending-only, unexpired — so this
    * sends one id and then re-reads the strip rather than assuming what happened. The
@@ -217,7 +222,7 @@ export const ReuseChatThreadScreen: React.FC = () => {
       setAcceptFailed(true);
       return;
     }
-    setStrip(await fetchDealStrip(threadId, userId));
+    await refreshStrip();
   };
 
   const mine = (message: ThreadMessage) => message.sender_id === userId;
@@ -314,17 +319,13 @@ export const ReuseChatThreadScreen: React.FC = () => {
             </Text>
           </View>
         ) : strip.kind === 'deal' ? (
-          <View style={styles.dealStrip}>
-            <Ionicons name="checkmark-circle" size={18} color={WARM.cta} />
-            <View style={styles.dealBody}>
-              <Text style={styles.dealAmount} allowFontScaling={false}>
-                {t.reuseDealLive} · {formatPaise(strip.amountPaise, { trimZeros: true })}
-              </Text>
-              <Text style={styles.dealNote} numberOfLines={2}>
-                {strip.settled ? t.reuseDealLive : t.reuseDealNote}
-              </Text>
-            </View>
-          </View>
+          <ReuseHandoverStrip
+            dealId={strip.dealId}
+            amountPaise={strip.amountPaise}
+            role={strip.role}
+            settled={strip.settled}
+            onRefresh={refreshStrip}
+          />
         ) : null}
 
         {failed ? <Text style={styles.failed}>{t.reuseChatFailed}</Text> : null}
