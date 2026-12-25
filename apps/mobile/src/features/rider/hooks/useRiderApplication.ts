@@ -1,34 +1,27 @@
 /**
  * Rider application — how somebody becomes a rider, from inside the rider app.
  *
- * ## The hole this fills
+ * ── THE LOOP THIS REPLACES ───────────────────────────────────────────────────
+ * A rider account is ordinary auth (phone OTP) plus the `rider` role row in
+ * `user_roles`. When someone signed in who did not hold that row, `RiderApp`
+ * sent them back to `LoginOtpScreen`, which verified the phone again and had no
+ * `rider` role again — an infinite sign-in loop with no explanation.
  *
- * Until now the rider app had one gate: `role === 'rider'`. Anyone without the
- * role got `LoginOtpScreen` — the sign-in screen — while already signed in. A
- * rider who had just downloaded the APK could type their number, get an OTP, sign
- * in, and land back on the same screen for ever. There was no "you are not a
- * rider", no way to apply, and no way out except uninstalling.
+ * The door belongs in front of `RiderTabs`, not behind a second OTP prompt:
+ * show the application status (`none`, `pending`, `rejected`), submit a request
+ * through `submit_verification_request('rider')`, and re-read both the request
+ * and `my_roles()` once the admin has decided.
  *
- * ## Where the truth lives
- *
- * Approving a `verification_requests` row of kind `rider` grants the `rider` role
- * — `admin_decide_verification` does the insert into `user_roles`, so nothing here
- * grants anything. This hook only *asks*: one pending request per person per kind,
- * `my_verification_requests()` reads the decision back, and the app refreshes
- * `my_roles()` once the admin has decided.
- *
- * ## What is not collected
- *
- * No Aadhaar, no PAN, no full licence number. `submit_verification_request`
- * strips those keys defensively, and the form does not offer them: DPDP says do
- * not store document numbers you do not need, and a pilot with three riders needs
- * a name, a phone and a vehicle. The DL is captured as its **last four
- * characters** — enough for an admin to match a document held offline, useless to
- * a leak.
+ * ── PRIVACY (DPDP) ───────────────────────────────────────────────────────────
+ * No raw Aadhaar, no PAN, no full licence number. `submit_verification_request`
+ * strips full document keys defensively on the server, and this hook refuses
+ * them before they ever reach the wire: masked last-4 chars, vehicle number,
+ * vehicle type, zone, and payout UPI VPA only.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withTimeout } from '@/core/api/withTimeout';
 
 export type RiderApplicationStatus = 'none' | 'pending' | 'approved' | 'rejected';
 export type RiderApplicationLoad = 'loading' | 'ready' | 'error' | 'offline';
@@ -39,172 +32,156 @@ export interface RiderApplication {
   submittedAt: string | null;
 }
 
-export type SubmitError = 'name' | 'phone' | 'already_pending' | 'offline' | 'auth' | 'generic';
+export type SubmitError = 'name' | 'phone' | 'pending' | 'auth' | 'offline' | 'aadhaar' | 'generic';
+
+export interface SubmitInput {
+  fullName: string;
+  vehicleType?: string;
+  vehicleNumber: string;
+  dlLast4: string;
+  aadhaarLast4?: string;
+  upiId?: string;
+  zone?: string;
+}
 
 export interface RiderApplicationState extends RiderApplication {
   load: RiderApplicationLoad;
-  submit: (input: {
-    name: string;
-    vehicleNumber?: string;
-    dlLast4?: string;
-    city?: string;
-  }) => Promise<SubmitError | null>;
   refresh: () => Promise<void>;
+  submit: (input: SubmitInput) => Promise<{ ok: true } | { ok: false; reason: SubmitError }>;
 }
 
 const EMPTY: RiderApplication = { status: 'none', reviewNote: null, submittedAt: null };
 
-type VerificationRow = {
-  id: string;
+interface VerificationRow {
   kind: string;
   status: string;
   review_note: string | null;
   submitted_at: string | null;
-  reviewed_at: string | null;
-};
+}
 
-/** Admin vocabulary → the four states this screen renders. */
 function toStatus(row: VerificationRow | undefined): RiderApplicationStatus {
   if (!row) return 'none';
-  switch (row.status) {
-    case 'approved':
-    case 'verified':
-      return 'approved';
-    case 'rejected':
-      return 'rejected';
-    default:
-      // pending / submitted / in_review all mean the same thing to a rider: wait.
-      return 'pending';
-  }
+  if (row.status === 'approved') return 'approved';
+  if (row.status === 'rejected') return 'rejected';
+  return 'pending';
+}
+
+function readLatestRiderRequest(data: unknown): RiderApplication {
+  if (!Array.isArray(data)) return EMPTY;
+  const rows = data as VerificationRow[];
+  const riderRow = rows.find((r) => r.kind === 'rider');
+  if (!riderRow) return EMPTY;
+  return {
+    status: toStatus(riderRow),
+    reviewNote: riderRow.review_note ?? null,
+    submittedAt: riderRow.submitted_at ?? null,
+  };
 }
 
 export function useRiderApplication(enabled = true): RiderApplicationState {
   const [application, setApplication] = useState<RiderApplication>(EMPTY);
   const [load, setLoad] = useState<RiderApplicationLoad>('loading');
-  const mounted = useRef(true);
 
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
-
-  const fetchLatest = useCallback(async () => {
+  const refresh = useCallback(async () => {
+    if (!enabled) return;
     if (!isSupabaseConfigured()) {
-      setApplication(EMPTY);
       setLoad('offline');
       return;
     }
+    setLoad((prev) => (prev === 'ready' ? prev : 'loading'));
     try {
-      const { data, error } = await supabase.rpc('my_verification_requests');
-      if (error) throw new Error(error.message);
-      const rows = (Array.isArray(data) ? data : []) as VerificationRow[];
-      const mine = rows.filter((r) => r?.kind === 'rider');
-      /*
-       * Newest first. `my_verification_requests` already orders by `created_at
-       * DESC`, but sorting here means a server-side ordering change cannot make
-       * a rejected application from last year shadow the pending one.
-       */
-      mine.sort((a, b) => String(b.submitted_at ?? '').localeCompare(String(a.submitted_at ?? '')));
-      const latest = mine[0];
-      if (!mounted.current) return;
-      setApplication({
-        status: toStatus(latest),
-        reviewNote: latest?.review_note ?? null,
-        submittedAt: latest?.submitted_at ?? null,
-      });
+      const { data, error } = await withTimeout(supabase.rpc('my_verification_requests'));
+      if (error) {
+        setLoad('error');
+        return;
+      }
+      setApplication(readLatestRiderRequest(data));
       setLoad('ready');
-    } catch (err) {
-      if (!mounted.current) return;
-      const message = err instanceof Error ? err.message : '';
-      /*
-       * A signed-out caller is not an error state to shout about — the gate above
-       * shows the login screen in that case. Everything else is surfaced.
-       */
-      setLoad(/auth|jwt|session/i.test(message) ? 'offline' : 'error');
+    } catch {
+      setLoad('error');
     }
-  }, []);
+  }, [enabled]);
 
   useEffect(() => {
-    if (!enabled) return;
-    void fetchLatest();
-  }, [enabled, fetchLatest]);
+    void refresh();
+  }, [refresh]);
 
   const submit = useCallback<RiderApplicationState['submit']>(
-    async (input) => {
-      const name = input.name.trim();
-      if (name.length < 2) return 'name';
+    async ({ fullName, vehicleType, vehicleNumber, dlLast4, aadhaarLast4, upiId, zone }) => {
+      const name = fullName.trim();
+      if (name.length < 2 || name.length > 80) {
+        return { ok: false, reason: 'name' };
+      }
+      const cleanAadhaar4 = (aadhaarLast4 ?? '').trim();
+      if (cleanAadhaar4.length > 0 && !/^\d{4}$/.test(cleanAadhaar4)) {
+        return { ok: false, reason: 'aadhaar' };
+      }
 
-      const session = await currentSession();
-      if (!session.signedIn) return 'auth';
-      if (!session.phone) return 'phone';
-      const phone = session.phone;
-
-      if (!isSupabaseConfigured()) return 'offline';
-
-      const payload: Record<string, string> = { city: input.city?.trim() || 'Makrana' };
-      const vehicle = input.vehicleNumber?.trim().toUpperCase();
-      if (vehicle) payload.vehicle_number = vehicle;
-      const dl = input.dlLast4?.trim().toUpperCase();
-      if (dl) payload.dl_last4 = dl;
+      if (!isSupabaseConfigured()) {
+        return { ok: false, reason: 'offline' };
+      }
 
       try {
-        const { error } = await supabase.rpc('submit_verification_request', {
-          p_kind: 'rider',
-          p_display_name: name,
-          p_phone: phone,
-          p_payload: payload,
-          p_note:
-            [vehicle ? `Vehicle: ${vehicle}` : null, dl ? `DL ending ${dl}` : null]
-              .filter(Boolean)
-              .join(' · ') || null,
-        });
+        const { data: sessionData } = await withTimeout(supabase.auth.getSession());
+        const user = sessionData.session?.user ?? null;
+        if (!user) return { ok: false, reason: 'auth' };
+
+        const phone = phoneFromSession(user.phone);
+        if (!phone) return { ok: false, reason: 'phone' };
+
+        const payload: Record<string, string> = {};
+        const vType = (vehicleType ?? '').trim();
+        const veh = vehicleNumber.trim().toUpperCase();
+        const dl = dlLast4.trim().toUpperCase().slice(-4);
+        const cleanUpi = (upiId ?? '').trim();
+        const cleanZone = (zone ?? '').trim();
+
+        if (vType) payload.vehicle_type = vType;
+        if (veh) payload.vehicle_number = veh;
+        if (dl) payload.dl_last4 = dl;
+        if (cleanAadhaar4.length === 4) payload.aadhaar_last4 = cleanAadhaar4;
+        if (cleanUpi.includes('@')) payload.upi_id = cleanUpi;
+        if (cleanZone) payload.zone = cleanZone;
+
+        const { error } = await withTimeout(
+          supabase.rpc('submit_verification_request', {
+            p_kind: 'rider',
+            p_display_name: name,
+            p_phone: phone,
+            p_payload: payload,
+            p_note: veh ? `${vType || 'Rider'} · ${veh}` : null,
+          }),
+        );
         if (error) {
-          if (/pending/i.test(error.message)) {
-            /* Not a failure: the row is already there. Show it, don't shout. */
-            await fetchLatest();
-            return 'already_pending';
-          }
-          if (/auth|jwt|session/i.test(error.message)) return 'auth';
-          return 'generic';
+          return { ok: false, reason: mapSubmitError(error.message) };
         }
-        await fetchLatest();
-        return null;
+        await refresh();
+        return { ok: true };
       } catch {
-        return 'offline';
+        return { ok: false, reason: 'generic' };
       }
     },
-    [fetchLatest],
+    [refresh],
   );
 
-  const refresh = useCallback(async () => {
-    setLoad((prev) => (prev === 'ready' ? prev : 'loading'));
-    await fetchLatest();
-  }, [fetchLatest]);
-
-  return { ...application, load, submit, refresh };
+  return {
+    ...application,
+    load,
+    refresh,
+    submit,
+  };
 }
 
-/**
- * The session and the phone the request is filed against.
- *
- * Read from the session, never typed: `submit_verification_request` stores it, and
- * a rider whose application carries a different number than the one they sign in
- * with is a support ticket waiting to happen. `auth.getUser()` is the source of
- * truth; the store's copy is only a cache.
- *
- * "No phone" and "no session" are different failures — an SMS-only pilot can have
- * a session with no phone attached, and telling that person to apply again would
- * be a lie.
- */
-async function currentSession(): Promise<{ signedIn: boolean; phone: string | null }> {
-  try {
-    const { data } = await supabase.auth.getUser();
-    if (!data?.user) return { signedIn: false, phone: null };
-    const phone = (data.user.phone ?? '').trim();
-    return { signedIn: true, phone: phone.length > 0 ? phone : null };
-  } catch {
-    return { signedIn: false, phone: null };
-  }
+function phoneFromSession(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const digits = raw.replace(/\D/g, '');
+  if (digits.length < 10) return null;
+  return raw;
+}
+
+function mapSubmitError(message: string): SubmitError {
+  if (/Authentication required/i.test(message)) return 'auth';
+  if (/already pending/i.test(message)) return 'pending';
+  if (/Naam 2-80/i.test(message)) return 'name';
+  return 'generic';
 }

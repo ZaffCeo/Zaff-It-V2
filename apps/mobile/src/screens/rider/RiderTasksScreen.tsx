@@ -9,10 +9,12 @@ import {
   View,
   Alert,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { APP_VARIANT } from '@/core/config/variant';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { registerPushToken } from '@/integrations/notifications/push';
@@ -90,6 +92,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
   onOpenZaffy,
   onRefresh,
 }) => {
+  const navigation = useNavigation<any>();
   const [loadState, setLoadState] = useState<RiderTasksLoadState>(initialState);
   // CR-W22 r3: stored duty state is the truth — start Offline when a real
   // session is possible (missing row = Offline, matching the allocator);
@@ -363,7 +366,9 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
           />
         }
       >
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
+        {APP_VARIANT !== 'rider' || navigation.canGoBack?.() ? (
+          <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
+        ) : null}
         {onOpenZaffy ? (
           <TouchableOpacity
             style={styles.zaffyEntry}

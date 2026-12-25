@@ -45,6 +45,10 @@ const LinkShopScreen = lazy(async () => {
   const mod = await import('@/screens/merchant/LinkShopScreen');
   return { default: mod.LinkShopScreen };
 });
+const MerchantRegistrationScreen = lazy(async () => {
+  const mod = await import('@/screens/merchant/MerchantRegistrationScreen');
+  return { default: mod.MerchantRegistrationScreen };
+});
 
 const MerchantTab = createBottomTabNavigator<MerchantTabParamList>();
 const SellerStackNav = createNativeStackNavigator<MerchantStackParamList>();
@@ -104,13 +108,22 @@ export const SellerApp: React.FC = () => {
       {!hasCompletedOnboarding || userId === null ? (
         <SellerStackNav.Screen name="LoginOtp" component={LoginOtpScreen} />
       ) : !isMerchant ? (
-        <SellerStackNav.Screen name="LinkShop">
-          {() => (
-            <Suspense fallback={null}>
-              <LinkShopScreen />
-            </Suspense>
-          )}
-        </SellerStackNav.Screen>
+        <SellerStackNav.Group>
+          <SellerStackNav.Screen name="LinkShop">
+            {() => (
+              <Suspense fallback={null}>
+                <LinkShopScreen />
+              </Suspense>
+            )}
+          </SellerStackNav.Screen>
+          <SellerStackNav.Screen name="MerchantRegister">
+            {() => (
+              <Suspense fallback={null}>
+                <MerchantRegistrationScreen />
+              </Suspense>
+            )}
+          </SellerStackNav.Screen>
+        </SellerStackNav.Group>
       ) : (
         <SellerStackNav.Screen name="SellerTabs" component={SellerTabs} />
       )}

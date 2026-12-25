@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
+import { useNavigation } from '@react-navigation/native';
 import { FlatList, RefreshControl, TouchableOpacity, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,6 +13,7 @@ import {
   type PhotoState,
 } from '@/features/catalogue/services/photoAttribution';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
+import { APP_VARIANT } from '@/core/config/variant';
 import { styles } from './merchantInventoryStyles';
 import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
@@ -74,6 +76,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
   onAdjustStock,
   onRefresh,
 }) => {
+  const navigation = useNavigation<any>();
   const language = useAppStore((s) => s.language);
   const [loadState, setLoadState] = useState<InventoryLoadState>(initialState);
   const [products, setProducts] = useState<StoreProductItem[]>(initialProducts);
@@ -229,7 +232,17 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
+      <ScreenBackChip
+        fallback={() => {
+          if (APP_VARIANT === 'seller') {
+            navigation.navigate('MerchantDashboard');
+          } else {
+            useAppStore.getState().setActivePersona('customer');
+            useAppStore.getState().setRole('customer');
+            navigation.getParent()?.navigate('HomeTab');
+          }
+        }}
+      />
       <View style={styles.headerBlock}>
         <View style={styles.titleRow}>
           <Text style={styles.screenTitle}>{t.miStoreInventory}</Text>

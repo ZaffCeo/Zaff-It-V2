@@ -132,6 +132,7 @@ export type MerchantStackParamList = {
   LoginOtp: undefined;
   /** Signed in, but the account is not attached to a shop yet. */
   LinkShop: undefined;
+  MerchantRegister: undefined;
   SellerTabs: undefined;
 };
 

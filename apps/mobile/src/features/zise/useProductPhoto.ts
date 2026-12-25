@@ -6,6 +6,7 @@
  * happening; `failure` says what to tell the merchant.
  */
 import { useCallback, useRef, useState } from 'react';
+import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import type { ZiseFailure } from '@zaff-it/shared/zise';
 
@@ -44,6 +45,7 @@ export interface UseProductPhoto {
     purpose: PhotoPurpose;
     entityType?: string;
     entityId?: string;
+    capture?: 'library' | 'camera';
   }) => Promise<UploadedPhoto | null>;
   retry: () => Promise<UploadedPhoto | null>;
   reset: () => void;
@@ -132,19 +134,33 @@ export function useProductPhoto(): UseProductPhoto {
       setFailure(null);
       setPhase('preparing');
 
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const useCamera = options.capture === 'camera' && Platform.OS !== 'web';
+      const permission = useCamera
+        ? await ImagePicker.requestCameraPermissionsAsync()
+        : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        setFailure('We need access to your photos to add one. You can allow it in Settings.');
+        setFailure(
+          useCamera
+            ? 'We need camera access for live verification. You can allow it in Settings.'
+            : 'We need access to your photos to add one. You can allow it in Settings.',
+        );
         setPhase('error');
         return null;
       }
 
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 1, // quality is applied after resize, in preparePhoto
-        exif: false, // we never want the metadata we are about to strip anyway
-        allowsMultipleSelection: false,
-      });
+      const result = useCamera
+        ? await ImagePicker.launchCameraAsync({
+            mediaTypes: ['images'],
+            quality: 1,
+            exif: false,
+            cameraType: ImagePicker.CameraType.front,
+          })
+        : await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            quality: 1, // quality is applied after resize, in preparePhoto
+            exif: false, // we never want the metadata we are about to strip anyway
+            allowsMultipleSelection: false,
+          });
       if (result.canceled || !result.assets?.[0]) {
         setPhase(photo ? 'done' : 'idle');
         return null;
