@@ -27,3 +27,14 @@ export function trackSearch(query: string, results: number): void {
   track('search', { query: trimmed, results });
   if (results === 0) track('search_no_results', { query: trimmed });
 }
+
+/**
+ * The step between "basket has things" and "order placed".
+ *
+ * Without it the funnel read `add_to_cart` → nothing, so a drop at checkout was
+ * invisible: you could not tell a basket abandoned from a payment that failed.
+ */
+export function trackCheckoutStarted(itemCount: number, subtotalPaise: number): void {
+  if (itemCount <= 0) return;
+  track('checkout_started', { item_count: itemCount, subtotal_paise: subtotalPaise });
+}
