@@ -18,6 +18,7 @@ export interface CartBillCardProps {
   walletDiscountPaise: number;
   payableTotalPaise: number;
   formatPaise: (paise: number) => string;
+  verified?: boolean;
 }
 
 export const CartBillCard: React.FC<CartBillCardProps> = ({
@@ -30,14 +31,17 @@ export const CartBillCard: React.FC<CartBillCardProps> = ({
   walletDiscountPaise,
   payableTotalPaise,
   formatPaise,
+  verified = true,
 }) => (
   <View style={styles.card}>
     <View style={styles.headerRow}>
       <Text style={styles.title}>{t.billSummaryTitle}</Text>
-      <View style={styles.verifiedPill}>
-        <Ionicons name="shield-checkmark" size={13} color={WARM.mintInk} />
-        <Text style={styles.verifiedText}>{t.serverValidatedBadge}</Text>
-      </View>
+      {verified ? (
+        <View style={styles.verifiedPill}>
+          <Ionicons name="shield-checkmark" size={13} color={WARM.mintInk} />
+          <Text style={styles.verifiedText}>{t.serverValidatedBadge}</Text>
+        </View>
+      ) : null}
     </View>
 
     <SavingsChip savedPaise={discountPaise} />

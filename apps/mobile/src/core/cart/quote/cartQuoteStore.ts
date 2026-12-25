@@ -163,6 +163,18 @@ export async function refreshCartQuote(input: RefreshCartQuoteInput): Promise<vo
   try {
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData.session?.access_token ?? '';
+    if (!token) {
+      if (mine === ticket) {
+        emit({
+          quote: null,
+          status: 'idle',
+          pendingSignature: null,
+          error: null,
+          attemptedAt: Date.now(),
+        });
+      }
+      return;
+    }
     const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/cart-preview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

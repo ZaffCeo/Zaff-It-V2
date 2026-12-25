@@ -265,6 +265,7 @@ export const StoreDetailScreen: React.FC = () => {
 
   const openProduct = (row: CatalogueRow) => {
     navigation.navigate('ProductDetail', {
+      productId: row.product_id,
       product: {
         product_id: row.product_id,
         store_id: storeId,

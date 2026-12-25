@@ -22,6 +22,7 @@ import { PriceDriftLineMeta } from './PriceDriftBanner';
 
 export interface CartItemRowData {
   productId: string;
+  storeId?: string;
   name: string;
   unitLabel: string;
   unitPricePaise: number;
@@ -32,7 +33,7 @@ export interface CartItemRowData {
 export interface CartItemsCardProps {
   items: ReadonlyArray<CartItemRowData>;
   priceDrift: PriceDrift | null;
-  onUpdateQty: (productId: string, delta: number) => void;
+  onUpdateQty: (productId: string, delta: number, storeId?: string | null) => void;
   sendSimilar: boolean;
   onToggleSendSimilar: (next: boolean) => void;
   formatPaise: (paise: number) => string;
@@ -55,7 +56,10 @@ export const CartItemsCard: React.FC<CartItemsCardProps> = ({
   return (
     <View style={styles.card}>
       {items.map((item, idx) => (
-        <View key={item.productId} style={[styles.itemRow, idx > 0 ? styles.itemDivider : null]}>
+        <View
+          key={`${item.storeId ?? 's'}:${item.productId}`}
+          style={[styles.itemRow, idx > 0 ? styles.itemDivider : null]}
+        >
           {item.imageUrl ? (
             <View style={styles.thumbFrame}>
               <Image
@@ -88,7 +92,7 @@ export const CartItemsCard: React.FC<CartItemsCardProps> = ({
           <View style={styles.rightCol}>
             <View style={styles.stepperPill}>
               <Pressable
-                onPress={() => onUpdateQty(item.productId, -1)}
+                onPress={() => onUpdateQty(item.productId, -1, item.storeId)}
                 accessibilityRole="button"
                 accessibilityLabel={translateTemplate('Decrease {x0}', language, { x0: item.name })}
                 hitSlop={TOUCH_TARGETS.hitSlopDefault}
@@ -98,7 +102,7 @@ export const CartItemsCard: React.FC<CartItemsCardProps> = ({
               </Pressable>
               <Text style={styles.stepperQty}>{item.quantity}</Text>
               <Pressable
-                onPress={() => onUpdateQty(item.productId, 1)}
+                onPress={() => onUpdateQty(item.productId, 1, item.storeId)}
                 accessibilityRole="button"
                 accessibilityLabel={translateTemplate('Increase {x0}', language, { x0: item.name })}
                 hitSlop={TOUCH_TARGETS.hitSlopDefault}

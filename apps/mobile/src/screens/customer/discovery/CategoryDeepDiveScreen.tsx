@@ -268,7 +268,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
       image_url: item.image_url ?? null,
       dietary: item.dietary ?? null,
     };
-    navigation.navigate('ProductDetail', { product: payload });
+    navigation.navigate('ProductDetail', { productId: payload.product_id, product: payload });
   };
 
   const cycleSort = () => {

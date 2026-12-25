@@ -47,8 +47,11 @@ on:
         type: choice
         options:
           - customer-preview
-          - preview
-          - production
+          - seller-preview
+          - rider-preview
+          - customer-production
+          - seller-production
+          - rider-production
         default: customer-preview
       wait:
         description: 'Wait for the build to finish (uses a CI runner slot for the whole build)'

@@ -27,7 +27,11 @@ import { CodAppealModal } from './CodAppealModal';
 import { useCodAppeal } from '@/features/customer/hooks/useCodAppeal';
 import { ForgotRail, type ForgotSuggestion } from './ForgotRail';
 import { applyLocalPromoTotals } from './cartPromo';
-import { useAddressBookPress, useCartPromoActions } from './useCartPromoActions';
+import {
+  postCheckoutCartPreview,
+  useAddressBookPress,
+  useCartPromoActions,
+} from './useCartPromoActions';
 import {
   computeLocalCartTotalsPaise,
   formatPaise,
@@ -35,7 +39,7 @@ import {
   type CartTotalsPaise,
 } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
-import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { UnserviceableState } from '@/components/EdgeStates';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { OrderPlacedCelebration } from '@/components/Celebration';
@@ -194,7 +198,12 @@ export const CartCheckoutScreen: React.FC = () => {
   const [forgotItems, setForgotItems] = useState<ForgotSuggestion[]>([]);
   useEffect(() => {
     let cancelled = false;
-    if (!isSupabaseConfigured() || cartStoreId === null || cartItems.length === 0) {
+    if (
+      !isSupabaseConfigured() ||
+      cartStoreId === null ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(cartStoreId) ||
+      cartItems.length === 0
+    ) {
       setForgotItems([]);
       return;
     }
@@ -287,54 +296,25 @@ export const CartCheckoutScreen: React.FC = () => {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token ?? '';
-      const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/cart-preview`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          store_id: cartStoreId,
-          address_id: selectedAddressId,
-          coupon_code: promoCode,
-          use_wallet: applyWallet,
-          items: cartItems.map((i) => ({
-            product_id: i.productId,
-            quantity: i.quantity,
-          })),
-        }),
+      if (!token) {
+        if (seq === previewSeqRef.current) {
+          setServerTotals(null);
+          setErrorMsg(null);
+          setLaunchCoupon(null);
+          setWalletInfo(null);
+        }
+        return;
+      }
+      const { ok, json } = await postCheckoutCartPreview(token, {
+        store_id: cartStoreId,
+        address_id: selectedAddressId,
+        coupon_code: promoCode,
+        use_wallet: applyWallet,
+        items: cartItems.map((i) => ({ product_id: i.productId, quantity: i.quantity })),
       });
 
-      const json = (await response.json()) as {
-        subtotal_paise?: number;
-        delivery_fee_paise?: number;
-        handling_fee_paise?: number;
-        discount_paise?: number;
-        grand_total_paise?: number;
-        launch_coupon?: string | null;
-        wallet?: { balance_coins?: number; usable_coins?: number; usable_paise?: number };
-        /*
-         * The per-line truth. `cart-preview` has always returned this and the
-         * screen has always thrown it away, reading only the totals — which is
-         * exactly how a ₹40 line ended up next to a ₹45 total with no
-         * explanation. Typed here so it cannot be ignored again silently.
-         */
-        items?: Array<{
-          product_id: string;
-          name: string;
-          quantity: number;
-          unit_price_paise: number;
-          mrp_paise: number;
-          in_stock: boolean;
-          available_to_sell: number;
-          max_qty_per_order: number;
-        }>;
-        promo_error?: string;
-        error?: { message?: string; code?: string };
-      };
-
       if (seq !== previewSeqRef.current) return;
-      if (!response.ok) {
+      if (!ok) {
         const errCode = json.error?.code ?? '';
         if (errCode === 'NOT_FOUND') {
           /*
@@ -564,6 +544,7 @@ export const CartCheckoutScreen: React.FC = () => {
     0,
   );
   const hasSelectedAddress = selectedAddressId !== null && selectedAddressLabel.trim().length > 0;
+  const isGuest = userId === null;
 
   return (
     <ScreenShell>
@@ -684,20 +665,24 @@ export const CartCheckoutScreen: React.FC = () => {
                       hasAddress={hasSelectedAddress}
                       label={selectedAddressLabel}
                       titleWithAddress={t.deliveringTo}
-                      titleWithoutAddress={t.selectDeliveryAddress}
-                      hint={t.cartPickAddressHint}
+                      titleWithoutAddress={isGuest ? t.guestSignInTitle : t.selectDeliveryAddress}
+                      hint={isGuest ? t.guestSignInSubtitle : t.cartPickAddressHint}
                       changeLabel={t.cartEditAddress}
-                      selectLabel={t.cartAddressSelect}
-                      a11yLabel={t.cartAddressA11y}
-                      onPress={handleSelectAddressPress}
+                      selectLabel={isGuest ? t.guestSignInCta : t.cartAddressSelect}
+                      a11yLabel={isGuest ? t.guestSignInTitle : t.cartAddressA11y}
+                      onPress={
+                        isGuest ? () => navigation.navigate('LoginOtp') : handleSelectAddressPress
+                      }
                       surface={surface}
                     />
                   ) : null}
-                  <CheckoutAddressNudge
-                    addressId={selectedAddressId}
-                    t={t}
-                    onChange={handleSelectAddressPress}
-                  />
+                  {!isGuest ? (
+                    <CheckoutAddressNudge
+                      addressId={selectedAddressId}
+                      t={t}
+                      onChange={handleSelectAddressPress}
+                    />
+                  ) : null}
 
                   {validating ? (
                     <LoadingSkeleton rows={2} mode="light" />
@@ -712,6 +697,7 @@ export const CartCheckoutScreen: React.FC = () => {
                       walletDiscountPaise={walletDiscountPaise}
                       payableTotalPaise={payableTotalPaise}
                       formatPaise={formatPaise}
+                      verified={serverTotals !== null && !errorMsg}
                     />
                   )}
 
@@ -740,21 +726,21 @@ export const CartCheckoutScreen: React.FC = () => {
 
                 <CheckoutFooter
                   amountLabel={formatPaise(payableTotalPaise)}
-                  ctaLabel={t.payProceedCta}
-                  promptLabel={t.swipeToPayPrompt}
-                  promptSuffix={t.swipeToPaySuffix}
+                  ctaLabel={isGuest ? t.guestSignInCta : t.payProceedCta}
+                  promptLabel={isGuest ? t.guestSignInCta : t.swipeToPayPrompt}
+                  promptSuffix={isGuest ? '' : t.swipeToPaySuffix}
                   confirmedLabel={t.swipeToPayConfirmed}
-                  onSubmit={handlePlaceOrder}
+                  onSubmit={isGuest ? () => navigation.navigate('LoginOtp') : handlePlaceOrder}
                   submitting={submitting}
                   paid={celebrate !== null}
-                  blocked={validating || !hasSelectedAddress}
+                  blocked={validating || (!isGuest && !hasSelectedAddress)}
                   drift={priceDrift}
                   formatPaise={formatPaise}
                   bottomInset={0}
                   blockedReason={
                     validating
                       ? t.cartVerifyingPrices
-                      : !hasSelectedAddress
+                      : !isGuest && !hasSelectedAddress
                         ? t.cartNeedAddress
                         : null
                   }

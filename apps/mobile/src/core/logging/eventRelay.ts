@@ -52,6 +52,7 @@ export function relayEvent(input: {
       if (!isSupabaseConfigured()) return;
       const { data } = await supabase.auth.getSession();
       const userId = data.session?.user?.id ?? null;
+      if (!data.session?.access_token || !userId) return;
       await withTimeout(
         supabase.from('app_events').insert({
           level: input.level,

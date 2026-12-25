@@ -287,7 +287,10 @@ export function TabBarItem({
           pointerEvents="none"
           style={[
             styles.activeTopIndicator,
-            { opacity: glowOpacity, transform: [{ scaleX: glowScale }] },
+            {
+              opacity: glowOpacity,
+              transform: [{ translateX: slide }, { scaleX: glowScale }],
+            },
           ]}
         />
 
@@ -362,7 +365,12 @@ const styles = StyleSheet.create({
   },
   /** Never in flow: see the JSX comment. */
   dotSlot: {
-    height: 4,
+    position: 'absolute',
+    bottom: -8,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   label: {
     marginTop: 2,
