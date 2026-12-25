@@ -74,7 +74,9 @@ test('reduce-motion still snaps, on every animated value', () => {
 });
 
 test('the selection dot costs no vertical budget', () => {
-  const dot = ITEM.slice(ITEM.indexOf('dotSlot: {'), ITEM.indexOf('dot: {'));
+  const start = ITEM.indexOf('dotSlot: {');
+  const end = ITEM.indexOf('},', start);
+  const dot = ITEM.slice(start, end);
   assert.match(
     dot,
     /position: 'absolute'/,
@@ -96,10 +98,17 @@ test('the dock glyph is large enough to read at arm’s length', () => {
   );
 });
 
-test('the dock surface is a gradient, not a flat white slab', () => {
+test('the dock surface is a gradient, not a flat white slab', async () => {
   const THEME = readFileSync(join(NAV, 'docks', 'dockTheme.ts'), 'utf8');
-  const top = THEME.match(/export const PEARL_TOP = '(#[0-9A-Fa-f]{6})';/)?.[1];
-  const bottom = THEME.match(/export const PEARL_BOTTOM = '(#[0-9A-Fa-f]{6})';/)?.[1];
+  const { WARM } = await import('../../../packages/shared/src/warm.ts');
+  const resolveStop = (name: string) => {
+    const lit = THEME.match(new RegExp(`export const ${name} = '(#[0-9A-Fa-f]{6})';`))?.[1];
+    if (lit) return lit.toUpperCase();
+    const tok = THEME.match(new RegExp(`export const ${name} = WARM\\.([a-zA-Z0-9_]+);`))?.[1];
+    return tok ? String((WARM as Record<string, unknown>)[tok] ?? '').toUpperCase() : undefined;
+  };
+  const top = resolveStop('PEARL_TOP');
+  const bottom = resolveStop('PEARL_BOTTOM');
   assert.ok(top && bottom, 'both pearl stops must be declared');
   assert.notEqual(
     top,

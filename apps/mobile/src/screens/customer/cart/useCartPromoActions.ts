@@ -13,8 +13,49 @@ import {
   type CartItem,
   type MakranaZoneInfo,
 } from '@/store/useAppStore';
-import { isSupabaseConfigured } from '@/core/api/supabase';
+import { isSupabaseConfigured, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { promoFeedback as promoFeedbackFor } from './cartPromo';
+
+export interface CartPreviewResponse {
+  subtotal_paise?: number;
+  delivery_fee_paise?: number;
+  handling_fee_paise?: number;
+  discount_paise?: number;
+  grand_total_paise?: number;
+  launch_coupon?: string | null;
+  wallet?: { balance_coins?: number; usable_coins?: number; usable_paise?: number };
+  items?: Array<{
+    product_id: string;
+    name: string;
+    quantity: number;
+    unit_price_paise: number;
+    mrp_paise: number;
+    in_stock: boolean;
+    available_to_sell: number;
+    max_qty_per_order: number;
+  }>;
+  promo_error?: string;
+  error?: { message?: string; code?: string };
+}
+
+export async function postCheckoutCartPreview(
+  token: string,
+  payload: {
+    store_id: string;
+    address_id: string | null;
+    coupon_code: string | null;
+    use_wallet: boolean;
+    items: Array<{ product_id: string; quantity: number }>;
+  },
+): Promise<{ ok: boolean; json: CartPreviewResponse }> {
+  const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/cart-preview`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(payload),
+  });
+  const json = (await response.json()) as CartPreviewResponse;
+  return { ok: response.ok, json };
+}
 
 export function useCartPromoActions(deps: {
   promoInput: string;

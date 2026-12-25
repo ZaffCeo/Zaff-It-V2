@@ -25,7 +25,10 @@
  * so the scheme follows `useAppStore().colorScheme` and the rest of the app has to
  * agree before this is visible.
  */
-import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
+
+const COIN_BG = '#2C2A26';
 
 export interface HeaderPalette {
   /** Ambient wash at the very top: [top, mid, transparent]. */
@@ -64,6 +67,9 @@ export interface HeaderPalette {
   /** Speed badge fill and its ink. */
   etaFill: string;
   etaInk: string;
+  /** Zaff Coin dark charcoal capsule fill & white label ink. */
+  coinBg: string;
+  coinInk: string;
   /** Selected address tick. */
   tick: string;
   /** Pressed state for a frosted pill. */
@@ -71,37 +77,32 @@ export interface HeaderPalette {
 }
 
 export const HEADER_LIGHT: HeaderPalette = {
-  /* Champagne: #FDF8EB at the status bar, cooling to #FAF6EC, then gone before the
-     search capsule starts. Three stops because a two-stop wash has a visible line
-     where it ends. */
-  /* Warm palette: the wash is the page's own bone, not champagne. A gold
-     ambient over an alabaster page reads as a yellow band, not as light. */
-  ambient: ['#F6F3EF', '#F1EEEA', 'rgba(241,238,234,0)'],
-  glow: 'rgba(199,179,162,0.30)',
-  glass: 'rgba(255,255,255,0.72)',
-  hairline: 'rgba(199,179,162,0.35)',
-  menu: '#FFFFFF',
-  menuEdge: 'rgba(199,179,162,0.45)',
-  menuShadow: 'rgba(74,53,12,0.20)',
-  ink: BRAND_COLORS.charcoalBlack,
-  inkMuted: 'rgba(24,22,18,0.52)',
-  inkFaint: 'rgba(24,22,18,0.42)',
-  pin: BRAND_COLORS.goldInkDeep,
+  ambient: ['#FBECC6', '#FDF6E2', 'rgba(253,251,247,0)'],
+  glow: 'rgba(245,166,35,0.16)',
+  glass: '#FFFDF9',
+  hairline: WARM.sandBorder,
+  menu: WARM.surface,
+  menuEdge: WARM.sandBorder,
+  menuShadow: 'rgba(24,26,32,0.12)',
+  ink: WARM.ink,
+  inkMuted: WARM.muted,
+  inkFaint: WARM.muted,
+  pin: WARM.ink,
   warnInk: '#B45309',
-  etaFill: 'rgba(255,214,120,0.34)',
-  etaInk: '#7A5300',
+  etaFill: WARM.mintBg,
+  etaInk: WARM.mintInk,
+  coinBg: COIN_BG,
+  coinInk: WARM.surface,
   tick: BRAND_COLORS.goldInkDeep,
-  pressed: 'rgba(255,255,255,0.55)',
+  pressed: '#F7F4EE',
 };
 
 export const HEADER_DARK: HeaderPalette = {
-  /* Obsidian velvet: #14120F is a near-black with the gold hue still in it, so the
-     warm sheen above it reads as the same material rather than as a spotlight. */
   ambient: ['#1C1710', '#14120F', 'rgba(20,18,15,0)'],
   glow: 'rgba(255,205,120,0.16)',
   glass: 'rgba(255,255,255,0.07)',
   hairline: 'rgba(255,214,140,0.14)',
-  menu: '#1E1A14',
+  menu: SURFACE_DARK.surface2,
   menuEdge: 'rgba(255,214,140,0.18)',
   menuShadow: 'rgba(0,0,0,0.55)',
   ink: '#F7F2E6',
@@ -111,6 +112,8 @@ export const HEADER_DARK: HeaderPalette = {
   warnInk: '#FBBF24',
   etaFill: 'rgba(255,205,120,0.18)',
   etaInk: '#FFD98A',
+  coinBg: COIN_BG,
+  coinInk: WARM.surface,
   tick: BRAND_COLORS.goldenYellow,
   pressed: 'rgba(255,255,255,0.12)',
 };

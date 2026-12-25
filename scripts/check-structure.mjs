@@ -133,7 +133,7 @@ const SCREEN_LINE_BUDGET = {
   // round 63: 1051 -> 950. The order-submit flow (quote request, PRICE_CHANGED
   // handling, Razorpay hand-off) moved to `placeOrderFlow.ts` and the refused-
   // charge notice to `PriceChangeNotice.tsx` — the screen is layout again.
-  'screens/customer/cart/CartCheckoutScreen.tsx': 950, // line budget (pre-existing debt, never grow)
+  'screens/customer/cart/CartCheckoutScreen.tsx': 819, // extracted CartHeader/CartItemsCard/CartBillCard (950 -> 819)
   // pass 6: ParchiSheet modal out (1181 -> 918)
   // pass 14: CartPreviewSheet + ReplaceBasketModal out (918 -> 790)
   // round 62: 791 -> 803. The catalogue read gained a load watchdog (a request
@@ -326,7 +326,7 @@ const HEX_BUDGET = {
   // 11 → 8: the three gold rim stops left with the rim itself (2026-12-09). What
   // remains is one shadow tint, the ink trio, two pill stops, their glow, and the
   // badge ink.
-  'features/search/searchTheme.ts': 8,
+  'features/search/searchTheme.ts': 2,
   /*
    * 9 → 13 (2026-11-26): the founder's multi-language banner reference replaced the
    * charcoal card, and its palette is three gradient stops (lavender → mint → cream)
@@ -335,7 +335,7 @@ const HEX_BUDGET = {
    * brand tokens, and splitting a three-stop gradient across three token names
    * would put a mint in the brand palette it does not belong to.
    */
-  'features/home/components/ask-zaffy/askZaffyTheme.ts': 13,
+  'features/home/components/ask-zaffy/askZaffyTheme.ts': 6,
   /*
    * 16 literals, all in the Infinity-Z slider's `InfinitySplitLoopSlider.theme.ts` —
    * the founder's own slider artwork, named rather than scattered.
@@ -393,7 +393,7 @@ const HEX_BUDGET = {
    * gold in `core/cart/pill/pillTheme.ts`, so those three espresso/cold-gold
    * shades were deleted rather than left as a second palette to choose from.
    */
-  'core/navigation/docks/dockTheme.ts': 7,
+  'core/navigation/docks/dockTheme.ts': 3,
   'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 0, // the store card's status colours moved to STATUS_COLORS // Zaff Fresh + Makrana cards moved out; see docs
@@ -450,14 +450,6 @@ const HEX_BUDGET = {
   'screens/rider/riderTasksStyles.ts': 3,
   'shared/ui/CoreKit.tsx': 1,
   'shared/ui/PremiumKit.tsx': 5,
-  /*
-   * 0 -> 9: the four UPI marks' own colours (Paytm, Google Pay, PhonePe's purple, and BHIM's
-   * green + orange) plus the four wallet tints. `theme:check` wants them in a *Theme.ts file,
-   * and they are (upiMarksTheme.ts) — but a brand colour must not come from our palette, so
-   * these literals are budgeted here and nowhere else. Lower this number whenever a mark's
-   * colour stops being a literal; do not raise it for anything that is not a third-party brand.
-   */
-  'screens/customer/cart/upiMarksTheme.ts': 9,
 };
 const HEX_RE = /#[0-9A-Fa-f]{6}\b/g;
 const stripComments = (src) =>

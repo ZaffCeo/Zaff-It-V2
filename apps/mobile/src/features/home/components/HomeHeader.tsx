@@ -234,7 +234,7 @@ type Props = {
           if (item.type === 'product') {
             const found = products.find((p) => p.product_id === item.id);
             if (found) {
-              navigation.navigate('ProductDetail', { product: found });
+              navigation.navigate('ProductDetail', { productId: found.product_id, product: found });
               return;
             }
           }

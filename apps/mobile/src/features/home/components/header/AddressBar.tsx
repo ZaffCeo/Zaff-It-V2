@@ -102,53 +102,40 @@ export function AddressBar({
   a11yLabel,
 }: AddressBarProps): React.ReactElement {
   const pill = (
-    <>
+    <View style={styles.inlineRow}>
       <Ionicons
-        name={serviceable ? 'location' : 'warning-outline'}
-        size={compact ? 16 : 17}
+        name={serviceable ? 'location-outline' : 'warning-outline'}
+        size={compact ? 16 : 18}
         color={serviceable ? palette.pin : palette.warnInk}
       />
-      <View style={styles.textWrap}>
-        <Text style={[styles.label, { color: palette.inkMuted }]} numberOfLines={1}>
-          {serviceable ? label : fallbackLabel}
-        </Text>
-        <View style={styles.valueRow}>
-          <Text
-            style={[styles.value, compact && styles.valueCompact, { color: palette.ink }]}
-            numberOfLines={1}
-          >
-            {address ?? fallbackLabel}
-          </Text>
-          {/* ▾ — the whole point of the redesign: this opens a menu, not a screen. */}
-          <Ionicons
-            name={open ? 'chevron-up' : 'chevron-down'}
-            size={13}
-            color={palette.inkFaint}
-          />
-        </View>
-      </View>
-    </>
+      <Text style={[styles.labelInline, { color: palette.inkMuted }]} numberOfLines={1}>
+        {serviceable ? label : fallbackLabel}
+      </Text>
+      <Text
+        style={[styles.value, compact && styles.valueCompact, { color: palette.ink }]}
+        numberOfLines={1}
+      >
+        {address ?? fallbackLabel}
+      </Text>
+      <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={14} color={palette.ink} />
+    </View>
   );
 
   return (
     <View
-      /* The smoke harness measures this row against the tile column: the address bar
-         and the search capsule below it must share one left edge. */
+      /* `scripts/smoke-web.mjs` measures this row against the tile column, so the
+         testID is the hook the smoke gate reads. The capsule fill and border are
+         gone: the flat header is main's design, and a background here would
+         paint a second rounded shape inside it. */
       testID="home-address-bar"
-      style={[
-        styles.bar,
-        compact && styles.barCompact,
-        { backgroundColor: palette.glass, borderColor: palette.hairline },
-      ]}
+      style={[styles.bar, compact && styles.barCompact]}
     >
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={a11yLabel}
-        /* The address region is 28dp of text inside a 46dp capsule. 9dp above and below
-           makes the whole half of the bar tappable, which is what it looks like. */
-        hitSlop={{ top: 9, bottom: 9 }}
+        hitSlop={{ top: 10, bottom: 10 }}
         style={({ pressed }) => [styles.addressZone, pressed && styles.zonePressed]}
       >
         {pill}
@@ -160,7 +147,6 @@ export function AddressBar({
           accessibilityRole="button"
           accessibilityState={{ expanded: promiseOpen }}
           accessibilityLabel={promiseA11y}
-          /* 23dp of chip inside a 46dp bar: 11dp of slop makes it the bar's full height. */
           hitSlop={{ top: 11, bottom: 11, left: 4, right: 4 }}
           style={({ pressed }) => [
             styles.eta,
@@ -176,11 +162,6 @@ export function AddressBar({
           >
             {promiseLabel}
           </Text>
-          <Ionicons
-            name={promiseOpen ? 'chevron-up' : 'chevron-down'}
-            size={compact ? 9 : 10}
-            color={palette.etaInk}
-          />
         </Pressable>
       ) : null}
     </View>
@@ -189,15 +170,24 @@ export function AddressBar({
 
 const styles = StyleSheet.create({
   bar: {
-    minHeight: HEADER_METRICS.barHeight,
-    borderRadius: HEADER_METRICS.barRadius,
-    borderWidth: 1,
+    minHeight: 36,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
-    paddingLeft: 12,
-    paddingRight: 10,
-    paddingVertical: 6,
+    paddingVertical: 2,
+  },
+  inlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    flexShrink: 1,
+    minWidth: 0,
+  },
+  labelInline: {
+    fontSize: 13.5,
+    fontWeight: '500',
+    flexShrink: 0,
   },
   /* 320dp: two points of padding, two of gap and half a point of type. The copy also
      carries weight here — "Select address" needed 100pt in a 91pt box and rendered as

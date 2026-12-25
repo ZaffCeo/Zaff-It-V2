@@ -17,6 +17,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -558,5 +559,17 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: BRAND_COLORS.goldenYellow,
+  },
+  safeGuaranteeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: SPACING.xs,
+  },
+  safeGuaranteeText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: WARM.muted,
   },
 });

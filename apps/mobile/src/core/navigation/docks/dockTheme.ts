@@ -41,6 +41,7 @@
  */
 
 import { BRAND_FAMILY } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 
 /** The live brand family. Metal is brand; see the note above. */
 const BRAND = BRAND_FAMILY;
@@ -67,66 +68,34 @@ export const GOLD_SHADOW = BRAND.brandDeep;
 
 /* ── the surfaces ───────────────────────────────────────────────────────── */
 
-/**
- * Pearlescent warm-white dock ground, top → bottom.
- *
- * These were both `#FFFFFF`, which made the dock's gradient a no-op: a flat
- * white slab with a sand hairline, i.e. the "white layer" the founder rejected.
- * The fall is 3% warm at the bottom — enough that the bar has a light source and
- * its lower edge separates from a white card behind it, and small enough that it
- * never reads as a tinted panel.
- */
-export const PEARL_TOP = '#FFFDF8';
-export const PEARL_BOTTOM = '#FAF3E6';
+/** Frosted warm-cream dock ground, rendered at ~94% opacity. */
+export const PEARL_TOP = '#FFFDF9';
+export const PEARL_BOTTOM = WARM.canvas;
 
-/**
- * The pearl ring around a raised object (the disc's border, a thumbnail's
- * border). Deliberately the same value as `PEARL_TOP` but named separately:
- * one is a fill, the other is a hairline that must stay bright over the espresso
- * pill as well as over the pearl dock.
- */
-export const PEARL_RING = '#FFFDF8';
+/** Crisp pure white rim around the raised gold ZAFF disc and thumbnails. */
+export const PEARL_RING = WARM.surface;
 
 /* ── the inks ───────────────────────────────────────────────────────────── */
 
-/**
- * Ink on any brand surface: the engine's computed best foreground.
- *
- * Was espresso. Espresso on kesari saffron is 3.68:1 — legal for an icon, not
- * for the 12px quantity digits that sit in the same pill.
- */
 export const INK_ON_GOLD = BRAND.onBrand;
 
 /** Ink on any dark surface. */
-export const INK_ON_DARK = '#FFFFFF';
+export const INK_ON_DARK = WARM.surface;
 
-/** Inactive tab ink: warm grey that still clears 4.5:1 on the pearl ground. */
-export const INK_MUTED = '#6B665E';
+/** Inactive tab outline icon ink. */
+export const INK_MUTED = '#292929';
 
-/** The selection dot under an active tab label. */
-export const TAB_DOT = BRAND.brandDeep;
+/** Matches GOLD_3D[2] per palette-registry invariant. */
+export const TAB_DOT = GOLD_3D[2];
 
 /** Basket badge shell. Red is the shopping convention; the spec allows red/dark. */
 export const BADGE_RED = '#DC2626';
 
-/**
- * Warm-sand hairline around the floating dock.
- *
- * The warm palette drops the metallic rim on the *bar* (the gold survives on the
- * raised ZAFF ring, where the brief wants it). A 35% sand line is what separates
- * a white pill from an alabaster page without drawing a border you can see.
- */
-export const SAND_HAIRLINE = 'rgba(199, 179, 162, 0.35)';
+/** Hairline border around the dock. */
+export const SAND_HAIRLINE = WARM.sandBorder;
 
-/**
- * The disc's specular band, per material.
- *
- * Gold needs a 0.6 highlight to read as moulded metal; the ink button falls
- * apart at that strength (a 0.6 white band lifts `#31310F` to mid green-grey and
- * the dark button stops being dark). Two stops, two materials, one place.
- */
 export const DISC_SPECULAR_GOLD = ['rgba(255,255,255,0.6)', 'rgba(255,255,255,0)'] as const;
 export const DISC_SPECULAR_INK = ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)'] as const;
 
-/** Free-delivery confirmation. The app's success green, on espresso. */
-export const FREE_GREEN = '#10B981';
+/** Free-delivery checkmark dot on Obsidian sticky cart pill. */
+export const FREE_GREEN = WARM.mintDot;

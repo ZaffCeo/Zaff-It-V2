@@ -114,14 +114,11 @@ export const AskZaffyBanner: React.FC<AskZaffyBannerProps> = ({
     />
 
     <View style={styles.body}>
-      {/*
-       * Two rows, as drawn in the reference: the copy sits beside the mascot, and
-       * the chips + action span the *card's* width underneath him. That is why the
-       * chips fit on one line — inside the copy column they measured ~220dp against
-       * ~223dp of column and either wrapped or truncated ("Best under ₹…"), neither
-       * of which is the design.
-       */}
       <View style={styles.topRow}>
+        <View style={styles.mascotWrap}>
+          <AskZaffyMascot width={ZAFFY_MASCOT_WIDTH} />
+        </View>
+
         <View style={styles.copy}>
           {greeting ? (
             <View style={styles.eyebrowRow}>
@@ -136,7 +133,6 @@ export const AskZaffyBanner: React.FC<AskZaffyBannerProps> = ({
             <Text style={styles.title} numberOfLines={1}>
               {title}
             </Text>
-            {/* The reference's small face after the headline — the real mark, not a glyph. */}
             <ZaffyMark size={14} color={ZAFFY_INK} />
           </View>
 
@@ -145,8 +141,13 @@ export const AskZaffyBanner: React.FC<AskZaffyBannerProps> = ({
           </Text>
         </View>
 
-        <View style={styles.mascotWrap}>
-          <AskZaffyMascot width={ZAFFY_MASCOT_WIDTH} />
+        {/* Minimal static amber audio waveform graphic (decorative, zero animation). */}
+        <View style={styles.waveform} accessible={false} importantForAccessibility="no">
+          <View style={[styles.waveBar, styles.waveShort]} />
+          <View style={[styles.waveBar, styles.waveMed]} />
+          <View style={[styles.waveBar, styles.waveTall]} />
+          <View style={[styles.waveBar, styles.waveMed]} />
+          <View style={[styles.waveBar, styles.waveShort]} />
         </View>
       </View>
 
@@ -191,15 +192,14 @@ const styles = StyleSheet.create({
     marginVertical: 14,
     borderRadius: ZAFFY_RADIUS,
     backgroundColor: ZAFFY_CARD,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     borderColor: ZAFFY_EDGE,
     overflow: 'hidden',
-    /* A violet shadow, not a grey one: grey under a lilac card reads as dirt. */
     shadowColor: ZAFFY_SHADOW,
-    shadowOpacity: 0.16,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 5,
+    shadowOpacity: 0.14,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
   },
   pressed: {
     transform: [{ scale: 0.995 }],
@@ -306,9 +306,24 @@ const styles = StyleSheet.create({
     color: ZAFFY_ACTION_INK,
   },
   mascotWrap: {
-    /* Not part of the copy's padding: he stands on the card's own baseline. */
     marginBottom: -2,
+    flexShrink: 0,
   },
+  waveform: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    gap: 3,
+    paddingLeft: 4,
+  },
+  waveBar: {
+    width: 3,
+    borderRadius: 4,
+    backgroundColor: ZAFFY_SHADOW,
+  },
+  waveShort: { height: 8, opacity: 0.55 },
+  waveMed: { height: 15, opacity: 0.8 },
+  waveTall: { height: 22, opacity: 1 },
 });
 
 export default AskZaffyBanner;

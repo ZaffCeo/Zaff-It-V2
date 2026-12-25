@@ -74,6 +74,11 @@ const PACKS: readonly PackEntry[] = [
   { labelKey: 'packTropicana', words: ['tropicana'] },
   { labelKey: 'packBisleri', words: ['bisleri'] },
   { labelKey: 'packKinley', words: ['kinley'] },
+  {
+    labelKey: 'packFreshAtta',
+    words: ['fresh chakki atta', 'chakki fresh atta', 'whole wheat atta'],
+  },
+  { labelKey: 'packFreshMilk', words: ['fresh toned milk', 'full cream milk', 'fresh milk'] },
 ];
 
 /**

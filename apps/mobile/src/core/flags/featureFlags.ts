@@ -85,6 +85,8 @@ async function resolveZoneUuid(zoneId: string): Promise<string | null> {
  */
 export async function fetchFlags(zoneId: string | null): Promise<FlagMap> {
   if (!isSupabaseConfigured()) return {};
+  const { data: sessionData } = await supabase.auth.getSession();
+  if (!sessionData.session?.access_token) return {};
   const zoneUuid = zoneId === null ? null : await resolveZoneUuid(zoneId);
   const results = await Promise.all(
     ALL_FLAGS.map(async (flag) => {

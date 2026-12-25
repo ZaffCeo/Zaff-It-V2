@@ -2,13 +2,18 @@
  * Styles for the product page, in one file so the components stay layout.
  *
  * Every colour is a token (`WARM` for the warm-minimalist roles, `SURFACE_CREAM`
- * for the ramp) and every radius is a named one (`SHEET_RADIUS` 20 for the hero,
- * `CARD_RADIUS` 18 for cards, `PILL_RADIUS` for anything pill-shaped) — the
- * design-scale ratchet bans a raw 18 px radius, and hand-typed hexes here
- * would be the fourth palette in a repo that has exactly one.
+ * for the ramp, `BRAND_COLORS` for gold highlights) and every radius is a named one.
  */
 import { StyleSheet } from 'react-native';
-import { RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  NUMERIC,
+  RADII,
+  SPACING,
+  SURFACE_CREAM,
+  TOUCH_TARGETS,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 import { CARD_RADIUS, PILL_RADIUS, SHEET_RADIUS, WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
@@ -39,11 +44,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
   },
-  /* The scrolled header: the product's own name and price, left-aligned next to
-     the back button. Tighter than the wordmark because it is a sentence, not a
-     logo, and it has to fit one line between two circles. */
-  /* `minWidth: 0` is what lets the name ellipsise inside a flex row on web; without
-     it the row refuses to shrink and the price wraps onto a second line. */
   headerTitleRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 5 },
   headerTitle: {
     ...TYPOGRAPHY.titleMd,
@@ -62,6 +62,8 @@ export const styles = StyleSheet.create({
     marginHorizontal: SPACING.screenPadding,
     backgroundColor: WARM.surface,
     borderRadius: SHEET_RADIUS,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
     overflow: 'hidden',
   },
   heroPage: { alignItems: 'center', justifyContent: 'center' },
@@ -74,34 +76,16 @@ export const styles = StyleSheet.create({
     right: 0,
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: SPACING.xs,
-  },
-  dot: { width: 7, height: 7, borderRadius: PILL_RADIUS },
-  offerPill: {
-    position: 'absolute',
-    top: SPACING.md,
-    left: SPACING.md,
-    backgroundColor: WARM.offer,
-    borderRadius: PILL_RADIUS,
-    paddingHorizontal: SPACING.md,
-    minHeight: 32,
-    justifyContent: 'center',
-  },
-  offerText: { ...TYPOGRAPHY.labelMd, color: WARM.surface, fontWeight: '800' },
-  etaPill: {
-    position: 'absolute',
-    top: SPACING.md,
-    right: SPACING.md,
-    backgroundColor: WARM.cta,
-    borderRadius: PILL_RADIUS,
-    paddingHorizontal: SPACING.md,
-    minHeight: 32,
-    justifyContent: 'center',
-    flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.xs,
   },
-  etaText: { ...TYPOGRAPHY.labelMd, color: WARM.surface, fontWeight: '800' },
+  dot: { width: 6, height: 6, borderRadius: PILL_RADIUS, backgroundColor: WARM.sandBorder },
+  dotActive: {
+    width: 18,
+    height: 6,
+    borderRadius: PILL_RADIUS,
+    backgroundColor: BRAND_COLORS.goldenYellow,
+  },
   stockPill: {
     position: 'absolute',
     bottom: SPACING.xl,
@@ -117,8 +101,46 @@ export const styles = StyleSheet.create({
   stockPillText: { ...TYPOGRAPHY.labelMd, color: WARM.surface, fontWeight: '700' },
   stockPillAge: { fontSize: 11, color: WARM.surface, opacity: 0.8 },
 
-  /* ── title + price ──────────────────────────────────────────────────── */
+  /* ── title + metadata + price ───────────────────────────────────────── */
   titleBlock: { paddingHorizontal: SPACING.screenPadding, paddingTop: SPACING.lg },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  metaOfferBadge: {
+    backgroundColor: WARM.mintBg,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  metaOfferText: {
+    color: WARM.mintInk,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
+    fontVariant: NUMERIC.fontVariant,
+  },
+  metaRatingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: SURFACE_CREAM.heroTop,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  metaRatingText: {
+    color: WARM.ink,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
+    fontVariant: NUMERIC.fontVariant,
+  },
   title: { ...TYPOGRAPHY.headlineLg, color: WARM.ink },
   subtitle: { ...TYPOGRAPHY.bodyMd, color: WARM.muted, marginTop: SPACING.xs },
   priceRow: {
@@ -135,104 +157,140 @@ export const styles = StyleSheet.create({
   },
   mrp: {
     ...TYPOGRAPHY.bodyMd,
-    color: WARM.faint,
+    color: WARM.muted,
     textDecorationLine: 'line-through',
     fontVariant: ['tabular-nums'],
   },
-  qualityBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    backgroundColor: WARM.ctaSoft,
-    borderRadius: PILL_RADIUS,
-    paddingHorizontal: SPACING.sm,
-    minHeight: 28,
+  saveBadge: {
+    backgroundColor: WARM.mintBg,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  saveText: {
+    color: WARM.mintInk,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
+    fontVariant: NUMERIC.fontVariant,
   },
   dropRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginTop: 2,
+    marginTop: 4,
   },
   dropText: {
     fontSize: 12,
     fontWeight: '700',
-    color: WARM.leaf,
+    color: WARM.mintInk,
   },
-  qualityText: { ...TYPOGRAPHY.labelMd, color: WARM.cta, fontWeight: '700' },
+
+  /* ── seller info card ───────────────────────────────────────────────── */
+  sellerCard: {
+    marginHorizontal: SPACING.screenPadding,
+    marginTop: SPACING.lg,
+    padding: 14,
+    borderRadius: CARD_RADIUS,
+    backgroundColor: WARM.surface,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  sellerIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: SURFACE_CREAM.heroTop,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sellerBody: { flex: 1, gap: 4 },
+  sellerName: { fontSize: 14, lineHeight: 19, fontWeight: '700', color: WARM.ink },
+  sellerMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  sellerEtaPill: {
+    backgroundColor: WARM.mintBg,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  sellerEtaText: {
+    color: WARM.mintInk,
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '700',
+  },
+  sellerVerifiedText: {
+    color: WARM.muted,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
+  },
+  sellerCompareText: {
+    color: BRAND_COLORS.goldenYellowPressed,
+    fontSize: 12.5,
+    lineHeight: 17,
+    fontWeight: '700',
+  },
 
   /* ── sections ───────────────────────────────────────────────────────── */
-  section: { paddingHorizontal: SPACING.screenPadding, marginTop: SPACING.xl },
   sectionTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink, marginBottom: SPACING.md },
 
   /* ── pack pills ─────────────────────────────────────────────────────── */
   packRow: { gap: SPACING.sm, paddingRight: SPACING.screenPadding },
   packPill: {
-    minHeight: TOUCH_TARGETS.chipMinHeight,
+    minHeight: TOUCH_TARGETS.minSize,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     justifyContent: 'center',
     paddingHorizontal: SPACING.lg,
     borderRadius: PILL_RADIUS,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: WARM.sandBorder,
     backgroundColor: WARM.surface,
   },
   packPillActive: {
-    borderColor: WARM.leaf,
-    backgroundColor: WARM.ctaSoft,
+    borderColor: BRAND_COLORS.goldenYellow,
+    borderWidth: 2,
+    backgroundColor: WARM.cta,
   },
   packPillText: {
     ...TYPOGRAPHY.bodyMd,
     color: WARM.ink,
-    fontWeight: '600',
+    fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  packPillTextActive: { color: WARM.cta, fontWeight: '800' },
-  /* The price half of a pack chip: same size, lighter weight, so the size still
-     leads the eye and the money answers it. */
+  packPillTextActive: { color: WARM.surface, fontWeight: '800' },
   packPillPrice: {
     ...TYPOGRAPHY.bodyMd,
     color: WARM.muted,
     fontWeight: '600',
     fontVariant: ['tabular-nums'],
   },
+  packPillPriceActive: {
+    color: BRAND_COLORS.goldenYellow,
+    fontWeight: '700',
+  },
   packPillOff: { opacity: 0.45 },
 
-  /* ── trust chips ────────────────────────────────────────────────────── */
-  /* Three chips on one line, equal width: they are peers, and a row that wraps
-   * 2 + 1 reads as "the third one is different". */
-  /* Auto width, not `flex: 1`: equal columns force the longest label to
-   * truncate ("Quality Che…") while the shortest has room to spare. The three
-   * labels together fit one 390 pt line with the icon and padding included. */
-  chipRow: { flexDirection: 'row', gap: SPACING.sm },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.xxs + 2,
-    minHeight: TOUCH_TARGETS.chipMinHeight,
-    paddingHorizontal: SPACING.xs,
-    borderRadius: PILL_RADIUS,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
-    backgroundColor: WARM.surface,
-  },
-  chipText: { ...TYPOGRAPHY.captionMin, color: WARM.ink, flexShrink: 1 },
-
-  /* ── details card ───────────────────────────────────────────────────── */
+  /* ── details & nutrition cards ──────────────────────────────────────── */
   card: {
     marginHorizontal: SPACING.screenPadding,
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
     padding: SPACING.lg,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
   cardBody: { ...TYPOGRAPHY.bodyMd, color: WARM.muted, marginTop: SPACING.md },
 
-  /* ── facts card (the design's details table) ────────────────────────── */
   facts: { marginTop: SPACING.sm },
   factRow: {
     flexDirection: 'row',
@@ -243,9 +301,6 @@ export const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: WARM.sandBorder,
   },
-  /* The label never shrinks and never wraps: it is two or three words, and a
-   * label broken across two lines reads as part of the value next to it. The
-   * value takes the rest of the row and is the thing allowed to wrap. */
   factLabel: { ...TYPOGRAPHY.bodyMd, color: WARM.muted, flexShrink: 0 },
   factValue: {
     ...TYPOGRAPHY.bodyMd,
@@ -255,7 +310,6 @@ export const styles = StyleSheet.create({
     flex: 1,
     fontVariant: ['tabular-nums'],
   },
-  /* The green line that closes the table — a promise, not another row. */
   factPromise: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -264,10 +318,9 @@ export const styles = StyleSheet.create({
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
     borderRadius: RADII.md,
-    backgroundColor: WARM.ctaSoft,
+    backgroundColor: WARM.mintBg,
   },
-  factPromiseText: { ...TYPOGRAPHY.bodySm, color: WARM.cta, fontWeight: '600', flexShrink: 1 },
-  /* Where the facts came from. Small, muted, and last: a receipt line, not a claim. */
+  factPromiseText: { ...TYPOGRAPHY.bodySm, color: WARM.mintInk, fontWeight: '600', flexShrink: 1 },
   factFootnote: {
     ...TYPOGRAPHY.captionMin,
     color: WARM.muted,
@@ -278,11 +331,14 @@ export const styles = StyleSheet.create({
     marginHorizontal: SPACING.xs,
   },
 
-  /* ── nutrition card ─────────────────────────────────────────────────── */
-  /* Four cells in two columns: a 2×2 grid reads as a summary, a single column of
-   * numbers reads as a table — and the table is what the footnote points at. */
-  nutriHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  nutriBasis: { ...TYPOGRAPHY.labelMd, color: WARM.muted, flexShrink: 1, textAlign: 'right' },
+  nutriHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  nutriBasis: {
+    ...TYPOGRAPHY.labelMd,
+    color: WARM.muted,
+    flexShrink: 1,
+    textAlign: 'right',
+    marginTop: 6,
+  },
   nutriGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -303,8 +359,6 @@ export const styles = StyleSheet.create({
     color: WARM.ink,
     fontVariant: ['tabular-nums'],
   },
-  /* A caption, not a heading: the same weight the "from the pack label" line uses,
-   * so the two notes read as one voice and neither competes with a value. */
   nutriNote: {
     ...TYPOGRAPHY.captionMin,
     color: WARM.muted,
@@ -313,17 +367,33 @@ export const styles = StyleSheet.create({
     marginTop: SPACING.md,
   },
 
-  /* ── trust strip ────────────────────────────────────────────────────── */
+  /* ── 3-column cream trust strip ─────────────────────────────────────── */
   trustStrip: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
+    gap: 8,
     marginHorizontal: SPACING.screenPadding,
     marginTop: SPACING.xl,
-    paddingVertical: SPACING.md,
   },
-  trustItem: { flex: 1, alignItems: 'center', gap: 4, paddingHorizontal: SPACING.xs },
-  trustDivider: { width: 1, height: 28, backgroundColor: WARM.sandBorder },
-  trustLabel: { ...TYPOGRAPHY.labelMd, color: WARM.muted, textAlign: 'center' },
+  trustTile: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    backgroundColor: SURFACE_CREAM.heroTop,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+  },
+  trustTileLabel: {
+    fontSize: 11.5,
+    lineHeight: 15,
+    fontWeight: '700',
+    color: WARM.ink,
+    textAlign: 'center',
+  },
 
   /* ── similar rail ───────────────────────────────────────────────────── */
   rail: { gap: SPACING.md, paddingRight: SPACING.screenPadding },
@@ -340,8 +410,6 @@ export const styles = StyleSheet.create({
     width: '100%',
     height: 96,
     borderRadius: RADII.md,
-    /* white, not cream: a contained pack shot letterboxes, and a cream gutter
-     * either side of it reads as a broken frame. */
     backgroundColor: WARM.surface,
     overflow: 'hidden',
   },
@@ -365,18 +433,18 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
     borderRadius: PILL_RADIUS,
     borderWidth: 1.5,
-    borderColor: WARM.leaf,
+    borderColor: WARM.mintInk,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  railAddText: { ...TYPOGRAPHY.labelMd, color: WARM.cta, fontWeight: '800' },
+  railAddText: { ...TYPOGRAPHY.labelMd, color: WARM.mintInk, fontWeight: '800' },
 
-  /* ── sticky bar ─────────────────────────────────────────────────────── */
+  /* ── sticky bottom bar ──────────────────────────────────────────────── */
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: SPACING.md,
+    gap: 12,
     paddingHorizontal: SPACING.screenPadding,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.md,
@@ -384,28 +452,55 @@ export const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: WARM.sandBorder,
   },
-  barLeft: { gap: 2 },
-  barUnit: { ...TYPOGRAPHY.labelMd, color: WARM.muted, fontVariant: ['tabular-nums'] },
-  barPrice: { ...TYPOGRAPHY.headlineMd, color: WARM.ink, fontVariant: ['tabular-nums'] },
+  barStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: PILL_RADIUS,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    backgroundColor: WARM.canvas,
+    paddingHorizontal: 6,
+    height: TOUCH_TARGETS.primaryCtaHeight,
+  },
+  barStepBtn: {
+    width: 32,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  barStepQty: {
+    minWidth: 24,
+    textAlign: 'center',
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '800',
+    color: WARM.ink,
+    fontVariant: NUMERIC.fontVariant,
+  },
   barCta: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SPACING.sm,
+    gap: SPACING.xs,
     minHeight: TOUCH_TARGETS.primaryCtaHeight,
-    minWidth: 176,
-    paddingHorizontal: SPACING.xl,
+    paddingHorizontal: SPACING.lg,
     borderRadius: PILL_RADIUS,
     backgroundColor: WARM.cta,
   },
-  barCtaText: { ...TYPOGRAPHY.labelLg, color: WARM.surface, fontWeight: '800' },
+  barCtaText: {
+    ...TYPOGRAPHY.labelLg,
+    color: BRAND_COLORS.goldenYellow,
+    fontWeight: '800',
+    fontVariant: NUMERIC.fontVariant,
+  },
   barNotify: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.sm,
     minHeight: TOUCH_TARGETS.primaryCtaHeight,
-    minWidth: 176,
     paddingHorizontal: SPACING.lg,
     borderRadius: PILL_RADIUS,
     borderWidth: 1.5,

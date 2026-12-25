@@ -586,7 +586,7 @@ export const CustomerHomeScreen: React.FC = () => {
   const openProductDetail = useCallback(
     (item: CatalogueProduct) => {
       trackProductView(item.product_id);
-      navigation.navigate('ProductDetail', { product: item });
+      navigation.navigate('ProductDetail', { productId: item.product_id, product: item });
     },
     [navigation],
   );
@@ -640,7 +640,9 @@ export const CustomerHomeScreen: React.FC = () => {
       cartLine={cartLine}
       onAdd={handleAddItem}
       onChangeQuantity={updateItemQuantity}
-      onOpenDetail={(item) => navigation.navigate('ProductDetail', { product: item })}
+      onOpenDetail={(item) =>
+        navigation.navigate('ProductDetail', { productId: item.product_id, product: item })
+      }
       // Still untranslated here on purpose: this commit is a pure move. The
       // string becomes a dictionary key in the next one.
       emptyLabel={t.homeEmptySection}
@@ -753,7 +755,7 @@ export const CustomerHomeScreen: React.FC = () => {
       <BackToTopButton
         visible={scrollActivity.showBackToTop}
         label={t.homeBackToTop}
-        bottomOffset={bottomBarHeight}
+        bottomOffset={bottomBarHeight + (cartItems.length > 0 ? 72 : 0)}
         onPress={scrollToTop}
       />
 

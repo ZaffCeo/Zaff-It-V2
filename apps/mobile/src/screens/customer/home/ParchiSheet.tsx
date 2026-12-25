@@ -41,7 +41,7 @@ type ProcT = ReturnType<typeof getTranslation>;
  * exists nowhere in the token file; the app's green is `electricGreen`, so the
  * sheet now matches the rest of the product.
  */
-const SCAN_GREEN = BRAND_COLORS.electricGreen;
+const SCAN_GREEN = STATUS_COLORS.success;
 
 export interface ParchiSheetProps {
   open: boolean;

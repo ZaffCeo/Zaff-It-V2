@@ -27,7 +27,7 @@ export type CustomerStackParamList = {
   LoginOtp: undefined;
   AddressBook: undefined;
   Wallet: undefined;
-  ProductDetail: { product?: ProductDetailInput } | undefined;
+  ProductDetail: { productId?: string; product?: ProductDetailInput; storeId?: string } | undefined;
   OrderTracking: { orderId?: string } | undefined;
   UniversalSearch: { initialQuery?: string; initialStoreId?: string } | undefined;
   CategoryDeepDive: { category?: string } | undefined;

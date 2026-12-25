@@ -54,7 +54,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
-import { WARM } from '@zaff-it/shared/warm';
+import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
   NUMERIC,
@@ -71,15 +71,6 @@ import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
 import { PopInView, BouncePress, ProductStage } from '@/shared/ui';
 
-/* ─────────────────────────────── haptics ─────────────────────────────── */
-
-/**
- * A tap on the cart control should be felt, not just seen — the spec's
- * `Haptics.impactAsync(Light)`.
- *
- * Fire-and-forget, web is a no-op, and a rejection is swallowed: a decorative
- * buzz must never be the reason an add fails. Same shape as the dock's helper.
- */
 const tapHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => {
   if (Platform.OS === 'web') return;
   try {
@@ -90,8 +81,8 @@ const tapHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackSt
 };
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 import { DietMark } from '@/features/catalogue/components/DietMark';
-import { brandEyebrow, lowStockCount } from '@/features/home/productCardCopy';
-import { GOLD_SHADOW, INK_ON_GOLD, PEARL_RING } from '@/core/navigation/docks/dockTheme';
+import { lowStockCount } from '@/features/home/productCardCopy';
+import { INK_ON_DARK, INK_ON_GOLD } from '@/core/navigation/docks/dockTheme';
 
 /** The cart line for this product, or `undefined` when it is not in the cart. */
 export interface ProductCardCartLine {
@@ -113,6 +104,8 @@ export interface ProductCardProps {
   cartFlight: CartFlight;
   t: TranslationDictionary;
   surface?: typeof SURFACE_CREAM;
+  /** Optional subtle comparison chip (e.g. Screen 2 "Compare 3 Shops"). */
+  compareLabel?: string | null;
 }
 
 /**
@@ -125,11 +118,8 @@ const money = (paise: number) => formatPaise(paise, { trimZeros: true });
 
 /** Gold of the add control: the same material as the dock's disc and CTA. */
 const ADD_GOLD = BRAND_COLORS.goldenYellow;
-/** Ink on gold, and the ring that separates the control from a photograph. */
+/** Ink on gold for the + Add pill. */
 const ADD_INK = INK_ON_GOLD;
-const ADD_RING = PEARL_RING;
-/** The amber the gold control casts, so it floats rather than sits. */
-const ADD_SHADOW = GOLD_SHADOW;
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   item,
@@ -142,6 +132,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   cartFlight,
   t,
   surface = SURFACE_CREAM,
+  compareLabel,
 }) => {
   const language = useAppStore((s) => s.language);
   const outOfStock = item.available_to_sell <= 0;
@@ -151,29 +142,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       : 0;
   const imageUrl =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
-  /*
-   * The fallback chain, in order of how much it tells the customer:
-   *
-   *   1. `image_url`      — the catalogue's own photograph, best and freshest.
-   *   2. packed pack art  — for a branded SKU the pack *is* the product.
-   *   3. produce art      — for `Zaff Fresh` fruit and veg, the bundled photo.
-   *   4. emoji            — always renders, never blank.
-   */
   const localArt = imageUrl ? null : catalogueArtFor(item.name);
-  /* The brand, unless it would just repeat the name — see `brandEyebrow`. */
-  const brand = brandEyebrow(item.name, item.brand);
-  /* "Only 4 left" — `null` for plenty and for out of stock. */
   const low = lowStockCount(item.available_to_sell);
 
   return (
-    /* No `accessibilityRole="button"` on the card itself.
-     *
-     * The card holds real buttons — the heart, the add control and, once in the
-     * basket, the stepper — and a button inside a button is invalid on the web
-     * (it logged a hydration error on every card) and makes a screen reader
-     * announce one giant action instead of the three that exist. The label stays,
-     * so the card is still named; the inner controls keep their own semantics.
-     * `CompactProductCard` reached the same conclusion first — see its header. */
+    /* No `accessibilityRole="button"` on the card itself (see CompactProductCard header). */
     <Pressable
       onPress={() => onOpenDetail(item)}
       accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
@@ -186,32 +159,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         pressed && styles.cardPressed,
       ]}
     >
-      {/*
-        The photograph IS the card's top half, edge to edge: no inner padding
-        around the tile, only the staging inset that keeps the product off the
-        very edge of its own background.
-
-        It lives in this relative wrapper because the two things that float on a
-        tile — the unit chip and the add control — must be anchored to the
-        *picture*, not to the card. Anchored to the card, the add button drifted
-        into the product name as soon as a name wrapped to two lines.
-      */}
       <View style={styles.visualWrap}>
         <ProductStage
           source={imageUrl ? { uri: imageUrl } : (localArt ?? null)}
-          /*
-           * White, not the card's cream. The catalogue's photographs arrive on a
-           * white ground, and a white rectangle inside a cream tile is the "picture
-           * pasted on a card" look — the single biggest reason the grid read cheaper
-           * than the references. A white tile lets the photograph's own ground be the
-           * tile, which is what "the photograph IS the card" is supposed to mean; the
-           * keyline in `styles.visual` is what then separates it from the page.
-           */
           surfaceColor={BRAND_COLORS.pureWhite}
           fallbackColor={surface.surface2}
-          /* Flat: the catalogue's photographs arrive on their own white ground, and a
-           * blurred backdrop behind them traced that ground as a frame around every
-           * tile. See the `flat` note in ProductStage. */
           flat
           blurRadius={18}
           inset={10}
@@ -220,11 +172,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           recyclingKey={item.product_id}
           overlay={
             <>
-              {discountPct > 0 ? (
-                <View style={styles.discountBadge}>
-                  <Text style={styles.discountText} allowFontScaling={false}>
-                    {discountPct}% OFF
-                  </Text>
+              {item.dietary ? (
+                <View style={styles.vegDotOverlay}>
+                  <DietMark dietary={item.dietary} size={11} />
                 </View>
               ) : null}
 
@@ -235,8 +185,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 style={styles.heart}
                 hitSlop={TOUCH_TARGETS.hitSlopDefault}
               >
-                {/* The disc, not the glyph alone: a 15dp outline heart on a white
-                 * packet was invisible, which is the same as having no wishlist. */}
                 <View style={styles.heartDisc}>
                   <Ionicons
                     name={isWishlisted ? 'heart' : 'heart-outline'}
@@ -252,145 +200,44 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             {pickProductArt(item.name)}
           </Text>
         </ProductStage>
-
-        {/*
-        The cart control floats on the picture's bottom-right corner — the spot a
-        thumb reaches without moving. It is inside the image's own box (not
-        straddling the caption below it) so it can never overlap the product name.
-      */}
-        <View style={styles.controlSlot} pointerEvents="box-none">
-          {outOfStock ? (
-            <View style={[styles.oos, { backgroundColor: surface.surface2 }]}>
-              <Text style={[styles.oosText, { color: surface.textMuted }]} allowFontScaling={false}>
-                {t.outOfStock}
-              </Text>
-            </View>
-          ) : inCart !== undefined ? (
-            <PopInView key="stepper">
-              <View style={styles.stepper}>
-                <Pressable
-                  hitSlop={10}
-                  ref={cartFlight.refFor(item.product_id)}
-                  onPress={() => {
-                    /* At one, `-` is not a decrement — it is a removal, so it says so. */
-                    tapHaptic(
-                      inCart.quantity === 1
-                        ? Haptics.ImpactFeedbackStyle.Medium
-                        : Haptics.ImpactFeedbackStyle.Light,
-                    );
-                    cartFlight.launch({
-                      kind: 'remove',
-                      productId: item.product_id,
-                      glyph: pickProductArt(item.name),
-                    });
-                    onChangeQuantity(item.product_id, -1, item.store_id);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={translateTemplate('Decrease {x0}', language, {
-                    x0: item.name,
-                  })}
-                  style={styles.stepperBtn}
-                >
-                  <Ionicons
-                    name={inCart.quantity === 1 ? 'trash-outline' : 'remove'}
-                    size={14}
-                    color={ADD_INK}
-                  />
-                </Pressable>
-                <Text style={styles.stepperQty} allowFontScaling={false}>
-                  {inCart.quantity}
-                </Text>
-                <Pressable
-                  hitSlop={10}
-                  onPress={() => {
-                    tapHaptic();
-                    onChangeQuantity(item.product_id, 1, item.store_id);
-                  }}
-                  accessibilityRole="button"
-                  accessibilityLabel={translateTemplate('Increase {x0}', language, {
-                    x0: item.name,
-                  })}
-                  style={styles.stepperBtn}
-                >
-                  <Ionicons name="add" size={14} color={ADD_INK} />
-                </Pressable>
-              </View>
-            </PopInView>
-          ) : (
-            <PopInView key="add">
-              <BouncePress
-                ref={cartFlight.refFor(item.product_id)}
-                onPress={() => {
-                  tapHaptic();
-                  onAdd(item);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
-                style={styles.add}
-              >
-                <Ionicons name="add" size={15} color={ADD_INK} />
-                <Text style={styles.addLabel} allowFontScaling={false}>
-                  {t.addBtn}
-                </Text>
-              </BouncePress>
-            </PopInView>
-          )}
-        </View>
       </View>
 
-      {/* The manufacturer, when it adds something the name does not already say. */}
-      {/*
-        The slot is always reserved, even when this product has no brand to show
-        (`brandEyebrow` hides a brand that just repeats the name). A conditional
-        eyebrow made two tiles in the same row start their names at different
-        heights — the one thing that makes a grid look assembled rather than
-        designed.
-      */}
-      <View style={styles.brandSlot}>
-        {brand ? (
-          <Text style={[styles.brand, { color: surface.textMuted }]} numberOfLines={1}>
-            {brand}
-          </Text>
-        ) : null}
-      </View>
-
-      {/*
-        Three lines, not two. "Aashirvaad Shudh Chakki Atta" is a normal name for an
-        atta pack and it was arriving as "Aashirvaad Shudh Chakki …" — a truncated
-        product name is the one place a customer cannot guess the missing word.
-      */}
-      <Text
-        style={[styles.name, brand ? styles.nameAfterBrand : null, { color: surface.textPrimary }]}
-        numberOfLines={3}
-      >
+      <Text style={[styles.name, { color: surface.textPrimary }]} numberOfLines={2}>
         {item.name}
       </Text>
 
-      {/*
-        The pack size used to be a chip on the photograph's bottom-left, where the
-        only thing between it and the customer was the + Add pill sitting on the
-        same corner — on a 106dp tile "200 g" came out as "200" with the button
-        over the rest. It is a caption now: one muted line, never covered.
-      */}
-      {/*
-        Veg / non-veg sits on the pack-size line, not on the photograph. On the
-        picture it floated in the white margin beside a portrait pack shot and read
-        as a stray badge; beside "100 g" it reads as a packet label, which is what
-        it is. Only drawn when the catalogue knows: `null` means unrecorded, and a
-        guessed mark is a claim about food.
-      */}
-      <View style={styles.metaRow}>
-        {item.dietary ? <DietMark dietary={item.dietary} size={11} /> : null}
-        <Text style={[styles.unit, { color: surface.textMuted }]} numberOfLines={1}>
-          {item.unit_label}
-        </Text>
+      <View style={styles.pillRow}>
+        {discountPct > 0 ? (
+          <View style={styles.discountBadge}>
+            <Text style={styles.discountText} allowFontScaling={false}>
+              {discountPct}% OFF
+            </Text>
+          </View>
+        ) : null}
+        {item.unit_label ? (
+          <View style={styles.unitChip}>
+            <Text style={[styles.unit, { color: surface.textSecondary }]} numberOfLines={1}>
+              {item.unit_label}
+            </Text>
+          </View>
+        ) : null}
       </View>
 
-      {/*
-        Scarcity, only when it is true. `available_to_sell` was already on every row
-        and nothing on the shelf ever said it: a customer found out a product was
-        nearly gone by tapping Add and being refused.
-      */}
+      {item.store_name ? (
+        <Text style={[styles.shopLine, { color: surface.textMuted }]} numberOfLines={1}>
+          {item.store_name}
+        </Text>
+      ) : null}
+
+      {compareLabel ? (
+        <View style={styles.compareBadge}>
+          <Ionicons name="swap-horizontal-outline" size={11} color={WARM.mintInk} />
+          <Text style={styles.compareText} numberOfLines={1}>
+            {compareLabel}
+          </Text>
+        </View>
+      ) : null}
+
       {low !== null ? (
         <Text style={[styles.stockNote, { color: WARM.offer }]} numberOfLines={1}>
           {t.pdOnlyLeft.replace('{n}', String(low))}
@@ -398,53 +245,118 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       ) : null}
 
       <View style={styles.priceRow}>
-        <Text style={[styles.price, { color: surface.textPrimary }]} allowFontScaling={false}>
-          {money(item.selling_price_paise)}
-        </Text>
-        {item.mrp_paise > item.selling_price_paise ? (
-          <Text style={[styles.mrp, { color: surface.textMuted }]} allowFontScaling={false}>
-            {money(item.mrp_paise)}
+        <View style={styles.priceLeft}>
+          <Text style={[styles.price, { color: surface.textPrimary }]} allowFontScaling={false}>
+            {money(item.selling_price_paise)}
           </Text>
-        ) : null}
+          {item.mrp_paise > item.selling_price_paise ? (
+            <Text style={[styles.mrp, { color: surface.textMuted }]} allowFontScaling={false}>
+              {money(item.mrp_paise)}
+            </Text>
+          ) : null}
+        </View>
+
+        {outOfStock ? (
+          <View style={[styles.oos, { backgroundColor: surface.surface2 }]}>
+            <Text style={[styles.oosText, { color: surface.textMuted }]} allowFontScaling={false}>
+              {t.outOfStock}
+            </Text>
+          </View>
+        ) : inCart !== undefined ? (
+          <PopInView key="stepper">
+            <View style={styles.stepper}>
+              <Pressable
+                hitSlop={10}
+                ref={cartFlight.refFor(item.product_id)}
+                onPress={() => {
+                  tapHaptic(
+                    inCart.quantity === 1
+                      ? Haptics.ImpactFeedbackStyle.Medium
+                      : Haptics.ImpactFeedbackStyle.Light,
+                  );
+                  cartFlight.launch({
+                    kind: 'remove',
+                    productId: item.product_id,
+                    glyph: pickProductArt(item.name),
+                  });
+                  onChangeQuantity(item.product_id, -1, item.store_id);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={translateTemplate('Decrease {x0}', language, {
+                  x0: item.name,
+                })}
+                style={styles.stepperBtn}
+              >
+                <Ionicons
+                  name={inCart.quantity === 1 ? 'trash-outline' : 'remove'}
+                  size={14}
+                  color={ADD_GOLD}
+                />
+              </Pressable>
+              <Text style={styles.stepperQty} allowFontScaling={false}>
+                {inCart.quantity}
+              </Text>
+              <Pressable
+                hitSlop={10}
+                onPress={() => {
+                  tapHaptic();
+                  onChangeQuantity(item.product_id, 1, item.store_id);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={translateTemplate('Increase {x0}', language, {
+                  x0: item.name,
+                })}
+                style={styles.stepperBtn}
+              >
+                <Ionicons name="add" size={14} color={ADD_GOLD} />
+              </Pressable>
+            </View>
+          </PopInView>
+        ) : (
+          <PopInView key="add">
+            <BouncePress
+              ref={cartFlight.refFor(item.product_id)}
+              hitSlop={TOUCH_TARGETS.hitSlopDefault}
+              onPress={() => {
+                tapHaptic();
+                onAdd(item);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
+              style={styles.add}
+            >
+              <Ionicons name="add" size={15} color={ADD_INK} />
+              <Text style={styles.addLabel} allowFontScaling={false}>
+                {t.addBtn}
+              </Text>
+            </BouncePress>
+          </PopInView>
+        )}
       </View>
     </Pressable>
   );
 };
 
 const styles = StyleSheet.create({
-  /*
-   * No border, no card fill, and only 4dp of gutter. At three columns the card is
-   * ~106dp wide on a 360dp phone, and a 1dp border on each side plus 8dp of inner
-   * padding would cost the photograph 18dp — a sixth of its width — for furniture
-   * the eye does not need.
-   */
-  /*
-   * A white card, not a photograph floating on the page (round 129).
-   *
-   * Round 128 dropped the fill to buy the photograph 18dp at three columns. At the
-   * two columns this screen actually renders, that trade no longer pays: a white
-   * square of photograph with its caption in grey on cream read as two objects, and
-   * the add control — which carries a white ring — disappeared against the tile's
-   * own white. One white card holds the picture and the words, the hairline holds it
-   * off the page, and the same 16dp radius now runs through the grid, the rails and
-   * the deals row.
-   */
   card: {
     flex: 1,
     margin: 6,
-    padding: 8,
-    borderRadius: RADIUS_ROLE.card,
-    borderWidth: StyleSheet.hairlineWidth,
+    padding: 10,
+    borderRadius: CARD_RADIUS,
+    borderWidth: 1,
     overflow: 'visible',
+    shadowColor: WARM.shadow,
+    shadowOpacity: 0.04,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
   cardPressed: {
-    opacity: 0.72,
+    opacity: 0.85,
   },
-  /** The picture's own box: everything floating on the tile anchors here. */
   visualWrap: {
     position: 'relative',
   },
-  /** Square: the image is 100% of the tile's width. */
   visual: {
     width: '100%',
     aspectRatio: 1,
@@ -452,37 +364,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    /* No keyline of its own: the card around it already draws one, and a second
-     * rectangle inside the padding is the double frame round 128 removed. */
   },
-  /** Sold out: the photograph steps back, the control stays legible. */
   visualSoldOut: {
     opacity: 0.45,
   },
   artGlyph: {
     fontSize: 52,
   },
-  discountBadge: {
+  vegDotOverlay: {
     position: 'absolute',
     top: 4,
     left: 4,
-    // Offers are terracotta, not brand: a green discount badge reads as
-    // "available", and the brief keeps green for actions only.
-    backgroundColor: WARM.offer,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    padding: 2,
     borderRadius: 4,
-  },
-  discountText: {
-    color: BRAND_COLORS.pureWhite,
-    /* 11 is the floor: an 8.5px badge is a dot at arm's length in a shop. */
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.1,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
   },
   heart: {
-    /* Breathing space, per the teardown of the two big apps: a heart mashed into the
-     * pack shot is what makes a wide tile feel cramped. 30 dp with the ring's inset. */
     position: 'absolute',
     top: 2,
     right: 2,
@@ -491,74 +388,117 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  /*
-   * A disc under the heart. The glyph alone sat on white pack shots at 4.6:1 — fine
-   * on paper, invisible on a shelf — and a wishlist nobody can see is not a feature.
-   * A translucent white disc keeps the tile's own colour showing through while
-   * guaranteeing the icon has a ground.
-   */
   heartDisc: {
     width: 22,
     height: 22,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.86)',
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
   },
-  /** Pack size and its diet mark, on one line under the name. */
-  metaRow: {
+  name: {
+    fontSize: 13.5,
+    lineHeight: 19,
+    fontWeight: '700',
+    marginTop: 8,
+    minHeight: 38,
+  },
+  compareBadge: {
     flexDirection: 'row',
     alignItems: 'center',
+    alignSelf: 'flex-start',
     gap: 4,
+    marginTop: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    backgroundColor: WARM.mintBg,
   },
-  /** Anchored to the picture's bottom-right corner. */
-  controlSlot: {
-    position: 'absolute',
-    right: 2,
-    bottom: 2,
-    alignItems: 'flex-end',
+  compareText: {
+    color: WARM.mintInk,
+    fontSize: 11,
+    fontWeight: '700',
   },
-  /**
-   * The pack size, on the picture's bottom-left corner.
-   *
-   * It is a chip rather than a caption line because the caption is what keeps the
-   * photograph from filling the tile: at three columns the image is ~104dp and
-   * every caption line costs it ~7% of the card. Moved onto the photo, the card
-   * is picture + name + price, and the picture is ~70% of the tile — which is the
-   * approved proportion.
-   */
+  pillRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
+  },
+  discountBadge: {
+    backgroundColor: WARM.mintBg,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  discountText: {
+    color: WARM.mintInk,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.1,
+    fontVariant: NUMERIC.fontVariant,
+  },
+  unitChip: {
+    backgroundColor: WARM.surface,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
   unit: {
-    fontSize: 11.5,
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '600',
+  },
+  shopLine: {
+    fontSize: 11,
     lineHeight: 15,
-    fontWeight: '400',
-    marginTop: 1,
+    fontWeight: '500',
+    marginTop: 6,
+  },
+  stockNote: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: '700',
+    marginTop: 2,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    marginTop: 'auto',
+    paddingTop: 8,
+  },
+  priceLeft: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+    flexShrink: 1,
+  },
+  price: {
+    fontSize: 17,
+    fontWeight: '800',
+    letterSpacing: -0.2,
+    fontVariant: NUMERIC.fontVariant,
+  },
+  mrp: {
+    fontSize: 12,
+    textDecorationLine: 'line-through',
+    fontVariant: NUMERIC.fontVariant,
   },
   add: {
-    /*
-     * A pill that says ADD, not a bare disc.
-     *
-     * The disc was a deliberate choice once (the word was 40% of the width and
-     * a returning customer knows what a plus does). The brief asks for `+ ADD`
-     * by name, and the label is doing real work on a shelf where the same tile
-     * shape also means "open the product": the word is the only thing that says
-     * "this tap spends money".
-     */
     flexDirection: 'row',
     gap: 2,
-    paddingHorizontal: 9,
-    height: 32,
-    minWidth: 32,
+    paddingHorizontal: 10,
+    height: 30,
+    minWidth: 58,
     borderRadius: RADII.full,
     backgroundColor: ADD_GOLD,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: ADD_RING,
-    shadowColor: ADD_SHADOW,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 3,
   },
   addLabel: {
     color: ADD_INK,
@@ -569,16 +509,10 @@ const styles = StyleSheet.create({
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ADD_GOLD,
-    borderRadius: RADIUS_ROLE.tile,
-    borderWidth: 2,
-    borderColor: ADD_RING,
+    backgroundColor: WARM.cta,
+    borderRadius: RADII.full,
+    paddingHorizontal: 4,
     height: 30,
-    shadowColor: ADD_SHADOW,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 3,
   },
   stepperBtn: {
     width: 24,
@@ -587,95 +521,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stepperQty: {
-    color: ADD_INK,
+    color: INK_ON_DARK,
     fontSize: 12,
     fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-    minWidth: 12,
+    fontVariant: NUMERIC.fontVariant,
+    minWidth: 16,
     textAlign: 'center',
   },
   oos: {
-    height: 26,
-    paddingHorizontal: 6,
-    borderRadius: RADIUS_ROLE.tile,
+    height: 28,
+    paddingHorizontal: 8,
+    borderRadius: RADII.full,
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: ADD_RING,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
   },
   oosText: {
     fontSize: 11,
     fontWeight: '700',
-  },
-  /*
-   * No reserved box. The row stretches every card to the tallest one
-   * (`gridRow: alignItems: 'stretch'`) and the price row is pushed to the bottom, so
-   * prices line up across the row without a two-line hole under a one-line name —
-   * which is what a `minHeight` reservation was buying, at the cost of 32pt of air on
-   * most cards.
-   */
-  name: {
-    /*
-     * 13.5 / 19 at two columns. The name is read, not skimmed: on a 160 dp tile
-     * "Aashirvaad Shudh Chakki Atta" fits two lines at this size and still leaves the
-     * weight and the price their own rows. Three-up forced 12 dp, which is a caption.
-     */
-    fontSize: 13.5,
-    lineHeight: 19,
-    fontWeight: '700',
-    marginTop: 8,
-  },
-  /*
-   * The brand eyebrow. 10dp with tracking, because a brand is a label, not a
-   * sentence — and because the name below it is 13.5/700, so a 12dp brand would
-   * compete with the product instead of introducing it.
-   */
-  brandSlot: { height: 22, justifyContent: 'flex-end', marginTop: 8 },
-  brand: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  /** "Only 4 left" — a fact, in the offer colour, one line. */
-  stockNote: {
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  /* The eyebrow already opened the caption, so the name sits closer to it. */
-  nameAfterBrand: {
-    marginTop: 4,
-  },
-  /*
-   * No wrap. The struck MRP belongs beside the price, and on a narrow rail card it
-   * was dropping to its own line below — "₹45" over "₹50" reads as two prices, one of
-   * which the customer cannot explain, rather than as a discount.
-   */
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 5,
-    /* The bottom of the card, so every price in a row shares a baseline. */
-    marginTop: 'auto',
-    paddingTop: 2,
-    flexWrap: 'nowrap',
-  },
-  price: {
-    /* Big and bold, the way the category sells: the price is the card's
-     * second-loudest thing after the picture, and the name is third. */
-    fontSize: 17,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-    /* Tabular figures: 1, 4 and 7 are different widths in a proportional face,
-     * so a column of thirty prices shimmers. */
-    fontVariant: NUMERIC.fontVariant,
-  },
-  mrp: {
-    fontSize: 12,
-    textDecorationLine: 'line-through',
-    fontVariant: NUMERIC.fontVariant,
   },
 });
 

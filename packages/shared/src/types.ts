@@ -38,6 +38,7 @@ export interface ProductDetailInput {
   selling_price_paise: Paise;
   available_to_sell: number;
   image_url?: string | null;
+  dietary?: DietaryMark | null;
 }
 
 /**

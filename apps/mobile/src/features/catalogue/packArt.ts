@@ -39,6 +39,8 @@ const SOURCES: Record<string, PackImageSource> = {
   packTropicana: require('../../../assets/catalogue-drinks/tropicana-oj-1l.webp'),
   packBisleri: require('../../../assets/catalogue-drinks/bisleri-1l.webp'),
   packKinley: require('../../../assets/catalogue-drinks/kinley-1l.webp'),
+  packFreshAtta: require('../../../assets/catalogue/fresh-atta-pouch.webp'),
+  packFreshMilk: require('../../../assets/catalogue/fresh-milk-bottle.webp'),
 };
 
 /** The bundled pack shot for a product name, or `null` when there is none. */

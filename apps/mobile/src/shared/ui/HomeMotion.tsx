@@ -8,7 +8,7 @@ import { Animated, Pressable, type ViewInstance } from 'react-native';
 import { PRESS, SPRING } from '@zaff-it/shared/tokens';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
 
 /** Pop-in on mount — ADD button / stepper entrance delight. */
 export function PopInView({ children }: { children: React.ReactNode }) {
@@ -46,6 +46,7 @@ export const BouncePress = function BouncePress({
   children,
   accessibilityRole,
   accessibilityLabel,
+  hitSlop,
   ref,
 }: {
   onPress: () => void;
@@ -53,6 +54,7 @@ export const BouncePress = function BouncePress({
   children: React.ReactNode;
   accessibilityRole?: 'button';
   accessibilityLabel?: string;
+  hitSlop?: PressableProps['hitSlop'];
   /*
    * React 19 passes `ref` as an ordinary prop. `forwardRef` still works and is
    * deprecated — it also hides `ref` from the compiler and from the type of
@@ -67,6 +69,7 @@ export const BouncePress = function BouncePress({
     <Animated.View ref={ref} style={{ transform: [{ scale }] }}>
       <Pressable
         onPress={onPress}
+        hitSlop={hitSlop}
         onPressIn={() => {
           if (reducedMotion) return;
           Animated.timing(scale, {

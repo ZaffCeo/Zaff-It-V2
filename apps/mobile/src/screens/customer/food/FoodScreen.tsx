@@ -119,6 +119,7 @@ export const FoodScreen: React.FC = () => {
     const listing = listingForStore(dish, kitchen);
     if (!listing) return;
     navigation.navigate('ProductDetail', {
+      productId: listing.product_id,
       product: {
         product_id: listing.product_id,
         store_id: listing.store_id,

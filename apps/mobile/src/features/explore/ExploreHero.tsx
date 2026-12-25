@@ -40,6 +40,7 @@ import {
   SPACING,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 
 import { BrandMark } from './ExploreKit';
 import { ON_GOLD, ON_GOLD_CHIP, surface } from '@/features/explore/exploreStyles';
@@ -83,13 +84,9 @@ export const ExploreHero: React.FC<ExploreHeroProps> = ({
     {/* ── row 1 · where you are ──────────────────────────────────────────── */}
     <View style={styles.row}>
       <BrandMark size={24} />
-      {/*
-        `minWidth: 0` is the whole fix for the clipped pill: a flex child in a row
-        refuses to shrink below its text width unless it is allowed to, and a
-        Pressable's default `flexShrink` is 0.
-      */}
       <Pressable
         onPress={onOpenZone}
+        hitSlop={8}
         accessibilityRole="button"
         accessibilityLabel={subtitle}
         style={({ pressed }) => [styles.zonePill, pressed && styles.pressed]}
@@ -184,18 +181,15 @@ export const ExploreHero: React.FC<ExploreHeroProps> = ({
 
 const styles = StyleSheet.create({
   head: {
-    backgroundColor: BRAND_COLORS.goldenYellow,
+    backgroundColor: surface.heroTop,
     paddingHorizontal: SPACING.screenPadding,
     paddingTop: SPACING.sm,
     paddingBottom: SPACING.lg,
     gap: SPACING.md,
-    /*
-     * A hairline of the *page* colour at the bottom, so the gold block does not
-     * collide with the cream section that follows. Without it the two light
-     * yellows meet with no edge and the header reads as a washed-out banner.
-     */
     borderBottomLeftRadius: RADII.xl,
     borderBottomRightRadius: RADII.xl,
+    borderBottomWidth: 1,
+    borderColor: WARM.sandBorder,
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 40 },
   zonePill: {
@@ -208,6 +202,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
     borderRadius: RADII.full,
     backgroundColor: ON_GOLD_CHIP,
+    borderWidth: 1,
+    borderColor: surface.border,
   },
   zoneText: { ...TYPOGRAPHY.labelMd, fontSize: 12, color: ON_GOLD, flexShrink: 1, minWidth: 0 },
   spacer: { flex: 1 },
@@ -218,6 +214,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: ON_GOLD_CHIP,
+    borderWidth: 1,
+    borderColor: surface.border,
   },
   /*
    * 16:9 exactly, so the picture is never cropped or stretched — the export's

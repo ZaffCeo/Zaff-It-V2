@@ -25,9 +25,9 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
-import { BhimMark, GooglePayMark, PaytmMark, PhonePeMark, type UpiApp } from './upiAppMarks';
+import { AnyUpiMark, type UpiApp } from './upiAppMarks';
 import { isValidVpa } from './vpa';
-import { WALLET_TINT, type WalletId } from './upiMarksTheme';
+import type { WalletId } from './upiMarksTheme';
 import { useZaffyPaymentLine, zaffyLanguageFor } from '@/features/payment/zaffyPaymentLines';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -68,10 +68,10 @@ export type PaymentChoice =
  * one place — never branch on a wallet name anywhere else in the app.
  */
 export const WALLETS: ReadonlyArray<{ id: WalletId; brand: string }> = [
-  { id: 'amazonpay', brand: 'Amazon Pay' },
-  { id: 'mobikwik', brand: 'MobiKwik' },
-  { id: 'freecharge', brand: 'Freecharge' },
-  { id: 'airtelmoney', brand: 'Airtel Money' },
+  { id: 'amazonpay', brand: 'Zaff Quick Wallet' },
+  { id: 'mobikwik', brand: 'Prepaid Cash Wallet' },
+  { id: 'freecharge', brand: 'Rewards Balance' },
+  { id: 'airtelmoney', brand: 'Digital Account' },
 ];
 
 const INK = SURFACE_CREAM.textPrimary;
@@ -83,25 +83,20 @@ function line(t: T, key: string, fallback: string): string {
 }
 
 /**
- * The four UPI tiles, in the order the page shows them.
- *
- * Every tile carries its real mark now. `app: 'other'` is still the rail for PhonePe and
- * BHIM — it opens the system UPI chooser, because we do not bundle their SDKs — but the
- * mark tells the customer which app to pick there, instead of a letter standing in for a
- * logo we did not have.
+ * The four UPI rails, in the order the page shows them.
  */
 type UpiTile = {
   key: string;
   app: UpiApp;
-  label: string;
+  labelKey: 'payTileInstant' | 'payTileScan' | 'payTileApp' | 'payTileId';
   mark: 'paytm' | 'gpay' | 'phonepe' | 'bhim';
 };
 
 const UPI_TILES: ReadonlyArray<UpiTile> = [
-  { key: 'gpay', app: 'googlepay', label: 'GPay', mark: 'gpay' },
-  { key: 'phonepe', app: 'other', label: 'PhonePe', mark: 'phonepe' },
-  { key: 'paytm', app: 'paytm', label: 'Paytm', mark: 'paytm' },
-  { key: 'bhim', app: 'other', label: 'BHIM', mark: 'bhim' },
+  { key: 'gpay', app: 'googlepay', labelKey: 'payTileInstant', mark: 'paytm' },
+  { key: 'phonepe', app: 'other', labelKey: 'payTileScan', mark: 'gpay' },
+  { key: 'paytm', app: 'paytm', labelKey: 'payTileApp', mark: 'phonepe' },
+  { key: 'bhim', app: 'other', labelKey: 'payTileId', mark: 'bhim' },
 ];
 
 type Props = {
@@ -281,22 +276,33 @@ export function PaymentMethodsPage({
             </View>
 
             <View style={styles.appRow}>
-              {UPI_TILES.map((tile) => (
-                <Pressable
-                  key={tile.key}
-                  disabled={submitting}
-                  onPress={() => choose({ method: 'razorpay', rail: 'upi_intent', app: tile.app })}
-                  accessibilityRole="button"
-                  accessibilityLabel={tile.label}
-                  style={({ pressed }) => [styles.appTile, pressed && styles.pressed]}
-                >
-                  {tile.mark === 'paytm' ? <PaytmMark size={26} /> : null}
-                  {tile.mark === 'gpay' ? <GooglePayMark size={26} /> : null}
-                  {tile.mark === 'phonepe' ? <PhonePeMark size={26} /> : null}
-                  {tile.mark === 'bhim' ? <BhimMark size={22} /> : null}
-                  <Text style={styles.appTileText}>{tile.label}</Text>
-                </Pressable>
-              ))}
+              {UPI_TILES.map((tile) => {
+                const tileLabel = t[tile.labelKey];
+                return (
+                  <Pressable
+                    key={tile.key}
+                    disabled={submitting}
+                    onPress={() =>
+                      choose({ method: 'razorpay', rail: 'upi_intent', app: tile.app })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={tileLabel}
+                    style={({ pressed }) => [styles.appTile, pressed && styles.pressed]}
+                  >
+                    {tile.mark === 'paytm' ? (
+                      <Ionicons name="flash-outline" size={24} color={INK} />
+                    ) : null}
+                    {tile.mark === 'gpay' ? (
+                      <Ionicons name="qr-code-outline" size={24} color={INK} />
+                    ) : null}
+                    {tile.mark === 'phonepe' ? <AnyUpiMark size={24} color={INK} /> : null}
+                    {tile.mark === 'bhim' ? (
+                      <Ionicons name="at-outline" size={22} color={INK} />
+                    ) : null}
+                    <Text style={styles.appTileText}>{tileLabel}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </View>
 
@@ -402,7 +408,7 @@ export function PaymentMethodsPage({
                   />
                   <Text style={styles.tileTitle}>{line(t, 'payLater', 'Pay Later')}</Text>
                   <Text style={styles.tileMeta}>
-                    {line(t, 'payLaterSoon', 'Simpl · LazyPay · coming soon')}
+                    {line(t, 'payLaterSoon', 'Pay Later options • coming soon')}
                   </Text>
                 </View>
 
@@ -483,7 +489,7 @@ export function PaymentMethodsPage({
                       style={({ pressed }) => [styles.walletRow, pressed && styles.pressed]}
                     >
                       <View
-                        style={[styles.walletDot, { backgroundColor: WALLET_TINT[wallet.id] }]}
+                        style={[styles.walletDot, { backgroundColor: BRAND_COLORS.goldenYellow }]}
                       />
                       <Text style={styles.walletLabel}>{wallet.brand}</Text>
                       <Ionicons name="chevron-forward" size={16} color={INK_MUTED} />
@@ -509,8 +515,7 @@ export function PaymentMethodsPage({
                   {line(t, 'payTrustSecureTitle', 'Your payment is 100% secure')}
                 </Text>
                 <Text style={styles.trustMeta}>
-                  {line(t, 'payTrustPoweredBy', 'Powered by')}{' '}
-                  <Text style={styles.razorpay}>{line(t, 'payRazorpay', 'Razorpay')}</Text>
+                  {line(t, 'cartSafeGuarantee', '100% Safe Payment • Instant Refund Guarantee')}
                 </Text>
               </View>
             </View>
@@ -882,7 +887,6 @@ const styles = StyleSheet.create({
   trustIcon: { width: 22, height: 22 },
   trustTitle: { fontSize: 11, lineHeight: 15, fontWeight: '700', color: INK },
   trustMeta: { fontSize: 11, lineHeight: 14, color: INK_MUTED },
-  razorpay: { fontStyle: 'italic', fontWeight: '800', color: BRAND_COLORS.electricGreen },
 
   cta: {
     flexDirection: 'row',

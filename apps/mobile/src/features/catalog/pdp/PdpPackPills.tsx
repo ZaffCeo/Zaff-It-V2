@@ -71,7 +71,9 @@ export const PdpPackPills: React.FC<Props> = ({
               style={[styles.packPillText, active && styles.packPillTextActive]}
             >
               {labelFor(option)}{' '}
-              <Text style={styles.packPillPrice}>· {formatPrice(option.sellingPricePaise)}</Text>
+              <Text style={[styles.packPillPrice, active && styles.packPillPriceActive]}>
+                · {formatPrice(option.sellingPricePaise)}
+              </Text>
             </Text>
           </PressableScale>
         );

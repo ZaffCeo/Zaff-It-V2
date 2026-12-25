@@ -29,6 +29,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, SPACING } from '@zaff-it/shared/tokens';
 import { Text } from '@/components/LocalizedText';
+import { getTranslation } from '@/i18n';
+import { useAppStore } from '@/store/useAppStore';
 
 /**
  * One place that decides what happens to a crash.
@@ -118,25 +120,27 @@ export class ErrorBoundary extends React.Component<Props, State> {
      */
     if (__DEV__) throw error;
 
+    let language: 'en' | 'hi' | 'mwr' | 'hi-Latn' = 'en';
+    try {
+      language = useAppStore.getState().language;
+    } catch {
+      /* Fallback to English if store state itself threw before mounting. */
+    }
+    const t = getTranslation(language);
+
     return (
       <View style={styles.page} accessibilityRole="alert">
         <View style={styles.card}>
           <Ionicons name="alert-circle-outline" size={44} color={BRAND_COLORS.goldenYellow} />
-          {/*
-           * English in source, translated at render: `LocalizedText` looks these
-           * up in the phrase table, so the crash screen speaks Hindi and Marwari
-           * for free. 'Please try again' is the one line that already exists in
-           * all four languages — the same message Zaffy shows on a failed reply.
-           */}
-          <Text style={styles.title}>{COPY.title}</Text>
-          <Text style={styles.body}>{COPY.body}</Text>
+          <Text style={styles.title}>{t[COPY.title]}</Text>
+          <Text style={styles.body}>{t[COPY.body]}</Text>
           <Pressable
             onPress={this.reset}
             style={styles.button}
             accessibilityRole="button"
-            accessibilityLabel={COPY.retry}
+            accessibilityLabel={t[COPY.retry]}
           >
-            <Text style={styles.buttonLabel}>{COPY.retry}</Text>
+            <Text style={styles.buttonLabel}>{t[COPY.retry]}</Text>
           </Pressable>
           {/* The message, not the stack: a stack in a customer's face is noise,
               but the message is what makes a support screenshot actionable. */}

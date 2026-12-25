@@ -85,6 +85,7 @@ jobs:
       # lines answer, in order: is the token valid, does it belong to the account
       # that owns the project, and is the project reachable at all.
       - name: EAS diagnostics
+        working-directory: apps/mobile
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
@@ -92,7 +93,7 @@ jobs:
           npx --yes eas-cli@latest --version || true
           npx --yes eas-cli@latest whoami || true
           npx --yes eas-cli@latest project:info || true
-          grep -n "owner\|projectId" apps/mobile/app.config.ts | head -5 || true
+          grep -n "owner\|projectId" app.config.ts | head -5 || true
 
       # The whole EAS invocation has to sit inside the `if`, including its
       # arguments. The previous version wrapped only the first line, so bash saw
@@ -132,9 +133,9 @@ jobs:
 
       # The agent sandbox cannot read Actions logs (they live on
       # blob.core.windows.net), so the reason has to arrive as an annotation or not
-      # at all. This runs unconditionally and prints the last five lines.
+      # at all. This runs on failure so passing builds do not emit error noise.
       - name: Report EAS log tail
-        if: always()
+        if: failure()
         working-directory: apps/mobile
         run: |
           if [ -f eas-build.log ]; then
@@ -172,7 +173,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: |
-            adb install -r ./zaffit-preview.apk
+            adb install -r ./apps/mobile/zaffit-preview.apk
             curl -Ls "https://get.maestro.mobile.dev" | bash
             export PATH="$PATH:$HOME/.maestro/bin"
             maestro test apps/mobile/.maestro/customer_checkout.yml

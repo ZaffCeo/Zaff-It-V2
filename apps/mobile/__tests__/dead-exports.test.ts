@@ -87,9 +87,6 @@ const KNOWN_UNUSED = [
   // Shelved on purpose (round 147: "abhi nahi banate") — the split-payment UI and its
   // tested math stay until the founder approves the spec.
   'apps/mobile/src/features/checkout/components/InfinityZSplitLoopSlider.tsx :: InfinityZSplitLoopSlider',
-  // The generic "UPI app" glyph. After the four per-app marks landed nothing renders it;
-  // kept as the fallback for a fifth rail rather than re-drawn later.
-  'apps/mobile/src/screens/customer/cart/upiAppMarks.tsx :: AnyUpiMark',
 ];
 
 test('no new unused exports appeared', () => {
