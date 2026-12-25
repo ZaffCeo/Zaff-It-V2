@@ -75,6 +75,13 @@ jobs:
       - name: Structure guard
         run: node scripts/check-structure.mjs
 
+      # Edge Function logs are read by humans at 2am, so they are one JSON object
+      # per line through `_shared/log.ts`. A bare `console.error(err)` cannot be
+      # grouped by request — that is how four orphaned razorpay payments stayed
+      # unexplained. Ratchet, with a baseline in scripts/edge-logging-baseline.json.
+      - name: Edge logging guard
+        run: node scripts/check-edge-logging.mjs
+
       # The app renders English and LocalizedText swaps it for the chosen
       # language. A string with no catalog entry stays English and nothing in the
       # build complains — which is how "poora UI translate nahi hua" ships. This
