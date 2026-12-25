@@ -103,13 +103,13 @@ ALTER TABLE public.product_events ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS product_events_insert_own ON public.product_events;
 CREATE POLICY product_events_insert_own ON public.product_events
   FOR INSERT TO authenticated
-  WITH CHECK (user_id = auth.uid());
+  WITH CHECK (user_id = (select auth.uid()));
 
 /* Admins read the funnel; nobody else does. */
 DROP POLICY IF EXISTS product_events_admin_read ON public.product_events;
 CREATE POLICY product_events_admin_read ON public.product_events
   FOR SELECT TO authenticated
-  USING (public.is_admin());
+  USING ((select public.is_admin()));
 
 -- No UPDATE or DELETE policy on purpose: a funnel that can be edited is not one.
 -- No SELECT policy for a customer either, which is why the app never asks for the

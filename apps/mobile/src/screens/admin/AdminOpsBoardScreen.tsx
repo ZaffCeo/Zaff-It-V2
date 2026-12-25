@@ -32,7 +32,7 @@ import type {
 import { styles } from './adminOpsBoardStyles';
 import { formatPaise } from '@zaff-it/shared/money';
 import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
-import { AdminReadinessCard } from './AdminReadinessCard';
+import { AdminReadinessCard } from '@/features/admin/components/AdminReadinessCard';
 import { FunnelCard } from '@/features/admin/components/FunnelCard';
 import { useProductFunnel } from '@/features/admin/hooks/useProductFunnel';
 
