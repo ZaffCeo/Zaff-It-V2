@@ -930,6 +930,7 @@ export const hiLatn: TranslationDictionary = {
   rvNeedStars: 'Kam se kam ek cheez par star dabayein.',
   rvSignIn: 'Sameeksha likhne ke liye dobara sign in karein.',
   rvOffline: 'Sameeksha ke liye internet chahiye.',
+  rvFailed: 'Sameeksha save nahi ho saki. Phir se koshish karein.',
   rvAlready: 'Sameeksha ho chuki',
   pdSimilarPicks: 'Milte-julte fresh options',
   pdRecentlyViewed: 'Haal me dekhe gaye',

@@ -903,6 +903,7 @@ export const mwr: TranslationDictionary = {
   rvNeedStars: 'घट सूं घट एक चीज़ पर स्टार दबावो।',
   rvSignIn: 'समीक्षा लिखण वास्ते फेर साइन इन करो।',
   rvOffline: 'समीक्षा वास्ते इंटरनेट चाहीजे।',
+  rvFailed: 'समीक्षा सेव कोनी हुई। फेर कोसिस करो।',
   rvAlready: 'समीक्षा हो गई',
   pdSimilarPicks: 'ए जैसा ताजो विकल्प',
   pdRecentlyViewed: 'हाल में देख्या',

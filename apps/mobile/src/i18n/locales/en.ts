@@ -939,6 +939,7 @@ export const en: TranslationDictionary = {
   rvNeedStars: 'Tap the stars for at least one item.',
   rvSignIn: 'Sign in again to write a review.',
   rvOffline: 'Reviews need a connection.',
+  rvFailed: 'Could not save your review. Please try again.',
   rvAlready: 'Already reviewed',
   pdSimilarPicks: 'Similar Fresh Picks',
   pdRecentlyViewed: 'Recently viewed',

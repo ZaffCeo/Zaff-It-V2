@@ -904,6 +904,7 @@ export const hi: TranslationDictionary = {
   rvNeedStars: 'कम से कम एक चीज़ पर स्टार दबाएँ।',
   rvSignIn: 'समीक्षा लिखने के लिए दोबारा साइन इन करें।',
   rvOffline: 'समीक्षा के लिए इंटरनेट चाहिए।',
+  rvFailed: 'समीक्षा सेव नहीं हो सकी। फिर से कोशिश करें।',
   rvAlready: 'समीक्षा हो चुकी',
   pdSimilarPicks: 'मिलते-जुलते ताज़ा विकल्प',
   pdRecentlyViewed: 'हाल में देखे गए',

@@ -137,7 +137,7 @@ export function useItemReviews(): ItemReviewState {
         .upsert(rows, { onConflict: 'order_id,store_product_id' });
 
       if (writeError) {
-        setError(writeError.message);
+        setError('failed');
         return;
       }
       setReviewed(new Set([...reviewed, ...rows.map((row) => row.store_product_id)]));

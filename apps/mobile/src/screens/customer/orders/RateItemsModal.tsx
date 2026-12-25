@@ -18,6 +18,7 @@ import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import type { ItemReviewState } from '@/features/customer/hooks/useItemReviews';
 import { REVIEW_COMMENT_MAX, lineKey } from '@/features/customer/hooks/reviewDraft';
+import { reviewErrorCopy } from './reviewErrorCopy';
 
 type Props = { state: ItemReviewState };
 
@@ -46,14 +47,7 @@ export const RateItemsModal: React.FC<Props> = ({ state }) => {
   const t = getTranslation(language);
   const order = state.order;
 
-  const errorLine =
-    state.error === 'empty'
-      ? t.rvNeedStars
-      : state.error === 'signin'
-        ? t.rvSignIn
-        : state.error === 'offline'
-          ? t.rvOffline
-          : state.error;
+  const errorLine = reviewErrorCopy(state.error, t);
 
   return (
     <Modal visible={state.modalOpen} animationType="slide" onRequestClose={state.close}>

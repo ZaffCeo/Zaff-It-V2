@@ -970,6 +970,7 @@ export interface TranslationDictionary {
   rvNeedStars: string;
   rvSignIn: string;
   rvOffline: string;
+  rvFailed: string;
   rvAlready: string;
   pdSimilarPicks: string;
   pdRecentlyViewed: string;
