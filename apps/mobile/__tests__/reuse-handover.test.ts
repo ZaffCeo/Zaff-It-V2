@@ -24,7 +24,7 @@ const REPO = join(import.meta.dirname, '..', '..', '..');
 const SRC = join(import.meta.dirname, '..', 'src');
 const read = (p: string) => readFileSync(join(SRC, p), 'utf8');
 const MIGRATION = readFileSync(
-  join(REPO, 'infrastructure', 'database', '250_reuse_handover.sql'),
+  join(REPO, 'infrastructure', 'database', '251_reuse_handover.sql'),
   'utf8',
 );
 

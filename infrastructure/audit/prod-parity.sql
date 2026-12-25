@@ -367,6 +367,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'product_events_attribute', '249_product_events.sql'),
   ('function', 'product_events_prune', '249_product_events.sql'),
   ('function', 'admin_funnel_daily', '250_admin_funnel.sql'),
+  ('function', 'reuse_handshake_issue', '251_reuse_handover.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
