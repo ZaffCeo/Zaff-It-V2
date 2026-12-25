@@ -24,6 +24,11 @@
  */
 
 import { Webhook } from 'npm:standardwebhooks@1.0.0';
+import { createLogger } from '../_shared/log.ts';
+
+/* Module-level: these lines are about a background job or a helper, not one
+ * request, so they share the isolate's id instead of inventing one per line. */
+const log = createLogger({ fn: 'send-sms-hook' });
 
 const FAST2SMS_URL = 'https://www.fast2sms.com/dev/bulkV2';
 
@@ -41,7 +46,8 @@ type HookPayload = {
  */
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-send-test-token',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type, x-send-test-token',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 
@@ -53,7 +59,10 @@ const json = (body: unknown, status = 200): Response =>
 
 /** "+919876543210" / "919876543210" / "9876543210" → "9876543210" */
 const toIndianDigits = (phone: string): string =>
-  phone.replace(/\D/g, '').replace(/^91(?=\d{10}$)/, '').slice(-10);
+  phone
+    .replace(/\D/g, '')
+    .replace(/^91(?=\d{10}$)/, '')
+    .slice(-10);
 
 const isDryRun = (): boolean => Deno.env.get('SEND_SMS_DRY_RUN')?.trim() === 'true';
 
@@ -93,15 +102,12 @@ function safeLog(event: string, err: unknown, phone10?: string): void {
    * way to find out is to guess. Digits are redacted anyway, to be safe.
    */
   const diagnostic = (err as Error & { diagnostic?: string })?.diagnostic;
-  console.error(
-    JSON.stringify({
-      event,
-      err: name,
-      detail: redacted,
-      diagnostic: diagnostic?.replace(/\b\d{4,8}\b/g, '«redacted»'),
-      phone: phone10 ? `${phone10.slice(0, 2)}******${phone10.slice(-2)}` : undefined,
-    }),
-  );
+  log.error(event, {
+    err: name,
+    detail: redacted,
+    diagnostic: diagnostic?.replace(/\b\d{4,8}\b/g, '«redacted»'),
+    phone_masked: phone10 ? `${phone10.slice(0, 2)}******${phone10.slice(-2)}` : undefined,
+  });
 }
 
 /**
@@ -188,7 +194,7 @@ function recordAttempt(row: LedgerRow): void {
         signal: AbortSignal.timeout(3000),
       });
       if (!res.ok) {
-        console.error(JSON.stringify({ event: 'ledger_write_failed', status: res.status }));
+        log.error('ledger write failed', { status: res.status });
         return;
       }
       // 7-day retention, pruned on write. Cheaper than a cron nobody remembers.
@@ -234,8 +240,7 @@ function recordAttempt(row: LedgerRow): void {
  * mistake as inventing a byte count: a confident verdict from absent evidence.
  */
 type LedgerHistory =
-  | { available: true; attempts: unknown[] }
-  | { available: false; reason: string };
+  { available: true; attempts: unknown[] } | { available: false; reason: string };
 
 async function recentAttempts(limit = 5): Promise<LedgerHistory> {
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')?.trim();
@@ -330,9 +335,7 @@ const sendViaFast2Sms = async (phone10: string, otp: string): Promise<void> => {
     // non-JSON reply — rely on HTTP status
   }
   if (ok && pendingApproval) {
-    console.warn(
-      JSON.stringify({ event: 'sms_pending_approval', reason: upstreamMessage.slice(0, 160) }),
-    );
+    log.warn('sms pending approval', { reason: upstreamMessage.slice(0, 160) });
   }
   if (!ok) {
     /**
@@ -496,7 +499,11 @@ async function diagnostic(token: string | null): Promise<Response> {
     // key that was never the problem.
     const res = await fetch('https://www.fast2sms.com/dev/wallet', {
       method: 'POST',
-      headers: { authorization: apiKey, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+      headers: {
+        authorization: apiKey,
+        'Content-Type': 'application/json',
+        'Cache-Control': 'no-cache',
+      },
     });
     const raw = await res.text();
     result.walletStatus = res.status;
@@ -526,7 +533,9 @@ async function diagnostic(token: string | null): Promise<Response> {
       };
       const wallet = Number(parsed.wallet);
       if (Number.isFinite(wallet)) funded = wallet > 0;
-      reason = Array.isArray(parsed.message) ? parsed.message.join(' ') : String(parsed.message ?? '');
+      reason = Array.isArray(parsed.message)
+        ? parsed.message.join(' ')
+        : String(parsed.message ?? '');
       const code = Number(parsed.status_code);
       if (Number.isFinite(code)) statusCode = code;
     } catch {
@@ -547,7 +556,8 @@ async function diagnostic(token: string | null): Promise<Response> {
     if (res.ok) {
       result.funded = funded ?? null;
       if (funded === false) {
-        result.verdict = 'key is valid but the Fast2SMS wallet is EMPTY — recharge, then retry the OTP';
+        result.verdict =
+          'key is valid but the Fast2SMS wallet is EMPTY — recharge, then retry the OTP';
       } else {
         /**
          * Everything checkable is green. Never say "fine" here: the caller came
@@ -699,8 +709,12 @@ Deno.serve(async (req: Request) => {
   }
 
   if (isDryRun()) {
-    console.log(`send-sms-hook: DRY RUN — would send OTP to ${phone10.slice(0, 2)}******${phone10.slice(-2)}`);
-    recordAttempt({ outcome: 'dry_run', phone10, route: resolveRoute(Deno.env.get('FAST2SMS_OTP_TEMPLATE')?.trim()) });
+    log.info('dry run', { phone_masked: `${phone10.slice(0, 2)}******${phone10.slice(-2)}` });
+    recordAttempt({
+      outcome: 'dry_run',
+      phone10,
+      route: resolveRoute(Deno.env.get('FAST2SMS_OTP_TEMPLATE')?.trim()),
+    });
     return json({});
   }
 
@@ -708,12 +722,16 @@ Deno.serve(async (req: Request) => {
 
   try {
     await sendViaFast2Sms(phone10, otp);
-    console.log(`send-sms-hook: OTP delivered to ${phone10.slice(0, 2)}******${phone10.slice(-2)}`);
+    log.info('otp delivered', { phone_masked: `${phone10.slice(0, 2)}******${phone10.slice(-2)}` });
     recordAttempt({ outcome: 'sent', phone10, route, upstreamStatus: 200 });
     return json({});
   } catch (err) {
     safeLog('delivery_failed', err, phone10);
-    const rich = err as Error & { upstreamStatus?: number; upstreamReason?: string; route?: string };
+    const rich = err as Error & {
+      upstreamStatus?: number;
+      upstreamReason?: string;
+      route?: string;
+    };
     recordAttempt({
       outcome: 'rejected',
       phone10,

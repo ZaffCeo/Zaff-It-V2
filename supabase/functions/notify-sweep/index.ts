@@ -47,6 +47,11 @@ import { createClient } from 'npm:@supabase/supabase-js@^2.49.0';
 
 import { batchesByProject } from '../_shared/pushBatches.ts';
 import { pushRouting } from '../_shared/pushChannels.ts';
+import { createLogger } from '../_shared/log.ts';
+
+/* Module-level: these lines are about a background job or a helper, not one
+ * request, so they share the isolate's id instead of inventing one per line. */
+const log = createLogger({ fn: 'notify-sweep' });
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const EXPO_RECEIPTS_URL = 'https://exp.host/--/api/v2/push/getReceipts';
@@ -223,7 +228,7 @@ async function sendExpoBatch(
     });
     return { res, failed: false, status: res.status };
   } catch (err) {
-    console.error(JSON.stringify({ expoFetchError: String(err) }));
+    log.error('expo fetch failed', { err: String(err) });
     return { failed: true };
   }
 }
@@ -382,7 +387,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             .is('receipt_checked_at', null);
         }
       } catch (err) {
-        console.error(JSON.stringify({ receiptPassError: String(err) }));
+        log.error('receipt pass failed', { err: String(err) });
       }
     };
 
@@ -593,7 +598,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           });
         } else {
           ticketsError += 1;
-          console.error(JSON.stringify({ ticketError: tickets[j]?.message?.slice(0, 200) }));
+          log.error('ticket rejected', { detail: tickets[j]?.message?.slice(0, 200) });
           if (isDeviceNotRegistered(tickets[j] ?? {})) {
             // retire the registration unless it was refreshed/replaced;
             // count ONLY rows the versioned delete actually removed (CR r1)
@@ -629,7 +634,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // durable checkpoint BEFORE the next batch is sent — generation-gated
       const result = await checkpointDispatch(admin, okRows);
       if (!result) {
-        console.error(JSON.stringify({ ledgerPersistFailed: okRows.length }));
+        log.error('ledger checkpoint failed', { rows: okRows.length });
         return false;
       }
       for (const key of result.accepted) {
@@ -637,7 +642,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         delivered.get(nid)?.add(tok);
       }
       if (result.lostCount > 0) {
-        console.error(JSON.stringify({ checkpointsLostToReclaim: result.lostCount }));
+        log.error('checkpoints lost to reclaim', { count: result.lostCount });
       }
       return true;
     };
@@ -675,7 +680,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         // slices generation-matched (safe even if the renewal committed but
         // its response was lost) and report it (CR r1)
         renewalFailed = true;
-        console.error(JSON.stringify({ renewError: renewErr.message.slice(0, 200) }));
+        log.error('lease renewal failed', { detail: renewErr.message.slice(0, 200) });
         await releaseRemaining(batchStart);
         break;
       }
@@ -688,7 +693,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         (t) => !renewedKeys.has(`${t.notification_id}|${t.expo_push_token}`),
       );
       if (dropped.length > 0) {
-        console.error(JSON.stringify({ leasesReclaimedBeforeSend: dropped.length }));
+        log.error('leases reclaimed before send', { count: dropped.length });
       }
       slice = slice.filter((t) => renewedKeys.has(`${t.notification_id}|${t.expo_push_token}`));
       if (slice.length === 0) continue;
@@ -714,7 +719,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (!res!.ok) {
         expoFailures += 1;
         const detail = (await res!.text().catch(() => '')).slice(0, 400);
-        console.error(JSON.stringify({ expoStatus: status, detail }));
+        log.error('expo send failed', { status, detail });
         // mixed-project/invalid-token batch rejection: isolate via singles so
         // valid pairs still proceed (CR r1 CWE-20)
         if (status === 400 && slice.length > 1) {
@@ -808,9 +813,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       const tickets = payload?.data;
       if (!Array.isArray(tickets) || tickets.length !== slice.length) {
         expoFailures += 1;
-        console.error(
-          JSON.stringify({ expoTicketShapeMismatch: tickets?.length, expected: slice.length }),
-        );
+        log.error('expo ticket shape mismatch', {
+          tickets: tickets?.length,
+          expected: slice.length,
+        });
         errored.push(...slice);
         continue;
       }
@@ -867,7 +873,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       renewal_failed: renewalFailed,
     });
   } catch (err) {
-    console.error(JSON.stringify({ sweepFatal: String(err) }));
+    log.error('sweep failed', { err: String(err) });
     return jsonError(500, 'INTERNAL_ERROR', 'Sweep failed');
   }
 });

@@ -97,6 +97,11 @@ import { pickJoke, mayJoke, greetingFor, isGreetingOnly } from '../_shared/conte
 
 import { SlidingWindowLimiter } from '../_shared/rateLimit.ts';
 import { providerOrder, geminiModelsFor } from '../_shared/freeTier.ts';
+import { createLogger } from '../_shared/log.ts';
+
+/* Module-level: these lines are about a background job or a helper, not one
+ * request, so they share the isolate's id instead of inventing one per line. */
+const cacheLog = createLogger({ fn: 'zaffy-ai-assistant' });
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -2191,13 +2196,7 @@ async function readAnswerCache(
      * not, or a flaky moment becomes log spam on every chat.
      */
     if (error) {
-      console.error(
-        JSON.stringify({
-          event: 'zaffy_cache_lookup_failed',
-          code: error.code,
-          message: error.message,
-        }),
-      );
+      cacheLog.error('cache lookup failed', { code: error.code, message: error.message });
       return null;
     }
     if (!data || (Array.isArray(data) && data.length === 0)) return null;
@@ -2240,13 +2239,7 @@ async function writeAnswerCache(
       p_model: model,
     });
     if (error) {
-      console.error(
-        JSON.stringify({
-          event: 'zaffy_cache_store_failed',
-          code: error.code,
-          message: error.message,
-        }),
-      );
+      cacheLog.error('cache store failed', { code: error.code, message: error.message });
     }
   } catch {
     /* best-effort: a cache must never break a chat */
@@ -3864,14 +3857,12 @@ async function executeProposal(
       if (stockErr)
         return fail(502, 'WRITE_FAILED', `Stock change was not saved: ${stockErr.message}`);
     } else {
-      const { error: insErr } = await admin
-        .from('inventory')
-        .insert({
-          store_product_id: (sp as Json).id as string,
-          store_id: p.store_id,
-          on_hand_qty: p.on_hand_qty,
-          reserved_qty: 0,
-        });
+      const { error: insErr } = await admin.from('inventory').insert({
+        store_product_id: (sp as Json).id as string,
+        store_id: p.store_id,
+        on_hand_qty: p.on_hand_qty,
+        reserved_qty: 0,
+      });
       if (insErr) return fail(502, 'WRITE_FAILED', `Stock row was not created: ${insErr.message}`);
     }
     await markProposal(admin, pid, {
@@ -3952,14 +3943,12 @@ async function executeProposal(
             .from('inventory')
             .update({ on_hand_qty: item.on_hand_qty })
             .eq('id', (inv as Json).id as string)
-        : await admin
-            .from('inventory')
-            .insert({
-              store_product_id: (sp as Json).id as string,
-              store_id: p.store_id,
-              on_hand_qty: item.on_hand_qty,
-              reserved_qty: 0,
-            });
+        : await admin.from('inventory').insert({
+            store_product_id: (sp as Json).id as string,
+            store_id: p.store_id,
+            on_hand_qty: item.on_hand_qty,
+            reserved_qty: 0,
+          });
       if (bulkErr) {
         results.push({
           product_id: item.product_id,
