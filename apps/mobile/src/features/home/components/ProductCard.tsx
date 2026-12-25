@@ -81,6 +81,7 @@ const tapHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackSt
 };
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 import { DietMark } from '@/features/catalogue/components/DietMark';
+import { unitPriceText } from '@/features/catalogue/unitPrice';
 import { lowStockCount } from '@/features/home/productCardCopy';
 import { INK_ON_DARK, INK_ON_GOLD } from '@/core/navigation/docks/dockTheme';
 
@@ -144,6 +145,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
   const localArt = imageUrl ? null : catalogueArtFor(item.name);
   const low = lowStockCount(item.available_to_sell);
+  const unitPrice = unitPriceText(item.unit_label, item.selling_price_paise, formatPaise);
 
   return (
     /* No `accessibilityRole="button"` on the card itself (see CompactProductCard header). */
@@ -218,6 +220,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <View style={styles.unitChip}>
             <Text style={[styles.unit, { color: surface.textSecondary }]} numberOfLines={1}>
               {item.unit_label}
+              {unitPrice ? ` · ${unitPrice}` : ''}
             </Text>
           </View>
         ) : null}
