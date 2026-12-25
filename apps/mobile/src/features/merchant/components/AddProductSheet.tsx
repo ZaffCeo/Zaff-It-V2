@@ -38,6 +38,7 @@ import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
 import { FoodDishPicker } from './FoodDishPicker';
 import { MasterCataloguePicker } from './MasterCataloguePicker';
+import { withBusy } from '@/shared/utils/withBusy';
 import { styles } from './addProductSheetStyles';
 
 type Dict = ReturnType<typeof getTranslation>;
@@ -111,22 +112,26 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
   }, [onClose, reset]);
 
   const handleSave = useCallback(async () => {
-    setSaving(true);
     setErrorCode(null);
-    const result = await api.create({
-      storeId,
-      name,
-      mrpRupees: mrp,
-      priceRupees: price,
-      unitLabel: unit,
-      onHand,
-      categoryId,
-      foodDishId,
-    });
-    setSaving(false);
+    const result = await withBusy(setSaving, async () =>
+      api.create({
+        storeId,
+        name,
+        mrpRupees: mrp,
+        priceRupees: price,
+        unitLabel: unit,
+        onHand,
+        categoryId,
+        foodDishId,
+      }),
+    );
 
     if (!result.ok) {
-      setErrorCode(result.errorCode ?? 'unknown');
+      setErrorCode('unknown');
+      return;
+    }
+    if (!result.value.ok) {
+      setErrorCode(result.value.errorCode ?? 'unknown');
       return;
     }
     setSaved(true);

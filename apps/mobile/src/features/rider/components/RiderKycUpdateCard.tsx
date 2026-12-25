@@ -12,6 +12,7 @@ import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import type { RiderKycProfile } from '@/features/rider/kyc-types';
 import type { RiderKycUpdateDraft } from '@/features/rider/hooks/useRiderKyc';
+import { withBusy } from '@/shared/utils/withBusy';
 import {
   BRAND_COLORS,
   RADII,
@@ -52,22 +53,22 @@ export const RiderKycUpdateCard: React.FC<RiderKycUpdateCardProps> = ({
       setFeedback({ ok: false, msg: t.raErrAadhaar });
       return;
     }
-    setSaving(true);
-    const res = await onSubmitUpdate({
-      fullName: fullName.trim() || profile.riderName,
-      vehicleType,
-      vehicleNumber,
-      dlLast4,
-      aadhaarLast4,
-      upiId,
-      zoneName: profile.zoneName,
-    });
-    setSaving(false);
-    if (res.ok) {
+    const result = await withBusy(setSaving, async () =>
+      onSubmitUpdate({
+        fullName: fullName.trim() || profile.riderName,
+        vehicleType,
+        vehicleNumber,
+        dlLast4,
+        aadhaarLast4,
+        upiId,
+        zoneName: profile.zoneName,
+      }),
+    );
+    if (result.ok && result.value.ok) {
       setFeedback({ ok: true, msg: t.rkKycUpdateSaved });
       setOpen(false);
     } else {
-      setFeedback({ ok: false, msg: res.error ?? t.rkKycUpdateErr });
+      setFeedback({ ok: false, msg: (result.ok ? result.value.error : null) ?? t.rkKycUpdateErr });
     }
   };
 

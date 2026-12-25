@@ -111,34 +111,43 @@ export function useItemReviews(): ItemReviewState {
 
     setSubmitting(true);
     setError(null);
+    /*
+     * `finally`, not a `setSubmitting(false)` after each await. The reviews write
+     * can reject (offline, DNS, a thrown fetch); the un-wrapped shape skipped the
+     * idle write and left the Submit button spinning for the rest of the sheet.
+     * A rejection lands on the existing `offline` copy — the request never
+     * completed, which is exactly what that code says.
+     */
+    try {
+      const { data: userData } = await supabase.auth.getUser();
+      const userId = userData?.user?.id ?? null;
+      if (!userId) {
+        setError('signin');
+        return;
+      }
 
-    const { data: userData } = await supabase.auth.getUser();
-    const userId = userData?.user?.id ?? null;
-    if (!userId) {
+      const rows = toInsertRows(order.id, userId, order.lines, draft);
+      if (rows.length === 0) {
+        setError('empty');
+        return;
+      }
+
+      const { error: writeError } = await supabase
+        .from('reviews')
+        .upsert(rows, { onConflict: 'order_id,store_product_id' });
+
+      if (writeError) {
+        setError(writeError.message);
+        return;
+      }
+      setReviewed(new Set([...reviewed, ...rows.map((row) => row.store_product_id)]));
+      setSaved(true);
+      setDraft(EMPTY_DRAFT);
+    } catch {
+      setError('offline');
+    } finally {
       setSubmitting(false);
-      setError('signin');
-      return;
     }
-
-    const rows = toInsertRows(order.id, userId, order.lines, draft);
-    if (rows.length === 0) {
-      setSubmitting(false);
-      setError('empty');
-      return;
-    }
-
-    const { error: writeError } = await supabase
-      .from('reviews')
-      .upsert(rows, { onConflict: 'order_id,store_product_id' });
-
-    setSubmitting(false);
-    if (writeError) {
-      setError(writeError.message);
-      return;
-    }
-    setReviewed(new Set([...reviewed, ...rows.map((row) => row.store_product_id)]));
-    setSaved(true);
-    setDraft(EMPTY_DRAFT);
   }, [draft, order, reviewed, submitting]);
 
   return {

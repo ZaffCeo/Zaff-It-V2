@@ -14,6 +14,7 @@ import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { useProductPhoto } from '@/features/zise/useProductPhoto';
 import type { SellerOnboardingStatus } from '@/features/merchant/hooks/useSellerOnboardingStatus';
+import { withBusy } from '@/shared/utils/withBusy';
 import {
   BRAND_COLORS,
   RADII,
@@ -134,24 +135,25 @@ export const SellerOnboardingCard: React.FC<SellerOnboardingCardProps> = ({
 
   const handleSubmitKyc = async () => {
     setFeedback(null);
-    setSubmitting(true);
-    const res = await status.submitKyc({
-      ownerName: ownerName.trim() || status.businessName || status.storeName,
-      gstin: gstin || status.gstin,
-      fssai: fssai || status.fssaiLicense,
-      panLast4,
-      upiId,
-      docAssetId: docUpload.photo?.assetId ?? null,
-    });
-    setSubmitting(false);
-    if (res.ok) {
+    const result = await withBusy(setSubmitting, async () =>
+      status.submitKyc({
+        ownerName: ownerName.trim() || status.businessName || status.storeName,
+        gstin: gstin || status.gstin,
+        fssai: fssai || status.fssaiLicense,
+        panLast4,
+        upiId,
+        docAssetId: docUpload.photo?.assetId ?? null,
+      }),
+    );
+    if (result.ok && result.value.ok) {
       setFeedback({ ok: true, msg: t.soSubmittedOk });
       setFormOpen(false);
     } else {
+      const res = result.ok ? result.value : null;
       const msg =
-        res.error && res.error.includes('pending')
+        res?.error && res.error.includes('pending')
           ? t.soPendingLocked
-          : (res.error ?? t.soSubmittedErr);
+          : (res?.error ?? t.soSubmittedErr);
       setFeedback({ ok: false, msg });
     }
   };
