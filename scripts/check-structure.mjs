@@ -172,7 +172,7 @@ const SCREEN_LINE_BUDGET = {
   // 600 lines with no ceiling; these 11 are the ones still over. Budgeted at the
   // measured value so growth fails and each extraction lowers a number — no
   // refactor today, just the ceiling the other screens already had.
-  'screens/customer/reuse/ReUseScreen.tsx': 1158,
+  'screens/customer/reuse/ReUseScreen.tsx': 919,
   'screens/customer/support/ZaffyChatScreen.tsx': 1122,
   'screens/customer/cart/PaymentMethodsPage.tsx': 926,
   'screens/customer/orders/OrderTrackingScreen.tsx': 833,

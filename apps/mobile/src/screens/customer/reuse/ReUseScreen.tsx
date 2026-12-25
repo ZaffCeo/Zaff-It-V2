@@ -22,14 +22,7 @@
  * price of at least ₹10" instead of an error they cannot act on.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Modal,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -40,7 +33,6 @@ import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
-import { withBusy } from '@/shared/utils/withBusy';
 import { CrossLinkRow } from '@/components/CrossLinkRow';
 import { crossLinksFor } from '@/features/verticals/crossLinks';
 import {
@@ -51,33 +43,24 @@ import {
 import { useSavedSearches } from '@/features/verticals/useSavedSearches';
 import { hubStyles, styles } from './reuseStyles';
 import {
-  EMPTY_DRAFT,
   applyFilters,
   distanceLabel,
   listingBadge,
   sortByDistance,
   radiusCounts,
   REUSE_CATEGORIES,
-  REUSE_CONDITIONS,
   REUSE_RADIUS_STOPS,
   REUSE_SORTS,
   sortListings,
   withinRadius,
   type ReuseSort,
-  draftToRow,
   filterListings,
   priceLine,
-  validateDraft,
-  type ReuseCategory,
-  type ReuseCondition,
-  type ReuseDeal,
-  REUSE_DELIVERY_MODES,
-  type ReuseDeliveryMode,
-  type ReuseDraft,
   type ReuseFilter,
   type ReuseListing,
   type ReuseTab,
 } from '@/core/reuse/reuseModel';
+import { countMyLiveListings } from '@/core/reuse/myListings';
 import { firstAsset } from '@zaff-it/shared/media';
 import { useNearbyOrigin } from '@/core/location/useNearbyOrigin';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
@@ -88,6 +71,9 @@ import { ReuseHubHeader } from './ReuseHubHeader';
 import { ReuseRadiusSheet } from './ReuseRadiusSheet';
 import { ReuseChatsPane } from './ReuseChatsPane';
 import { ReuseGridCard } from './ReuseGridCard';
+import { ReuseComposer } from './ReuseComposer';
+import { ReuseMyListingsSheet } from './ReuseMyListingsSheet';
+import { sellerStyles } from './reuseSellerStyles';
 import { ReuseDock, type ReuseDockSlot } from '@/features/reuse/components/ReuseDock';
 import { useReuseSaved } from '@/core/reuse/useReuseSaved';
 import { wishlistOf } from '@/core/reuse/wishlist';
@@ -158,9 +144,8 @@ export const ReUseScreen: React.FC = () => {
   const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [composing, setComposing] = useState(false);
-  const [draft, setDraft] = useState<ReuseDraft>(EMPTY_DRAFT);
-  const [errors, setErrors] = useState<ReturnType<typeof validateDraft>>({});
-  const [posting, setPosting] = useState(false);
+  const [myOpen, setMyOpen] = useState(false);
+  const [myLiveCount, setMyLiveCount] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const savedSearches = useSavedSearches('reuse');
   const [saveState, setSaveState] = useState<'idle' | 'saved' | 'login' | 'failed'>('idle');
@@ -190,6 +175,14 @@ export const ReUseScreen: React.FC = () => {
       : (reply.data ?? [])) as unknown as ReuseListing[];
     setListings(rows);
     setLoading(false);
+    /* The seller's own live count drives the "Your listings" entry above the grid;
+     * an unanswered count hides the row rather than promising work that is not there. */
+    if (userId) {
+      const live = await withTimeout(countMyLiveListings(userId)).catch(() => 0);
+      setMyLiveCount(live);
+    } else {
+      setMyLiveCount(0);
+    }
     /*
      * A card on the Home rail arrived with an id: open that listing's sheet as soon as
      * its row is in hand, so the tap lands on the mixer the customer tapped instead of
@@ -201,7 +194,7 @@ export const ReUseScreen: React.FC = () => {
       const focus = rows.find((row) => row.id === focusId);
       if (focus) setSelected(sortByDistance([focus], origin)[0]);
     }
-  }, [origin, route.params?.listingId]);
+  }, [origin, route.params?.listingId, userId]);
 
   useEffect(() => {
     void load();
@@ -346,42 +339,12 @@ export const ReUseScreen: React.FC = () => {
     const map = t as unknown as Record<string, string>;
     return map[`reuseCat_${slug}`] ?? slug;
   };
-  const conditionLabel = (condition: ReuseCondition) =>
-    ({
-      new: t.reuseConditionNew,
-      like_new: t.reuseConditionLikeNew,
-      good: t.reuseConditionGood,
-      fair: t.reuseConditionFair,
-    })[condition];
 
-  const post = async () => {
-    const messages = {
-      title: t.reuseErrTitle,
-      price: t.reuseErrPrice,
-      rent: t.reuseErrRent,
-      deposit: t.reuseErrDeposit,
-      floor: t.reuseErrFloor,
-      description: t.reuseErrDescription,
-    };
-    const found = validateDraft(draft, messages);
-    setErrors(found);
-    if (Object.keys(found).length > 0) return;
-    if (!isSupabaseConfigured() || !userId) {
-      setToast(t.reuseSignIn);
-      return;
-    }
-    const result = await withBusy(setPosting, async () =>
-      supabase.from('reuse_listings').insert(draftToRow(draft, userId, zone?.id ?? null)),
-    );
-    if (!result.ok || result.value.error) {
-      setToast(t.reuseCouldNotPost);
-      return;
-    }
+  const onPosted = () => {
     setComposing(false);
-    setDraft(EMPTY_DRAFT);
     setToast(t.reusePostedOk);
     setLoading(true);
-    await load();
+    void load();
   };
 
   const filterPill = (value: ReuseFilter, label: string, icon?: keyof typeof Ionicons.glyphMap) => {
@@ -467,11 +430,7 @@ export const ReUseScreen: React.FC = () => {
     setSaveState(outcome === 'saved' ? 'saved' : outcome === 'login' ? 'login' : 'failed');
   };
 
-  const openComposer = () => {
-    setDraft(EMPTY_DRAFT);
-    setErrors({});
-    setComposing(true);
-  };
+  const openComposer = () => setComposing(true);
 
   const radiusLabel =
     radius === null ? t.reuseRadiusAny : t.reuseWithin.replace('{n}', String(radius));
@@ -639,6 +598,21 @@ export const ReUseScreen: React.FC = () => {
           accessibilityLabel={t.reuseDismiss}
         >
           <Text style={styles.toast}>{toast}</Text>
+        </Pressable>
+      ) : null}
+
+      {browsing && userId && myLiveCount > 0 ? (
+        <Pressable
+          onPress={() => setMyOpen(true)}
+          accessibilityRole="button"
+          accessibilityLabel={t.reuseMyListingsN.replace('{n}', String(myLiveCount))}
+          style={sellerStyles.mineBar}
+        >
+          <Ionicons name="pricetags-outline" size={16} color={WARM.cta} />
+          <Text style={sellerStyles.mineBarText}>
+            {t.reuseMyListingsN.replace('{n}', String(myLiveCount))}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={WARM.muted} />
         </Pressable>
       ) : null}
 
@@ -924,234 +898,22 @@ export const ReUseScreen: React.FC = () => {
         }}
       />
 
-      <Modal
+      <ReuseComposer
         visible={composing}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setComposing(false)}
-      >
-        <View style={styles.sheetBackdrop}>
-          <View style={styles.sheet}>
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>{t.reuseFormTitle}</Text>
-              <Pressable
-                onPress={() => setComposing(false)}
-                accessibilityRole="button"
-                accessibilityLabel={t.reuseClose}
-                hitSlop={10}
-              >
-                <Ionicons name="close" size={22} color={WARM.muted} />
-              </Pressable>
-            </View>
+        userId={userId}
+        zoneId={zone?.id ?? null}
+        onClose={() => setComposing(false)}
+        onPosted={onPosted}
+        onFailed={setToast}
+      />
 
-            <ScrollView contentContainerStyle={{ gap: SPACING.md, paddingBottom: SPACING.xl }}>
-              <TextInput
-                value={draft.title}
-                onChangeText={(title) => setDraft((d) => ({ ...d, title }))}
-                placeholder={t.reuseFormNamePlaceholder}
-                placeholderTextColor={WARM.faint}
-                style={[styles.input, errors.title ? styles.inputError : null]}
-                maxLength={80}
-              />
-              {errors.title ? <Text style={styles.error}>{errors.title}</Text> : null}
-
-              <Text style={styles.label}>{t.reuseFormCategory}</Text>
-              <View style={styles.chips}>
-                {REUSE_CATEGORIES.map((slug) => (
-                  <Pressable
-                    key={slug}
-                    onPress={() => setDraft((d) => ({ ...d, category: slug as ReuseCategory }))}
-                    accessibilityRole="button"
-                    accessibilityLabel={categoryLabel(slug)}
-                    accessibilityState={{ selected: draft.category === slug }}
-                    style={[styles.chip, draft.category === slug ? styles.chipActive : null]}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        draft.category === slug ? styles.chipTextActive : null,
-                      ]}
-                    >
-                      {categoryLabel(slug)}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              <Text style={styles.label}>{t.reuseFormDeal}</Text>
-              <View style={styles.chips}>
-                {(
-                  [
-                    ['sell', t.reuseDealSell],
-                    ['rent', t.reuseDealRent],
-                    ['both', t.reuseDealBoth],
-                  ] as Array<[ReuseDeal, string]>
-                ).map(([value, label]) => (
-                  <Pressable
-                    key={value}
-                    onPress={() => setDraft((d) => ({ ...d, deal: value }))}
-                    accessibilityRole="button"
-                    accessibilityLabel={label}
-                    accessibilityState={{ selected: draft.deal === value }}
-                    style={[styles.chip, draft.deal === value ? styles.chipActive : null]}
-                  >
-                    <Text
-                      style={[styles.chipText, draft.deal === value ? styles.chipTextActive : null]}
-                    >
-                      {label}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              {draft.deal !== 'rent' ? (
-                <View>
-                  <Text style={styles.label}>{t.reuseFormPrice}</Text>
-                  <TextInput
-                    value={draft.priceRupees}
-                    onChangeText={(priceRupees) => setDraft((d) => ({ ...d, priceRupees }))}
-                    keyboardType="number-pad"
-                    placeholder="e.g. 1200"
-                    placeholderTextColor={WARM.faint}
-                    style={[styles.input, errors.priceRupees ? styles.inputError : null]}
-                  />
-                  {errors.priceRupees ? (
-                    <Text style={styles.error}>{errors.priceRupees}</Text>
-                  ) : null}
-                </View>
-              ) : null}
-
-              {draft.deal !== 'sell' ? (
-                <View>
-                  <Text style={styles.label}>{t.reuseFormRent}</Text>
-                  <TextInput
-                    value={draft.rentRupees}
-                    onChangeText={(rentRupees) => setDraft((d) => ({ ...d, rentRupees }))}
-                    keyboardType="number-pad"
-                    placeholder="50"
-                    placeholderTextColor={WARM.faint}
-                    style={[styles.input, errors.rentRupees ? styles.inputError : null]}
-                  />
-                  {errors.rentRupees ? <Text style={styles.error}>{errors.rentRupees}</Text> : null}
-                  <Text style={styles.label}>{t.reuseFormDeposit}</Text>
-                  <TextInput
-                    value={draft.depositRupees}
-                    onChangeText={(depositRupees) => setDraft((d) => ({ ...d, depositRupees }))}
-                    keyboardType="number-pad"
-                    placeholder="500"
-                    placeholderTextColor={WARM.faint}
-                    style={[styles.input, errors.depositRupees ? styles.inputError : null]}
-                  />
-                  {errors.depositRupees ? (
-                    <Text style={styles.error}>{errors.depositRupees}</Text>
-                  ) : null}
-                </View>
-              ) : null}
-
-              {draft.deal !== 'rent' ? (
-                <View>
-                  <Text style={styles.label}>{t.reuseFormFloor}</Text>
-                  <Text style={styles.floorHint}>{t.reuseFormFloorHint}</Text>
-                  <TextInput
-                    value={draft.minOfferRupees}
-                    onChangeText={(minOfferRupees) => setDraft((d) => ({ ...d, minOfferRupees }))}
-                    keyboardType="number-pad"
-                    placeholder={t.reuseFormFloorPlaceholder}
-                    placeholderTextColor={WARM.faint}
-                    style={[styles.input, errors.minOfferRupees ? styles.inputError : null]}
-                  />
-                  {errors.minOfferRupees ? (
-                    <Text style={styles.error}>{errors.minOfferRupees}</Text>
-                  ) : null}
-                </View>
-              ) : null}
-
-              <View>
-                <Text style={styles.label}>{t.reuseFormDelivery}</Text>
-                <View style={styles.chips}>
-                  {(
-                    REUSE_DELIVERY_MODES.map((value) => [
-                      value,
-                      {
-                        doorstep_check: t.reuseDeliveryDoorstep,
-                        self_pickup: t.reuseDeliveryPickup,
-                        loader_addon: t.reuseDeliveryLoader,
-                      }[value],
-                    ]) as Array<[ReuseDeliveryMode, string]>
-                  ).map(([value, label]) => (
-                    <Pressable
-                      key={value}
-                      onPress={() => setDraft((d) => ({ ...d, deliveryMode: value }))}
-                      accessibilityRole="button"
-                      accessibilityLabel={label}
-                      accessibilityState={{ selected: draft.deliveryMode === value }}
-                      style={[styles.chip, draft.deliveryMode === value ? styles.chipActive : null]}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          draft.deliveryMode === value ? styles.chipTextActive : null,
-                        ]}
-                      >
-                        {label}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-
-              <Text style={styles.label}>{t.reuseFormCondition}</Text>
-              <View style={styles.chips}>
-                {REUSE_CONDITIONS.map((value) => (
-                  <Pressable
-                    key={value}
-                    onPress={() => setDraft((d) => ({ ...d, condition: value }))}
-                    accessibilityRole="button"
-                    accessibilityLabel={conditionLabel(value)}
-                    accessibilityState={{ selected: draft.condition === value }}
-                    style={[styles.chip, draft.condition === value ? styles.chipActive : null]}
-                  >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        draft.condition === value ? styles.chipTextActive : null,
-                      ]}
-                    >
-                      {conditionLabel(value)}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-
-              <Text style={styles.label}>{t.reuseFormArea}</Text>
-              <TextInput
-                value={draft.area}
-                onChangeText={(area) => setDraft((d) => ({ ...d, area }))}
-                placeholder={t.reuseFormAreaPlaceholder}
-                placeholderTextColor={WARM.faint}
-                style={styles.input}
-                maxLength={40}
-              />
-
-              <Text style={styles.note}>{t.reuseCashNote}</Text>
-
-              <Pressable
-                onPress={post}
-                disabled={posting}
-                accessibilityRole="button"
-                accessibilityLabel={t.reusePublish}
-                style={[styles.publish, posting ? styles.publishBusy : null]}
-              >
-                {posting ? (
-                  <ActivityIndicator color={WARM.surface} />
-                ) : (
-                  <Text style={styles.publishText}>{t.reusePublish}</Text>
-                )}
-              </Pressable>
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+      <ReuseMyListingsSheet
+        visible={myOpen}
+        userId={userId}
+        onClose={() => setMyOpen(false)}
+        onChanged={() => void load()}
+        onToast={setToast}
+      />
     </SafeAreaView>
   );
 };

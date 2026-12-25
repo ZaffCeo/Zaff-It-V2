@@ -245,6 +245,67 @@ export function draftToRow(draft: ReuseDraft, sellerId: string, zoneId: string |
   };
 }
 
+/* ── listing photos: the three-photo cap ──────────────────────────────────── */
+
+/** The most photos one listing can carry — mirrors `reuse_image_paths_len` (179). */
+export const REUSE_PHOTO_MAX = 3;
+
+/** Is there room for one more photo? */
+export function canAddReusePhoto(paths: readonly string[]): boolean {
+  return paths.length < REUSE_PHOTO_MAX;
+}
+
+/**
+ * Add a path unless the list is full or already holds it. A repeated path would be
+ * the same picture twice and would eat one of the three slots.
+ */
+export function addReusePhoto(paths: readonly string[], path: string): string[] {
+  if (!path || paths.includes(path) || !canAddReusePhoto(paths)) return [...paths];
+  return [...paths, path];
+}
+
+/** Drop one path (the remove control on a thumbnail). */
+export function removeReusePhoto(paths: readonly string[], path: string): string[] {
+  return paths.filter((p) => p !== path);
+}
+
+/* ── the seller's own listings: re-confirm or close ───────────────────────── */
+
+export type MyListingStatus = 'active' | 'paused' | 'closed';
+
+/** Can the seller still act on this listing (re-confirm it or mark it sold)? */
+export function isOpenListing(status: string): boolean {
+  return status !== 'closed';
+}
+
+/**
+ * "Still available" — revives a paused listing and restarts the 48-hour clock. It is
+ * the same `confirmed_at` signal the pause sweep (179, 208) reads.
+ */
+export function stillAvailablePatch(nowIso: string) {
+  return { status: 'active', confirmed_at: nowIso, updated_at: nowIso };
+}
+
+/** "Mark as sold" — closes the listing so it leaves the shelf and takes no offers. */
+export function markSoldPatch(nowIso: string) {
+  return { status: 'closed', updated_at: nowIso };
+}
+
+/**
+ * Active first, then paused, then closed; newest first inside each group. A seller
+ * opens this to answer "what is live?" — a closed row should never sit above a live
+ * one just because it is older.
+ */
+export function sortMyListings<T extends { status: string; created_at: string }>(
+  rows: readonly T[],
+): T[] {
+  const rank: Record<string, number> = { active: 0, paused: 1, closed: 2 };
+  const weight = (status: string) => rank[status] ?? 3;
+  return [...rows].sort(
+    (a, b) => weight(a.status) - weight(b.status) || b.created_at.localeCompare(a.created_at),
+  );
+}
+
 /* ── what the design's cards need ─────────────────────────────────────────── */
 
 export type ReuseBadge = 'verified' | 'doorstep' | 'rent' | 'new' | 'like_new' | 'good' | 'fair';

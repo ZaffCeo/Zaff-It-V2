@@ -2366,6 +2366,23 @@ export interface TranslationDictionary {
   rkDetailVerified: string;
   rkDetailUnderReview: string;
   rkSignOutTitle: string;
+  reusePhotosLabel: string;
+  reusePhotoAdd: string;
+  reusePhotoRemove: string;
+  reusePhotoUploading: string;
+  reusePhotoFailed: string;
+  reuseMyListings: string;
+  reuseMyListingsN: string;
+  reuseMyListingsEmpty: string;
+  reuseMyListingsLoadFailed: string;
+  reuseStillAvailable: string;
+  reuseMarkSold: string;
+  reuseStatusLive: string;
+  reuseStatusPaused: string;
+  reuseStatusSold: string;
+  reuseStillAvailableOk: string;
+  reuseMarkSoldOk: string;
+  reuseMyListingFailed: string;
 }
 
 /**

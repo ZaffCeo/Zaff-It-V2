@@ -16,13 +16,18 @@ const uploadRequestSchema = z.object({
     'product_image',
     'customer_request_photo',
     'property_photo',
+    'reuse_photo',
   ]),
   content_type: z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']),
   file_ext: z.enum(['jpg', 'jpeg', 'png', 'webp', 'pdf']),
   /* S-6: the caller declares the exact byte size up front. It is capped per
      type below and signed into the URL as content-length, so R2 itself
      rejects a PUT that tries to store more (or less) than declared. */
-  size_bytes: z.number().int().min(1).max(10 * 1024 * 1024),
+  size_bytes: z
+    .number()
+    .int()
+    .min(1)
+    .max(10 * 1024 * 1024),
 });
 
 const ALLOWED_ROLES_BY_PURPOSE: Record<z.infer<typeof uploadRequestSchema>['purpose'], string[]> = {
@@ -42,6 +47,12 @@ const ALLOWED_ROLES_BY_PURPOSE: Record<z.infer<typeof uploadRequestSchema>['purp
    * carries their user id. Public, because a listing photo is the ad itself.
    */
   property_photo: ['customer', 'user', 'admin'],
+  /*
+   * A neighbour photographing the chair they are listing on Zaff ReUse. Same roles and
+   * same public read as a property photo: the seller is a customer, the key carries
+   * their user id, and the picture is the ad itself.
+   */
+  reuse_photo: ['customer', 'user', 'admin'],
 };
 
 function jsonError(status: number, code: string, message: string, requestId: string): Response {
@@ -212,7 +223,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     p_window_sec: 60,
   });
   if (!rlError && rlAllowed === false) {
-    return jsonError(429, 'RATE_LIMITED', 'Too many upload requests. Try again shortly.', requestId);
+    return jsonError(
+      429,
+      'RATE_LIMITED',
+      'Too many upload requests. Try again shortly.',
+      requestId,
+    );
   }
   const { data: roles } = await adminClient
     .from('user_roles')
@@ -247,7 +263,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
           ? 'requests'
           : purpose === 'property_photo'
             ? 'property'
-            : 'catalogue';
+            : purpose === 'reuse_photo'
+              ? 'reuse'
+              : 'catalogue';
   const objectKey = `${prefix}/${authData.user.id}/${dateFolder}/${crypto.randomUUID()}.${file_ext}`;
 
   const uploadUrl = await presignR2PutUrl({
@@ -266,7 +284,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       upload_url: uploadUrl,
       object_key: objectKey,
       public_url:
-        (purpose === 'product_image' || purpose === 'property_photo') && r2PublicBaseUrl
+        (purpose === 'product_image' ||
+          purpose === 'property_photo' ||
+          purpose === 'reuse_photo') &&
+        r2PublicBaseUrl
           ? `${r2PublicBaseUrl.replace(/\/$/, '')}/${objectKey}`
           : null,
       expires_in_seconds: EXPIRES_IN_SECONDS,
