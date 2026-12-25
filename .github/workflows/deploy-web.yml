@@ -264,3 +264,35 @@ jobs:
             echo "  deploy into this job instead, and the same verification runs after it."
           } >> "$GITHUB_STEP_SUMMARY"
           echo "::notice::Production is serving this commit: Cloudflare Workers Builds finished 'success' and the live bytes match the committed export."
+
+      # ── rollback ───────────────────────────────────────────────────────────
+      # Runs only when something above failed, and only on the path where this
+      # job did the deploying (wrangler). The verification steps above prove the
+      # deploy is wrong; without this, "wrong" means production keeps serving the
+      # bad bytes until a human notices. `wrangler rollback --yes` returns the
+      # Worker to its previous version, which is the last one that passed these
+      # same checks.
+      #
+      # Not covered: the Cloudflare Workers Builds path has no CLOUDFLARE_* token
+      # here, so nothing in this workflow can revert it — that is what
+      # `docs/DEPLOY_CLOUDFLARE.md` is for, and why the failure message above
+      # names it.
+      - name: Roll back to the previous Worker version
+        if: failure() && steps.creds.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: rollback --yes
+
+      - name: Say what the rollback did
+        if: failure() && steps.creds.outputs.ready == 'true'
+        run: |
+          {
+            echo "### Rolled back"
+            echo
+            echo "A check after the deploy failed, so the Worker was returned to its"
+            echo "previous version instead of leaving the new one live."
+            echo "- inspect the failed step above for what was wrong"
+            echo "- fix it, then re-run this workflow (a rollback is not a deploy)"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -64,6 +64,31 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   const adminClient = createClient(supabaseUrl, serviceKey);
 
+  /* Per-user sliding window, the same fail-CLOSED shape every money path uses:
+   * the request proceeds only on an explicit `true`, and a limiter that cannot
+   * answer is a 503 rather than an unpaid-for open door. */
+  const { data: rlAllowed, error: rlErr } = await adminClient.rpc('check_rate_limit', {
+    p_key: `account-delete:${userId}`,
+    p_max: 5,
+    p_window_sec: 3600,
+  });
+  if (rlErr) {
+    return jsonError(
+      503,
+      'RATE_LIMIT_UNAVAILABLE',
+      'Rate limiter unreachable — thodi der baad try karein',
+      requestId,
+    );
+  }
+  if (rlAllowed !== true) {
+    return jsonError(
+      429,
+      'RATE_LIMITED',
+      'Too many requests — thodi der baad try karein',
+      requestId,
+    );
+  }
+
   // 1. Block deletion if user has active non-terminal customer orders
   const { data: activeOrders, error: ordersErr } = await adminClient
     .from('orders')
@@ -198,7 +223,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     entity_type: 'profiles',
     entity_id: userId,
     old_data: null,
-    new_data: { anonymized: true, is_active: false, retained: hasFinancialHistory, stores_closed: storesClosed },
+    new_data: {
+      anonymized: true,
+      is_active: false,
+      retained: hasFinancialHistory,
+      stores_closed: storesClosed,
+    },
     metadata: { request_id: requestId, deleted_at: anonymizedAt },
   });
   if (auditErr) {
@@ -216,7 +246,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
       ban_duration: '876000h',
     });
     if (banErr) {
-      return jsonError(500, 'INTERNAL_ERROR', banErr.message ?? 'Failed to disable auth user', requestId);
+      return jsonError(
+        500,
+        'INTERNAL_ERROR',
+        banErr.message ?? 'Failed to disable auth user',
+        requestId,
+      );
     }
     return jsonResponse(200, {
       status: 'anonymized_retained',
@@ -228,7 +263,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // 4. Delete auth user via service_role admin client
   const { error: deleteErr } = await adminClient.auth.admin.deleteUser(userId);
   if (deleteErr) {
-    return jsonError(500, 'INTERNAL_ERROR', deleteErr.message ?? 'Failed to delete auth user', requestId);
+    return jsonError(
+      500,
+      'INTERNAL_ERROR',
+      deleteErr.message ?? 'Failed to delete auth user',
+      requestId,
+    );
   }
 
   return jsonResponse(200, {

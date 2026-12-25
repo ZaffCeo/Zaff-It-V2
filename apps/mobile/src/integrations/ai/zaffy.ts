@@ -225,7 +225,12 @@ export const zaffyApi = {
       auth: 'anon',
       body: JSON.stringify({
         query,
-        conversation_id: conversationId,
+        /*
+         * Omitted, not sent as null. The server accepts both now, but a deployed
+         * function from before this fix read null as "not a UUID" and answered
+         * 400 to the first message of every conversation.
+         */
+        ...(conversationId ? { conversation_id: conversationId } : {}),
         locale,
         /* The current screen, so Zaffy answers for where the user actually is.
          * Optional: the function validates it against the same closed set and

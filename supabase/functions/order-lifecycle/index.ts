@@ -1,9 +1,15 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@^2.49.0';
+import { createLogger } from '../_shared/log.ts';
 import { z } from 'npm:zod@^4.6.7';
+
+/* Module-level: these lines are about a background job or a helper, not one
+ * request, so they share the isolate's id instead of inventing one per line. */
+const log = createLogger({ fn: 'order-lifecycle' });
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, idempotency-key',
+  'Access-Control-Allow-Headers':
+    'authorization, x-client-info, apikey, content-type, idempotency-key',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
@@ -84,17 +90,15 @@ const lifecycleSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('delivered'),
     order_id: z.string().uuid(),
-    otp: z.string().trim().regex(/^[0-9]{4}$/, '4-digit handover OTP is required'),
+    otp: z
+      .string()
+      .trim()
+      .regex(/^[0-9]{4}$/, '4-digit handover OTP is required'),
     /* Legacy assertion kept for old app builds; the amount below is authoritative. */
     cod_cash_collected: z.boolean().optional(),
     cash_collected_paise: z.number().int().nonnegative().optional(),
     shortfall_reason: z
-      .enum([
-        'customer_short_cash',
-        'customer_refused_balance',
-        'rider_accepted_partial',
-        'other',
-      ])
+      .enum(['customer_short_cash', 'customer_refused_balance', 'rider_accepted_partial', 'other'])
       .optional(),
   }),
   // Customer actions
@@ -134,10 +138,16 @@ const STATUS_NOTIFY: Partial<Record<OrderStatus, { title: string; body: string }
   accepted: { title: 'Order accept ho gaya', body: 'Dukaan aapka order taiyar kar rahi hai.' },
   preparing: { title: 'Order ban raha hai', body: 'Fresh taiyari chal rahi hai.' },
   ready_for_pickup: { title: 'Order ready ho gaya', body: 'Rider assign kiya ja raha hai.' },
-  rider_assigned: { title: 'Rider assign ho gaya', body: 'Rider store pahunch kar order lekar niklega.' },
+  rider_assigned: {
+    title: 'Rider assign ho gaya',
+    body: 'Rider store pahunch kar order lekar niklega.',
+  },
   picked_up: { title: 'Order pick ho gaya', body: 'Aapka order raaste me hai.' },
   out_for_delivery: { title: 'Aapke paas aa raha hai', body: 'Rider jaldi hi pahunchega.' },
-  delivered: { title: 'Order deliver ho gaya', body: 'Z-Coins wallet me mil gaye. Rate karna na bhulein!' },
+  delivered: {
+    title: 'Order deliver ho gaya',
+    body: 'Z-Coins wallet me mil gaye. Rate karna na bhulein!',
+  },
 };
 
 async function notifyCustomer(
@@ -250,9 +260,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     p_window_sec: 60,
   });
   if (!rlError && rlAllowed === false) {
-    return jsonError(429, 'RATE_LIMITED', 'Too many order updates. Try again shortly.', requestId, { 'Retry-After': '60' });
+    return jsonError(429, 'RATE_LIMITED', 'Too many order updates. Try again shortly.', requestId, {
+      'Retry-After': '60',
+    });
   }
-
 
   // Fetch active user roles
   const { data: roleRows, error: rolesErr } = await adminClient
@@ -285,7 +296,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
         return jsonError(404, 'NOT_FOUND', 'Referenced order not found', requestId);
       }
       if (!isAdmin && ord.customer_id !== actorId) {
-        return jsonError(403, 'FORBIDDEN', 'You can only create tickets for your own orders', requestId);
+        return jsonError(
+          403,
+          'FORBIDDEN',
+          'You can only create tickets for your own orders',
+          requestId,
+        );
       }
     }
 
@@ -310,7 +326,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
       .single();
 
     if (ticketErr || !ticket) {
-      return jsonError(500, 'INTERNAL_ERROR', ticketErr?.message ?? 'Failed to create ticket', requestId);
+      return jsonError(
+        500,
+        'INTERNAL_ERROR',
+        ticketErr?.message ?? 'Failed to create ticket',
+        requestId,
+      );
     }
 
     await adminClient.from('audit_logs').insert({
@@ -320,7 +341,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
       entity_type: 'support_tickets',
       entity_id: ticket.id,
       old_data: null,
-      new_data: { ticket_number: ticket.ticket_number, category: payload.category, order_id: payload.order_id ?? null },
+      new_data: {
+        ticket_number: ticket.ticket_number,
+        category: payload.category,
+        order_id: payload.order_id ?? null,
+      },
       metadata: { request_id: requestId },
     });
 
@@ -360,9 +385,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         .maybeSingle();
 
       const merchantInfo = store?.merchants as unknown as
-        | { owner_user_id: string | null }
-        | { owner_user_id: string | null }[]
-        | undefined;
+        { owner_user_id: string | null } | { owner_user_id: string | null }[] | undefined;
       const ownerId = Array.isArray(merchantInfo)
         ? merchantInfo[0]?.owner_user_id
         : merchantInfo?.owner_user_id;
@@ -391,7 +414,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
 
       if (cancelErr || !cancelRes) {
-        return jsonError(400, 'VALIDATION_ERROR', cancelErr?.message ?? 'Failed to reject order', requestId);
+        return jsonError(
+          400,
+          'VALIDATION_ERROR',
+          cancelErr?.message ?? 'Failed to reject order',
+          requestId,
+        );
       }
 
       await notifyCustomer(adminClient, order.customer_id, 'cancelled', order.order_number);
@@ -456,7 +484,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
         const { error: otpInsErr } = await adminClient
           .from('delivery_handover_otps')
           .upsert(
-            { task_id: newTask.id, pickup_otp: pickupOtp, delivery_otp: deliveryOtp, updated_at: nowIso },
+            {
+              task_id: newTask.id,
+              pickup_otp: pickupOtp,
+              delivery_otp: deliveryOtp,
+              updated_at: nowIso,
+            },
             { onConflict: 'task_id' },
           );
         if (otpInsErr) {
@@ -521,7 +554,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
 
       if (task?.rider_id && task.rider_id !== actorId && !isAdmin) {
-        return jsonError(409, 'IDEMPOTENCY_CONFLICT', 'Order already assigned to another rider', requestId);
+        return jsonError(
+          409,
+          'IDEMPOTENCY_CONFLICT',
+          'Order already assigned to another rider',
+          requestId,
+        );
       }
 
       const pickupOtp = generateFourDigitOtp();
@@ -541,7 +579,14 @@ Deno.serve(async (req: Request): Promise<Response> => {
         const { error: otpUpdErr } = await adminClient
           .from('delivery_handover_otps')
           .upsert(
-            { task_id: task.id, pickup_otp: pickupOtp, delivery_otp: deliveryOtp, failed_attempts: 0, locked: false, updated_at: nowIso },
+            {
+              task_id: task.id,
+              pickup_otp: pickupOtp,
+              delivery_otp: deliveryOtp,
+              failed_attempts: 0,
+              locked: false,
+              updated_at: nowIso,
+            },
             { onConflict: 'task_id' },
           );
         if (otpUpdErr) {
@@ -628,7 +673,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
 
       if (failureErr) {
-        const forbidden = failureErr.code === '42501' || /insufficient_privilege/.test(failureErr.message);
+        const forbidden =
+          failureErr.code === '42501' || /insufficient_privilege/.test(failureErr.message);
         return jsonError(
           forbidden ? 403 : 400,
           forbidden ? 'FORBIDDEN' : 'VALIDATION_ERROR',
@@ -775,16 +821,13 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
       if (verdict.discrepancy_paise) {
         // Visible in the rider's ledger and the Control Center, not a silent delta.
-        console.warn(
-          JSON.stringify({
-            event: 'cod_shortfall',
-            order_id: order.id,
-            rider_id: task.rider_id,
-            expected_paise: order.total_paise,
-            collected_paise: collectedPaise,
-            discrepancy_paise: verdict.discrepancy_paise,
-          }),
-        );
+        log.warn('cod shortfall', {
+          order_id: order.id,
+          rider_id: task.rider_id,
+          expected_paise: order.total_paise,
+          collected_paise: collectedPaise,
+          discrepancy_paise: verdict.discrepancy_paise,
+        });
       }
     } else if (payload.action === 'picked_up') {
       await adminClient
@@ -849,7 +892,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       metadata: {
         request_id: requestId,
         ...(payload.action === 'delivered' && order.payment_method === 'cod'
-          ? { cod_cash_collected: true, cash_collected_paise: payload.cash_collected_paise ?? order.total_paise }
+          ? {
+              cod_cash_collected: true,
+              cash_collected_paise: payload.cash_collected_paise ?? order.total_paise,
+            }
           : {}),
       },
     });
@@ -866,7 +912,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // Customer: cancel (only before pickup)
   if (payload.action === 'cancel') {
     if (!isAdmin && order.customer_id !== actorId) {
-      return jsonError(403, 'FORBIDDEN', 'Only the order customer can cancel this order', requestId);
+      return jsonError(
+        403,
+        'FORBIDDEN',
+        'Only the order customer can cancel this order',
+        requestId,
+      );
     }
 
     const prePickupStatuses: OrderStatus[] = [
@@ -878,7 +929,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       'ready_for_pickup',
       'rider_assigned',
     ];
-    if (!prePickupStatuses.includes(currentStatus) || !canTransitionOrderStatus(currentStatus, 'cancelled')) {
+    if (
+      !prePickupStatuses.includes(currentStatus) ||
+      !canTransitionOrderStatus(currentStatus, 'cancelled')
+    ) {
       return jsonError(
         400,
         'VALIDATION_ERROR',
@@ -896,7 +950,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
     );
 
     if (cancelErr || !cancelRes) {
-      return jsonError(400, 'VALIDATION_ERROR', cancelErr?.message ?? 'Failed to cancel order', requestId);
+      return jsonError(
+        400,
+        'VALIDATION_ERROR',
+        cancelErr?.message ?? 'Failed to cancel order',
+        requestId,
+      );
     }
 
     await notifyCustomer(adminClient, order.customer_id, 'cancelled', order.order_number);

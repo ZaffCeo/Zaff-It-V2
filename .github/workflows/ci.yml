@@ -75,6 +75,13 @@ jobs:
       - name: Structure guard
         run: node scripts/check-structure.mjs
 
+      # Edge Function logs are read by humans at 2am, so they are one JSON object
+      # per line through `_shared/log.ts`. A bare `console.error(err)` cannot be
+      # grouped by request — that is how four orphaned razorpay payments stayed
+      # unexplained. Ratchet, with a baseline in scripts/edge-logging-baseline.json.
+      - name: Edge logging guard
+        run: node scripts/check-edge-logging.mjs
+
       # The app renders English and LocalizedText swaps it for the chosen
       # language. A string with no catalog entry stays English and nothing in the
       # build complains — which is how "poora UI translate nahi hua" ships. This
@@ -184,6 +191,20 @@ jobs:
           sleep 3
           npm install --no-save --no-audit --no-fund puppeteer-core@23
           CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:hi -- --base http://localhost:8082
+
+      # The other two launched locales, for the same reason the Hindi pass exists:
+      # `i18n:check` reads the dictionaries, not the screen. Marwari is the pilot's
+      # market language and Hinglish is the register most young customers read, so
+      # an English badge on either was invisible until a browser looked at it.
+      # Hinglish is Latin by definition, so its pass proves the register with copy
+      # that only exists in it ("Category se kharidein") instead of a script count.
+      - name: Web smoke (Marwari and Hinglish copy)
+        run: |
+          (cd apps/mobile/dist && python3 -m http.server 8083 &)
+          sleep 3
+          npm install --no-save --no-audit --no-fund puppeteer-core@23
+          CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:mwr -- --base http://localhost:8083
+          CHROME_PATH=/usr/bin/google-chrome npm run smoke:web:hinglish -- --base http://localhost:8083
 
   # The five SQL suites in infrastructure/tests prove things no static check can:
   # RLS policies, column guards, role checks and the rider RPCs only fail when

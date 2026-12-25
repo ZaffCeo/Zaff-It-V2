@@ -95,8 +95,14 @@ import {
 } from '../_shared/permissions.ts';
 import { pickJoke, mayJoke, greetingFor, isGreetingOnly } from '../_shared/content.ts';
 
+import { normaliseChatPayload } from '../_shared/chatPayload.ts';
 import { SlidingWindowLimiter } from '../_shared/rateLimit.ts';
 import { providerOrder, geminiModelsFor } from '../_shared/freeTier.ts';
+import { createLogger } from '../_shared/log.ts';
+
+/* Module-level: these lines are about a background job or a helper, not one
+ * request, so they share the isolate's id instead of inventing one per line. */
+const cacheLog = createLogger({ fn: 'zaffy-ai-assistant' });
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -2191,13 +2197,7 @@ async function readAnswerCache(
      * not, or a flaky moment becomes log spam on every chat.
      */
     if (error) {
-      console.error(
-        JSON.stringify({
-          event: 'zaffy_cache_lookup_failed',
-          code: error.code,
-          message: error.message,
-        }),
-      );
+      cacheLog.error('cache lookup failed', { code: error.code, message: error.message });
       return null;
     }
     if (!data || (Array.isArray(data) && data.length === 0)) return null;
@@ -2240,13 +2240,7 @@ async function writeAnswerCache(
       p_model: model,
     });
     if (error) {
-      console.error(
-        JSON.stringify({
-          event: 'zaffy_cache_store_failed',
-          code: error.code,
-          message: error.message,
-        }),
-      );
+      cacheLog.error('cache store failed', { code: error.code, message: error.message });
     }
   } catch {
     /* best-effort: a cache must never break a chat */
@@ -3864,14 +3858,12 @@ async function executeProposal(
       if (stockErr)
         return fail(502, 'WRITE_FAILED', `Stock change was not saved: ${stockErr.message}`);
     } else {
-      const { error: insErr } = await admin
-        .from('inventory')
-        .insert({
-          store_product_id: (sp as Json).id as string,
-          store_id: p.store_id,
-          on_hand_qty: p.on_hand_qty,
-          reserved_qty: 0,
-        });
+      const { error: insErr } = await admin.from('inventory').insert({
+        store_product_id: (sp as Json).id as string,
+        store_id: p.store_id,
+        on_hand_qty: p.on_hand_qty,
+        reserved_qty: 0,
+      });
       if (insErr) return fail(502, 'WRITE_FAILED', `Stock row was not created: ${insErr.message}`);
     }
     await markProposal(admin, pid, {
@@ -3952,14 +3944,12 @@ async function executeProposal(
             .from('inventory')
             .update({ on_hand_qty: item.on_hand_qty })
             .eq('id', (inv as Json).id as string)
-        : await admin
-            .from('inventory')
-            .insert({
-              store_product_id: (sp as Json).id as string,
-              store_id: p.store_id,
-              on_hand_qty: item.on_hand_qty,
-              reserved_qty: 0,
-            });
+        : await admin.from('inventory').insert({
+            store_product_id: (sp as Json).id as string,
+            store_id: p.store_id,
+            on_hand_qty: item.on_hand_qty,
+            reserved_qty: 0,
+          });
       if (bulkErr) {
         results.push({
           product_id: item.product_id,
@@ -4150,23 +4140,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
     } catch {
       return jsonError(400, 'VALIDATION_ERROR', 'Invalid JSON body', requestId);
     }
-    const chatSchema = z.object({
-      query: z.string().trim().min(1).max(CFG.maxMessageChars),
-      conversation_id: z.string().uuid().optional(),
-      locale: z.enum(['en-IN', 'hi', 'hinglish']).default('hinglish'),
-      /**
-       * Screen name for context-aware help (charter §3). Constrained to a known
-       * set here rather than free text: this value reaches the system prompt,
-       * so an arbitrary string would be a prompt-injection foothold. An unknown
-       * screen is simply ignored — the assistant falls back to general rules.
-       */
-      screen: z
-        .enum(['home', 'search', 'product', 'basket', 'orders', 'wallet', 'merchant'])
-        .optional(),
-    });
-    const parsed = chatSchema.safeParse(body);
-    if (!parsed.success)
-      return jsonError(400, 'VALIDATION_ERROR', 'Invalid chat payload', requestId);
+    /*
+     * Validation lives in `_shared/chatPayload.ts` so `node --test` can run the
+     * same code the edge function runs — see the note there for the null
+     * `conversation_id` and the three missing screens that made the first
+     * message of a new chat a 400.
+     */
+    const payload = normaliseChatPayload(body, CFG.maxMessageChars);
+    if (!payload.ok) {
+      return jsonError(
+        400,
+        'VALIDATION_ERROR',
+        `Invalid chat payload: ${payload.reason}`,
+        requestId,
+      );
+    }
 
     let settings: Json | null = null;
     if (accessMode === 'user') {
@@ -4178,12 +4166,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
       settings = (s as Json) ?? null;
     }
 
-    const chatCtx = { ...ctx, screen: parsed.data.screen ?? null };
+    const chatCtx = { ...ctx, screen: payload.value.screen };
     const outcome = await runChat(
       chatCtx,
-      parsed.data.query,
-      parsed.data.locale,
-      parsed.data.conversation_id ?? null,
+      payload.value.query,
+      payload.value.locale,
+      payload.value.conversationId,
       settings,
     );
     return jsonOk({

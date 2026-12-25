@@ -53,8 +53,17 @@ on:
         required: false
         type: string
 
+permissions:
+  contents: read
+
 concurrency:
-  group: deploy-functions-${{ github.ref }}
+  # One production project means one deploy at a time. This used to be keyed on
+  # `github.ref`, which serialised each branch against itself and nothing else:
+  # two branches pushing within the same few minutes deployed in parallel, and
+  # the loser's functions were replaced by whatever finished second. Nothing
+  # recorded which commit won. A single group makes the order explicit and stops
+  # a half-old, half-new function set from being live.
+  group: deploy-functions-production
   cancel-in-progress: false
 
 jobs:
@@ -155,6 +164,32 @@ jobs:
             exit 1
           fi
 
+      # ── the gate that was missing ──────────────────────────────────────────
+      # `supabase functions deploy` bundles with esbuild, and esbuild does not
+      # typecheck: a function with a wrong import, a renamed export or a
+      # `string | null` where a `string` is required uploads happily and fails on
+      # the first request. CI's `function-lint` job does run `deno check`, but it
+      # is a different workflow, so its result and this deploy are unrelated
+      # facts — a red `deno check` on a branch still replaced all nineteen
+      # production functions.
+      #
+      # Same command, same config, inside the job that deploys.
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check every function before deploying any
+        run: |
+          fail=0
+          for f in supabase/functions/*/index.ts; do
+            echo "checking $f"
+            deno check --config supabase/functions/deno.json "$f" || fail=1
+          done
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::deno check failed — refusing to deploy. esbuild would have accepted these bundles and the error would have surfaced as a 500 at request time."
+            exit 1
+          fi
+
       # One function, visible on its own, before the tree. If zaffy-ai-assistant
       # cannot deploy, nothing else in this workflow matters — that is the
       # function the app calls, and a green run over fourteen others would look
@@ -182,6 +217,53 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit "$status"
           fi
+
+      # A green deploy means the CLI accepted the bundle; it does not mean the
+      # function answers. This calls the assistant's own validation path — an
+      # empty query is refused before any model call, so it costs no tokens — and
+      # requires OUR envelope back: `VALIDATION_ERROR` plus the `request_id` the
+      # logger emits. A 401, a 404, a 500, or an HTML page from a proxy fails
+      # here, before the other eighteen functions are replaced.
+      #
+      # The URL and the anon key are read from `apps/mobile/.env.production`, the
+      # same file the app is built from and the same source the project ref comes
+      # from. The anon key is public by design (it ships in every browser bundle).
+      - name: Prove the assistant answers as itself
+        run: |
+          set -euo pipefail
+          url=$(sed -n 's/^EXPO_PUBLIC_SUPABASE_URL=//p' apps/mobile/.env.production | head -1 | tr -d '"')
+          key=$(sed -n 's/^EXPO_PUBLIC_SUPABASE_ANON_KEY=//p' apps/mobile/.env.production | head -1 | tr -d '"')
+          if [ -z "$url" ] || [ -z "$key" ]; then
+            echo "::error::apps/mobile/.env.production has no EXPO_PUBLIC_SUPABASE_URL or _ANON_KEY, so the deploy cannot be verified."
+            exit 1
+          fi
+
+          for attempt in 1 2 3 4 5; do
+            # Cleared first: a failed curl leaves the previous attempt's body in
+            # place, and a stale 400 from an earlier run is not proof of anything.
+            rm -f /tmp/probe.json
+            code=$(curl -s -m 20 -o /tmp/probe.json -w '%{http_code}' \
+              -X POST "$url/functions/v1/zaffy-ai-assistant/chat" \
+              -H "Authorization: Bearer $key" \
+              -H 'Content-Type: application/json' \
+              -d '{"query":""}' || true)
+            # curl prints 000 and exits non-zero when it cannot connect; `|| true`
+            # keeps the loop alive without duplicating the 000.
+            code=${code:-000}
+            if [ "$code" = "400" ] \
+              && grep -q '"code":"VALIDATION_ERROR"' /tmp/probe.json \
+              && grep -q '"request_id":"req_' /tmp/probe.json; then
+              echo "assistant answers: HTTP 400 VALIDATION_ERROR with a request id"
+              exit 0
+            fi
+            echo "attempt $attempt: HTTP $code — $(head -c 200 /tmp/probe.json 2>/dev/null || true)"
+            sleep 10
+          done
+
+          echo "::error::The deployed assistant is not answering as itself (last HTTP $code). Stopping before the remaining functions are replaced — production is on the previous bundle for everything else."
+          echo "--- body ---"
+          head -c 600 /tmp/probe.json || true
+          exit 1
 
       - name: Deploy
         env:

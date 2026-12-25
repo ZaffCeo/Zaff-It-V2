@@ -122,7 +122,14 @@ export function AddressBar({
   );
 
   return (
-    <View style={[styles.bar, compact && styles.barCompact]}>
+    <View
+      /* `scripts/smoke-web.mjs` measures this row against the tile column, so the
+         testID is the hook the smoke gate reads. The capsule fill and border are
+         gone: the flat header is main's design, and a background here would
+         paint a second rounded shape inside it. */
+      testID="home-address-bar"
+      style={[styles.bar, compact && styles.barCompact]}
+    >
       <Pressable
         onPress={onPress}
         accessibilityRole="button"

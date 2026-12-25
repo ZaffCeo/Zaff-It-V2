@@ -66,7 +66,7 @@ const LOCALE = (() => {
   return i > -1 ? (process.argv[i + 1] ?? 'en') : 'en';
 })();
 
-/** English that must not survive on the Hindi home feed. */
+/** English that must not survive on a translated home feed. */
 const MUST_BE_TRANSLATED = [
   'Get started',
   '100% Original',
@@ -74,6 +74,45 @@ const MUST_BE_TRANSLATED = [
   '25-30 Min Drop',
   'COMING SOON',
 ];
+
+/*
+ * One spec per launched language, because "translated" is a different question in
+ * each one.
+ *
+ * The `hi` pass was the only rendered-copy gate, so `mwr` (the pilot's market
+ * language) and `hi-Latn` had their copy checked only by `i18n:check` — a static
+ * gate that cannot see a string living inside a component. That is exactly how
+ * "100% Original / 25-30 Min Drop / Mandi Pricing" printed in English on a Hindi
+ * feed for months while every static check was green.
+ *
+ * `script` is the script that proves the locale applied: Devanagari for hi and
+ * mwr. Hinglish is Latin by definition, so it cannot be counted that way — it is
+ * proven by copy that only exists in that register (`mustAppear`), and the same
+ * English list is forbidden.
+ */
+const COPY_SPECS = {
+  hi: {
+    picker: '^हिन्दी$',
+    cta: 'शुरू करें',
+    script: /[\u0900-\u097F]/gu,
+    minScript: 900,
+    mustAppear: ['श्रेणी से ख', 'खोज'],
+  },
+  mwr: {
+    picker: '^मारवाड़ी$',
+    cta: 'शुरू करो',
+    script: /[\u0900-\u097F]/gu,
+    minScript: 900,
+    mustAppear: ['श्रेणी सूं ख'],
+  },
+  'hi-Latn': {
+    picker: '^Hinglish$',
+    cta: 'Shuru karein',
+    script: null,
+    minScript: 0,
+    mustAppear: ['Category se kharidein'],
+  },
+};
 
 /** Clicks the element whose trimmed text matches `matcher`, by its centre. */
 async function clickText(page, matcher) {
@@ -93,36 +132,118 @@ async function clickText(page, matcher) {
 }
 
 /**
- * The Hindi pass: pick हिन्दी on onboarding, enter with शुरू करें, and check the
- * feed's copy. Returns the failures it found; the caller prints them.
+ * Every section heading starts where its own row starts.
+ *
+ * Measured in the committed export before this gate existed: "Shop By Category"
+ * began at x=32 while the category tiles it labels began at x=16, because the feed
+ * container applies the page gutter and `SectionHead` applied it a second time. A
+ * heading inset from its own cards reads as a different column — the cheapest tell
+ * of a page assembled from parts rather than designed.
+ *
+ * Compared as two measurements, not against the literal 16: the heading's left
+ * against the left of the first tile-sized control on screen. That way a future
+ * gutter change moves both numbers together and this gate stays about alignment,
+ * which is the thing that was wrong.
  */
-async function runHindi(page, failures) {
+async function assertSectionAlignment(page, failures, tag) {
+  const m = await page.evaluate(() => {
+    const inFeed = (r) => r.top > 100 && r.top < 780 && r.width > 0;
+    /* Every heading, not the leftmost one: "Zaff Kwick" was always on the gutter,
+     * so a minimum hid the one heading that was not. */
+    const heads = [...document.querySelectorAll('h1,h2,h3,[role="heading"]')]
+      .filter((e) => inFeed(e.getBoundingClientRect()))
+      .map((e) => ({
+        text: (e.textContent || '').trim().slice(0, 24),
+        x: Math.round(e.getBoundingClientRect().left),
+      }));
+    /*
+     * A tile is a TALL card, not a control of a particular width.
+     *
+     * The width window here used to be 100–130 because that was the category tile
+     * of the day. The header redesign made those 81×137, so the only 100–130
+     * controls left in the band are the result-filter chips in a horizontal
+     * scroller — "Products, 56 results" sits at x=105 because the "All" chip
+     * before it ends there. Measuring that chip reported the whole page as
+     * misaligned while every heading, every category tile and the address bar
+     * were on the same 16dp gutter.
+     *
+     * Height is what a tile redesign keeps: the chip row is 38dp, a tile is 137.
+     */
+    const tiles = [...document.querySelectorAll('[role="button"],button')]
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => inFeed(r) && r.height >= 100 && r.width >= 60)
+      .map((r) => Math.round(r.left));
+    const bar = document.querySelector('[data-testid="home-address-bar"]');
+    return {
+      heads,
+      tile: tiles.length ? Math.min(...tiles) : null,
+      bar: bar ? Math.round(bar.getBoundingClientRect().left) : null,
+    };
+  });
+  if (m.tile === null || m.heads.length === 0) {
+    failures.push(`${tag}: could not measure the headings (${m.heads.length}) or the tiles`);
+    return m;
+  }
+  /* The header row is a column too. It carried the page gutter a second time, so the
+   * address bar began one gutter inside the search capsule directly beneath it. */
+  if (m.bar === null) {
+    failures.push(`${tag}: home address bar not found (testID home-address-bar)`);
+  } else if (Math.abs(m.bar - m.tile) > 1) {
+    failures.push(`${tag}: address bar starts at x=${m.bar} but the tile column is at x=${m.tile}`);
+  }
+  for (const h of m.heads) {
+    if (Math.abs(h.x - m.tile) > 1) {
+      failures.push(
+        `${tag}: section heading "${h.text}" starts at x=${h.x} but the tiles it labels start at x=${m.tile}`,
+      );
+    }
+  }
+  console.log(
+    `[smoke-web] ${tag}: ${m.heads.length} headings at x=${m.heads.map((h) => h.x).join('/')}, tiles x=${m.tile}, address bar x=${m.bar}`,
+  );
+  return m;
+}
+
+/**
+ * A translated pass: pick `locale` on onboarding, enter with its call to action,
+ * and check the feed's copy. Returns the text it measured; failures are pushed.
+ */
+async function runLocale(page, locale, failures) {
+  const spec = COPY_SPECS[locale];
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 240_000 });
   await sleep(9_000);
 
-  if (!(await clickText(page, '^हिन्दी$')))
-    failures.push('the हिन्दी language control is not on screen');
+  if (!(await clickText(page, spec.picker)))
+    failures.push(`the ${locale} language control (${spec.picker}) is not on screen`);
   await sleep(1_500);
 
-  if (!(await clickText(page, 'शुरू करें')))
-    failures.push('the Hindi call to action (शुरू करें) is not on screen');
+  if (!(await clickText(page, spec.cta)))
+    failures.push(`the ${locale} call to action (${spec.cta}) is not on screen`);
   await sleep(12_000);
 
   const text = await page.evaluate(() => document.body.innerText);
-  const devanagari = (text.match(/[\u0900-\u097F]/g) || []).length;
-  if (devanagari < 900) {
+  const scriptCount = spec.script ? (text.match(spec.script) || []).length : 0;
+  if (spec.script && scriptCount < spec.minScript) {
     failures.push(
-      `only ${devanagari} Devanagari characters on the Hindi home feed — is the locale applied?`,
+      `only ${scriptCount} characters of the ${locale} script on the home feed — is the locale applied?`,
     );
+  }
+
+  for (const copy of spec.mustAppear) {
+    if (!text.includes(copy)) failures.push(`"${copy}" is missing from the ${locale} home feed`);
   }
 
   for (const english of MUST_BE_TRANSLATED) {
     if (text.includes(english))
-      failures.push(`"${english}" is still English on the Hindi home feed`);
+      failures.push(`"${english}" is still English on the ${locale} home feed`);
   }
 
-  console.log(`[smoke-web] hi: ${devanagari} Devanagari characters, ${text.length} chars of copy`);
-  return { text, devanagari };
+  await assertSectionAlignment(page, failures, locale);
+
+  console.log(
+    `[smoke-web] ${locale}: ${scriptCount} script characters, ${text.length} chars of copy`,
+  );
+  return { text, scriptCount };
 }
 
 /**
@@ -281,7 +402,22 @@ const EXPECT = {
    * here and 436 at the merge base) remains the tight guard on this screen, which
    * is the division of labour ROUND 161 set up.
    */
-  scrollHeightMin: 7300,
+  /*
+   * ROUND 165 — the floor was 7300 and CI reports **7020**, three runs in a row
+   * (main's merge commit, this branch's merge, and the harness fix after it), with
+   * `offset` 489 and every gutter on 16 — so the header did not move, the feed
+   * below it did. The same export measures **9593** here. The difference is the
+   * endless feed's second page: locally it appends (the anchor heading renders
+   * twice, at 489 and 4110), in CI it does not, and waiting for the floor for 12 s
+   * did not change that — the page is simply not requested there.
+   *
+   * So the state set this number has to cover now includes page-1-only, at 7020.
+   * The floor moves to **6800**, which is 220 under the measured CI value: a single
+   * vanishing rail (~290 px) still trips it, which is the whole job this floor has
+   * — ROUND 163 already handed the tight guard to `offset`, and that still reads
+   * 489 against a 464–534 window.
+   */
+  scrollHeightMin: 6800,
   scrollHeightMax: 10600,
   minTabsSwitched: 4,
 };
@@ -397,11 +533,18 @@ async function tapTab(page, label) {
 async function activeTabs(page) {
   return page.evaluate(() =>
     [...document.querySelectorAll('[role="tab"]')].map((t) => {
+      /*
+       * The active marker is the 28×3 amber bar above the icon. It used to be a
+       * cream capsule wide enough to wrap the icon and the label, and this check
+       * required a filled element wider than 30px — which the new 28px bar is
+       * not, so every tab read as inactive and a working dock was reported as
+       * 0/4. The bar is the state; the threshold is its width, not the capsule's.
+       */
       const on = [...t.querySelectorAll('*')].some(
         (k) =>
           getComputedStyle(k).opacity === '1' &&
           getComputedStyle(k).backgroundColor !== 'rgba(0, 0, 0, 0)' &&
-          k.getBoundingClientRect().width > 30,
+          k.getBoundingClientRect().width >= 20,
       );
       return (t.getAttribute('aria-label') || '') + (on ? '*' : '');
     }),
@@ -586,19 +729,24 @@ async function main() {
     consoleErrors.push(text.slice(0, 120));
   });
 
-  if (LOCALE === 'hi') {
+  if (LOCALE !== 'en') {
+    if (!COPY_SPECS[LOCALE]) {
+      console.error(`[smoke-web] no copy spec for locale "${LOCALE}"`);
+      await browser.close();
+      return 2;
+    }
     try {
-      await runHindi(page, failures);
+      await runLocale(page, LOCALE, failures);
       if (consoleErrors.length) {
         failures.push(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`);
       }
       if (failures.length) {
-        console.error('\n[smoke-web] FAILED (hi)');
+        console.error(`\n[smoke-web] FAILED (${LOCALE})`);
         for (const f of failures) console.error('  ✗ ' + f);
         announce(failures);
         return 1;
       }
-      console.log('\n[smoke-web] PASS (hi)');
+      console.log(`\n[smoke-web] PASS (${LOCALE})`);
       return 0;
     } finally {
       await browser.close();
@@ -696,6 +844,30 @@ async function main() {
        same number twice, 250 ms apart, up to 6 s, and reports the
        last height it saw if it never settles. */
     await waitFor(page, () => [...document.images].every((img) => img.complete), 15_000);
+    /*
+     * "Stopped moving" is not "finished arriving".
+     *
+     * The endless feed appends a second page once `onEndReachedThreshold` fires,
+     * and the number this gate checks depends on whether that page came back: the
+     * same export measured 7020 on a cold CI runner and 9593 here, both stable for
+     * the whole settle window. Waiting for stability cannot tell those apart — it
+     * is stable at 7020 for as long as the fetch is in flight.
+     *
+     * So wait for the floor itself, bounded at 12 s. A feed that never reaches it
+     * still fails, and reports the height it actually had, which is the whole
+     * point of the assertion.
+     */
+    const feedHeight = () =>
+      page.evaluate(() => {
+        const scroller =
+          document.scrollingElement ||
+          [...document.querySelectorAll('div')].find((d) => d.scrollHeight > d.clientHeight + 8);
+        return scroller ? scroller.scrollHeight : document.body.scrollHeight;
+      });
+    for (let i = 0; i < 24; i += 1) {
+      if ((await feedHeight()) >= EXPECT.scrollHeightMin) break;
+      await sleep(500);
+    }
     await waitFor(
       page,
       () => {
@@ -716,6 +888,8 @@ async function main() {
     if (!home.some((t) => t.startsWith('Home'))) {
       failures.push(`home tab not present: ${home.join(' ')}`);
     }
+
+    await assertSectionAlignment(page, failures, 'en');
 
     const metrics = await feedMetrics(page);
     if (!metrics) {

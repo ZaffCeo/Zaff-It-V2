@@ -75,6 +75,17 @@ const GATES = {
    */
   permissions: { cmd: 'node', args: ['scripts/check-permissions.mjs'] },
   /**
+   * `logging` is the ratchet that keeps Edge Function logs structured.
+   *
+   * A bare `console.error(err)` produces a line that cannot be grouped by request
+   * or filtered by function, which is why the four orphaned `created` razorpay
+   * payments took days to explain. `_shared/log.ts` writes one JSON object per
+   * line with the same `request_id` the error body carries; this gate fails a
+   * function that adds bare `console.*` (and one that removes it without
+   * lowering `scripts/edge-logging-baseline.json`).
+   */
+  logging: { cmd: 'node', args: ['scripts/check-edge-logging.mjs'] },
+  /**
    * `export` is the only gate that looks at *bytes the customer downloads*.
    * Every other check asks "is the source correct?"; this one asks "is what we
    * ship to a phone on 4G lean and current?". It exists because dist/ carried

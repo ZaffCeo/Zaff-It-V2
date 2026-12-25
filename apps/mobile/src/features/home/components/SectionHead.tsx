@@ -45,7 +45,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
-import { BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { RHYTHM, brandAlpha } from '@zaff-it/shared/premium';
 
 const DISC_SIZE = 24;
@@ -65,8 +65,17 @@ export interface SectionHeadProps {
    */
   topGap?: number;
   /**
-   * Horizontal inset. Defaults to `SPACING.screenPadding` — the page gutter. A head
-   * that lives inside a card body already has that padding and passes 0.
+   * Horizontal inset, **on top of the parent's own padding**. Defaults to 0: the
+   * screen or feed that renders the head owns the page gutter, and the head aligns
+   * with the rows beneath it.
+   *
+   * It used to default to `SPACING.screenPadding` (16), which double-padded every
+   * head on Home — the feed container already applies the gutter, so "Shop By
+   * Category" began at x=32 while its own category tiles began at x=16, and
+   * "Explore All" stopped 32 dp short of the right edge. Measured in the committed
+   * export at 385 dp (Chromium): head 32, tiles 16. A head that is inset from the
+   * rows it labels reads as a different column, which is the opposite of what a
+   * heading is for.
    */
   padHorizontal?: number;
   /**
@@ -83,7 +92,7 @@ export const SectionHead: React.FC<SectionHeadProps> = ({
   trailing,
   accent,
   topGap = RHYTHM.sectionGap,
-  padHorizontal = SPACING.screenPadding,
+  padHorizontal = 0,
   surface,
 }) => (
   <View style={[styles.wrap, { marginTop: topGap, paddingHorizontal: padHorizontal }]}>
