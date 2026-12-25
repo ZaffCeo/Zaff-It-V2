@@ -178,7 +178,7 @@ export function checkToolPermission(name: string): PermissionDecision {
  * is treated as null rather than guessed at, because inventing a context is how
  * an assistant starts talking about a basket on the wallet screen.
  */
-export const SCREEN_HINTS: Record<string, string> = {
+const SCREEN_HINT_SOURCE = {
   home: 'User is on Home. Lead with time-of-day staples, a one-tap repeat of their last order, and budget picks (₹100 / ₹500 buckets).',
   search:
     'User is on Search. Expect phonetic Hinglish spellings (aata/atta, dahi/curd, doodh/milk). Offer voice-to-cart and parchi/barcode scan when it fits.',
@@ -192,7 +192,37 @@ export const SCREEN_HINTS: Record<string, string> = {
     'User is on Wallet/Zcoin. State the balance exactly, distinguish pending from unlocked Zcoin, and explain redemption. No promotional lines here.',
   merchant:
     'User is on the Merchant dashboard. Business Mode: no joking, no taglines. Help them accept/pack faster, mark out-of-stock in one tap, and read payouts. Respect role permissions.',
-};
+  request_item:
+    'User is on Request-It. They want something the catalogue may not stock. Collect what it is, a budget and an area before promising anything; the request is a ticket a merchant answers, not an order.',
+  services:
+    'User is on Services (home services, medicine/parchi). Ask what the job or prescription is before quoting, explain the visit charge and the 3-tap reschedule, and never promise a slot the screen has not shown.',
+  reuse:
+    'User is on Reuse. They are browsing second-hand or surplus items from nearby sellers. Confirm condition, pickup radius and that payment happens on handover — nothing here is delivered.',
+} as const;
+
+/**
+ * The screen names Zaffy accepts, derived from the hints above so a hint cannot
+ * exist without a name and a name cannot exist without a hint.
+ *
+ * This tuple is the contract with the client: `ZaffyScreen` in
+ * `apps/mobile/src/integrations/ai/zaffy.ts` must be a subset of it, and
+ * `apps/mobile/__tests__/zaffy-chat-payload.test.ts` reads both files to check.
+ * It used to be a hand-written `z.enum` in the edge function, which drifted —
+ * the client offered `request_item`, `services` and `reuse` while the server
+ * answered 400 "Invalid chat payload" for each of them.
+ */
+export const SCREEN_NAMES = Object.keys(SCREEN_HINT_SOURCE) as ReadonlyArray<
+  keyof typeof SCREEN_HINT_SOURCE
+>;
+
+export type ZaffyScreenName = keyof typeof SCREEN_HINT_SOURCE;
+
+export function isScreenName(value: unknown): value is ZaffyScreenName {
+  return typeof value === 'string' && Object.hasOwn(SCREEN_HINT_SOURCE, value);
+}
+
+/** Index signature kept for `screenHint`, whose input is untrusted text. */
+export const SCREEN_HINTS: Record<string, string> = SCREEN_HINT_SOURCE;
 
 export function screenHint(screen: string | null | undefined): string | null {
   if (!screen) return null;
