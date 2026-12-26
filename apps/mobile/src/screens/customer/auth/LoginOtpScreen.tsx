@@ -11,7 +11,7 @@
  *  - 'supabase'= Supabase native SMS (EXPO_PUBLIC_DEMO_OTP=false + gateway)
  */
 import { log } from '../../../core/logging/logger.ts';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   KeyboardAvoidingView,
@@ -99,7 +99,7 @@ export const LoginOtpScreen: React.FC = () => {
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [phoneFocused, setPhoneFocused] = useState(false);
-  const fixInput = (n: any) => { if (n && typeof n.setAttribute === 'function') try { n.style.minWidth = '0'; n.style.width = '100%'; n.setAttribute('size', '1'); } catch { /* native */ } };
+  const fixInput = useCallback((n: any) => { if (n && typeof n.setAttribute === 'function') try { n.style.minWidth = '0'; n.style.width = '100%'; n.setAttribute('size', '1'); } catch { /* native */ } }, []);
   // Email fallback. India's DLT registration gates SMS delivery by weeks, so a
   // launch that can ONLY do phone OTP has a hard dependency on paperwork
   // finishing. Supabase's email OTP is already enabled on the project and needs
