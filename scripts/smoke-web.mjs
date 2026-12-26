@@ -256,6 +256,97 @@ async function assertDockDisc(page, failures, tag) {
 }
 
 /**
+ * Every rendered word on the home screen has to clear WCAG AA against what is
+ * actually behind it.
+ *
+ * Measured, not token-matched: 83 pieces of text failed on 2026-12-25 and the
+ * tokens all "looked" fine in isolation. The `% OFF` chip carried `onBrand` ink
+ * (the ink for gold) on a terracotta fill at 3.68:1, the LIVE chip carried the
+ * same ink on success green at 2.92:1, the ReUse door carried `onPrimary` ink on
+ * its green at 3.26:1, and the offers fine print sat at 4.08:1. Reading colours
+ * out of a palette cannot catch any of those — only the painted pair can.
+ *
+ * The background is resolved by walking up the tree and blending translucent
+ * layers, which is also how the gradient door was caught: the gradient view
+ * carries its first stop as `backgroundColor`, so the green resolves.
+ *
+ * Large text (>=24dp, or >=18.66dp bold) is allowed 3:1, per the same rule the
+ * platform's accessibility scanner uses.
+ */
+async function assertTextContrast(page, failures, tag) {
+  const bad = await page.evaluate(() => {
+    const parse = (c) => {
+      const m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+      return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] } : null;
+    };
+    const channel = (v) => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    };
+    const lum = (c) => 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
+    const over = (top, bottom) => ({
+      r: top.r * top.a + bottom.r * (1 - top.a),
+      g: top.g * top.a + bottom.g * (1 - top.a),
+      b: top.b * top.a + bottom.b * (1 - top.a),
+      a: 1,
+    });
+    const background = (el) => {
+      let acc = null;
+      for (let e = el; e; e = e.parentElement) {
+        const c = parse(getComputedStyle(e).backgroundColor);
+        if (!c || c.a === 0) continue;
+        acc = acc ? over(acc, c) : c;
+        if (acc.a >= 0.999) return acc;
+      }
+      return acc ?? { r: 255, g: 255, b: 255, a: 1 };
+    };
+
+    const out = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = (n.textContent || '').trim();
+      if (text.length < 2) continue;
+      const el = n.parentElement;
+      if (!el) continue;
+      const box = el.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
+      const fg = parse(cs.color);
+      if (!fg) continue;
+      const bg = background(el);
+      const ink = fg.a >= 0.999 ? fg : over(fg, bg);
+      const [hi, lo] = [lum(ink), lum(bg)].sort((a, b) => b - a);
+      const ratio = (hi + 0.05) / (lo + 0.05);
+      const size = parseFloat(cs.fontSize);
+      const weight = Number(cs.fontWeight) || 400;
+      const need = size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5;
+      if (ratio < need) {
+        out.push({
+          text: text.slice(0, 30),
+          ratio: Math.round(ratio * 100) / 100,
+          need,
+          size,
+          color: cs.color,
+          bg: `rgb(${Math.round(bg.r)}, ${Math.round(bg.g)}, ${Math.round(bg.b)})`,
+        });
+      }
+    }
+    return out;
+  });
+
+  if (bad.length === 0) {
+    console.log(`[smoke-web] ${tag} contrast: every visible word clears AA`);
+    return;
+  }
+  const worst = bad
+    .sort((a, b) => a.ratio - b.ratio)
+    .slice(0, 6)
+    .map((v) => `"${v.text}" ${v.ratio}:1 (needs ${v.need}) ${v.color} on ${v.bg} @${v.size}px`);
+  failures.push(`${tag}: ${bad.length} text run(s) below AA - ${worst.join('; ')}`);
+}
+
+/**
  * A translated pass: pick `locale` on onboarding, enter with its call to action,
  * and check the feed's copy. Returns the text it measured; failures are pushed.
  */
@@ -963,6 +1054,7 @@ async function main() {
 
     await assertSectionAlignment(page, failures, 'en');
     await assertDockDisc(page, failures, 'en');
+    await assertTextContrast(page, failures, 'en');
 
     const metrics = await feedMetrics(page);
     if (!metrics) {

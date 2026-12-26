@@ -699,7 +699,9 @@ const styles = StyleSheet.create({
   termsLinkText: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '700',
-    color: 'rgba(18,20,22,0.55)',
+    // 0.62, not 0.55: at this size the muted ink measured 4.08:1 on white, and
+    // 0.62 is the first step that clears 4.5 (4.88:1) without reading as body text.
+    color: 'rgba(18,20,22,0.62)',
     textDecorationLine: 'underline',
   },
   termsBackdrop: {

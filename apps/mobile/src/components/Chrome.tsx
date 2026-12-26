@@ -355,7 +355,11 @@ export const ComingSoonCard: React.FC<{
               : null,
           ]}
         >
-          <Text style={[styles.comingChipText, { color: isLive ? BRAND_FAMILY.onBrand : chipFg }]}>
+          {/* White on the LIVE green measures 5.95:1; the brand ink used to give
+              2.92:1 — it is the ink for the gold fill, not for `electricGreen`. */}
+          <Text
+            style={[styles.comingChipText, { color: isLive ? BRAND_COLORS.pureWhite : chipFg }]}
+          >
             {isLive ? 'LIVE' : 'COMING SOON'}
           </Text>
         </View>

@@ -57,7 +57,6 @@ import { Text } from '@/components/LocalizedText';
 import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
-  BRAND_FAMILY,
   NUMERIC,
   RADII,
   RADIUS_ROLE,
@@ -447,7 +446,9 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
   },
   discountText: {
-    color: BRAND_FAMILY.onBrand,
+    // 4.73:1 on `WARM.offer`; `onBrand` ink measured 3.68:1 there (it is the ink
+    // for the gold fill, and this badge is terracotta).
+    color: BRAND_COLORS.pureWhite,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.1,
