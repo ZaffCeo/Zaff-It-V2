@@ -100,7 +100,17 @@ export const PeekingBannerCarousel: React.FC<PeekingBannerCarouselProps> = ({
    * `reduced` here means "no self-driving motion": the pages still change, by hand. */
   const { tier } = useMotionTier();
   const reduced = tier === 'reduced';
-  const cardW = Math.max(240, width - SIDE_PEEK * 2);
+  /*
+   * `width` is the window, not the carousel. On web the app renders inside a
+   * centred column narrower than the browser window, so a card sized to the
+   * window overflowed that column: the slide's art and copy sat in the left
+   * third of a card three times too wide, and the rest read as an empty box.
+   * Measure the container instead, falling back to the window until the first
+   * layout pass. On native the two are equal.
+   */
+  const [measuredW, setMeasuredW] = useState(0);
+  const containerW = measuredW > 0 ? measuredW : width;
+  const cardW = Math.max(240, containerW - SIDE_PEEK * 2);
   const cardH = Math.round(cardW / CARD_ASPECT);
   const stride = cardW + CARD_GAP;
 
@@ -186,7 +196,12 @@ export const PeekingBannerCarousel: React.FC<PeekingBannerCarouselProps> = ({
   if (slides.length === 0) return null;
 
   return (
-    <View>
+    <View
+      onLayout={(e) => {
+        const w = e.nativeEvent.layout.width;
+        if (w > 0) setMeasuredW((prev) => (Math.abs(prev - w) > 1 ? w : prev));
+      }}
+    >
       <Animated.ScrollView
         ref={scrollRef}
         horizontal

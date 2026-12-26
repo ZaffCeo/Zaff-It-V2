@@ -183,6 +183,7 @@ export const RiderZaffyScreen: React.FC<Props> = ({ navigation }) => {
           <Pressable
             onPress={() => void send(input)}
             disabled={sending || input.trim().length === 0}
+            accessibilityState={{ disabled: sending || input.trim().length === 0 }}
             style={({ pressed }) => [
               styles.sendBtn,
               (pressed || sending || input.trim().length === 0) && { opacity: 0.6 },

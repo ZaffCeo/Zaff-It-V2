@@ -40,8 +40,6 @@ export type CartLineProblem =
   | 'bad-quantity'
   /** Price is not a positive integer number of paise. */
   | 'bad-price'
-  /** Lines point at different shops; a basket can only be placed at one. */
-  | 'multi-store'
   /** A server preview said the line is out of stock or unavailable. */
   | 'unavailable'
   /** Quantity exceeds what the server says can be sold. */
@@ -102,9 +100,6 @@ export function deriveCartValidity(
   const addProblem = (problem: CartLineProblem): void => {
     if (!problems.includes(problem)) problems.push(problem);
   };
-
-  const stores = new Set(lines.map((line) => line.storeId));
-  if (stores.size > 1) addProblem('multi-store');
 
   let items = 0;
   let subtotalPaise = 0;

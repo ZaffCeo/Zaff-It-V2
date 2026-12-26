@@ -107,6 +107,12 @@ export const WARM = {
   /** 1dp card outline / hairline (`#EFECE6`). */
   sandBorder: '#EFECE6',
   offer: OFFER,
+  /**
+   * Error copy on a cream/white card — `SURFACE_CREAM.dangerText`, 8.5:1 on
+   * `surface`. Referenced, not retyped, and deliberately not `offer`: a wrong
+   * handover PIN must not read as a 20% OFF badge.
+   */
+  danger: SURFACE_CREAM.dangerText,
   gold: GOLD,
   goldStart: '#FFD600',
   brand: BRAND_FAMILY.brand,

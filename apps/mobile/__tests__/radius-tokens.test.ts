@@ -44,3 +44,31 @@ test('no style writes a capsule radius as a literal', () => {
     'use `borderRadius: RADII.full` — the token is 9999 and every capsule in the app must be the same number',
   );
 });
+
+/**
+ * The second way a radius escapes the scale: arithmetic on the token.
+ *
+ * `RADII.md + 4` reads like a token and is not one — it is 16, which is
+ * `RADII.lg`, invented at four call sites (the ReUse deal strip twice, its text
+ * input at `md + 6`, and the handover strip that copied the first one). The
+ * literal scan above cannot see it because the number is composed at runtime, and
+ * `borderRadius: 13` was the same failure in a different spelling.
+ *
+ * Zero today. A new sum has to argue with this line, and the argument is
+ * "use the token" — every value the sums produced already had one.
+ */
+test('no style composes a radius by adding to a token', () => {
+  const offenders: string[] = [];
+  for (const file of files(SRC)) {
+    const text = readFileSync(file, 'utf8');
+    for (const match of text.matchAll(/borderRadius:\s*RADII\.\w+\s*[+-]\s*\d+/g)) {
+      const line = text.slice(0, match.index).split('\n').length;
+      offenders.push(`${relative(ROOT, file)}:${line} uses ${match[0]}`);
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    'use the token that already equals the sum (`RADII.lg` is `RADII.md + 4`) — an invented radius is how the scale stops being a scale',
+  );
+});

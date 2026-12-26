@@ -163,7 +163,12 @@ function Thumbnail({
       ]}
     >
       {entry.imageUrl ? (
-        <Image source={{ uri: entry.imageUrl }} style={styles.thumbImage} resizeMode="cover" />
+        <Image
+          source={{ uri: entry.imageUrl }}
+          style={styles.thumbImage}
+          resizeMode="cover"
+          accessible={false}
+        />
       ) : (
         <Text style={styles.thumbGlyph} allowFontScaling={false}>
           {pickProductArt(entry.name)}

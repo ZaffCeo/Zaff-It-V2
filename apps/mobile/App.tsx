@@ -22,10 +22,12 @@
  * their entry files), so a full app can never be unchecked.
  */
 import React, { useEffect } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import Constants from 'expo-constants';
 
 import { track } from './src/core/analytics/index.ts';
+import { installAnalyticsRelay } from './src/core/analytics/relaySink.ts';
 import { setLogSink } from './src/core/logging/logger.ts';
 import { createCrashTransport } from './src/core/logging/sentrySink.ts';
 import { installRelaySink } from './src/core/logging/relaySink.ts';
@@ -58,14 +60,19 @@ installRelaySink();
 /*
  * The first real call site. One event, at boot, so the analytics seam is exercised by
  * the app rather than only by its tests — a module nobody calls is dead code with a
- * README. The rest of the vocabulary (`view_item`, `add_to_cart`, `search`,
- * `search_no_results`, `checkout_started`) is wired where those actions happen, which
- * is the next slice; each one is a two-line change now that the seam exists.
+ * README. The rest of the vocabulary is wired where those actions happen.
  */
 track('app_open', {
   variant: Constants?.expoConfig?.slug ?? 'customer',
   cold_start: true,
 });
+/*
+ * …and then the destination. Installed *after* the boot event on purpose: the sink
+ * replays what is already buffered, so `app_open` is uploaded once instead of twice.
+ * Without this line the whole eight-event vocabulary lived and died in memory —
+ * `checkout_started` and `order_placed` could never be compared in production.
+ */
+installAnalyticsRelay(Constants?.expoConfig?.version ?? null);
 import { AppLockGate } from './src/core/security/AppLockGate';
 import { NavigationContainer } from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -180,32 +187,43 @@ export default function App(): React.JSX.Element {
    */
   const linking = APP_VARIANT === 'customer' ? CUSTOMER_LINKING : undefined;
 
+  /*
+   * Web is the one surface that is not a phone, so it is the one that needs a
+   * frame. Rendered full-bleed, a 1440px desktop stretched the hero, the tab bar
+   * and every rail edge-to-edge (docs/audit-screenshots/06-desktop-1440.png).
+   * The app is mobile-first; on web it sits in a centred column on a soft cream
+   * stage instead. Native is untouched — `Platform.OS` is a build constant, so
+   * the branch folds away in the RN bundle.
+   */
+  const isWeb = Platform.OS === 'web';
+
   return (
-    <GestureHandlerRootView style={styles.root}>
+    <GestureHandlerRootView style={isWeb ? styles.webViewport : styles.root}>
       <SafeAreaProvider>
         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-        <ErrorBoundary>
-          <NavigationContainer linking={linking}>
-            {/*
-             * Exactly one root is in this build. `variant-root` is resolved by
-             * Metro to `src/variants/<APP_VARIANT>/index.ts`, so a customer APK
-             * contains no merchant, rider or admin screen: not hidden, absent —
-             * and `npm run verify` proves it by grepping the built bundle.
-             *
-             * There is no omnibus fallback. `RootNavigator` (all four roles
-             * behind a runtime `role ===` check) was deleted with this change, so
-             * that shape cannot reappear by accident. The web build gets the
-             * customer app; the admin console is its own app (`apps/admin`) on
-             * the same RPCs.
-             */}
-            {/*
-             * One language is in the bundle; the other three arrive on demand
-             * (`i18n/index.ts`). The gate holds the first render until the
-             * device's language is resident, so a Hindi customer never sees an
-             * English splash — and an English customer never downloads Hindi.
-             */}
-            <LocaleGate>
+        <View style={isWeb ? styles.webFrame : styles.root}>
+          <ErrorBoundary>
+            <NavigationContainer linking={linking}>
               {/*
+               * Exactly one root is in this build. `variant-root` is resolved by
+               * Metro to `src/variants/<APP_VARIANT>/index.ts`, so a customer APK
+               * contains no merchant, rider or admin screen: not hidden, absent —
+               * and `npm run verify` proves it by grepping the built bundle.
+               *
+               * There is no omnibus fallback. `RootNavigator` (all four roles
+               * behind a runtime `role ===` check) was deleted with this change, so
+               * that shape cannot reappear by accident. The web build gets the
+               * customer app; the admin console is its own app (`apps/admin`) on
+               * the same RPCs.
+               */}
+              {/*
+               * One language is in the bundle; the other three arrive on demand
+               * (`i18n/index.ts`). The gate holds the first render until the
+               * device's language is resident, so a Hindi customer never sees an
+               * English splash — and an English customer never downloads Hindi.
+               */}
+              <LocaleGate>
+                {/*
                 The customer app opens on the brand: the founder's artwork with a
                 live progress bar, held for one short moment over a shell that is
                 already booting underneath. Overlay, not gate — the session
@@ -215,20 +233,21 @@ export default function App(): React.JSX.Element {
                 chrome, and the customer mascot is not their mark, so the splash
                 is the customer variant's alone.
               */}
-              {APP_VARIANT === 'customer' ? (
-                <LaunchSplashGate>
+                {APP_VARIANT === 'customer' ? (
+                  <LaunchSplashGate>
+                    <AppLockGate>
+                      <AppRoot />
+                    </AppLockGate>
+                  </LaunchSplashGate>
+                ) : (
                   <AppLockGate>
                     <AppRoot />
                   </AppLockGate>
-                </LaunchSplashGate>
-              ) : (
-                <AppLockGate>
-                  <AppRoot />
-                </AppLockGate>
-              )}
-            </LocaleGate>
-          </NavigationContainer>
-        </ErrorBoundary>
+                )}
+              </LocaleGate>
+            </NavigationContainer>
+          </ErrorBoundary>
+        </View>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
@@ -237,5 +256,21 @@ export default function App(): React.JSX.Element {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  // The area around the app on a desktop viewport. A touch darker than the app
+  // canvas so the centred column reads as intentional rather than as a bug.
+  webViewport: {
+    flex: 1,
+    backgroundColor: SURFACE_CREAM.creamDeep,
+  },
+  // The app itself on web: a phone-width column, centred, painted with the same
+  // canvas the screens use so the seam at the edge is invisible.
+  webFrame: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
+    overflow: 'hidden',
+    backgroundColor: SURFACE_CREAM.background,
   },
 });

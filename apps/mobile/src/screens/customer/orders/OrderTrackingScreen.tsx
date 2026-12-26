@@ -759,6 +759,7 @@ export const OrderTrackingScreen: React.FC = () => {
                 <Pressable
                   onPress={() => handleEscalationChoice('wait')}
                   disabled={escalationBusy}
+                  accessibilityState={{ disabled: escalationBusy, busy: escalationBusy }}
                   style={[styles.escPrimaryBtn, escalationBusy ? styles.btnDisabled : null]}
                   accessibilityRole="button"
                   accessibilityLabel={t.trackWait10A11y}
@@ -768,6 +769,7 @@ export const OrderTrackingScreen: React.FC = () => {
                 <Pressable
                   onPress={() => handleEscalationChoice('sameday')}
                   disabled={escalationBusy}
+                  accessibilityState={{ disabled: escalationBusy, busy: escalationBusy }}
                   style={[styles.escSecondaryBtn, escalationBusy ? styles.btnDisabled : null]}
                   accessibilityRole="button"
                   accessibilityLabel={t.trackRequestSameDayA11y}
@@ -777,6 +779,7 @@ export const OrderTrackingScreen: React.FC = () => {
                 <Pressable
                   onPress={handleEscalationFreeCancel}
                   disabled={escalationBusy}
+                  accessibilityState={{ disabled: escalationBusy, busy: escalationBusy }}
                   style={[styles.escCancelBtn, escalationBusy ? styles.btnDisabled : null]}
                   accessibilityRole="button"
                   accessibilityLabel={t.trackFreeCancelA11y}

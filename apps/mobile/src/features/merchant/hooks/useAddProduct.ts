@@ -62,6 +62,25 @@ export interface FoodDishOption {
   image_url: string;
 }
 
+/**
+ * One row of the platform's master catalogue — the same photo and the same shared
+ * product every seller lists. Picking one prefills name, pack, MRP, price and
+ * category, and because `merchant_create_product` find-or-creates on name +
+ * category, the seller's shelf row reuses the existing product (and its photo)
+ * instead of inventing a second row with no image.
+ */
+export interface MasterItem {
+  product_id: string;
+  name: string;
+  brand: string | null;
+  image_url: string | null;
+  category_id: string | null;
+  category_name: string;
+  unit_label: string;
+  mrp_paise: number;
+  selling_price_paise: number;
+}
+
 export interface AddProductDraft {
   storeId: string;
   name: string;
@@ -112,12 +131,43 @@ const codeFromMessage = (message: string | undefined): AddProductErrorCode => {
   return 'unknown';
 };
 
+/**
+ * The whole master catalogue, paged.
+ *
+ * `get_master_catalogue` is ordered by category, so a single 60-row page is only
+ * the grocery shelves — the Same-Day SKUs sit past row 100 and would never appear
+ * for a seller to pick. The catalogue is small (hundreds of rows) and the pictures
+ * are bundled, so loading every page once is cheaper than a search box that cannot
+ * find half the shelf.
+ */
+const MASTER_PAGE = 100;
+const MASTER_MAX = 600;
+async function fetchAllMasterItems(): Promise<MasterItem[]> {
+  const out: MasterItem[] = [];
+  for (let offset = 0; offset < MASTER_MAX; offset += MASTER_PAGE) {
+    const { data, error } = await supabase.rpc('get_master_catalogue', {
+      p_category_id: null,
+      p_search: null,
+      p_limit: MASTER_PAGE,
+      p_offset: offset,
+    });
+    if (error) return [];
+    const rows = Array.isArray(data) ? (data as MasterItem[]) : [];
+    out.push(...rows);
+    if (rows.length < MASTER_PAGE) break;
+  }
+  return out;
+}
+
 export interface AddProductApi {
   stores: MerchantStoreOption[];
   categories: CategoryOption[];
   /** The master dish catalogue; empty when the read failed (the picker then
       says so rather than the form breaking). */
   foodDishes: FoodDishOption[];
+  /** The platform master catalogue (grocery, Same-Day shelves, everything with a
+      photo). Empty when the read failed; the picker then says so. */
+  masterItems: MasterItem[];
   foodDishId: string | null;
   setFoodDishId: (id: string | null) => void;
   loading: boolean;
@@ -130,6 +180,7 @@ export function useAddProduct(): AddProductApi {
   const [stores, setStores] = useState<MerchantStoreOption[]>([]);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [foodDishes, setFoodDishes] = useState<FoodDishOption[]>([]);
+  const [masterItems, setMasterItems] = useState<MasterItem[]>([]);
   const [foodDishId, setFoodDishId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -146,10 +197,11 @@ export function useAddProduct(): AddProductApi {
     let cancelled = false;
 
     void (async () => {
-      const [storeRes, catRes, foodRes] = await Promise.all([
+      const [storeRes, catRes, foodRes, masterRes] = await Promise.all([
         supabase.rpc('merchant_my_stores'),
         supabase.from('categories').select('id, name').eq('is_active', true).order('sort_order'),
         supabase.rpc('get_food_menu'),
+        fetchAllMasterItems(),
       ]);
 
       if (cancelled) return;
@@ -178,6 +230,10 @@ export function useAddProduct(): AddProductApi {
         const rows = (foodRes.data ?? {}) as { dishes?: FoodDishOption[] };
         setFoodDishes(Array.isArray(rows.dishes) ? rows.dishes : []);
       }
+
+      /* Master catalogue: a convenience like the rest — a failed read leaves the
+         picker empty, and the shop can still add a free-form item. */
+      setMasterItems(Array.isArray(masterRes) ? masterRes : []);
 
       setStores(
         ((storeRes.data ?? []) as { id: string; name: string; slug: string }[]).map((s) => ({
@@ -250,5 +306,15 @@ export function useAddProduct(): AddProductApi {
     return { ok: true, sharedProduct: res.reused_product === true };
   }, []);
 
-  return { stores, categories, foodDishes, foodDishId, setFoodDishId, loading, loadError, create };
+  return {
+    stores,
+    categories,
+    foodDishes,
+    masterItems,
+    foodDishId,
+    setFoodDishId,
+    loading,
+    loadError,
+    create,
+  };
 }

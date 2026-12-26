@@ -28,12 +28,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import {
   BRAND_COLORS,
+  BRAND_FAMILY,
   MOTION,
   RADII,
   SPACING,
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 
 import { formatPaise } from '@zaff-it/shared/money';
 
@@ -109,6 +111,7 @@ export const SecondaryButton: React.FC<{
   <PressableScale
     onPress={onPress}
     disabled={disabled}
+    accessibilityState={{ disabled: disabled }}
     accessibilityRole="button"
     accessibilityLabel={label}
     style={[fullWidth && styles.fullWidth, style]}
@@ -156,7 +159,7 @@ export const PriceText: React.FC<{
   );
 };
 
-/** Discount badge — soft green pill ("17% OFF") — renders only real math. */
+/** Discount badge — terracotta pill ("17% OFF") — renders only real math. */
 export const OffBadge: React.FC<{ pct: number; small?: boolean }> = ({ pct, small }) =>
   pct > 0 ? (
     <View style={[styles.offBadge, small && { paddingHorizontal: 7, paddingVertical: 2 }]}>
@@ -414,12 +417,13 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   offBadge: {
-    backgroundColor: SURFACE_CREAM.offChipBg,
+    // A discount is an offer, not an action: terracotta, always.
+    backgroundColor: WARM.offer,
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: RADII.sm,
   },
-  offBadgeText: { fontSize: 11, fontWeight: '900', color: SURFACE_CREAM.offChipText },
+  offBadgeText: { fontSize: 11, fontWeight: '900', color: BRAND_FAMILY.onBrand },
   statusChip: {
     flexDirection: 'row',
     alignItems: 'center',

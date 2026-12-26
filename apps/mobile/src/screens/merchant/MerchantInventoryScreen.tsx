@@ -436,6 +436,7 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
                       style={[styles.stepperBtn, !canDecrement && styles.stepperBtnDisabled]}
                       onPress={() => handleStepStock(item.id, -1)}
                       disabled={!canDecrement}
+                      accessibilityState={{ disabled: !canDecrement }}
                       hitSlop={TOUCH_TARGETS.hitSlopDefault}
                       accessibilityRole="button"
                       accessibilityLabel={translateTemplate('Decrease stock for {x0}', language, {

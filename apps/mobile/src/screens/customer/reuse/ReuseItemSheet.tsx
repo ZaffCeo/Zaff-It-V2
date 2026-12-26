@@ -28,6 +28,7 @@ import { firstAsset } from '@zaff-it/shared/media';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { withBusy } from '@/shared/utils/withBusy';
 import {
   distanceLabel,
   offerPresets,
@@ -35,6 +36,14 @@ import {
   priceLine,
   type ReuseListing,
 } from '@/core/reuse/reuseModel';
+import {
+  RENT_DAY_OPTIONS,
+  RENT_START_OFFSETS,
+  rentalProblem,
+  rentalTotalPaise,
+  startDateIso,
+} from '@/core/reuse/final/reuseFinal';
+import { ReuseSellerSheet } from './ReuseSellerSheet';
 import { sheetStyles as styles } from './reuseStyles';
 
 type Props = {
@@ -68,6 +77,12 @@ export const ReuseItemSheet: React.FC<Props> = ({
   const t = getTranslation(language);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportState, setReportState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  /* A rental needs dates before it can be reserved: start day and how many days. */
+  const [rentDays, setRentDays] = useState<number>(3);
+  const [rentStartOffset, setRentStartOffset] = useState<number>(0);
+  const [sellerOpen, setSellerOpen] = useState(false);
 
   const rupees = (paise: number) => formatINR(paise, { trimZeros: true });
 
@@ -81,7 +96,14 @@ export const ReuseItemSheet: React.FC<Props> = ({
   if (!listing) return null;
 
   const asking = listing.price_paise ?? listing.rent_per_day_paise;
-  const chips = offerPresets(listing);
+  const isRent = listing.deal === 'rent' && listing.rent_per_day_paise !== null;
+  /* A rental is reserved by dates, never by a bare price chip. */
+  const chips = isRent ? [] : offerPresets(listing);
+  const rentStart = startDateIso(rentStartOffset);
+  const rentTotal = isRent
+    ? rentalTotalPaise(listing.rent_per_day_paise ?? 0, rentDays)
+    : (asking ?? 0);
+  const rentIssue = isRent ? rentalProblem(listing, rentDays, rentStart) : null;
   const photo = firstAsset(listing.image_paths) ?? listing.image_url;
   const km = distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres);
 
@@ -115,22 +137,48 @@ export const ReuseItemSheet: React.FC<Props> = ({
           loader_addon: t.reuseDeliveryLoader,
         }[listing.delivery_mode];
 
-  const send = async (amountPaise: number, kind: 'offer' | 'reserve') => {
+  /* Report reasons mirror `reuse_reports.reuse_report_reason` (migration 252): a
+   * fixed list of signal chips, not a free-text support ticket. */
+  const sendReport = async (reason: 'sold' | 'wrong_photo' | 'no_answer' | 'scam') => {
     if (!isSupabaseConfigured() || !userId) {
       onDone(t.reuseSignIn);
       return;
     }
-    setBusy(true);
-    /* The database's INSERT policy re-checks the seller's floor and refuses a lowball
-     * that a modified client tries to send; this sheet only promises not to offer one. */
-    const { error } = await supabase.from('reuse_offers').insert({
-      listing_id: listing.id,
-      buyer_id: userId,
-      amount_paise: amountPaise,
-      kind,
-    });
-    setBusy(false);
-    if (error) {
+    setReportState('sending');
+    const result = await withBusy(setBusy, async () =>
+      supabase.from('reuse_reports').insert({
+        listing_id: listing.id,
+        reporter_id: userId,
+        reason,
+      }),
+    );
+    /* 23505 is the one-per-reason unique index: already flagged, which is a
+     * success from the customer's point of view. */
+    const ok = result.ok && (!result.value.error || result.value.error.code === '23505');
+    setReportState(ok ? 'sent' : 'failed');
+  };
+
+  const send = async (
+    amountPaise: number,
+    kind: 'offer' | 'reserve',
+    rental?: { starts_on: string; days: number },
+  ) => {
+    if (!isSupabaseConfigured() || !userId) {
+      onDone(t.reuseSignIn);
+      return;
+    }
+    /* The INSERT policy re-checks the seller's floor; this sheet only promises not to
+     * offer one. `withBusy` keeps the Send button alive when the insert rejects. */
+    const result = await withBusy(setBusy, async () =>
+      supabase.from('reuse_offers').insert({
+        listing_id: listing.id,
+        buyer_id: userId,
+        amount_paise: amountPaise,
+        kind,
+        ...(rental ?? {}),
+      }),
+    );
+    if (!result.ok || result.value.error) {
       onDone(t.reuseOfferFailed);
       return;
     }
@@ -232,6 +280,71 @@ export const ReuseItemSheet: React.FC<Props> = ({
               </View>
             ) : (
               <>
+                {isRent ? (
+                  <>
+                    <Text style={styles.rentLabel}>{t.reuseRentPickStart}</Text>
+                    <View style={styles.rentRow}>
+                      {RENT_START_OFFSETS.map((offset) => {
+                        const active = rentStartOffset === offset;
+                        const label =
+                          offset === 0 ? t.reuseRentStartToday : t.reuseRentStartTomorrow;
+                        return (
+                          <Pressable
+                            key={offset}
+                            onPress={() => setRentStartOffset(offset)}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: active }}
+                            accessibilityLabel={label}
+                            style={[styles.rentChip, active ? styles.rentChipActive : null]}
+                          >
+                            <Text
+                              style={[
+                                styles.rentChipText,
+                                active ? styles.rentChipTextActive : null,
+                              ]}
+                            >
+                              {label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <Text style={styles.rentLabel}>{t.reuseRentDaysLabel}</Text>
+                    <View style={styles.rentRow}>
+                      {RENT_DAY_OPTIONS.map((days) => {
+                        const active = rentDays === days;
+                        const label =
+                          days === 1
+                            ? t.reuseRentOneDay
+                            : t.reuseRentDays.replace('{n}', String(days));
+                        return (
+                          <Pressable
+                            key={days}
+                            onPress={() => setRentDays(days)}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: active }}
+                            accessibilityLabel={label}
+                            style={[styles.rentChip, active ? styles.rentChipActive : null]}
+                          >
+                            <Text
+                              style={[
+                                styles.rentChipText,
+                                active ? styles.rentChipTextActive : null,
+                              ]}
+                            >
+                              {label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <View style={styles.rentTotalRow}>
+                      <Text style={styles.rentTotalLabel}>{t.reuseRentTotalLabel}</Text>
+                      <Text style={styles.rentTotalValue}>{rupees(rentTotal)}</Text>
+                    </View>
+                  </>
+                ) : null}
+
                 {chips.length > 0 ? (
                   <>
                     <Text style={styles.label}>{t.reuseOfferPrompt}</Text>
@@ -240,6 +353,7 @@ export const ReuseItemSheet: React.FC<Props> = ({
                         <Pressable
                           key={paise}
                           disabled={busy}
+                          accessibilityState={{ disabled: busy, busy: busy }}
                           onPress={() => void send(paise, 'offer')}
                           accessibilityRole="button"
                           accessibilityLabel={`${t.reuseOfferAt} ${rupees(paise)}`}
@@ -254,16 +368,26 @@ export const ReuseItemSheet: React.FC<Props> = ({
 
                 {asking !== null ? (
                   <Pressable
-                    disabled={busy}
-                    onPress={() => void send(asking, 'reserve')}
+                    disabled={busy || (isRent && rentIssue !== null)}
+                    accessibilityState={{
+                      disabled: busy || (isRent && rentIssue !== null),
+                      busy: busy,
+                    }}
+                    onPress={() =>
+                      void send(
+                        rentTotal,
+                        'reserve',
+                        isRent ? { starts_on: rentStart, days: rentDays } : undefined,
+                      )
+                    }
                     accessibilityRole="button"
-                    accessibilityLabel={listing.deal === 'rent' ? t.reuseReserve : t.reuseBuyNow}
+                    accessibilityLabel={isRent ? t.reuseReserve : t.reuseBuyNow}
                     style={styles.primaryButton}
                   >
                     <Text style={styles.primaryText}>
-                      {listing.deal === 'rent' ? t.reuseReserve : t.reuseBuyNow}
+                      {isRent ? t.reuseReserve : t.reuseBuyNow}
                     </Text>
-                    <Text style={styles.primaryAmount}>{rupees(asking)}</Text>
+                    <Text style={styles.primaryAmount}>{rupees(rentTotal)}</Text>
                   </Pressable>
                 ) : null}
               </>
@@ -287,6 +411,19 @@ export const ReuseItemSheet: React.FC<Props> = ({
               <Ionicons name="chatbubble-ellipses-outline" size={18} color={WARM.cta} />
               <Text style={styles.chatButtonText}>{t.reuseChatStart}</Text>
             </Pressable>
+
+            {userId && listing.seller_id !== userId ? (
+              <Pressable
+                onPress={() => setSellerOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t.reuseSellerView}
+                style={styles.sellerLink}
+              >
+                <Ionicons name="person-circle-outline" size={20} color={WARM.cta} />
+                <Text style={styles.sellerLinkText}>{t.reuseSellerView}</Text>
+                <Ionicons name="chevron-forward" size={16} color={WARM.muted} />
+              </Pressable>
+            ) : null}
 
             {others.length > 0 && onPick ? (
               <>
@@ -331,10 +468,62 @@ export const ReuseItemSheet: React.FC<Props> = ({
               </>
             ) : null}
 
+            {/* Report sits under Chat: quiet, one tap, never a primary action. A seller
+                cannot report their own listing (the database refuses it too). */}
+            {userId && listing.seller_id !== userId ? (
+              reportState === 'sent' ? (
+                <Text style={styles.reportSent}>{t.reuseReportSent}</Text>
+              ) : reportOpen ? (
+                <View style={styles.reportRow}>
+                  {(
+                    [
+                      ['sold', t.reuseReportSold],
+                      ['wrong_photo', t.reuseReportWrongPhoto],
+                      ['no_answer', t.reuseReportNoAnswer],
+                      ['scam', t.reuseReportScam],
+                    ] as Array<['sold' | 'wrong_photo' | 'no_answer' | 'scam', string]>
+                  ).map(([reason, label]) => (
+                    <Pressable
+                      key={reason}
+                      disabled={reportState === 'sending'}
+                      accessibilityState={{ disabled: reportState === 'sending' }}
+                      onPress={() => void sendReport(reason)}
+                      accessibilityRole="button"
+                      accessibilityLabel={label}
+                      style={styles.reportChip}
+                    >
+                      <Text style={styles.reportChipText}>{label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => setReportOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.reuseReportListing}
+                  hitSlop={12}
+                >
+                  <Text style={styles.reportLink}>{t.reuseReportListing}</Text>
+                </Pressable>
+              )
+            ) : null}
+            {reportState === 'failed' ? (
+              <Text style={styles.reportError}>{t.reuseReportFailed}</Text>
+            ) : null}
+
             <Text style={styles.note}>{t.reuseCashNote}</Text>
           </ScrollView>
         </View>
       </View>
+      <ReuseSellerSheet
+        visible={sellerOpen}
+        sellerId={listing.seller_id}
+        onClose={() => setSellerOpen(false)}
+        onPick={(next) => {
+          setSellerOpen(false);
+          onPick?.(next);
+        }}
+      />
     </Modal>
   );
 };

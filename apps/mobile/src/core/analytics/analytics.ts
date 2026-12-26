@@ -2,15 +2,17 @@
  * The tracking seam.
  *
  * Same shape as `core/logging`: one function to call, one hook to swap the destination,
- * and no transport of its own. That is not laziness — there is no analytics backend
- * chosen yet (Umami is the standing candidate), and an app that pretends to send events
- * while dropping them is worse than an app that admits it has none.
+ * and no transport of its own. An app that pretends to send events while dropping them
+ * is worse than an app that admits it has none — so the destination is explicit: the
+ * app's own `product_events` table (migration 249), installed by `relaySink.ts`. A
+ * hosted dashboard (Umami was the standing candidate) can replace that sink without a
+ * single call site changing.
  *
- * What it does do today, and why that is already worth shipping:
+ * What it does, and why that is already worth shipping:
  *
- *   - **Record.** Every event is appended to a bounded in-memory buffer, so a future
- *     sink (Umami's `/api/send`, or a Postgres table) can flush it without touching a
- *     single call site.
+ *   - **Record.** Every event is appended to a bounded in-memory buffer, which is also
+ *     what makes the boot event (`track('app_open')` at module scope, before the sink
+ *     exists) uploadable: `relaySink` replays the buffer when it installs.
  *   - **Refuse to leak.** `query` and payload strings pass through `redactPhone`, so a
  *     customer who searches a phone number does not put it in an analytics table.
  *   - **Stay off when asked.** `setAnalyticsEnabled(false)` stops collection at the
@@ -48,7 +50,7 @@ export function isAnalyticsEnabled(): boolean {
   return enabled;
 }
 
-/** Events currently held in memory. Read by tests and by a future flush job. */
+/** Events currently held in memory. Read by tests and by `relaySink`'s install replay. */
 export function bufferedEvents(): readonly AnalyticsEvent[] {
   return buffer;
 }

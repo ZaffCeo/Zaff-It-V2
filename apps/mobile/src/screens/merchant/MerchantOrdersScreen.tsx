@@ -191,7 +191,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
       {feed?.error != null ? (
         <ErrorRetryBanner
           message={feed.error}
-          retryLabel="Retry"
+          retryLabel={t.retryBtn}
           onRetry={() => void feed.reload()}
           mode="dark"
         />

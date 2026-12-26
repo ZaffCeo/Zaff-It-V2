@@ -89,7 +89,7 @@ export const UnifiedEmblem: React.FC<UnifiedEmblemProps> = ({
           haloAnimatedStyle,
         ]}
       />
-      <Image source={MARK} resizeMode="contain" style={{ width, height }} />
+      <Image source={MARK} resizeMode="contain" style={{ width, height }} accessible={false} />
     </Animated.View>
   );
 };

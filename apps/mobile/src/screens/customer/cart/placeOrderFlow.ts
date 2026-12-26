@@ -4,6 +4,7 @@ import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
 import { shouldCelebratePayment, verifyRazorpayPayment } from '@/core/api/payments';
 import { describePaymentError, paymentErrorCopy } from '@/core/errors/paymentErrors';
+import { trackOrderPlaced, trackPaymentFailed } from '@/core/analytics';
 import { supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
 import { humanizeError } from '@/core/errors/userFacingErrors';
 import { openRazorpayCheckout, type RazorpayPrefill } from '@/integrations/razorpay/checkout';
@@ -254,21 +255,20 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
            * not report a UPI daily limit as a decline either. The body already says
            * whether money moved; nothing is appended to it.
            */
-          setErrorMsg(
-            paymentErrorCopy(
-              describePaymentError({
-                stage: 'failed',
-                code: result.code,
-                reason: result.reason,
-                description: result.description,
-              }),
-              t,
-            ).body,
-          );
+          const info = describePaymentError({
+            stage: 'failed',
+            code: result.code,
+            reason: result.reason,
+            description: result.description,
+          });
+          setErrorMsg(paymentErrorCopy(info, t).body);
+          trackPaymentFailed(info.kind);
         } else if (result.outcome === 'dismissed') {
           /* Closed without paying: the order is saved unpaid, so no celebration. */
           paymentUnconfirmed = true;
-          setErrorMsg(paymentErrorCopy(describePaymentError({ stage: 'dismissed' }), t).body);
+          const info = describePaymentError({ stage: 'dismissed' });
+          setErrorMsg(paymentErrorCopy(info, t).body);
+          trackPaymentFailed(info.kind);
         } else {
           /*
            * The popup said "paid". Ask the server, which recomputes the HMAC
@@ -285,18 +285,18 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
           });
           if (!verification.verified) {
             paymentUnconfirmed = true;
-            setErrorMsg(
-              verification.reason === 'provider_failed'
-                ? paymentErrorCopy(
-                    describePaymentError({
-                      stage: 'failed',
-                      code: verification.providerErrorCode,
-                      description: verification.providerErrorDescription,
-                    }),
-                    t,
-                  ).body
-                : t.checkoutPaymentConfirming,
-            );
+            if (verification.reason === 'provider_failed') {
+              const info = describePaymentError({
+                stage: 'failed',
+                code: verification.providerErrorCode,
+                description: verification.providerErrorDescription,
+              });
+              setErrorMsg(paymentErrorCopy(info, t).body);
+              trackPaymentFailed(info.kind);
+            } else {
+              setErrorMsg(t.checkoutPaymentConfirming);
+              trackPaymentFailed('unconfirmed');
+            }
           }
           /* `shouldCelebratePayment` is the single answer to "is this good news?" */
           if (!shouldCelebratePayment(verification)) paymentUnconfirmed = true;
@@ -304,7 +304,9 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
       } catch {
         paymentUnconfirmed = true;
         /* The window never opened, so nothing was charged — the calm default. */
-        setErrorMsg(paymentErrorCopy(describePaymentError({ stage: 'unconfirmed' }), t).body);
+        const info = describePaymentError({ stage: 'unconfirmed' });
+        setErrorMsg(paymentErrorCopy(info, t).body);
+        trackPaymentFailed(info.kind);
       }
     }
 
@@ -315,6 +317,7 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
     ) {
       // Android/iOS: the native WebView checkout performs the same post-flow
       // (clear basket, fresh idempotency key) on completion.
+      trackOrderPlaced(items.reduce((sum, item) => sum + item.quantity, 0));
       onNativeRazorpay({
         razorpayOrderId: json.payment.razorpay_order_id,
         amountPaise: json.payment.amount_paise,

@@ -144,6 +144,7 @@ export const ProviderApplyModal: React.FC<Props> = ({
           <Pressable
             onPress={onSubmit}
             disabled={submitting}
+            accessibilityState={{ disabled: submitting, busy: submitting }}
             accessibilityRole="button"
             accessibilityLabel={t.proApplySubmitA11y}
             style={[styles.submitBtn, submitting && { opacity: 0.6 }]}

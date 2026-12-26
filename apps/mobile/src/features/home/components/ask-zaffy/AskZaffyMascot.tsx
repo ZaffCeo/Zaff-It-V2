@@ -45,6 +45,7 @@ export function AskZaffyMascot({
         contentFit="contain"
         cachePolicy="memory-disk"
         accessibilityIgnoresInvertColors
+        accessible={false}
       />
     </View>
   );

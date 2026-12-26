@@ -336,7 +336,7 @@ export const MedicineScreen: React.FC = () => {
             <Pressable
               onPress={() => navigation.goBack()}
               accessibilityRole="button"
-              accessibilityLabel="Back"
+              accessibilityLabel={t.a11yBack}
               hitSlop={10}
               style={styles.backBtn}
             >
@@ -605,6 +605,7 @@ export const MedicineScreen: React.FC = () => {
         <Pressable
           onPress={() => void submit()}
           disabled={submitting || !signedIn}
+          accessibilityState={{ disabled: submitting || !signedIn }}
           accessibilityRole="button"
           accessibilityLabel={
             signedIn

@@ -60,6 +60,7 @@ import {
   type RiderEarnings,
 } from '@/features/rider/earnings-types';
 import { useRiderEarnings } from '@/features/rider/hooks/useRiderEarnings';
+import { withBusy } from '@/shared/utils/withBusy';
 import { styles } from './RiderEarningsScreenStyles';
 
 export interface RiderEarningsScreenProps {
@@ -199,12 +200,10 @@ export const RiderEarningsView: React.FC<RiderEarningsScreenProps> = ({
 
   const submit = useCallback(async () => {
     if (!check.ok || !onSubmitDeposit) return;
-    setBusy(true);
-    const ok = await onSubmitDeposit(check.orderIds);
-    setBusy(false);
+    const result = await withBusy(setBusy, async () => onSubmitDeposit(check.orderIds));
     setConfirming(false);
     setSelected([]);
-    setToast(ok ? t.reDepositSubmitted : t.reErrorBody);
+    setToast(result.ok && result.value ? t.reDepositSubmitted : t.reErrorBody);
   }, [check, onSubmitDeposit, t]);
 
   const header = (

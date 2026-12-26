@@ -359,6 +359,7 @@ export const StoreDetailScreen: React.FC = () => {
           hitSlop={8}
           onPress={() => quickAdd(row)}
           disabled={oos || isOwnStore}
+          accessibilityState={{ disabled: oos || isOwnStore }}
           accessibilityRole="button"
           accessibilityLabel={
             isOwnStore ? 'Your own store — add disabled' : `Add ${row.name} to basket`
@@ -575,7 +576,7 @@ export const StoreDetailScreen: React.FC = () => {
             else navigation.navigate('CustomerTabs' as never);
           }}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t.a11yBack}
           style={styles.backBtn}
         >
           <Ionicons name="arrow-back" size={22} color={D.textPrimary} />

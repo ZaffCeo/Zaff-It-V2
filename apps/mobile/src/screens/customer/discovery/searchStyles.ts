@@ -6,7 +6,8 @@
  */
 import { StyleSheet } from 'react-native';
 
-import { BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, BRAND_FAMILY, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -169,10 +170,12 @@ export const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   offPill: {
-    backgroundColor: BRAND_COLORS.goldenYellow,
+    // A discount is an offer, not an action: terracotta everywhere (see
+    // ProductCard's grid badge and rowCardBadge).
+    backgroundColor: WARM.offer,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  offText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
+  offText: { fontSize: 11, fontWeight: '800', color: BRAND_FAMILY.onBrand },
 });

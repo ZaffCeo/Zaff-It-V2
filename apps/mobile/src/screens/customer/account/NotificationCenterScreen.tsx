@@ -183,7 +183,7 @@ export const NotificationCenterScreen: React.FC = () => {
         <Pressable
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t.a11yBack}
           style={styles.backBtn}
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
@@ -206,7 +206,7 @@ export const NotificationCenterScreen: React.FC = () => {
       {errorMsg ? (
         <ErrorRetryBanner
           message={errorMsg}
-          retryLabel="Retry"
+          retryLabel={t.retryBtn}
           onRetry={() => void notifications.reload()}
           mode="light"
         />

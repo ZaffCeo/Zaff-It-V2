@@ -17,6 +17,7 @@ import { CartBillCard } from './CartBillCard';
 import { CartHeader } from './CartHeader';
 import { CartItemsCard } from './CartItemsCard';
 import { computePriceDrift, type PriceDrift } from './priceDrift';
+import { trackCheckoutStarted, trackOrderPlaced } from '@/core/analytics';
 import { PromoCodeCard } from './PromoCodeCard';
 import { PaymentSelector, type PaymentMethod, type CodAvailability } from './PaymentSelector';
 import { PaymentMethodsPage } from './PaymentMethodsPage';
@@ -505,6 +506,9 @@ export const CartCheckoutScreen: React.FC = () => {
       onNativeRazorpay: (handoff) => navigation.navigate('RazorpayCheckout', handoff),
       t,
     });
+    if (failure === null && placedOrderId !== null) {
+      trackOrderPlaced(group.items.reduce((sum, item) => sum + item.quantity, 0));
+    }
     return { ok: failure === null, orderId: placedOrderId };
   };
 
@@ -521,6 +525,13 @@ export const CartCheckoutScreen: React.FC = () => {
   });
 
   const activeTotals = serverTotals ?? localTotals;
+
+  const checkoutTrackedRef = useRef(false);
+  useEffect(() => {
+    if (checkoutTrackedRef.current || itemCount === 0) return;
+    checkoutTrackedRef.current = true;
+    trackCheckoutStarted(itemCount, activeTotals.subtotalPaise);
+  }, [itemCount, activeTotals.subtotalPaise]);
 
   // W6 wallet: server-authoritative at checkout; here only a display estimate
   // (usable <= 10% of product payable; fees are never wallet-paid).

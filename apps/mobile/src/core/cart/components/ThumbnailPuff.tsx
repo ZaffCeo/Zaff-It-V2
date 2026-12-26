@@ -104,6 +104,7 @@ export function ThumbnailPuff({
             style={styles.image}
             contentFit="cover"
             cachePolicy="memory-disk"
+            accessible={false}
           />
         ) : (
           <Text style={styles.glyph} allowFontScaling={false}>

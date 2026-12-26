@@ -8,11 +8,13 @@
 import { StyleSheet } from 'react-native';
 import {
   BRAND_COLORS,
+  BRAND_FAMILY,
   RADII,
   SPACING,
   SURFACE_CREAM as D,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   ownStoreNote: {
@@ -127,12 +129,12 @@ export const styles = StyleSheet.create({
     position: 'absolute',
     top: 6,
     left: 6,
-    backgroundColor: D.offChipBg,
+    backgroundColor: WARM.offer,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  offText: { fontSize: 11, fontWeight: '900', color: D.offChipText },
+  offText: { fontSize: 11, fontWeight: '900', color: BRAND_FAMILY.onBrand },
   lowStockPill: {
     position: 'absolute',
     bottom: 6,

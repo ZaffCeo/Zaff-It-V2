@@ -149,6 +149,8 @@ export const styles = StyleSheet.create({
     color: SURFACE_DARK.textPrimary,
   },
   dishUnit: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: SURFACE_DARK.textSecondary },
+  dishGlyphWrap: { alignItems: 'center', justifyContent: 'center' },
+  dishGlyph: { fontSize: TYPOGRAPHY.headlineMd.fontSize },
   dishEmpty: {
     padding: 12,
     fontSize: TYPOGRAPHY.bodySm.fontSize,

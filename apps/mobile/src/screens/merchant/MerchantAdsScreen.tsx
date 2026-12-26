@@ -517,6 +517,7 @@ export const MerchantAdsScreen: React.FC = () => {
                   <Pressable
                     onPress={() => handlePay(c)}
                     disabled={payingId !== null}
+                    accessibilityState={{ disabled: payingId !== null }}
                     style={[
                       styles.actionBtn,
                       {
@@ -804,6 +805,7 @@ export const MerchantAdsScreen: React.FC = () => {
                 <Pressable
                   onPress={handleBook}
                   disabled={busy}
+                  accessibilityState={{ disabled: busy, busy: busy }}
                   style={[
                     styles.sheetBtn,
                     { backgroundColor: BRAND_COLORS.goldenYellow, opacity: busy ? 0.6 : 1 },

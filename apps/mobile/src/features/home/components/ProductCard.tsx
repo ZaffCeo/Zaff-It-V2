@@ -57,6 +57,7 @@ import { Text } from '@/components/LocalizedText';
 import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
+  BRAND_FAMILY,
   NUMERIC,
   RADII,
   RADIUS_ROLE,
@@ -81,6 +82,7 @@ const tapHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackSt
 };
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 import { DietMark } from '@/features/catalogue/components/DietMark';
+import { unitPriceText } from '@/features/catalogue/unitPrice';
 import { lowStockCount } from '@/features/home/productCardCopy';
 import { INK_ON_DARK, INK_ON_GOLD } from '@/core/navigation/docks/dockTheme';
 
@@ -144,6 +146,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
   const localArt = imageUrl ? null : catalogueArtFor(item.name);
   const low = lowStockCount(item.available_to_sell);
+  const unitPrice = unitPriceText(item.unit_label, item.selling_price_paise, formatPaise);
 
   return (
     /* No `accessibilityRole="button"` on the card itself (see CompactProductCard header). */
@@ -218,6 +221,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <View style={styles.unitChip}>
             <Text style={[styles.unit, { color: surface.textSecondary }]} numberOfLines={1}>
               {item.unit_label}
+              {unitPrice ? ` · ${unitPrice}` : ''}
             </Text>
           </View>
         ) : null}
@@ -246,11 +250,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
       <View style={styles.priceRow}>
         <View style={styles.priceLeft}>
-          <Text style={[styles.price, { color: surface.textPrimary }]} allowFontScaling={false}>
+          <Text
+            style={[styles.price, { color: surface.textPrimary }]}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.25}
+          >
             {money(item.selling_price_paise)}
           </Text>
           {item.mrp_paise > item.selling_price_paise ? (
-            <Text style={[styles.mrp, { color: surface.textMuted }]} allowFontScaling={false}>
+            <Text
+              style={[styles.mrp, { color: surface.textMuted }]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.25}
+            >
               {money(item.mrp_paise)}
             </Text>
           ) : null}
@@ -427,13 +439,15 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   discountBadge: {
-    backgroundColor: WARM.mintBg,
+    // A discount is an offer, not an action: terracotta, always. Matches the
+    // list card's rowCardBadge; the grid card had kept a green pill.
+    backgroundColor: WARM.offer,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 8,
+    borderRadius: RADII.sm,
   },
   discountText: {
-    color: WARM.mintInk,
+    color: BRAND_FAMILY.onBrand,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.1,

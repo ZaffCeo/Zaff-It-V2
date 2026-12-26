@@ -36,6 +36,7 @@ const HANDOVER_CHOICES: ReadonlyArray<{ value: HandoverPreference; copyKey: Hand
   { value: 'call_on_arrival', copyKey: 'handoverCallOnArrival' },
 ];
 import { AddAddressModal } from './AddAddressModal';
+import { validateAddressDraft } from './addressValidation';
 
 function formatAddressLabel(
   addr: Pick<SavedAddress, 'label' | 'line1' | 'city' | 'pincode'>,
@@ -151,7 +152,7 @@ export const AddressBookScreen: React.FC = () => {
   const handleSearchNominatim = async () => {
     const trimmed = searchQuery.trim();
     if (trimmed.length < 3) {
-      setGeoError('Enter at least 3 characters — e.g. Station Road, Marble Mandi.');
+      setGeoError(t.addrErrSearchShort);
       return;
     }
 
@@ -169,14 +170,10 @@ export const AddressBookScreen: React.FC = () => {
       const res = (data ?? {}) as { results?: GeoResult[] };
       setGeoResults(res.results ?? []);
       if (!res.results || res.results.length === 0) {
-        setGeoError(
-          'No match found. Try the street or locality name, or enter the address manually below.',
-        );
+        setGeoError(t.addrErrNoMatch);
       }
     } catch {
-      setGeoError(
-        'Location lookup is unavailable right now. Enter the street details manually below.',
-      );
+      setGeoError(t.addrErrLookupDown);
       setGeoResults([]);
     } finally {
       setSearchingGeo(false);
@@ -198,8 +195,19 @@ export const AddressBookScreen: React.FC = () => {
   );
 
   const handleSaveNewAddress = async () => {
-    if (newLine1.trim().length < 4) {
-      setGeoError('Please enter house/shop number and street name.');
+    const invalid = validateAddressDraft({
+      line1: newLine1,
+      phone: newPhone,
+      pincode: newPincode,
+    });
+    if (invalid !== null) {
+      setGeoError(
+        invalid === 'line1'
+          ? t.addrErrLine1
+          : invalid === 'phone'
+            ? t.addrErrPhone
+            : t.addrErrPincode,
+      );
       return;
     }
     setSaving(true);
@@ -276,7 +284,7 @@ export const AddressBookScreen: React.FC = () => {
       setHandoverPreference('hand_to_me');
       setSearchQuery('');
     } catch {
-      setGeoError('Could not save address. Please try again.');
+      setGeoError(t.addrErrSave);
     } finally {
       setSaving(false);
     }
@@ -322,7 +330,7 @@ export const AddressBookScreen: React.FC = () => {
         {errorMsg !== null ? (
           <ErrorRetryBanner
             message={errorMsg}
-            retryLabel="Retry"
+            retryLabel={t.retryBtn}
             onRetry={loadAddresses}
             mode="light"
           />

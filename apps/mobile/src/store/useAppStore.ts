@@ -7,6 +7,8 @@ import type { ColorSchemeMode } from '@zaff-it/shared/tokens';
 import type { AppLanguage } from '@/i18n';
 import { detectDeviceLanguage } from '@/i18n/detect';
 import { resetCartQuote } from '@/core/cart/quote/cartQuoteStore';
+import { recordRecentlyViewed, type ViewedProduct } from '@/features/recentlyViewed/recentlyViewed';
+import { removalAfterDelta, withRestored } from '@/features/cart/undo';
 
 export type UserRole = 'customer' | 'merchant' | 'rider' | 'admin';
 
@@ -145,6 +147,12 @@ export interface AppState {
   cartStoreId: string | null;
   cartStoreName: string | null;
   cartItems: CartItem[];
+  /** The line the last quantity change emptied, so the UI can offer Undo.
+   *  Runtime-only: excluded from partialize, because a reload must not
+   *  resurrect an undo for a basket the customer is no longer looking at. */
+  lastCartRemoval: CartItem | null;
+  /** Product-view history, persisted; newest first (see features/recentlyViewed). */
+  recentlyViewed: ViewedProduct[];
   couponCode: string | null;
   promoCode: string | null;
   /** bump to make Home open the Parchi list modal (cross-screen trigger) */
@@ -179,9 +187,15 @@ export interface AppState {
 
   addToCart: (item: Omit<CartItem, 'quantity'>) => void;
   updateItemQuantity: (productId: string, delta: number, storeId?: string | null) => void;
+  /** Put back the line `updateItemQuantity` just emptied — the Undo action. */
+  undoLastRemoval: () => void;
+  /** Hide the Undo affordance after its timeout, leaving the cart untouched. */
+  dismissLastRemoval: () => void;
   clearCart: () => void;
   /** Drop one shop's lines — what "this part of the basket is now an order" means. */
   removeCartStore: (storeId: string) => void;
+  /** Record a product the customer opened; dedupes and caps (see recentlyViewed). */
+  recordProductView: (item: Omit<ViewedProduct, 'viewedAt'>) => void;
   signOutReset: () => void;
 }
 
@@ -288,6 +302,8 @@ export const useAppStore = create<AppState>()(
       cartStoreId: null,
       cartStoreName: null,
       cartItems: [],
+      lastCartRemoval: null,
+      recentlyViewed: [],
       couponCode: null,
       promoCode: null,
       activeOrderId: null,
@@ -426,6 +442,7 @@ export const useAppStore = create<AppState>()(
             (storeId === undefined || storeId === null || item.storeId === storeId),
         );
         if (targetIndex < 0) return;
+        const removed = removalAfterDelta(state.cartItems, productId, delta, storeId);
         const nextItems = state.cartItems
           .map((item, idx) =>
             idx === targetIndex ? { ...item, quantity: Math.trunc(item.quantity + delta) } : item,
@@ -443,8 +460,26 @@ export const useAppStore = create<AppState>()(
           // agli cart me galat discount laga dega (clearCart parity).
           couponCode: nextItems.length > 0 ? state.couponCode : null,
           promoCode: nextItems.length > 0 ? state.promoCode : null,
+          lastCartRemoval: removed ?? state.lastCartRemoval,
         });
       },
+
+      undoLastRemoval: () => {
+        const state = get();
+        const removed = state.lastCartRemoval;
+        if (!removed) return;
+        const nextItems = withRestored(state.cartItems, removed);
+        const storeIds = new Set(nextItems.map((item) => item.storeId));
+        const single = storeIds.size === 1 ? nextItems[0] : null;
+        set({
+          cartItems: nextItems,
+          cartStoreId: single?.storeId ?? null,
+          cartStoreName: single?.storeName ?? null,
+          lastCartRemoval: null,
+        });
+      },
+
+      dismissLastRemoval: () => set({ lastCartRemoval: null }),
 
       /*
        * Emptying the basket also drops its price.
@@ -463,8 +498,12 @@ export const useAppStore = create<AppState>()(
           cartStoreName: null,
           couponCode: null,
           promoCode: null,
+          lastCartRemoval: null,
         });
       },
+
+      recordProductView: (item) =>
+        set({ recentlyViewed: recordRecentlyViewed(get().recentlyViewed, item, Date.now()) }),
 
       /*
        * A basket can be placed in parts when it spans shops (the platform turns
@@ -482,6 +521,7 @@ export const useAppStore = create<AppState>()(
             cartStoreName: null,
             couponCode: null,
             promoCode: null,
+            lastCartRemoval: null,
           });
           return;
         }
@@ -490,6 +530,7 @@ export const useAppStore = create<AppState>()(
           cartItems: nextItems,
           cartStoreId: singleStore ? nextItems[0].storeId : null,
           cartStoreName: singleStore ? nextItems[0].storeName : null,
+          lastCartRemoval: null,
         });
       },
 
@@ -578,6 +619,7 @@ export const useAppStore = create<AppState>()(
         cartStoreId: state.cartStoreId,
         cartStoreName: state.cartStoreName,
         cartItems: state.cartItems,
+        recentlyViewed: state.recentlyViewed,
         couponCode: state.couponCode,
         promoCode: state.promoCode,
         zone: state.zone,

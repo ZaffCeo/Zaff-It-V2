@@ -552,6 +552,7 @@ export const MerchantRegistrationScreen: React.FC = () => {
               <Pressable
                 onPress={() => void handleSubmit()}
                 disabled={submitting}
+                accessibilityState={{ disabled: submitting, busy: submitting }}
                 accessibilityRole="button"
                 accessibilityLabel={t.a11ySubmitRegistration}
                 style={({ pressed }) => [

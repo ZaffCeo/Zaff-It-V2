@@ -19,6 +19,7 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { getRazorpayKeyId, isCheckoutConfigured } from '@/integrations/razorpay/checkout';
 import { verifyRazorpayPayment } from '@/core/api/payments';
+import { trackPaymentFailed } from '@/core/analytics';
 import {
   describePaymentError,
   paymentErrorCopy,
@@ -63,6 +64,10 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
   const razorpayKeyId = checkoutConfigured ? getRazorpayKeyId() : '';
 
   const [failure, setFailure] = useState<PaymentErrorInfo | null>(null);
+  const fail = (info: PaymentErrorInfo) => {
+    trackPaymentFailed(info.kind);
+    setFailure(info);
+  };
   const [reloadKey, setReloadKey] = useState(0);
   const [webLoading, setWebLoading] = useState(true);
   const [celebrating, setCelebrating] = useState(false);
@@ -146,7 +151,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
           return;
         }
         if (verification.reason === 'provider_failed') {
-          setFailure(
+          fail(
             describePaymentError({
               stage: 'failed',
               code: verification.providerErrorCode,
@@ -155,7 +160,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
           );
           return;
         }
-        setFailure(describePaymentError({ stage: 'unconfirmed' }));
+        fail(describePaymentError({ stage: 'unconfirmed' }));
       })();
       return;
     }

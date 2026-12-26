@@ -40,6 +40,7 @@ import type { ProductCardCartLine } from '@/features/home/components/ProductCard
 import { styles } from '@/features/home/homeStyles';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 import { DietMark } from '@/features/catalogue/components/DietMark';
+import { unitPriceText } from '@/features/catalogue/unitPrice';
 import { brandEyebrow, lowStockCount } from '@/features/home/productCardCopy';
 import { ProductStage } from '@/shared/ui';
 
@@ -83,6 +84,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
       : 0;
   const brand = brandEyebrow(item.name, item.brand);
   const low = lowStockCount(item.available_to_sell);
+  const unitPrice = unitPriceText(item.unit_label, item.selling_price_paise, formatPaise);
 
   return (
     <Pressable
@@ -134,6 +136,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
         {item.dietary ? <DietMark dietary={item.dietary} size={10} /> : null}
         <Text style={[styles.rowCardUnit, { color: surface.textMuted }]} numberOfLines={1}>
           {item.unit_label}
+          {unitPrice ? ` · ${unitPrice}` : ''}
         </Text>
         {low !== null ? (
           <Text style={[styles.rowCardLow, { color: WARM.offer }]} numberOfLines={1}>

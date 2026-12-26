@@ -158,7 +158,7 @@ export const VipConciergeScreen: React.FC = () => {
         <Pressable
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t.a11yBack}
           style={styles.backBtn}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
@@ -305,6 +305,7 @@ export const VipConciergeScreen: React.FC = () => {
             <Pressable
               onPress={() => dispatchRun()}
               disabled={runText.trim().length < 10}
+              accessibilityState={{ disabled: runText.trim().length < 10 }}
               accessibilityRole="button"
               accessibilityLabel={t.vipRunnerLabel}
               style={({ pressed }) => [

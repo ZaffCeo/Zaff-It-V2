@@ -190,6 +190,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
             <Pressable
               onPress={() => void pickAndOcr(true)}
               disabled={ocrBusy}
+              accessibilityState={{ disabled: ocrBusy, busy: ocrBusy }}
               style={[
                 styles.parchiPhotoBtn,
                 { backgroundColor: SCAN_GREEN, opacity: ocrBusy ? 0.5 : 1 },
@@ -205,6 +206,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
             <Pressable
               onPress={() => void pickAndOcr(false)}
               disabled={ocrBusy}
+              accessibilityState={{ disabled: ocrBusy, busy: ocrBusy }}
               style={[
                 styles.parchiPhotoBtn,
                 { backgroundColor: surface.surface3, opacity: ocrBusy ? 0.5 : 1 },
@@ -362,6 +364,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
         <Pressable
           onPress={() => void onParse()}
           disabled={parsing}
+          accessibilityState={{ disabled: parsing }}
           accessibilityRole="button"
           accessibilityLabel={tr.parchiMatch}
           style={({ pressed }) => [
@@ -374,6 +377,7 @@ export const ParchiSheet: React.FC<ParchiSheetProps> = ({
         <Pressable
           onPress={addMatchesToCart}
           disabled={!matches.some((m) => m.row !== null && m.qty > 0)}
+          accessibilityState={{ disabled: !matches.some((m) => m.row !== null && m.qty > 0) }}
           accessibilityRole="button"
           accessibilityLabel={tr.parchiAddMatched}
           style={({ pressed }) => [

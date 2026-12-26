@@ -387,6 +387,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
               style={styles.ctaGreen56}
               onPress={handleCompleteDelivery}
               disabled={submitting}
+              accessibilityState={{ disabled: submitting, busy: submitting }}
               accessibilityRole="button"
               accessibilityLabel={t.rdVerifyOtpTitle}
             >
@@ -412,6 +413,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
                   setValidationError(null);
                 }}
                 disabled={submitting}
+                accessibilityState={{ disabled: submitting, busy: submitting }}
                 accessibilityRole="button"
                 accessibilityLabel={t.rdCannotComplete}
                 accessibilityHint={t.rdCannotCompleteA11y}
@@ -478,6 +480,7 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
               style={styles.ctaGreen56}
               onPress={handleReportFailure}
               disabled={submitting}
+              accessibilityState={{ disabled: submitting, busy: submitting }}
               accessibilityRole="button"
               accessibilityLabel={t.rdFailureSubmit}
             >

@@ -151,6 +151,10 @@ export const ReturnRequestModal: React.FC<ReturnRequestModalProps> = ({ state })
             <Pressable
               onPress={orderReturn.submit}
               disabled={orderReturn.submitting}
+              accessibilityState={{
+                disabled: orderReturn.submitting,
+                busy: orderReturn.submitting,
+              }}
               accessibilityRole="button"
               accessibilityLabel={t.retSubmitA11y}
               style={[

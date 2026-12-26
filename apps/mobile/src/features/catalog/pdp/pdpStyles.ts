@@ -7,6 +7,7 @@
 import { StyleSheet } from 'react-native';
 import {
   BRAND_COLORS,
+  BRAND_FAMILY,
   NUMERIC,
   RADII,
   SPACING,
@@ -111,13 +112,13 @@ export const styles = StyleSheet.create({
     marginBottom: 8,
   },
   metaOfferBadge: {
-    backgroundColor: WARM.mintBg,
+    backgroundColor: WARM.offer,
     paddingHorizontal: 8,
     paddingVertical: 3,
-    borderRadius: 8,
+    borderRadius: RADII.sm,
   },
   metaOfferText: {
-    color: WARM.mintInk,
+    color: BRAND_FAMILY.onBrand,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '700',

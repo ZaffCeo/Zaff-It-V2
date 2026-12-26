@@ -181,7 +181,8 @@ export function WelcomeOffersSlider({
    * exactly `SPACING.screenPadding` (16dp) from each edge, matching every other
    * card on the screen.
    */
-  const cardWidth = Math.max(0, windowWidth);
+  const [measuredW, setMeasuredW] = useState(0);
+  const cardWidth = Platform.OS === 'web' && measuredW > 0 ? measuredW : Math.max(0, windowWidth);
   /**
    * Width the artwork actually occupies: the card's content box.
    *
@@ -342,7 +343,17 @@ export function WelcomeOffersSlider({
   if (!visible || cardWidth <= 0) return null;
 
   return (
-    <View style={styles.wrap}>
+    <View
+      style={styles.wrap}
+      onLayout={
+        Platform.OS === 'web'
+          ? (e) => {
+              const w = e.nativeEvent.layout.width;
+              if (w > 0) setMeasuredW((prev) => (Math.abs(prev - w) > 1 ? w : prev));
+            }
+          : undefined
+      }
+    >
       <ScrollView
         ref={scrollRef}
         horizontal

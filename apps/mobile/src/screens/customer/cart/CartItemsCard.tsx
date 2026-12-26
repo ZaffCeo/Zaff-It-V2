@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Image, Pressable, StyleSheet, Switch, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
@@ -16,6 +16,8 @@ import {
   pickProductArt,
 } from '@zaff-it/shared/tokens';
 import { CARD_RADIUS, CARD_SHADOW, TABULAR, WARM } from '@zaff-it/shared/warm';
+
+import { CartSponsoredTile } from '@/features/cart/sponsored/CartSponsoredTile';
 
 import type { PriceDrift } from './priceDrift';
 import { PriceDriftLineMeta } from './PriceDriftBanner';
@@ -52,9 +54,34 @@ export const CartItemsCard: React.FC<CartItemsCardProps> = ({
   surface,
 }) => {
   const language = useAppStore((s) => s.language);
+  const lastCartRemoval = useAppStore((s) => s.lastCartRemoval);
+  const undoLastRemoval = useAppStore((s) => s.undoLastRemoval);
+  const dismissLastRemoval = useAppStore((s) => s.dismissLastRemoval);
+
+  useEffect(() => {
+    if (!lastCartRemoval) return;
+    const timer = setTimeout(dismissLastRemoval, 6000);
+    return () => clearTimeout(timer);
+  }, [lastCartRemoval, dismissLastRemoval]);
 
   return (
     <View style={styles.card}>
+      {lastCartRemoval ? (
+        <View style={styles.undoBar} accessibilityLiveRegion="polite">
+          <Text style={styles.undoText} numberOfLines={1}>
+            {t.cartUndoRemoved}
+          </Text>
+          <Pressable
+            onPress={undoLastRemoval}
+            accessibilityRole="button"
+            accessibilityLabel={t.cartUndoAction}
+            hitSlop={TOUCH_TARGETS.hitSlopDefault}
+            style={({ pressed }) => [styles.undoBtn, pressed ? styles.btnPressed : null]}
+          >
+            <Text style={styles.undoAction}>{t.cartUndoAction}</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {items.map((item, idx) => (
         <View
           key={`${item.storeId ?? 's'}:${item.productId}`}
@@ -132,6 +159,10 @@ export const CartItemsCard: React.FC<CartItemsCardProps> = ({
           accessibilityLabel={t.cartSubToggleA11y}
         />
       </View>
+
+      <View style={styles.sponsoredDivider}>
+        <CartSponsoredTile />
+      </View>
     </View>
   );
 };
@@ -145,6 +176,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
     ...CARD_SHADOW,
+  },
+  undoBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+    backgroundColor: WARM.sandTint,
+    borderRadius: RADII.md,
+    paddingHorizontal: SPACING.sm + 2,
+    paddingVertical: SPACING.xs + 2,
+    marginBottom: SPACING.xs,
+  },
+  undoText: {
+    flex: 1,
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    color: WARM.ink,
+  },
+  undoBtn: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 2,
+    borderRadius: RADII.sm,
+  },
+  undoAction: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '800',
+    color: WARM.leaf,
   },
   itemRow: {
     flexDirection: 'row',
@@ -229,6 +286,13 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.xs,
+    borderTopWidth: 1,
+    borderTopColor: WARM.sandBorder,
+  },
+  /* A paid block gets its own hairline so it never reads as a cart line. */
+  sponsoredDivider: {
+    marginTop: SPACING.sm,
+    paddingTop: SPACING.sm,
     borderTopWidth: 1,
     borderTopColor: WARM.sandBorder,
   },

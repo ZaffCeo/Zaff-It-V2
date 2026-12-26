@@ -388,6 +388,9 @@ export const ProScreen: React.FC = () => {
               <Pressable
                 onPress={handleBuyCustomerPro}
                 disabled={buying || loading || status?.customer_pro_active === true}
+                accessibilityState={{
+                  disabled: buying || loading || status?.customer_pro_active === true,
+                }}
                 style={[
                   styles.buyBtn,
                   {

@@ -189,6 +189,7 @@ export const SellerPlanSheet: React.FC<SellerPlanSheetProps> = ({
                     style={[styles.trialBtn, busy && styles.btnDisabled]}
                     onPress={() => void startTrial()}
                     disabled={busy}
+                    accessibilityState={{ disabled: busy, busy: busy }}
                     accessibilityRole="button"
                     accessibilityLabel={t.spStartTrial}
                   >
@@ -247,6 +248,7 @@ export const SellerPlanSheet: React.FC<SellerPlanSheetProps> = ({
                         style={[styles.planBtn, busy && styles.btnDisabled]}
                         onPress={() => void requestPlan(p.key)}
                         disabled={busy}
+                        accessibilityState={{ disabled: busy, busy: busy }}
                         accessibilityRole="button"
                         accessibilityLabel={t.spRequest.replace('{plan}', p.name)}
                       >

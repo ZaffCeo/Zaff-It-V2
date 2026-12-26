@@ -50,6 +50,7 @@ export const BrandEmblemHalf: React.FC<BrandEmblemHalfProps> = ({ side }) => {
       <Image
         source={MARK}
         resizeMode="contain"
+        accessible={false}
         /* The whole mark, shifted so this window lands on one half of it. */
         style={{
           position: 'absolute',

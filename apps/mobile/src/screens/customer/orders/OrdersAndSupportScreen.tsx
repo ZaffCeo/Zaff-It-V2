@@ -539,7 +539,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
         {loadErrorMsg !== null ? (
           <ErrorRetryBanner
             message={loadErrorMsg}
-            retryLabel="Retry"
+            retryLabel={t.retryBtn}
             onRetry={loadOrders}
             mode="light"
           />

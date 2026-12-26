@@ -53,6 +53,7 @@ export function ZaffyMark({
       tintColor={inverted ? surface : color}
       cachePolicy="memory-disk"
       accessibilityIgnoresInvertColors
+      accessible={false}
     />
   );
 }

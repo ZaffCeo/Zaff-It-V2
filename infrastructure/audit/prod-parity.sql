@@ -364,6 +364,14 @@ with expected(kind, name, introduced_by) as (
   ('function', 'property_notify_saved_searches', '242_saved_searches_and_reports.sql'),
   ('function', 'reuse_saved_search_matches', '242_saved_searches_and_reports.sql'),
   ('function', 'reuse_notify_saved_searches', '242_saved_searches_and_reports.sql'),
+  ('function', 'product_events_attribute', '249_product_events.sql'),
+  ('function', 'product_events_prune', '249_product_events.sql'),
+  ('function', 'admin_funnel_daily', '250_admin_funnel.sql'),
+  ('function', 'reuse_handshake_issue', '251_reuse_handover.sql'),
+  ('function', 'admin_list_reuse_reports', '252_reuse_reports.sql'),
+  ('function', 'admin_resolve_reuse_report', '252_reuse_reports.sql'),
+  ('function', 'reuse_submit_review', '253_reuse_final.sql'),
+  ('function', 'reuse_seller_profile', '253_reuse_final.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -542,7 +550,10 @@ with expected(kind, name, introduced_by) as (
   ('table', 'property_listings', '240_property_listings.sql'),
   ('table', 'property_leads', '240_property_listings.sql'),
   ('table', 'saved_searches', '242_saved_searches_and_reports.sql'),
-  ('table', 'property_reports', '242_saved_searches_and_reports.sql')
+  ('table', 'property_reports', '242_saved_searches_and_reports.sql'),
+  ('table', 'product_events', '249_product_events.sql'),
+  ('table', 'reuse_reports', '252_reuse_reports.sql'),
+  ('table', 'reuse_reviews', '253_reuse_final.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

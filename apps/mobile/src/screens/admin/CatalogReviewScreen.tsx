@@ -168,6 +168,7 @@ export const CatalogReviewScreen: React.FC = () => {
             activeOpacity={0.85}
             style={[styles.btn, styles.btnApprove, busy && styles.btnBusy]}
             disabled={busy}
+            accessibilityState={{ disabled: busy, busy: busy }}
             onPress={() => decide(row, 'approve')}
             accessibilityRole="button"
             accessibilityLabel={translateTemplate('Approve {x0}', language, { x0: row.name })}
@@ -179,6 +180,7 @@ export const CatalogReviewScreen: React.FC = () => {
             activeOpacity={0.85}
             style={[styles.btn, styles.btnReject, busy && styles.btnBusy]}
             disabled={busy}
+            accessibilityState={{ disabled: busy, busy: busy }}
             onPress={() => decide(row, 'reject')}
             accessibilityRole="button"
             accessibilityLabel={translateTemplate('Reject {x0}', language, { x0: row.name })}

@@ -141,7 +141,12 @@ export const CategoryDeepDiveScreen: React.FC = () => {
         .rpc('get_store_catalogue', {
           p_store_id: primaryStore.id,
           p_category_id: null,
-          p_search: null,
+          /* Scope to the shelf we arrived on. The RPC caps at 60 rows ordered by
+           * category, so on a shop with more than 60 listings a shelf further down
+           * the order returned nothing and the grid looked empty. Searching by the
+           * category name returns that shelf's rows only, so every tile opens into
+           * its own products however large the catalogue grows. */
+          p_search: arrivalCategory.length > 0 ? arrivalCategory : null,
           p_limit: 60,
           p_offset: 0,
         })
@@ -168,7 +173,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
               : null,
         })),
       };
-    }, [fallbackRows]),
+    }, [fallbackRows, arrivalCategory]),
   });
 
   const { rows, offlineFallback } = dive.data;

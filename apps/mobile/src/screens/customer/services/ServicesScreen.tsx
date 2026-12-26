@@ -653,6 +653,7 @@ export const ServicesScreen: React.FC = () => {
                           <Pressable
                             onPress={() => acceptQuote(r.id, q.id)}
                             disabled={busyQuoteId !== null}
+                            accessibilityState={{ disabled: busyQuoteId !== null }}
                             accessibilityRole="button"
                             accessibilityLabel={translateTemplate('Accept quote {x0}', language, {
                               x0: rupees(q.price_paise),

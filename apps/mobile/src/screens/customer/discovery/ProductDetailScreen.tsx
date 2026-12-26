@@ -76,6 +76,7 @@ import { PdpNutritionCard } from '@/features/catalog/pdp/PdpNutritionCard';
 import { PdpSellerCard } from '@/features/catalog/pdp/PdpSellerCard';
 import { PdpTrustStrip } from '@/features/catalog/pdp/PdpTrustStrip';
 import { PdpSimilarRail, type RailItem } from '@/features/catalog/pdp/PdpSimilarRail';
+import { railFromRecentlyViewed } from '@/features/recentlyViewed/recentlyViewed';
 import { PdpStickyBar } from '@/features/catalog/pdp/PdpStickyBar';
 import { BottomSheetModal } from '@/shared/ui';
 import { offerSheetStyles, styles, stylesSocial } from './productDetailStyles';
@@ -160,6 +161,8 @@ export const ProductDetailScreen: React.FC = () => {
   const customerCity = useAppStore((s) => s.zone.city);
   const addToCart = useAppStore((s) => s.addToCart);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
+  const recordProductView = useAppStore((s) => s.recordProductView);
+  const recentlyViewed = useAppStore((s) => s.recentlyViewed);
 
   const [product, setProduct] = useState<ProductDetailInput>(
     params.product ?? { ...FALLBACK_PRODUCT, description: t.pdFallbackDesc },
@@ -173,6 +176,48 @@ export const ProductDetailScreen: React.FC = () => {
   const [offers, setOffers] = useState<ShopOffer[]>([]);
   const [siblings, setSiblings] = useState<PackOption[]>([]);
   const [similar, setSimilar] = useState<RailItem[]>([]);
+
+  /* Record the view once a *real* product is on screen — the fallback carries a
+     placeholder id, and history must never hold it. */
+  useEffect(() => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(product.product_id))
+      return;
+    recordProductView({
+      productId: product.product_id,
+      storeId: product.store_id,
+      name: product.name,
+      unitLabel: product.unit_label,
+      sellingPricePaise: product.selling_price_paise,
+      mrpPaise: product.mrp_paise,
+      imageUrl: product.image_url ?? null,
+      availableToSell: product.available_to_sell,
+    });
+  }, [
+    product.product_id,
+    product.store_id,
+    product.name,
+    product.unit_label,
+    product.selling_price_paise,
+    product.mrp_paise,
+    product.image_url,
+    product.available_to_sell,
+    recordProductView,
+  ]);
+
+  const recentRail = useMemo<RailItem[]>(
+    () =>
+      railFromRecentlyViewed(recentlyViewed, product.product_id).map((p) => ({
+        productId: p.productId,
+        storeId: p.storeId,
+        name: p.name,
+        unitLabel: p.unitLabel,
+        sellingPricePaise: p.sellingPricePaise,
+        mrpPaise: p.mrpPaise,
+        imageUrl: p.imageUrl,
+        availableToSell: p.availableToSell,
+      })),
+    [recentlyViewed, product.product_id],
+  );
   const [loading, setLoading] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [nutritionOpen, setNutritionOpen] = useState(false);
@@ -952,6 +997,17 @@ export const ProductDetailScreen: React.FC = () => {
           formatPrice={priceTag}
           addLabel={t.pdAdd}
         />
+
+        {recentRail.length > 0 ? (
+          <PdpSimilarRail
+            title={t.pdRecentlyViewed}
+            items={recentRail}
+            onOpen={openRailItem}
+            onAdd={addRailItem}
+            formatPrice={priceTag}
+            addLabel={t.pdAdd}
+          />
+        ) : null}
       </ScrollView>
 
       <PdpStickyBar

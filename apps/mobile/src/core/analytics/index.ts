@@ -17,4 +17,11 @@ export {
 export { EVENT_NAMES } from './events.ts';
 export type { EventName, EventPayloads, AnalyticsEvent } from './events.ts';
 export type { AnalyticsSink } from './analytics.ts';
-export { trackAddToCart, trackProductView, trackSearch } from './productEvents.ts';
+export {
+  trackAddToCart,
+  trackCheckoutStarted,
+  trackOrderPlaced,
+  trackPaymentFailed,
+  trackProductView,
+  trackSearch,
+} from './productEvents.ts';

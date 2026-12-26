@@ -311,6 +311,7 @@ export const PropertyComposeSheet: React.FC<Props> = ({ visible, onClose, onPost
               <Pressable
                 onPress={() => void addPhoto()}
                 disabled={photoState === 'busy' || photos.length >= 4}
+                accessibilityState={{ disabled: photoState === 'busy' || photos.length >= 4 }}
                 accessibilityRole="button"
                 accessibilityLabel={t.propertyComposePhoto}
                 style={styles.photoButton}
@@ -329,6 +330,7 @@ export const PropertyComposeSheet: React.FC<Props> = ({ visible, onClose, onPost
               <Pressable
                 onPress={() => void submit()}
                 disabled={state === 'posting'}
+                accessibilityState={{ disabled: state === 'posting' }}
                 accessibilityRole="button"
                 accessibilityLabel={t.propertyComposeSubmit}
                 style={styles.primaryButton}

@@ -199,6 +199,13 @@ export interface TranslationDictionary {
   addrSearchOsm: string;
   addrRecipient: string;
   addrPhone: string;
+  addrErrSearchShort: string;
+  addrErrNoMatch: string;
+  addrErrLookupDown: string;
+  addrErrLine1: string;
+  addrErrPhone: string;
+  addrErrPincode: string;
+  addrErrSave: string;
   addrHouse: string;
   addrLandmark: string;
   addrInstructions: string;
@@ -396,6 +403,19 @@ export interface TranslationDictionary {
   opsBoardTitle: string;
   opsToggleDarkStoreA11y: string;
   opsToggleP1A11y: string;
+  adminFunnelTitle: string;
+  adminFunnelWindow: string;
+  adminFunnelDaysWithData: string;
+  adminFunnelEmpty: string;
+  adminFunnelLoading: string;
+  adminFunnelError: string;
+  adminFunnelRetry: string;
+  adminFunnelViewed: string;
+  adminFunnelAdded: string;
+  adminFunnelCheckout: string;
+  adminFunnelOrdered: string;
+  adminFunnelMisses: string;
+  adminFunnelPayFailures: string;
   opsNoExceptions: string;
   opsReassignRider: string;
   opsMarkResolved: string;
@@ -963,8 +983,10 @@ export interface TranslationDictionary {
   rvNeedStars: string;
   rvSignIn: string;
   rvOffline: string;
+  rvFailed: string;
   rvAlready: string;
   pdSimilarPicks: string;
+  pdRecentlyViewed: string;
   pdAdd: string;
   pdAddToBasket: string;
   pdNotifyMe: string;
@@ -2152,6 +2174,16 @@ export interface TranslationDictionary {
   homeFoodTitle: string;
   homeFoodNote: string;
   apFoodPick: string;
+  /** Master-catalogue picker (the general shelf, not only food). */
+  apMasterPick: string;
+  apMasterSearch: string;
+  apMasterEmpty: string;
+
+  /* ── Top app switcher ── */
+  appGrocery: string;
+  appFood: string;
+  appServices: string;
+  appReuse: string;
   apFoodSearch: string;
   apFoodNone: string;
 
@@ -2195,6 +2227,8 @@ export interface TranslationDictionary {
   cartItemsEtaChip: string;
   cartFreeUnlockedSave: string;
   cartIfUnavailable: string;
+  cartUndoRemoved: string;
+  cartUndoAction: string;
   cartSendSimilar: string;
   cartSubToggleA11y: string;
   cartHaveCoupon: string;
@@ -2379,6 +2413,83 @@ export interface TranslationDictionary {
   rkDetailVerified: string;
   rkDetailUnderReview: string;
   rkSignOutTitle: string;
+  reusePhotosLabel: string;
+  reusePhotoAdd: string;
+  reusePhotoRemove: string;
+  reusePhotoUploading: string;
+  reusePhotoFailed: string;
+  reuseMyListings: string;
+  reuseMyListingsN: string;
+  reuseMyListingsEmpty: string;
+  reuseMyListingsLoadFailed: string;
+  reuseStillAvailable: string;
+  reuseMarkSold: string;
+  reuseStatusLive: string;
+  reuseStatusPaused: string;
+  reuseStatusSold: string;
+  reuseStillAvailableOk: string;
+  reuseMarkSoldOk: string;
+  reuseMyListingFailed: string;
+  reuseDealDone: string;
+  reuseDealDoneNote: string;
+  reuseHandoverShowPin: string;
+  reuseHandoverPinNote: string;
+  reuseHandoverReceived: string;
+  reuseHandoverEnterPin: string;
+  reuseHandoverPinPlaceholder: string;
+  reuseHandoverConfirm: string;
+  reuseHandoverCancel: string;
+  reuseHandoverWaitingBuyer: string;
+  reuseHandoverWaitingSeller: string;
+  reuseHandoverFailed: string;
+  reuseHandoverWorking: string;
+  reusePinWrong: string;
+  reusePinLocked: string;
+  reusePinNoPin: string;
+  reuseReportListing: string;
+  reuseReportSold: string;
+  reuseReportWrongPhoto: string;
+  reuseReportNoAnswer: string;
+  reuseReportScam: string;
+  reuseReportSent: string;
+  reuseReportFailed: string;
+  apvReuseReportsQueue: string;
+  apvReuseReportsQueueA11y: string;
+  reuseReportsEmpty: string;
+  reuseReportsFailed: string;
+  reuseReportsKeep: string;
+  reuseReportsRemove: string;
+  reuseReportsKept: string;
+  reuseReportsRemoved: string;
+  reuseReportsActionFailed: string;
+  reuseSellerView: string;
+  reuseSellerSheetTitle: string;
+  reuseSellerSince: string;
+  reuseSellerDealsDone: string;
+  reuseSellerReviewsTitle: string;
+  reuseSellerNoReviews: string;
+  reuseSellerRating: string;
+  reuseSellerNoListings: string;
+  reuseSellerLoadFailed: string;
+  reuseReviewTitle: string;
+  reuseReviewTagOnTime: string;
+  reuseReviewTagAsDescribed: string;
+  reuseReviewTagPolite: string;
+  reuseReviewTagCareful: string;
+  reuseReviewBodyPlaceholder: string;
+  reuseReviewSubmit: string;
+  reuseReviewSent: string;
+  reuseReviewFailed: string;
+  reuseReviewAlready: string;
+  reuseReviewStarA11y: string;
+  reuseRentPickStart: string;
+  reuseRentStartToday: string;
+  reuseRentStartTomorrow: string;
+  reuseRentDaysLabel: string;
+  reuseRentOneDay: string;
+  reuseRentDays: string;
+  reuseRentTotalLabel: string;
+  reuseRentDealLine: string;
 }
 
 /**
@@ -2395,6 +2506,7 @@ export interface TranslationDictionary {
  * legacy phrases while the picker said otherwise. Optional is what let that
  * happen, so it is required now: a missing Marwari string is a compile error.
  */
+
 export type UiTranslation = { hi: string; 'hi-Latn': string; mwr: string };
 
 export type TranslationKey = keyof TranslationDictionary;

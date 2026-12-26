@@ -58,10 +58,20 @@ export async function pickAndUploadPropertyPhoto(): Promise<PhotoOutcome> {
   const asset = picked.assets[0];
   if (!asset.base64) return { status: 'failed' };
   const ext = asset.uri.toLowerCase().endsWith('.png') ? 'png' : 'jpg';
+  const bytes = decodeBase64(asset.base64);
+  if (bytes.byteLength === 0) return { status: 'failed' };
 
   try {
+    /* The presigner requires the exact byte size and signs it into the URL: R2 refuses
+     * a PUT whose body is any other length. Without `size_bytes` the request failed
+     * validation before an upload URL was ever handed out. */
     const { data, error } = await supabase.functions.invoke('r2-presign-upload', {
-      body: { purpose: 'property_photo', content_type: `image/${ext}`, file_ext: ext },
+      body: {
+        purpose: 'property_photo',
+        content_type: `image/${ext}`,
+        file_ext: ext,
+        size_bytes: bytes.byteLength,
+      },
     });
     const presign = data as {
       upload_url?: string;
@@ -72,8 +82,11 @@ export async function pickAndUploadPropertyPhoto(): Promise<PhotoOutcome> {
 
     const put = await fetch(presign.upload_url, {
       method: 'PUT',
-      headers: { 'Content-Type': `image/${ext}` },
-      body: decodeBase64(asset.base64),
+      headers: {
+        'Content-Type': `image/${ext}`,
+        'Content-Length': String(bytes.byteLength),
+      },
+      body: bytes,
     });
     if (!put.ok) return { status: 'failed' };
 

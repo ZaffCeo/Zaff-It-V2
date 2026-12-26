@@ -732,6 +732,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               <Pressable
                 onPress={() => void confirmProposal(p)}
                 disabled={confirmingId === p.id}
+                accessibilityState={{ disabled: confirmingId === p.id }}
                 style={({ pressed }) => [styles.proposalConfirm, pressed && { opacity: 0.9 }]}
                 accessibilityRole="button"
                 accessibilityLabel={tr.zaffyChatConfirmA11y}
@@ -894,6 +895,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
               void send(t, null);
             }}
             disabled={sending || input.trim().length === 0}
+            accessibilityState={{ disabled: sending || input.trim().length === 0 }}
             style={({ pressed }) => [
               styles.sendBtn,
               (pressed || sending || input.trim().length === 0) && { opacity: 0.6 },
@@ -1011,6 +1013,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                     <Pressable
                       onPress={() => void joinWaitlist()}
                       disabled={waitlistBusy}
+                      accessibilityState={{ disabled: waitlistBusy, busy: waitlistBusy }}
                       style={styles.waitlistBtn}
                       accessibilityRole="button"
                       accessibilityLabel={tr.zaffyWaitlistBtn}

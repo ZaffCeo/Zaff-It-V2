@@ -135,6 +135,14 @@ export function ShopByCategorySection({
     navigation.navigate('CategoryDeepDive', { category });
   };
 
+  /* Home lists only the shelves a customer can buy from today. A tile with no
+   * catalogue yet (pharmacy, beauty, the whole Same-Day tier) wears a "Soon" pill
+   * on the full Shop By Category screen, but on the fastest screen it reads as an
+   * unfinished shop. The full screen still lists every shelf, so discovery is kept
+   * and the promise stays honest. */
+  const kwickLive = KWICK_CATEGORIES.filter((tile) => !NOT_LIVE_TILE_IDS.has(tile.id));
+  const sameDayLive = SAME_DAY_CATEGORIES.filter((tile) => !NOT_LIVE_TILE_IDS.has(tile.id));
+
   return (
     <>
       <SectionHead
@@ -165,7 +173,7 @@ export function ShopByCategorySection({
       />
 
       <CategoryGrid
-        tiles={KWICK_CATEGORIES}
+        tiles={kwickLive}
         density="compact"
         layout="row"
         bleed
@@ -177,23 +185,27 @@ export function ShopByCategorySection({
       />
 
       {/* ── 2. Same Day Delivery ────────────────────────────────────────── */}
-      <TierHeading
-        title={t.homeTierSameDayTitle}
-        badge={t.tierSameDayBadge}
-        a11y={`${t.homeTierSameDayTitle}, ${t.tierSameDayBadge}`}
-      />
+      {sameDayLive.length > 0 ? (
+        <>
+          <TierHeading
+            title={t.homeTierSameDayTitle}
+            badge={t.tierSameDayBadge}
+            a11y={`${t.homeTierSameDayTitle}, ${t.tierSameDayBadge}`}
+          />
 
-      <CategoryGrid
-        tiles={SAME_DAY_CATEGORIES}
-        density="compact"
-        layout="row"
-        bleed
-        t={t}
-        accent={TIER_ACCENTS['same-day']}
-        soonLabel={t.shopSoonChip}
-        showSoonBadge={false}
-        onSelectTile={onTile}
-      />
+          <CategoryGrid
+            tiles={sameDayLive}
+            density="compact"
+            layout="row"
+            bleed
+            t={t}
+            accent={TIER_ACCENTS['same-day']}
+            soonLabel={t.shopSoonChip}
+            showSoonBadge={false}
+            onSelectTile={onTile}
+          />
+        </>
+      ) : null}
     </>
   );
 }

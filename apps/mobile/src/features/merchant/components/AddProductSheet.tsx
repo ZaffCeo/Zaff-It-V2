@@ -37,6 +37,8 @@ import { useAddProduct } from '@/features/merchant/hooks/useAddProduct';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
 import { FoodDishPicker } from './FoodDishPicker';
+import { MasterCataloguePicker } from './MasterCataloguePicker';
+import { withBusy } from '@/shared/utils/withBusy';
 import { styles } from './addProductSheetStyles';
 
 type Dict = ReturnType<typeof getTranslation>;
@@ -84,6 +86,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
   const [onHand, setOnHand] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [foodDishId, setFoodDishId] = useState<string | null>(null);
+  const [masterId, setMasterId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [errorCode, setErrorCode] = useState<AddProductErrorCode | null>(null);
@@ -98,6 +101,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
     setOnHand('');
     setCategoryId(null);
     setFoodDishId(null);
+    setMasterId(null);
     setSaved(false);
     setErrorCode(null);
   }, []);
@@ -108,22 +112,26 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
   }, [onClose, reset]);
 
   const handleSave = useCallback(async () => {
-    setSaving(true);
     setErrorCode(null);
-    const result = await api.create({
-      storeId,
-      name,
-      mrpRupees: mrp,
-      priceRupees: price,
-      unitLabel: unit,
-      onHand,
-      categoryId,
-      foodDishId,
-    });
-    setSaving(false);
+    const result = await withBusy(setSaving, async () =>
+      api.create({
+        storeId,
+        name,
+        mrpRupees: mrp,
+        priceRupees: price,
+        unitLabel: unit,
+        onHand,
+        categoryId,
+        foodDishId,
+      }),
+    );
 
     if (!result.ok) {
-      setErrorCode(result.errorCode ?? 'unknown');
+      setErrorCode('unknown');
+      return;
+    }
+    if (!result.value.ok) {
+      setErrorCode(result.value.errorCode ?? 'unknown');
       return;
     }
     setSaved(true);
@@ -135,6 +143,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
     setOnHand('');
     setCategoryId(null);
     setFoodDishId(null);
+    setMasterId(null);
   }, [api, categoryId, foodDishId, mrp, name, onHand, onSaved, price, storeId, unit]);
 
   /* Two shops on one account is rare but real (a second counter, a godown); the
@@ -157,6 +166,28 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
               <ActivityIndicator color={BRAND_COLORS.goldenYellow} />
             ) : (
               <>
+                <MasterCataloguePicker
+                  items={api.masterItems}
+                  selectedId={masterId}
+                  onSelect={(item) => {
+                    if (item === null) {
+                      setMasterId(null);
+                      return;
+                    }
+                    /* Prefill the form from the shared product: same name and
+                       category means the save reuses that product (and its photo)
+                       instead of inventing one with no image. */
+                    setMasterId(item.product_id);
+                    setFoodDishId(null);
+                    setName(item.name);
+                    setUnit(item.unit_label);
+                    setMrp(String(Math.round(item.mrp_paise / 100)));
+                    setPrice(String(Math.round(item.selling_price_paise / 100)));
+                    setCategoryId(item.category_id);
+                  }}
+                  disabled={saving}
+                />
+
                 {/* The master catalogue first: a food item starts from the
                     dish the platform already knows, not from a blank name. */}
                 <FoodDishPicker

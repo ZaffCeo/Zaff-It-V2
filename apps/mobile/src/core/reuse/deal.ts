@@ -24,8 +24,21 @@ export type ThreadParty = { buyer_id: string; seller_id: string };
 /** A pending offer as the strip needs it: which row, and how much. */
 export type PendingOffer = { id: string; amount_paise: number; status: string };
 
-/** A deal as the strip needs it: which row, how much, and whether it is still held. */
-export type LiveDeal = { id: string; amount_paise: number; status: string };
+/**
+ * A deal as the strip needs it: which row, how much, whether it is still held, and
+ * for a rental the dates and deposit from `reuse_rentals` (migration 253).
+ */
+export type LiveDeal = {
+  id: string;
+  amount_paise: number;
+  status: string;
+  deal_kind?: string | null;
+  deposit_paise?: number | null;
+  starts_on?: string | null;
+  days?: number | null;
+};
+
+export type DealRole = 'buyer' | 'seller' | 'none';
 
 export type DealStrip =
   | { kind: 'none' }
@@ -34,7 +47,19 @@ export type DealStrip =
   /** The buyer is waiting on the seller. */
   | { kind: 'waiting'; amountPaise: number }
   /** A deal exists for this conversation. */
-  | { kind: 'deal'; dealId: string; amountPaise: number; settled: boolean };
+  | {
+      kind: 'deal';
+      dealId: string;
+      amountPaise: number;
+      settled: boolean;
+      /** Whose side of the handover the signed-in customer is on. */
+      role: DealRole;
+      /** `sale` or `rent`. A rental shows its dates and deposit beside the amount. */
+      dealKind: string;
+      depositPaise: number;
+      startsOn: string | null;
+      rentalDays: number | null;
+    };
 
 /** Which side of the conversation the signed-in customer is on. */
 export function roleOf(
@@ -65,9 +90,15 @@ export function dealStrip(input: {
       kind: 'deal',
       dealId: deal.id,
       amountPaise: deal.amount_paise,
-      /* `held` is the one state where the money is still waiting on a handshake; every
-       * other status (released, returned, cancelled…) is a finished story. */
+      /* `held` means "agreed, handover not confirmed yet" — no money moves in ReUse,
+       * the customer pays at handover. `released` (both sides confirmed the handover)
+       * and every other status (returned, cancelled…) are a finished story. */
       settled: deal.status !== 'held',
+      role,
+      dealKind: deal.deal_kind ?? 'sale',
+      depositPaise: deal.deposit_paise ?? 0,
+      startsOn: deal.starts_on ?? null,
+      rentalDays: deal.days ?? null,
     };
   }
 
@@ -85,4 +116,24 @@ export function dealStrip(input: {
 /** Is this strip an action the customer can take right now? */
 export function isActionable(strip: DealStrip): boolean {
   return strip.kind === 'accept';
+}
+
+/** A handover PIN is exactly four digits; anything else is not a guess to send. */
+export function pinLooksValid(pin: string): boolean {
+  return /^\d{4}$/.test(pin);
+}
+
+/** Why a handover RPC said no, in the three cases the customer can act on. */
+export type HandshakeProblem = 'wrong' | 'locked' | 'no_pin' | 'generic';
+
+/**
+ * Map the database's `reason` to a message. `reuse_verify_handshake` and
+ * `reuse_handshake_issue` return `{ ok: false, reason }` rather than raising, so the
+ * screen never has to show a raw error string or guess from an HTTP code.
+ */
+export function handshakeProblem(reason: string | null | undefined): HandshakeProblem {
+  if (reason === 'wrong') return 'wrong';
+  if (reason === 'locked') return 'locked';
+  if (reason === 'no_pin') return 'no_pin';
+  return 'generic';
 }

@@ -345,7 +345,7 @@ export function PaymentMethodsPage({
                     disabled={busy}
                     onPress={() => selectUpiTile(tile)}
                     accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
+                    accessibilityState={{ selected: active, disabled: busy, busy }}
                     accessibilityLabel={tileLabel}
                     style={({ pressed }) => [
                       styles.appTile,
@@ -466,7 +466,7 @@ export function PaymentMethodsPage({
             disabled={busy}
             onPress={() => setMoreOpen((open) => !open)}
             accessibilityRole="button"
-            accessibilityState={{ expanded: moreOpen }}
+            accessibilityState={{ expanded: moreOpen, disabled: busy, busy }}
             accessibilityLabel={t.payMoreWays}
             style={({ pressed }) => [styles.moreRow, pressed && styles.pressed]}
           >
@@ -494,7 +494,12 @@ export function PaymentMethodsPage({
                     setWalletOpen((open) => !open);
                   }}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: selectedKey === 'wallet', expanded: walletOpen }}
+                  accessibilityState={{
+                    selected: selectedKey === 'wallet',
+                    expanded: walletOpen,
+                    disabled: busy,
+                    busy,
+                  }}
                   accessibilityLabel={t.paySheetWallets}
                   style={({ pressed }) => [
                     styles.tile,
@@ -522,7 +527,7 @@ export function PaymentMethodsPage({
                   disabled={busy}
                   onPress={() => setSelectedKey('card')}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: selectedKey === 'card' }}
+                  accessibilityState={{ selected: selectedKey === 'card', disabled: busy, busy }}
                   accessibilityLabel={t.payCardEmi}
                   style={({ pressed }) => [
                     styles.tile,
@@ -562,7 +567,11 @@ export function PaymentMethodsPage({
                   disabled={busy}
                   onPress={() => setSelectedKey('netbanking')}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: selectedKey === 'netbanking' }}
+                  accessibilityState={{
+                    selected: selectedKey === 'netbanking',
+                    disabled: busy,
+                    busy,
+                  }}
                   accessibilityLabel={t.payNetBanking}
                   style={({ pressed }) => [
                     styles.tile,
@@ -600,7 +609,7 @@ export function PaymentMethodsPage({
                           setSelectedWallet(wallet.id);
                         }}
                         accessibilityRole="button"
-                        accessibilityState={{ selected: active }}
+                        accessibilityState={{ selected: active, disabled: busy, busy }}
                         accessibilityLabel={wallet.brand}
                         style={({ pressed }) => [
                           styles.walletRow,

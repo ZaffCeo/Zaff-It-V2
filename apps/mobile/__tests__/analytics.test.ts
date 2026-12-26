@@ -22,7 +22,7 @@ import { EVENT_NAMES } from '../src/core/analytics/events.ts';
 beforeEach(() => resetAnalyticsForTests());
 
 test('the vocabulary is short and every name is tracked the same way', () => {
-  assert.equal(EVENT_NAMES.length, 6, 'keep the vocabulary small enough to read');
+  assert.equal(EVENT_NAMES.length, 8, 'keep the vocabulary small enough to read');
 });
 
 test('an event lands in the buffer and reaches the sink', () => {
