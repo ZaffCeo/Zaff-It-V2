@@ -59,6 +59,7 @@ import {
 } from '@/core/reuse/deal';
 import { formatPaise } from '@/store/useAppStore';
 import { ReuseHandoverStrip } from './ReuseHandoverStrip';
+import { ReuseReviewStrip } from './ReuseReviewStrip';
 import type { CustomerStackParamList } from '@/navigation/types';
 
 /** The conversation so far, oldest first. Offline or signed out is an empty list. */
@@ -98,12 +99,27 @@ async function fetchDealStrip(threadId: string, userId: string | null): Promise<
 
   const dealReply = await supabase
     .from('reuse_deals')
-    .select('id, amount_paise, status')
+    .select('id, amount_paise, status, deal_kind, deposit_paise')
     .eq('listing_id', thread.listing_id)
     .eq('buyer_id', thread.buyer_id)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
+
+  /* A rental deal carries its dates from `reuse_rentals` (253). The rental row is
+   * written by the accept RPC, so it exists for every dated reservation. */
+  let deal = (dealReply.data ?? null) as LiveDeal | null;
+  if (deal && deal.deal_kind === 'rent') {
+    const rentalReply = await supabase
+      .from('reuse_rentals')
+      .select('starts_on, days')
+      .eq('deal_id', deal.id)
+      .maybeSingle();
+    const rental = (rentalReply.data ?? null) as { starts_on?: string; days?: number } | null;
+    if (rental) {
+      deal = { ...deal, starts_on: rental.starts_on ?? null, days: rental.days ?? null };
+    }
+  }
 
   const offerReply = await supabase
     .from('reuse_offers')
@@ -117,7 +133,7 @@ async function fetchDealStrip(threadId: string, userId: string | null): Promise<
   return dealStrip({
     role,
     offer: (offerReply.data ?? null) as PendingOffer | null,
-    deal: (dealReply.data ?? null) as LiveDeal | null,
+    deal,
   });
 }
 
@@ -320,13 +336,20 @@ export const ReuseChatThreadScreen: React.FC = () => {
             </Text>
           </View>
         ) : strip.kind === 'deal' ? (
-          <ReuseHandoverStrip
-            dealId={strip.dealId}
-            amountPaise={strip.amountPaise}
-            role={strip.role}
-            settled={strip.settled}
-            onRefresh={refreshStrip}
-          />
+          <>
+            <ReuseHandoverStrip
+              dealId={strip.dealId}
+              amountPaise={strip.amountPaise}
+              role={strip.role}
+              settled={strip.settled}
+              dealKind={strip.dealKind}
+              depositPaise={strip.depositPaise}
+              startsOn={strip.startsOn}
+              rentalDays={strip.rentalDays}
+              onRefresh={refreshStrip}
+            />
+            {strip.settled ? <ReuseReviewStrip dealId={strip.dealId} /> : null}
+          </>
         ) : null}
 
         {failed ? <Text style={styles.failed}>{t.reuseChatFailed}</Text> : null}

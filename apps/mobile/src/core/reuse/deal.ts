@@ -24,8 +24,19 @@ export type ThreadParty = { buyer_id: string; seller_id: string };
 /** A pending offer as the strip needs it: which row, and how much. */
 export type PendingOffer = { id: string; amount_paise: number; status: string };
 
-/** A deal as the strip needs it: which row, how much, and whether it is still held. */
-export type LiveDeal = { id: string; amount_paise: number; status: string };
+/**
+ * A deal as the strip needs it: which row, how much, whether it is still held, and
+ * for a rental the dates and deposit from `reuse_rentals` (migration 253).
+ */
+export type LiveDeal = {
+  id: string;
+  amount_paise: number;
+  status: string;
+  deal_kind?: string | null;
+  deposit_paise?: number | null;
+  starts_on?: string | null;
+  days?: number | null;
+};
 
 export type DealRole = 'buyer' | 'seller' | 'none';
 
@@ -43,6 +54,11 @@ export type DealStrip =
       settled: boolean;
       /** Whose side of the handover the signed-in customer is on. */
       role: DealRole;
+      /** `sale` or `rent`. A rental shows its dates and deposit beside the amount. */
+      dealKind: string;
+      depositPaise: number;
+      startsOn: string | null;
+      rentalDays: number | null;
     };
 
 /** Which side of the conversation the signed-in customer is on. */
@@ -79,6 +95,10 @@ export function dealStrip(input: {
        * and every other status (returned, cancelled…) are a finished story. */
       settled: deal.status !== 'held',
       role,
+      dealKind: deal.deal_kind ?? 'sale',
+      depositPaise: deal.deposit_paise ?? 0,
+      startsOn: deal.starts_on ?? null,
+      rentalDays: deal.days ?? null,
     };
   }
 

@@ -487,6 +487,43 @@ export const sheetStyles = StyleSheet.create({
     color: WARM.offer,
     marginTop: SPACING.xs,
   },
+  /* Rent dates: two rows of 44dp chips and a live total. A rental needs dates in a
+     shape a thumb can pick on a bus — five day counts and today/tomorrow. */
+  rentLabel: { ...TYPOGRAPHY.labelMd, color: WARM.ink, marginTop: SPACING.md },
+  rentRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginTop: SPACING.xs },
+  rentChip: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    backgroundColor: WARM.surface,
+  },
+  rentChipActive: { borderColor: WARM.cta, backgroundColor: WARM.ctaSoft },
+  rentChipText: { ...TYPOGRAPHY.bodySm, color: WARM.ink },
+  rentChipTextActive: { color: WARM.cta, fontWeight: '700' },
+  rentTotalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: SPACING.md,
+  },
+  rentTotalLabel: { ...TYPOGRAPHY.bodySm, color: WARM.muted },
+  rentTotalValue: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
+  sellerLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    minHeight: 44,
+    marginTop: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    backgroundColor: WARM.surface,
+  },
+  sellerLinkText: { ...TYPOGRAPHY.labelMd, color: WARM.ink, flex: 1 },
 });
 
 /* ---------------------------------------------------------------------------

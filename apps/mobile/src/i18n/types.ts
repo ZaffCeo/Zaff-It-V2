@@ -2428,6 +2428,34 @@ export interface TranslationDictionary {
   reuseReportsKept: string;
   reuseReportsRemoved: string;
   reuseReportsActionFailed: string;
+  reuseSellerView: string;
+  reuseSellerSheetTitle: string;
+  reuseSellerSince: string;
+  reuseSellerDealsDone: string;
+  reuseSellerReviewsTitle: string;
+  reuseSellerNoReviews: string;
+  reuseSellerRating: string;
+  reuseSellerNoListings: string;
+  reuseSellerLoadFailed: string;
+  reuseReviewTitle: string;
+  reuseReviewTagOnTime: string;
+  reuseReviewTagAsDescribed: string;
+  reuseReviewTagPolite: string;
+  reuseReviewTagCareful: string;
+  reuseReviewBodyPlaceholder: string;
+  reuseReviewSubmit: string;
+  reuseReviewSent: string;
+  reuseReviewFailed: string;
+  reuseReviewAlready: string;
+  reuseReviewStarA11y: string;
+  reuseRentPickStart: string;
+  reuseRentStartToday: string;
+  reuseRentStartTomorrow: string;
+  reuseRentDaysLabel: string;
+  reuseRentOneDay: string;
+  reuseRentDays: string;
+  reuseRentTotalLabel: string;
+  reuseRentDealLine: string;
 }
 
 /**

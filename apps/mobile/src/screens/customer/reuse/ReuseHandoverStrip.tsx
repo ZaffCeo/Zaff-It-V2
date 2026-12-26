@@ -35,6 +35,7 @@ import {
   type DealRole,
   type HandshakeProblem,
 } from '@/core/reuse/deal';
+import { prettyDate } from '@/core/reuse/final/reuseFinal';
 import { sellerStyles as S } from './reuseSellerStyles';
 
 type IssueResult = { ok?: boolean; pin?: string; reason?: string } | null;
@@ -74,8 +75,22 @@ export const ReuseHandoverStrip: React.FC<{
   amountPaise: number;
   role: DealRole;
   settled: boolean;
+  dealKind?: string;
+  depositPaise?: number;
+  startsOn?: string | null;
+  rentalDays?: number | null;
   onRefresh: () => Promise<void> | void;
-}> = ({ dealId, amountPaise, role, settled, onRefresh }) => {
+}> = ({
+  dealId,
+  amountPaise,
+  role,
+  settled,
+  dealKind = 'sale',
+  depositPaise = 0,
+  startsOn = null,
+  rentalDays = null,
+  onRefresh,
+}) => {
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);
   const [pin, setPin] = useState<string | null>(null);
@@ -86,6 +101,21 @@ export const ReuseHandoverStrip: React.FC<{
   const [waiting, setWaiting] = useState(false);
 
   const amount = formatPaise(amountPaise, { trimZeros: true });
+  /* A rental says which days it covers and what deposit rides on it, so the deal
+   * strip never shows a bare amount for a thing that has to come back. */
+  const rentLine =
+    dealKind === 'rent' && startsOn && rentalDays
+      ? [
+          t.reuseRentDealLine
+            .replace('{days}', String(rentalDays))
+            .replace('{date}', prettyDate(startsOn, language)),
+          depositPaise > 0
+            ? t.reuseDeposit.replace('{price}', formatPaise(depositPaise, { trimZeros: true }))
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : null;
 
   useEffect(() => {
     if (problem) announce(problemText(language, problem));
@@ -145,6 +175,7 @@ export const ReuseHandoverStrip: React.FC<{
             {t.reuseDealDone} · {amount}
           </Text>
           <Text style={S.handoverNote}>{t.reuseDealDoneNote}</Text>
+          {rentLine ? <Text style={S.handoverNote}>{rentLine}</Text> : null}
         </View>
       </View>
     );
@@ -157,6 +188,7 @@ export const ReuseHandoverStrip: React.FC<{
           {t.reuseDealLive} · {amount}
         </Text>
         <Text style={S.handoverNote}>{t.reuseDealNote}</Text>
+        {rentLine ? <Text style={S.handoverNote}>{rentLine}</Text> : null}
       </View>
 
       {role === 'buyer' ? (

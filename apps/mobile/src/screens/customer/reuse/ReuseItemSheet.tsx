@@ -36,6 +36,14 @@ import {
   priceLine,
   type ReuseListing,
 } from '@/core/reuse/reuseModel';
+import {
+  RENT_DAY_OPTIONS,
+  RENT_START_OFFSETS,
+  rentalProblem,
+  rentalTotalPaise,
+  startDateIso,
+} from '@/core/reuse/final/reuseFinal';
+import { ReuseSellerSheet } from './ReuseSellerSheet';
 import { sheetStyles as styles } from './reuseStyles';
 
 type Props = {
@@ -71,6 +79,10 @@ export const ReuseItemSheet: React.FC<Props> = ({
   const [sent, setSent] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [reportState, setReportState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  /* A rental needs dates before it can be reserved: start day and how many days. */
+  const [rentDays, setRentDays] = useState<number>(3);
+  const [rentStartOffset, setRentStartOffset] = useState<number>(0);
+  const [sellerOpen, setSellerOpen] = useState(false);
 
   const rupees = (paise: number) => formatINR(paise, { trimZeros: true });
 
@@ -84,7 +96,14 @@ export const ReuseItemSheet: React.FC<Props> = ({
   if (!listing) return null;
 
   const asking = listing.price_paise ?? listing.rent_per_day_paise;
-  const chips = offerPresets(listing);
+  const isRent = listing.deal === 'rent' && listing.rent_per_day_paise !== null;
+  /* A rental is reserved by dates, never by a bare price chip. */
+  const chips = isRent ? [] : offerPresets(listing);
+  const rentStart = startDateIso(rentStartOffset);
+  const rentTotal = isRent
+    ? rentalTotalPaise(listing.rent_per_day_paise ?? 0, rentDays)
+    : (asking ?? 0);
+  const rentIssue = isRent ? rentalProblem(listing, rentDays, rentStart) : null;
   const photo = firstAsset(listing.image_paths) ?? listing.image_url;
   const km = distanceLabel(listing.km ?? null, t.reuseMetres, t.reuseKilometres);
 
@@ -139,7 +158,11 @@ export const ReuseItemSheet: React.FC<Props> = ({
     setReportState(ok ? 'sent' : 'failed');
   };
 
-  const send = async (amountPaise: number, kind: 'offer' | 'reserve') => {
+  const send = async (
+    amountPaise: number,
+    kind: 'offer' | 'reserve',
+    rental?: { starts_on: string; days: number },
+  ) => {
     if (!isSupabaseConfigured() || !userId) {
       onDone(t.reuseSignIn);
       return;
@@ -152,6 +175,7 @@ export const ReuseItemSheet: React.FC<Props> = ({
         buyer_id: userId,
         amount_paise: amountPaise,
         kind,
+        ...(rental ?? {}),
       }),
     );
     if (!result.ok || result.value.error) {
@@ -256,6 +280,71 @@ export const ReuseItemSheet: React.FC<Props> = ({
               </View>
             ) : (
               <>
+                {isRent ? (
+                  <>
+                    <Text style={styles.rentLabel}>{t.reuseRentPickStart}</Text>
+                    <View style={styles.rentRow}>
+                      {RENT_START_OFFSETS.map((offset) => {
+                        const active = rentStartOffset === offset;
+                        const label =
+                          offset === 0 ? t.reuseRentStartToday : t.reuseRentStartTomorrow;
+                        return (
+                          <Pressable
+                            key={offset}
+                            onPress={() => setRentStartOffset(offset)}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: active }}
+                            accessibilityLabel={label}
+                            style={[styles.rentChip, active ? styles.rentChipActive : null]}
+                          >
+                            <Text
+                              style={[
+                                styles.rentChipText,
+                                active ? styles.rentChipTextActive : null,
+                              ]}
+                            >
+                              {label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <Text style={styles.rentLabel}>{t.reuseRentDaysLabel}</Text>
+                    <View style={styles.rentRow}>
+                      {RENT_DAY_OPTIONS.map((days) => {
+                        const active = rentDays === days;
+                        const label =
+                          days === 1
+                            ? t.reuseRentOneDay
+                            : t.reuseRentDays.replace('{n}', String(days));
+                        return (
+                          <Pressable
+                            key={days}
+                            onPress={() => setRentDays(days)}
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: active }}
+                            accessibilityLabel={label}
+                            style={[styles.rentChip, active ? styles.rentChipActive : null]}
+                          >
+                            <Text
+                              style={[
+                                styles.rentChipText,
+                                active ? styles.rentChipTextActive : null,
+                              ]}
+                            >
+                              {label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                    <View style={styles.rentTotalRow}>
+                      <Text style={styles.rentTotalLabel}>{t.reuseRentTotalLabel}</Text>
+                      <Text style={styles.rentTotalValue}>{rupees(rentTotal)}</Text>
+                    </View>
+                  </>
+                ) : null}
+
                 {chips.length > 0 ? (
                   <>
                     <Text style={styles.label}>{t.reuseOfferPrompt}</Text>
@@ -279,17 +368,26 @@ export const ReuseItemSheet: React.FC<Props> = ({
 
                 {asking !== null ? (
                   <Pressable
-                    disabled={busy}
-                    accessibilityState={{ disabled: busy, busy: busy }}
-                    onPress={() => void send(asking, 'reserve')}
+                    disabled={busy || (isRent && rentIssue !== null)}
+                    accessibilityState={{
+                      disabled: busy || (isRent && rentIssue !== null),
+                      busy: busy,
+                    }}
+                    onPress={() =>
+                      void send(
+                        rentTotal,
+                        'reserve',
+                        isRent ? { starts_on: rentStart, days: rentDays } : undefined,
+                      )
+                    }
                     accessibilityRole="button"
-                    accessibilityLabel={listing.deal === 'rent' ? t.reuseReserve : t.reuseBuyNow}
+                    accessibilityLabel={isRent ? t.reuseReserve : t.reuseBuyNow}
                     style={styles.primaryButton}
                   >
                     <Text style={styles.primaryText}>
-                      {listing.deal === 'rent' ? t.reuseReserve : t.reuseBuyNow}
+                      {isRent ? t.reuseReserve : t.reuseBuyNow}
                     </Text>
-                    <Text style={styles.primaryAmount}>{rupees(asking)}</Text>
+                    <Text style={styles.primaryAmount}>{rupees(rentTotal)}</Text>
                   </Pressable>
                 ) : null}
               </>
@@ -313,6 +411,19 @@ export const ReuseItemSheet: React.FC<Props> = ({
               <Ionicons name="chatbubble-ellipses-outline" size={18} color={WARM.cta} />
               <Text style={styles.chatButtonText}>{t.reuseChatStart}</Text>
             </Pressable>
+
+            {userId && listing.seller_id !== userId ? (
+              <Pressable
+                onPress={() => setSellerOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t.reuseSellerView}
+                style={styles.sellerLink}
+              >
+                <Ionicons name="person-circle-outline" size={20} color={WARM.cta} />
+                <Text style={styles.sellerLinkText}>{t.reuseSellerView}</Text>
+                <Ionicons name="chevron-forward" size={16} color={WARM.muted} />
+              </Pressable>
+            ) : null}
 
             {others.length > 0 && onPick ? (
               <>
@@ -404,6 +515,15 @@ export const ReuseItemSheet: React.FC<Props> = ({
           </ScrollView>
         </View>
       </View>
+      <ReuseSellerSheet
+        visible={sellerOpen}
+        sellerId={listing.seller_id}
+        onClose={() => setSellerOpen(false)}
+        onPick={(next) => {
+          setSellerOpen(false);
+          onPick?.(next);
+        }}
+      />
     </Modal>
   );
 };
