@@ -30,6 +30,31 @@ export type PillStatus =
   /** Nothing is in flight, but the basket cannot be checked out as it stands. */
   | 'blocked';
 
+/**
+ * The glyph the status disc shows, which must agree with the words beside it.
+ *
+ * Measured on the export: the disc painted a **green tick** while the status line
+ * read "Checking…", because the disc's base style was the verified ink and only
+ * `blocked` / `offline` overrode it. A tick is the pill's claim that the server
+ * has priced this basket; on a basket whose quote is still in flight it is a
+ * claim the pill cannot make, in colour rather than words.
+ */
+export function pillStatusGlyph(
+  status: PillStatus,
+): 'checkmark' | 'time-outline' | 'cloud-offline-outline' | 'alert' {
+  switch (status) {
+    case 'verified':
+      return 'checkmark';
+    case 'offline':
+      return 'cloud-offline-outline';
+    case 'blocked':
+      return 'alert';
+    case 'syncing':
+    default:
+      return 'time-outline';
+  }
+}
+
 /** The six dictionary keys the pill reads. */
 export interface PillCopyDictionary {
   itemsInCart: string;

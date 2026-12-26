@@ -12,7 +12,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import type { PillStatus } from './pillCopy';
-import { PILL_STATUS_INK, PILL_TEXT, PILL_TYPE } from './pillTheme';
+import { PILL_COUNT_MIN_WIDTH, PILL_STATUS_INK, PILL_TEXT, PILL_TYPE } from './pillTheme';
 
 export interface PillSummaryProps {
   /** "3 Items". */
@@ -55,9 +55,10 @@ export function PillSummary({
 
 const styles = StyleSheet.create({
   col: {
-    /* Never wider than what is left between the discs and the money. */
+    /* Never narrower than the count needs; the row may not spend the primary
+       fact on decoration (see PILL_COUNT_MIN_WIDTH for the measurement). */
     flexShrink: 1,
-    minWidth: 0,
+    minWidth: PILL_COUNT_MIN_WIDTH,
     marginLeft: 9,
     justifyContent: 'center',
   },

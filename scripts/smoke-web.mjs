@@ -313,6 +313,120 @@ async function assertAddControlsCarryTheWord(page, failures, tag, expected) {
 }
 
 /**
+ * The basket capsule must not spend the count on decoration.
+ *
+ * Measured on the export at 390dp with five lines in the basket: the count line
+ * had 27dp of a 366dp capsule and painted "5…", the status line painted "Ch…",
+ * because three discs and a "+N" chip together took 87dp of the 338dp interior.
+ * A truncated primary fact is not a density trade - it is a bug that a
+ * screenshot shows and no unit test can.
+ *
+ * This gate adds six lines, then asserts on the rendered capsule, at 385dp and at
+ * 360dp: the count reads as a whole number of items, no text node is clipped, and
+ * the gold CTA ends inside the capsule.
+ */
+async function assertCartPillFits(page, failures, tag) {
+  for (let i = 0; i < 6; i += 1) {
+    const added = await page.evaluate(() => {
+      const control = [...document.querySelectorAll('[role="button"],button')].find(
+        (el) =>
+          /^add /i.test(el.getAttribute('aria-label') || '') &&
+          !/decrease|increase/i.test(el.getAttribute('aria-label') || ''),
+      );
+      if (!control) return false;
+      control.click();
+      return true;
+    });
+    if (!added) break;
+    await new Promise((resolve) => setTimeout(resolve, 220));
+  }
+  await new Promise((resolve) => setTimeout(resolve, 700));
+
+  const read = () =>
+    page.evaluate(() => {
+      const pill = [...document.querySelectorAll('div')]
+        .filter((el) => {
+          const text = el.textContent || '';
+          const box = el.getBoundingClientRect();
+          /* The basket *screen* also says "Your Basket ... In basket" over a
+            69dp bar, so the capsule is identified by its shape and its money:
+            one row, 60dp, where the count and a rupee total share a line. */
+          return (
+            /Basket/.test(text) &&
+            /Item/.test(text) &&
+            /₹/.test(text) &&
+            !/Your Basket/.test(text) &&
+            box.height > 50 &&
+            box.height < 75
+          );
+        })
+        .sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+      if (!pill) return null;
+      const box = pill.getBoundingClientRect();
+      const texts = [...pill.querySelectorAll('*')]
+        .filter((el) => (el.textContent || '').trim().length > 0 && el.children.length === 0)
+        .map((el) => ({
+          text: (el.textContent || '').trim(),
+          clipped: el.scrollWidth > el.clientWidth + 1,
+        }));
+      const count = texts.find((t) => /\d/.test(t.text) && /Item/i.test(t.text));
+      const gold = [...pill.querySelectorAll('*')]
+        .map((el) => ({ el, bg: getComputedStyle(el).backgroundColor }))
+        .filter((v) => /rgb\(2[0-9]{2}, 1[5-9][0-9], [0-9]{1,2}\)/.test(v.bg))
+        .map((v) => v.el.getBoundingClientRect())
+        .sort((a, b) => b.width - a.width)[0];
+      return {
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+        count: count ? count.text : null,
+        countClipped: count ? count.clipped : true,
+        clipped: texts.filter((t) => t.clipped).map((t) => t.text.slice(0, 18)),
+        ctaInset: gold ? Math.round(box.right - gold.right) : null,
+        labels: texts.map((t) => t.text).join(' | '),
+      };
+    });
+
+  const viewport = page.viewport();
+  const at385 = await read();
+  await page.setViewport({ ...viewport, width: 360 });
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  const at360 = await read();
+  await page.setViewport(viewport);
+  await new Promise((resolve) => setTimeout(resolve, 600));
+
+  for (const [label, m] of [
+    ['385', at385],
+    ['360', at360],
+  ]) {
+    if (!m) {
+      failures.push(`${tag} cart-pill@${label}: no capsule rendered with a basket open`);
+      continue;
+    }
+    if (!m.count || !/^\d+ Items?$/.test(m.count)) {
+      failures.push(`${tag} cart-pill@${label}: count reads "${m.count ?? ''}"`);
+    }
+    if (m.countClipped) {
+      failures.push(`${tag} cart-pill@${label}: the count is clipped ("${m.count ?? ''}")`);
+    }
+    const otherClipped = m.clipped.filter((t) => t !== m.count);
+    if (otherClipped.length > 0) {
+      failures.push(
+        `${tag} cart-pill@${label}: clipped text ${otherClipped.join(', ')} in a ${m.width}dp capsule`,
+      );
+    }
+    if (m.ctaInset !== null && m.ctaInset < 8) {
+      failures.push(`${tag} cart-pill@${label}: CTA ${m.ctaInset}dp from the capsule edge`);
+    }
+    if (m.count && !m.countClipped && otherClipped.length === 0) {
+      console.log(
+        `[smoke-web] ${tag} cart-pill@${label}: "${m.labels}" in ${m.width}x${m.height}dp, ` +
+          `CTA inset ${m.ctaInset}dp`,
+      );
+    }
+  }
+}
+
+/**
  * Every rendered word on the home screen has to clear WCAG AA against what is
  * actually behind it.
  *
@@ -1176,6 +1290,15 @@ async function main() {
     if (switched < EXPECT.minTabsSwitched) {
       failures.push(`only ${switched}/${EXPECT.minTabsSwitched} tabs switched`);
     }
+
+    /*
+     * Last, because it adds six lines: the basket capsule then sits over the dock
+     * and would swallow the tab taps above. The loop ends on Home, so the feed is
+     * the screen this measures.
+     */
+    await tapTab(page, 'Home');
+    await sleep(1_800);
+    await assertCartPillFits(page, failures, 'en');
 
     if (consoleErrors.length) {
       failures.push(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`);

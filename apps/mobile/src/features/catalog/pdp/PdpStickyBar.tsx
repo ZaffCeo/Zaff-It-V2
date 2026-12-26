@@ -20,6 +20,8 @@ type Props = {
   addLabel: string;
   viewBasketLabel: string;
   addA11y: string;
+  /** Read aloud once the CTA has become "View Basket" — the label must follow the verb. */
+  viewBasketA11y?: string;
   notifyLabel: string;
   alertOnLabel: string;
   decA11y: string;
@@ -40,6 +42,7 @@ export const PdpStickyBar: React.FC<Props> = ({
   addLabel,
   viewBasketLabel,
   addA11y,
+  viewBasketA11y,
   notifyLabel,
   alertOnLabel,
   decA11y,
@@ -110,7 +113,10 @@ export const PdpStickyBar: React.FC<Props> = ({
       <Pressable
         onPress={inCartQty > 0 ? onViewBasket : onAdd}
         accessibilityRole="button"
-        accessibilityLabel={addA11y}
+        /* The visible verb flips to "View Basket" once the line is in the basket;
+           the spoken label used to stay on "Add to Basket", so VoiceOver offered
+           the add action and delivered a navigation. */
+        accessibilityLabel={inCartQty > 0 ? (viewBasketA11y ?? addA11y) : addA11y}
         style={styles.barCta}
       >
         <Ionicons

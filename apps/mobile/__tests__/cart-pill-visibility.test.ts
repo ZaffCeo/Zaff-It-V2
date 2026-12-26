@@ -491,6 +491,21 @@ test('sold-out lines outrank the minimum-order shortfall', () => {
   assert.equal(both.statusLabel, '1 unavailable');
 });
 
+/*
+ * The disc beside the status line is a claim in colour: a green tick says "the
+ * server priced this". Measured on the export, a basket whose quote was still in
+ * flight showed the tick over "Checking…".
+ */
+test('the status disc never claims more than the status line', () => {
+  assert.equal(copy.pillStatusGlyph('verified'), 'checkmark');
+  assert.equal(copy.pillStatusGlyph('syncing'), 'time-outline');
+  assert.equal(copy.pillStatusGlyph('offline'), 'cloud-offline-outline');
+  assert.equal(copy.pillStatusGlyph('blocked'), 'alert');
+  for (const status of ['syncing', 'offline', 'blocked'] as const) {
+    assert.notEqual(copy.pillStatusGlyph(status), 'checkmark', `${status} must not tick`);
+  }
+});
+
 test('a zone with no threshold says nothing about delivery', () => {
   const plain = copy.buildPillLabels({
     copy: T,

@@ -66,7 +66,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { MOTION } from '@zaff-it/shared/tokens';
 import type { ViewInstance } from 'react-native';
 import type { ThumbnailEntry } from '../cartThumbnails';
-import type { PillLabels } from '../pill/pillCopy';
+import { pillStatusGlyph, type PillLabels } from '../pill/pillCopy';
 import { PillSaddleShell } from '../pill/PillSaddleShell';
 import { PillThumbnails } from '../pill/PillThumbnails';
 import { PillSummary } from '../pill/PillSummary';
@@ -86,10 +86,8 @@ export interface StickyCartPillProps {
    * prints the estimate mark — see `PillTotals`.
    */
   verifiedTotal: boolean;
-  /** The most recently touched products, newest first, at most three. */
+  /** The most recently touched products, newest first; the capsule shows two. */
   thumbnails?: readonly ThumbnailEntry[];
-  /** Unique products that do not fit in the discs, rendered as "+N". */
-  overflowCount?: number;
   onPressCta: () => void;
   /** Row-level press: the whole capsule opens the basket too. */
   onPress?: () => void;
@@ -122,7 +120,6 @@ export function StickyCartPill({
   labels,
   verifiedTotal,
   thumbnails = [],
-  overflowCount = 0,
   onPressCta,
   onPress,
   density = 'full',
@@ -184,9 +181,21 @@ export function StickyCartPill({
   const micro = pillWidth < 320;
   const scrollCompact = density === 'compact';
   const hideDiscs = scrollCompact || micro;
-  const maxDiscs = narrow ? 2 : 3;
+  /*
+   * Two discs, never three, and no "+N" chip.
+   *
+   * Measured on the export at 390dp with five lines in the basket: three discs
+   * plus the chip took 87 of the capsule's 338dp interior (26%), the count was
+   * squeezed to 27dp and painted "5…", and the status line painted "Ch…". The
+   * chip was also redundant - the count line already says how many products are
+   * in the basket - and it is the chip, not the count, that pays for the extra
+   * disc. Two discs are enough to say "these are your things"; the words on the
+   * left are what the customer is reading.
+   */
+  /* One disc on a 360dp phone: two discs and the count floor together are 41dp
+   * more than the capsule's 308dp interior can hold beside a five-figure total. */
+  const maxDiscs = narrow ? 1 : 2;
   const visibleThumbnails = thumbnails.slice(0, maxDiscs);
-  const hiddenThumbnails = thumbnails.length - visibleThumbnails.length;
 
   /** How far the disc rises above the dock's top edge — the notch is cut for it. */
   const discRise = useMemo(() => notchGeometry(1, 0).discRise, []);
@@ -314,25 +323,14 @@ export function StickyCartPill({
     <View style={[styles.content, { transform: [{ scale: pulse }] }]}>
       <View style={styles.left}>
         <View
-          style={[
-            styles.statusDot,
-            labels.status === 'blocked' && styles.statusDotBlocked,
-            labels.status === 'offline' && styles.statusDotWarn,
-          ]}
+          /* The disc's ink and glyph are both the status's, never a default:
+             a green tick over "Checking…" claims a verified total we do not
+             have. See `pillStatusGlyph`. */
+          style={[styles.statusDot, { backgroundColor: PILL_STATUS_INK[labels.status] }]}
           accessibilityElementsHidden
           importantForAccessibility="no"
         >
-          <Ionicons
-            name={
-              labels.status === 'blocked'
-                ? 'alert'
-                : labels.status === 'offline'
-                  ? 'cloud-offline-outline'
-                  : 'checkmark'
-            }
-            size={12}
-            color={PILL_ACCENT_INK}
-          />
+          <Ionicons name={pillStatusGlyph(labels.status)} size={12} color={PILL_ACCENT_INK} />
         </View>
         <PillSummary
           countLabel={labels.countLabel}
@@ -346,7 +344,9 @@ export function StickyCartPill({
         {hideDiscs ? null : (
           <PillThumbnails
             thumbnails={visibleThumbnails}
-            overflow={overflowCount + hiddenThumbnails}
+            /* The count line carries the number; a "+N" chip beside two discs
+               was a second, smaller way of saying "6 Items" and cost 25dp. */
+            overflow={0}
             puffs={puffs}
             onPuffDone={clearPuff}
             reduceMotion={reduceMotion}
@@ -442,23 +442,16 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 12,
-    backgroundColor: PILL_STATUS_INK.verified,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-  },
-  statusDotBlocked: {
-    backgroundColor: PILL_STATUS_INK.blocked,
-  },
-  statusDotWarn: {
-    backgroundColor: PILL_STATUS_INK.offline,
   },
   right: {
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
-    marginLeft: 10,
-    gap: 8,
+    marginLeft: 8,
+    gap: 6,
     height: PILL_CTA_HEIGHT,
   },
 });

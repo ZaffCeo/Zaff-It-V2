@@ -515,6 +515,11 @@ export const PHRASE_TEMPLATES: Record<string, UiTranslation> = {
     mwr: 'प्रायोजित: {x0}. {x1}',
   },
   'Switch to {x0}': { hi: '{x0} पर जाएँ', 'hi-Latn': '{x0} par jaayein', mwr: '{x0} पर जावो' },
+  'View basket {x0}': {
+    hi: 'बास्केट देखें {x0}',
+    'hi-Latn': 'Basket dekhein {x0}',
+    mwr: 'बास्केट देखो {x0}',
+  },
   'View invoice for {x0}': {
     hi: '{x0} का बिल देखें',
     'hi-Latn': '{x0} ka bill dekhein',

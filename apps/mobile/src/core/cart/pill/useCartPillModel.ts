@@ -216,7 +216,6 @@ export function useCartPillModel(input: {
       labels,
       verifiedTotal: status === 'verified',
       thumbnails: thumbnails.visible,
-      overflowCount: thumbnails.overflow,
       onPressCta: input.onOpenBasket,
       onPress: input.onOpenBasket,
     };
