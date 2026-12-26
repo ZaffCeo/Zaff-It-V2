@@ -343,12 +343,6 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowCardAddLabel: {
-    color: ON_BRAND,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.2,
-  },
   rowCardStepper: {
     flexDirection: 'row',
     alignItems: 'center',

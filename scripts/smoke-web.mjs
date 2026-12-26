@@ -256,6 +256,63 @@ async function assertDockDisc(page, failures, tag) {
 }
 
 /**
+ * Every add-to-cart control shows the verb.
+ *
+ * Measured on the export before this gate existed: home rendered five different
+ * shapes for the one money action, and two of them — the morning rail's and the
+ * expandable slot's — were a bare `+` glyph with no word at all, 30dp and 34dp
+ * wide. A `+` is how a row expands; only a fill and a verb say "this spends
+ * money". The rails now share `AddToCartPill`, and this gate keeps them there:
+ * an add control with no visible text fails the build.
+ */
+async function assertAddControlsCarryTheWord(page, failures, tag, expected) {
+  const found = await page.evaluate(() =>
+    [...document.querySelectorAll('[role="button"],button')]
+      .filter((el) => /^add /i.test(el.getAttribute('aria-label') || ''))
+      .map((el) => {
+        const box = el.getBoundingClientRect();
+        return {
+          label: el.getAttribute('aria-label') || '',
+          text: (el.textContent || '').trim(),
+          w: Math.round(box.width),
+          h: Math.round(box.height),
+        };
+      })
+      .filter((v) => v.w > 0 && v.h > 0),
+  );
+
+  if (found.length === 0) {
+    console.log(`[smoke-web] ${tag} add-controls: none on this screen`);
+    return;
+  }
+  /* An icon glyph is a private-use codepoint, so `textContent` is not empty even
+   * when the control shows no word — strip everything that is not a letter or a
+   * digit before deciding. */
+  const words = found.map((v) => ({ ...v, word: v.text.replace(/[^\p{L}\p{N}]+/gu, '') }));
+  const wordless = words.filter((v) => v.word.length === 0);
+  const wrongWord = words.filter((v) => v.word.length > 0 && !v.word.includes(expected));
+  if (wordless.length > 0) {
+    const shapes = [...new Set(wordless.map((v) => `${v.w}x${v.h}`))].join(', ');
+    failures.push(
+      `${tag}: ${wordless.length} add control(s) with no word (${shapes}) - ` +
+        `example "${wordless[0].label.slice(0, 40)}"`,
+    );
+  }
+  if (wrongWord.length > 0) {
+    failures.push(
+      `${tag}: ${wrongWord.length} add control(s) not using the dictionary verb ` +
+        `"${expected}" - example "${wrongWord[0].text.slice(0, 20)}"`,
+    );
+  }
+  if (wordless.length === 0 && wrongWord.length === 0) {
+    const sizes = [...new Set(found.map((v) => `${v.w}x${v.h}`))].join(', ');
+    console.log(
+      `[smoke-web] ${tag} add-controls: ${found.length} all carry "${expected}" (${sizes})`,
+    );
+  }
+}
+
+/**
  * Every rendered word on the home screen has to clear WCAG AA against what is
  * actually behind it.
  *
@@ -1055,6 +1112,7 @@ async function main() {
     await assertSectionAlignment(page, failures, 'en');
     await assertDockDisc(page, failures, 'en');
     await assertTextContrast(page, failures, 'en');
+    await assertAddControlsCarryTheWord(page, failures, 'en', 'Add');
 
     const metrics = await feedMetrics(page);
     if (!metrics) {

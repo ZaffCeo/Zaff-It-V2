@@ -13,6 +13,41 @@
  * If a pill had no key, or an image source threw, or a stepper rendered for a
  * product that is not in the cart, the tests below are what notice.
  */
+/*
+ * The UI kit's motion primitives pull Reanimated, whose Jest mock resolves a
+ * worklets native module that does not exist under `node`. Same narrow mock as
+ * `feed-shapes`: the add control becomes a real button carrying its verb, and
+ * the rest of the real modules stay real.
+ */
+jest.mock('@/shared/ui', () => {
+  const mockReact = jest.requireActual('react');
+  const mockNative = jest.requireActual('react-native');
+  const addPill = ({
+    label,
+    accessibilityLabel,
+    onPress,
+  }: {
+    label?: string;
+    accessibilityLabel?: string;
+    onPress?: () => void;
+  }) =>
+    mockReact.createElement(
+      mockNative.Pressable,
+      { accessibilityLabel, accessibilityRole: 'button', onPress },
+      mockReact.createElement(mockNative.Text, null, label),
+    );
+  const container =
+    (name: string) =>
+    ({ children, ...rest }: { children?: unknown; [key: string]: unknown }) =>
+      mockReact.createElement(mockNative.View, { testID: name, ...rest }, children as never);
+  return {
+    AddToCartPill: addPill,
+    ProductStage: container('ProductStage'),
+    PopInView: container('PopInView'),
+    BouncePress: container('BouncePress'),
+  };
+});
+
 import { fireEvent, render } from '@testing-library/react-native';
 
 import { BuyAgainRail } from '@/features/home/components/BuyAgainRail';

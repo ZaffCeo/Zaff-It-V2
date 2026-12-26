@@ -37,6 +37,7 @@ const money = (paise: number) => formatINR(paise, { trimZeros: true });
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
+import { getTranslation } from '@/i18n';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
@@ -56,7 +57,7 @@ import { ProductCard } from './ProductCard';
 import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
-import { ProductStage } from '@/shared/ui';
+import { AddToCartPill, ProductStage } from '@/shared/ui';
 
 /** Everything the style blocks need that the screen owns. */
 export interface FeedStyleProps {
@@ -115,6 +116,7 @@ const PriceAndAdd: React.FC<{
   compact?: boolean;
 }> = ({ item, quantity, onAdd, onChangeQuantity, surface, compact = false }) => {
   const language = useAppStore((s) => s.language);
+  const addLabel = getTranslation(language).addBtn;
   const outOfStock = item.available_to_sell <= 0;
   return (
     <View style={compact ? styles.priceRowCompact : styles.priceRow}>
@@ -170,15 +172,11 @@ const PriceAndAdd: React.FC<{
           </Pressable>
         </View>
       ) : (
-        <Pressable
-          onPress={() => onAdd(item)}
-          accessibilityRole="button"
+        <AddToCartPill
+          label={addLabel}
           accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
-          style={styles.addBtn}
-          hitSlop={TOUCH_TARGETS.hitSlopDefault}
-        >
-          <Ionicons name="add" size={18} color={BRAND_COLORS.charcoalBlack} />
-        </Pressable>
+          onPress={() => onAdd(item)}
+        />
       )}
     </View>
   );

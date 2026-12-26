@@ -48,6 +48,7 @@
 import React, { useState, useMemo } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
+import { getTranslation } from '@/i18n';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -66,6 +67,7 @@ import type { CatalogueProduct } from '@zaff-it/shared/types';
 import { formatPaise } from '@zaff-it/shared/money';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 import { DietMark } from '@/features/catalogue/components/DietMark';
+import { AddToCartPill } from '@/shared/ui';
 import { SectionHead } from './SectionHead';
 
 const surface = SURFACE_CREAM;
@@ -217,6 +219,7 @@ const MorningCard: React.FC<{
    * card can fall through to the catalogue art instead of showing nothing. */
   const [failedUpload, setFailedUpload] = useState<string | null>(null);
   const language = useAppStore((s) => s.language);
+  const addLabel = getTranslation(language).addBtn;
   const upload =
     typeof item.image_url === 'string' && item.image_url.length > 0 ? item.image_url : null;
   const catalogueArt = upload ? null : catalogueArtFor(item.name);
@@ -329,15 +332,11 @@ const MorningCard: React.FC<{
             </Pressable>
           </View>
         ) : (
-          <Pressable
-            onPress={() => onAdd(item)}
-            accessibilityRole="button"
+          <AddToCartPill
+            label={addLabel}
             accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
-            hitSlop={7}
-            style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
-          >
-            <Ionicons name="add" size={15} color={BRAND_FAMILY.onBrand} />
-          </Pressable>
+            onPress={() => onAdd(item)}
+          />
         )}
       </View>
     </Pressable>

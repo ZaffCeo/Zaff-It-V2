@@ -42,7 +42,7 @@ import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 import { DietMark } from '@/features/catalogue/components/DietMark';
 import { unitPriceText } from '@/features/catalogue/unitPrice';
 import { brandEyebrow, lowStockCount } from '@/features/home/productCardCopy';
-import { ProductStage } from '@/shared/ui';
+import { AddToCartPill, ProductStage } from '@/shared/ui';
 
 export interface CompactProductCardProps {
   item: CatalogueProduct;
@@ -184,18 +184,11 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
             </Pressable>
           </View>
         ) : (
-          <Pressable
-            onPress={() => onAdd(item)}
-            accessibilityRole="button"
+          <AddToCartPill
+            label={addLabel}
             accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
-            style={[styles.rowCardAdd, { backgroundColor: BRAND_COLORS.goldenYellow }]}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
-          >
-            <Ionicons name="add" size={13} color={BRAND_FAMILY.onBrand} />
-            <Text style={styles.rowCardAddLabel} allowFontScaling={false}>
-              {addLabel}
-            </Text>
-          </Pressable>
+            onPress={() => onAdd(item)}
+          />
         )}
       </View>
     </Pressable>
