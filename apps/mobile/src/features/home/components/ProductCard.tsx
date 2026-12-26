@@ -250,11 +250,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
       <View style={styles.priceRow}>
         <View style={styles.priceLeft}>
-          <Text style={[styles.price, { color: surface.textPrimary }]} allowFontScaling={false}>
+          <Text
+            style={[styles.price, { color: surface.textPrimary }]}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.25}
+          >
             {money(item.selling_price_paise)}
           </Text>
           {item.mrp_paise > item.selling_price_paise ? (
-            <Text style={[styles.mrp, { color: surface.textMuted }]} allowFontScaling={false}>
+            <Text
+              style={[styles.mrp, { color: surface.textMuted }]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.25}
+            >
               {money(item.mrp_paise)}
             </Text>
           ) : null}
