@@ -1,11 +1,19 @@
+/**
+ * Android/iOS Razorpay Standard Checkout via WebView (checkout.js).
+ *
+ * Shows a localized warm-cream loading overlay until checkout.js mounts, catches
+ * script/network load errors cleanly, keeps pending bank verification separated
+ * from declined payments with bounded auto-checks, and presents calm Obsidian &
+ * Gold recovery actions.
+ */
 import React, { useMemo, useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from '@/components/LocalizedText';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { WebView, type WebViewMessageEvent } from 'react-native-webview';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { BRAND_COLORS, SURFACE_CREAM, TYPOGRAPHY, SPACING, RADII } from '@zaff-it/shared/tokens';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { WebView, type WebViewMessageEvent } from 'react-native-webview';
+
+import { Text } from '@/components/LocalizedText';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -17,24 +25,28 @@ import {
   paymentErrorCopy,
   type PaymentErrorInfo,
 } from '@/core/errors/paymentErrors';
-import { formatINR } from '@zaff-it/shared/money';
 import { getTranslation } from '@/i18n';
+import { formatINR } from '@zaff-it/shared/money';
+import {
+  BRAND_COLORS,
+  RADII,
+  SEMANTIC_RAMPS,
+  SPACING,
+  SURFACE_CREAM,
+  TOUCH_TARGETS,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
+import {
+  CARD_RADIUS,
+  CARD_SHADOW,
+  PILL_RADIUS,
+  PILL_SHADOW,
+  TABULAR,
+  WARM,
+} from '@zaff-it/shared/warm';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RazorpayCheckout'>;
 
-/**
- * Android/iOS Razorpay Standard Checkout via WebView (checkout.js).
- *
- * Why WebView and not react-native-razorpay: the native SDK module pins older
- * React Native/new-arch assumptions; on Expo SDK 57 / RN 0.86 the WebView
- * approach uses Razorpay's official web SDK inside an in-app browser with a
- * postMessage bridge, no extra native SDK risk. Payment confirmation remains
- * SERVER-side (razorpay-webhook HMAC) — the WebView result is UX signal only,
- * identical to the web popup flow.
- *
- * UPI intent handling: some payment methods try to open external UPI apps via
- * intent:// URLs — we hand those to the OS from onShouldStartLoadWithRequest.
- */
 export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
   const {
     razorpayOrderId = '',
@@ -45,33 +57,26 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     prefill,
   } = route.params ?? {};
   const clearCart = useAppStore((s) => s.clearCart);
-  /*
-   * Payment chrome follows the customer's language like everything else.
-   *
-   * This screen had no language access at all, and the copy here is what a customer reads
-   * at the two worst moments in the app: the payment did not go through, and the payment
-   * window closed before anything was charged. In both cases the app is asking them to
-   * trust that the order is saved — in a language they may not read.
-   */
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);
-  // Resolved lazily: a production build without EXPO_PUBLIC_RAZORPAY_KEY_ID must
-  // still render this screen (with a clear banner) rather than white-screen.
+
   const checkoutConfigured = isCheckoutConfigured();
   const razorpayKeyId = checkoutConfigured ? getRazorpayKeyId() : '';
-  /*
-   * What went wrong, as a *class* rather than as a sentence. Null while the window
-   * is open. `core/errors/paymentErrors.ts` owns the classification and the wording,
-   * so the two worst moments in the app speak the customer's language and say what
-   * happened to the money — a UPI daily limit used to read exactly like a decline.
-   */
+
   const [failure, setFailure] = useState<PaymentErrorInfo | null>(null);
   const fail = (info: PaymentErrorInfo) => {
     trackPaymentFailed(info.kind);
     setFailure(info);
   };
   const [reloadKey, setReloadKey] = useState(0);
+  const [webLoading, setWebLoading] = useState(true);
+  const [celebrating, setCelebrating] = useState(false);
+  const [confirmingPending, setConfirmingPending] = useState(false);
+  const mountedRef = React.useRef(true);
+
   const failureCopy = failure ? paymentErrorCopy(failure, t) : null;
+  const formattedAmount = formatINR(amountPaise);
+  const headerSubLabel = [orderNumber, formattedAmount].filter(Boolean).join(' · ');
 
   const html = useMemo(
     () =>
@@ -86,9 +91,6 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     [razorpayOrderId, amountPaise, currency, orderNumber, razorpayKeyId, prefill],
   );
 
-  const [celebrating, setCelebrating] = useState(false);
-  const [confirmingPending, setConfirmingPending] = useState(false);
-  const mountedRef = React.useRef(true);
   React.useEffect(() => {
     mountedRef.current = true;
     return () => {
@@ -97,8 +99,6 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
   }, []);
 
   const finishToTracking = () => {
-    // Mirror CartCheckoutScreen's post-payment flow: clear the local basket and
-    // land on order tracking. Webhook remains the payment source of truth.
     clearCart();
     if (orderId) navigation.navigate('OrderTracking', { orderId });
     else navigation.goBack();
@@ -119,14 +119,14 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     } catch {
       return;
     }
+
+    if (data.type === 'checkout_ready') {
+      setWebLoading(false);
+      return;
+    }
+
     if (data.type === 'success') {
-      /*
-       * Server-side verification before any "paid" signal (same rule as web):
-       * the signature is recomputed over the Razorpay order id we stored and
-       * Razorpay's API is asked for the capture. Pending bank confirmation
-       * shows a calm "Confirming your payment..." screen with bounded auto-checks
-       * strictly separated from FAILED.
-       */
+      setWebLoading(false);
       setConfirmingPending(true);
       void (async () => {
         const verifyPayload = {
@@ -164,8 +164,10 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
       })();
       return;
     }
+
     if (data.type === 'failed') {
-      fail(
+      setWebLoading(false);
+      setFailure(
         describePaymentError({
           stage: 'failed',
           code: data.code,
@@ -175,128 +177,184 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
       );
       return;
     }
+
     if (data.type === 'dismissed') {
-      /* Closed the window. Not a failure, and nothing was charged. */
-      fail(describePaymentError({ stage: 'dismissed' }));
+      setWebLoading(false);
+      setFailure(describePaymentError({ stage: 'dismissed' }));
       return;
     }
   };
 
   const retry = () => {
     setFailure(null);
+    setWebLoading(true);
     setReloadKey((k) => k + 1);
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
         <Pressable
-          hitSlop={4}
+          hitSlop={TOUCH_TARGETS.hitSlopDefault}
           onPress={() => navigation.goBack()}
-          style={styles.headerBtn}
+          style={({ pressed }) => [styles.headerBtn, pressed && styles.pressed]}
+          accessibilityRole="button"
           accessibilityLabel={t.a11yBack}
         >
-          <Ionicons name="arrow-back" size={20} color={SURFACE_CREAM.textPrimary} />
+          <Ionicons name="arrow-back" size={20} color={WARM.ink} />
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>{t.paymentSecureTitle}</Text>
-          <Text style={styles.headerSub}>
-            {orderNumber} · {formatINR(amountPaise)}
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {t.paymentSecureTitle}
+          </Text>
+          <Text style={styles.headerSub} numberOfLines={1}>
+            {headerSubLabel}
           </Text>
         </View>
         {razorpayKeyId.startsWith('rzp_test_') ? (
-          // W33 honesty: test-mode keys must be unmistakable on-device
           <View style={styles.testChip} accessibilityLabel={t.paymentTestModeA11y}>
             <Text style={styles.testChipText}>TEST PAYMENT</Text>
           </View>
-        ) : null}
+        ) : (
+          <View style={styles.safeBadge}>
+            <Ionicons name="shield-checkmark" size={13} color={WARM.mintInk} />
+            <Text style={styles.safeBadgeText} numberOfLines={1}>
+              {t.paySecurePayments}
+            </Text>
+          </View>
+        )}
       </View>
 
       {!checkoutConfigured ? (
-        // Fail-closed, but readable. We never open checkout with a test key in a
-        // production build — the customer gets an honest explanation instead of
-        // a crashed screen or a fake payment.
         <View style={styles.stateWrap}>
-          <Ionicons name="alert-circle" size={54} color={BRAND_COLORS.coralRed} />
-          <Text style={styles.stateTitle}>{t.paymentOffTitle}</Text>
-          <Text style={styles.stateSub}>{t.paymentOffBody}</Text>
-          <Pressable
-            onPress={() => finishToTracking()}
-            style={styles.laterBtn}
-            accessibilityRole="button"
-            accessibilityLabel={t.paymentTrackingA11y}
-          >
-            <Text style={styles.laterText}>{t.paymentViewOrder}</Text>
-          </Pressable>
-        </View>
-      ) : confirmingPending ? (
-        <View style={styles.stateWrap} testID="payment-confirming-state">
-          <Ionicons name="hourglass-outline" size={54} color={BRAND_COLORS.goldenYellow} />
-          <Text style={styles.stateTitle}>{t.paymentConfirmingTitle}</Text>
-          <Text style={styles.stateSub}>{t.paymentConfirmingBody}</Text>
-          <Text style={[styles.stateSub, { fontSize: 12, marginTop: 4 }]}>
-            {t.cartSafeGuarantee}
-          </Text>
-        </View>
-      ) : !failure ? (
-        <WebView
-          key={reloadKey}
-          source={{ baseUrl: 'https://checkout.razorpay.com', html }}
-          originWhitelist={['https://*.razorpay.com', 'https://razorpay.com', 'about:*']}
-          javaScriptEnabled
-          domStorageEnabled
-          thirdPartyCookiesEnabled
-          setSupportMultipleWindows={false}
-          onMessage={onMessage}
-          onShouldStartLoadWithRequest={(req) => {
-            // Hand external app switches (UPI intents) to the OS.
-            if (req.url.startsWith('intent://') || req.url.startsWith('upi://')) {
-              void Linking.openURL(req.url).catch(() => undefined);
-              return false;
-            }
-            return true;
-          }}
-          style={styles.webview}
-        />
-      ) : (
-        <View style={styles.stateWrap}>
-          <Ionicons
-            name={
-              failure.kind === 'cancelled' || failure.kind === 'unconfirmed'
-                ? 'information-circle'
-                : 'close-circle'
-            }
-            size={54}
-            color={
-              failure.kind === 'cancelled' || failure.kind === 'unconfirmed'
-                ? BRAND_COLORS.goldenYellow
-                : BRAND_COLORS.coralRed
-            }
-          />
-          <Text style={styles.stateTitle}>{failureCopy?.title}</Text>
-          {/* The body already says whether money moved, so nothing is appended to it. */}
-          <Text style={styles.stateSub}>{failureCopy?.body}</Text>
-          <Pressable
-            onPress={failure.primary === 'retry' ? retry : () => finishToTracking()}
-            style={styles.retryBtn}
-            accessibilityRole="button"
-            accessibilityLabel={failureCopy?.primaryLabel}
-          >
-            <Text style={styles.retryText}>{failureCopy?.primaryLabel}</Text>
-          </Pressable>
-          {/* One primary action. "Check status" IS going to the order, so a second
-              "View order" button under it would be the same tap twice. */}
-          {failure.primary === 'retry' ? (
+          <View style={styles.stateCard}>
+            <View style={[styles.iconCircle, styles.iconCircleDanger]}>
+              <Ionicons name="alert-circle" size={34} color={BRAND_COLORS.coralRed} />
+            </View>
+            <Text style={styles.stateTitle}>{t.paymentOffTitle}</Text>
+            <Text style={styles.stateSub}>{t.paymentOffBody}</Text>
             <Pressable
               onPress={() => finishToTracking()}
-              style={styles.laterBtn}
+              style={({ pressed }) => [styles.laterBtn, pressed && styles.pressed]}
               accessibilityRole="button"
               accessibilityLabel={t.paymentTrackingA11y}
             >
               <Text style={styles.laterText}>{t.paymentViewOrder}</Text>
             </Pressable>
+          </View>
+        </View>
+      ) : confirmingPending ? (
+        <View style={styles.stateWrap} testID="payment-confirming-state">
+          <View style={styles.stateCard}>
+            <View style={[styles.iconCircle, styles.iconCircleGold]}>
+              <ActivityIndicator size="large" color={BRAND_COLORS.goldInkDeep} />
+            </View>
+            <Text style={styles.stateTitle}>{t.paymentConfirmingTitle}</Text>
+            <Text style={styles.stateSub}>{t.paymentConfirmingBody}</Text>
+            <View style={styles.amountBadge}>
+              <Text style={styles.amountBadgeText}>{formattedAmount}</Text>
+            </View>
+            <View style={styles.guaranteePill}>
+              <Ionicons name="shield-checkmark" size={14} color={WARM.mintInk} />
+              <Text style={styles.guaranteeText}>{t.cartSafeGuarantee}</Text>
+            </View>
+          </View>
+        </View>
+      ) : !failure ? (
+        <View style={styles.webviewContainer}>
+          <WebView
+            key={reloadKey}
+            source={{ baseUrl: 'https://checkout.razorpay.com', html }}
+            originWhitelist={['https://*.razorpay.com', 'https://razorpay.com', 'about:*']}
+            javaScriptEnabled
+            domStorageEnabled
+            thirdPartyCookiesEnabled
+            setSupportMultipleWindows={false}
+            onLoadEnd={() => setWebLoading(false)}
+            onError={() => {
+              setWebLoading(false);
+              setFailure(describePaymentError({ stage: 'unconfirmed' }));
+            }}
+            onHttpError={() => {
+              setWebLoading(false);
+              setFailure(describePaymentError({ stage: 'unconfirmed' }));
+            }}
+            onMessage={onMessage}
+            onShouldStartLoadWithRequest={(req) => {
+              if (req.url.startsWith('intent://') || req.url.startsWith('upi://')) {
+                void Linking.openURL(req.url).catch(() => undefined);
+                return false;
+              }
+              return true;
+            }}
+            style={styles.webview}
+          />
+          {webLoading ? (
+            <View style={styles.loadingOverlay} testID="payment-webview-loading">
+              <View style={styles.stateCard}>
+                <View style={[styles.iconCircle, styles.iconCircleGold]}>
+                  <ActivityIndicator size="large" color={BRAND_COLORS.goldInkDeep} />
+                </View>
+                <Text style={styles.stateTitle}>{t.payOpeningSecure}</Text>
+                <View style={styles.amountBadge}>
+                  <Text style={styles.amountBadgeText}>{formattedAmount}</Text>
+                </View>
+                <View style={styles.guaranteePill}>
+                  <Ionicons name="shield-checkmark" size={14} color={WARM.mintInk} />
+                  <Text style={styles.guaranteeText}>{t.cartSafeGuarantee}</Text>
+                </View>
+              </View>
+            </View>
           ) : null}
+        </View>
+      ) : (
+        <View style={styles.stateWrap}>
+          <View style={styles.stateCard}>
+            <View
+              style={[
+                styles.iconCircle,
+                failure.kind === 'cancelled' || failure.kind === 'unconfirmed'
+                  ? styles.iconCircleGold
+                  : styles.iconCircleDanger,
+              ]}
+            >
+              <Ionicons
+                name={
+                  failure.kind === 'cancelled' || failure.kind === 'unconfirmed'
+                    ? 'information-circle'
+                    : 'close-circle'
+                }
+                size={34}
+                color={
+                  failure.kind === 'cancelled' || failure.kind === 'unconfirmed'
+                    ? BRAND_COLORS.goldInkDeep
+                    : BRAND_COLORS.coralRed
+                }
+              />
+            </View>
+            <Text style={styles.stateTitle}>{failureCopy?.title}</Text>
+            <Text style={styles.stateSub}>{failureCopy?.body}</Text>
+            <Pressable
+              onPress={failure.primary === 'retry' ? retry : () => finishToTracking()}
+              style={({ pressed }) => [styles.retryBtn, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel={failureCopy?.primaryLabel}
+            >
+              <Text style={styles.retryText}>{failureCopy?.primaryLabel}</Text>
+              <Ionicons name="arrow-forward" size={16} color={WARM.goldStart} />
+            </Pressable>
+            {failure.primary === 'retry' ? (
+              <Pressable
+                onPress={() => finishToTracking()}
+                style={({ pressed }) => [styles.laterBtn, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={t.paymentTrackingA11y}
+              >
+                <Text style={styles.laterText}>{t.paymentViewOrder}</Text>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
       )}
       {celebrating ? (
@@ -328,8 +386,6 @@ function buildCheckoutHtml(opts: {
     name: 'ZAFF-IT',
     description: `Order ${opts.orderNumber}`,
     theme: { color: BRAND_COLORS.goldenYellow },
-    /* Opens checkout on the tab the customer already chose. Undefined keys are dropped
-     * by JSON.stringify, so an untouched choice leaves checkout as it was. */
     prefill: opts.prefill,
   });
   return `<!doctype html>
@@ -337,21 +393,18 @@ function buildCheckoutHtml(opts: {
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <style>html,body{margin:0;padding:16px;background:${SURFACE_CREAM.background};color:${SURFACE_CREAM.textPrimary};font-family:sans-serif}</style>
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-</head>
-<body>
-<div id="status">Opening the payment window…</div>
 <script>
-  var payload = ${payload};
-  var post = function (obj) {
+  window.__zaffPost = function (obj) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(obj));
   };
-  /*
-   * AUDIT P2: the success path used to rely on rzp.on('payment.dismissed')
-   * and never sent a success message at all, so a real payment inside the
-   * WebView produced no signal. "handler" is the documented success callback;
-   * it also gives us the two values razorpay-verify-payment needs.
-   */
+</script>
+<script src="https://checkout.razorpay.com/v1/checkout.js" onerror="window.__zaffPost({type:'failed',code:'NETWORK_ERROR',description:'script'})"></script>
+</head>
+<body>
+<div id="status"></div>
+<script>
+  var payload = ${payload};
+  var post = window.__zaffPost;
   payload.handler = function (resp) {
     post({
       type: 'success',
@@ -365,11 +418,11 @@ function buildCheckoutHtml(opts: {
     ondismiss: function () { post({ type: 'dismissed' }); }
   };
   try {
+    if (typeof Razorpay === 'undefined') {
+      throw new Error('NETWORK_ERROR');
+    }
     var rzp = new Razorpay(payload);
     rzp.on('payment.failed', function (resp) {
-      /* code + reason + description: the classifier needs all three to tell a UPI
-       * daily limit from a short balance, and the description alone is prose that
-       * Razorpay is free to reword. */
       var err = resp.error || {};
       post({
         type: 'failed',
@@ -379,11 +432,8 @@ function buildCheckoutHtml(opts: {
       });
     });
     rzp.open();
-    document.getElementById('status').style.display = 'none';
+    post({ type: 'checkout_ready' });
   } catch (e) {
-    /* The sheet never opened, so the bank was never asked. The classifier needs
-     * the code, not prose: a startup exception used to arrive as an English
-     * sentence that matched none of the bank wordings. */
     post({ type: 'failed', code: 'CHECKOUT_INIT_ERROR', description: String(e && e.message) });
   }
 </script>
@@ -392,25 +442,22 @@ function buildCheckoutHtml(opts: {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: SURFACE_CREAM.background },
+  safe: { flex: 1, backgroundColor: WARM.canvas },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 10,
-    gap: SPACING.xs,
-    backgroundColor: SURFACE_CREAM.heroTop,
+    paddingHorizontal: SPACING.screenPadding,
+    paddingVertical: SPACING.sm,
+    gap: SPACING.sm,
+    backgroundColor: WARM.surface,
     borderBottomWidth: 1,
-    borderBottomColor: SURFACE_CREAM.creamBorder,
+    borderBottomColor: WARM.sandBorder,
   },
   testChip: {
-    alignSelf: 'flex-start',
-    marginLeft: SPACING.xs,
-    marginBottom: SPACING.xs,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.goldSoftStrong,
+    backgroundColor: WARM.sandTint,
     borderWidth: 1,
     borderColor: BRAND_COLORS.goldPressedText,
   },
@@ -420,61 +467,167 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     color: BRAND_COLORS.goldInkDeep,
   },
+  safeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.mintBg,
+  },
+  safeBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: WARM.mintInk,
+  },
   headerBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: RADII.sm,
+    width: TOUCH_TARGETS.iconButtonSize,
+    height: TOUCH_TARGETS.iconButtonSize,
+    borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: SURFACE_CREAM.surface2,
+    backgroundColor: WARM.canvas,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
   },
-  headerCenter: { flex: 1, marginLeft: 2 },
+  pressed: { opacity: 0.8 },
+  headerCenter: { flex: 1, minWidth: 0 },
   headerTitle: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,
-    fontWeight: '700',
-    color: SURFACE_CREAM.textPrimary,
+    fontWeight: '800',
+    color: WARM.ink,
   },
-  headerSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, color: SURFACE_CREAM.textMuted, marginTop: 1 },
-  webview: { flex: 1, backgroundColor: SURFACE_CREAM.background },
+  headerSub: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    color: WARM.muted,
+    marginTop: 1,
+    ...TABULAR,
+  },
+  webviewContainer: { flex: 1, position: 'relative' },
+  webview: { flex: 1, backgroundColor: WARM.canvas },
+  loadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: WARM.canvas,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: SPACING.xl,
+  },
   stateWrap: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: SPACING.xl,
+  },
+  stateCard: {
+    width: '100%',
+    maxWidth: 380,
+    backgroundColor: WARM.surface,
+    borderRadius: CARD_RADIUS,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    padding: SPACING.xl,
+    alignItems: 'center',
     gap: SPACING.sm,
+    ...CARD_SHADOW,
+  },
+  iconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SPACING.xs,
+  },
+  iconCircleGold: {
+    backgroundColor: WARM.sandTint,
+    borderWidth: 1,
+    borderColor: BRAND_COLORS.goldBorder,
+  },
+  iconCircleDanger: {
+    backgroundColor: SEMANTIC_RAMPS.danger.surface,
   },
   stateTitle: {
-    fontSize: TYPOGRAPHY.headlineLg.fontSize,
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
     fontWeight: '800',
-    color: SURFACE_CREAM.textPrimary,
+    color: WARM.ink,
+    textAlign: 'center',
   },
   stateSub: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
-    lineHeight: 20,
+    lineHeight: 21,
     color: SURFACE_CREAM.textSecondary,
     textAlign: 'center',
   },
+  amountBadge: {
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: PILL_RADIUS,
+    backgroundColor: WARM.sandTint,
+    borderWidth: 1,
+    borderColor: BRAND_COLORS.goldBorder,
+    marginTop: 2,
+  },
+  amountBadgeText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: WARM.ink,
+    ...TABULAR,
+  },
+  guaranteePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.mintBg,
+    marginTop: SPACING.xs,
+  },
+  guaranteeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: WARM.mintInk,
+    textAlign: 'center',
+    flexShrink: 1,
+  },
   retryBtn: {
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    borderRadius: RADII.sm,
+    width: '100%',
+    minHeight: TOUCH_TARGETS.primaryCtaHeight,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.xs,
+    backgroundColor: WARM.ink,
+    borderWidth: 1.5,
+    borderColor: WARM.gold,
+    borderRadius: PILL_RADIUS,
     paddingHorizontal: SPACING.xl,
-    paddingVertical: 12,
     marginTop: SPACING.sm,
+    ...PILL_SHADOW,
   },
   retryText: {
-    color: BRAND_COLORS.charcoalBlack,
+    color: WARM.surface,
     fontWeight: '800',
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
   },
   laterBtn: {
+    width: '100%',
+    minHeight: TOUCH_TARGETS.recommendedSize,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1,
-    borderColor: SURFACE_CREAM.borderStrong,
-    borderRadius: RADII.sm,
+    borderColor: WARM.sandBorder,
+    backgroundColor: WARM.canvas,
+    borderRadius: PILL_RADIUS,
     paddingHorizontal: SPACING.xl,
-    paddingVertical: 12,
   },
   laterText: {
-    color: SURFACE_CREAM.textPrimary,
+    color: WARM.ink,
     fontWeight: '700',
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
   },

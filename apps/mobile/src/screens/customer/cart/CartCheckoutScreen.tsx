@@ -737,11 +737,30 @@ export const CartCheckoutScreen: React.FC = () => {
 
                 <CheckoutFooter
                   amountLabel={formatPaise(payableTotalPaise)}
-                  ctaLabel={isGuest ? t.guestSignInCta : t.payProceedCta}
-                  promptLabel={isGuest ? t.guestSignInCta : t.swipeToPayPrompt}
-                  promptSuffix={isGuest ? '' : t.swipeToPaySuffix}
+                  ctaLabel={
+                    isGuest
+                      ? t.guestSignInCta
+                      : effectivePaymentMethod === 'cod'
+                        ? t.payPlaceCodCta
+                        : t.payProceedCta
+                  }
+                  subLabel={
+                    isGuest
+                      ? t.guestSignInTitle
+                      : effectivePaymentMethod === 'cod'
+                        ? t.codTitle
+                        : t.razorpayTitle
+                  }
+                  waitingLabel={t.payProcessingCta}
+                  mode={isGuest ? 'guest' : effectivePaymentMethod === 'cod' ? 'cod' : 'online'}
                   confirmedLabel={t.swipeToPayConfirmed}
-                  onSubmit={isGuest ? () => navigation.navigate('LoginOtp') : handlePlaceOrder}
+                  onSubmit={
+                    isGuest
+                      ? () => navigation.navigate('LoginOtp')
+                      : effectivePaymentMethod === 'cod'
+                        ? handlePlaceOrder
+                        : paySheet.openSheet
+                  }
                   submitting={submitting}
                   paid={celebrate !== null}
                   blocked={validating || (!isGuest && !hasSelectedAddress)}
@@ -766,9 +785,11 @@ export const CartCheckoutScreen: React.FC = () => {
       <PaymentMethodsPage
         visible={paySheet.open}
         amountLabel={formatPaise(payableTotalPaise)}
-        codEnabled={codAvailability?.available === true}
+        selectedMethod={effectivePaymentMethod}
+        codEnabled={codAvailability?.available !== false}
         codBlockedReason={codAvailability?.reason ?? null}
         submitting={submitting}
+        updatingTotal={validating}
         t={t}
         coins={
           (walletInfo?.balanceCoins ?? 0) > 0

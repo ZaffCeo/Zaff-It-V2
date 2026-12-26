@@ -144,7 +144,7 @@ const SCREEN_LINE_BUDGET = {
   // round 63: 1051 -> 950. The order-submit flow (quote request, PRICE_CHANGED
   // handling, Razorpay hand-off) moved to `placeOrderFlow.ts` and the refused-
   // charge notice to `PriceChangeNotice.tsx` — the screen is layout again.
-  'screens/customer/cart/CartCheckoutScreen.tsx': 819, // extracted CartHeader/CartItemsCard/CartBillCard (950 -> 819)
+  'screens/customer/cart/CartCheckoutScreen.tsx': 830, // extracted CartHeader/CartItemsCard/CartBillCard; merge of main's payment CTA + the a11y pass (819 -> 830)
   // pass 6: ParchiSheet modal out (1181 -> 918)
   // pass 14: CartPreviewSheet + ReplaceBasketModal out (918 -> 790)
   // round 62: 791 -> 803. The catalogue read gained a load watchdog (a request
@@ -185,7 +185,7 @@ const SCREEN_LINE_BUDGET = {
   // refactor today, just the ceiling the other screens already had.
   'screens/customer/reuse/ReUseScreen.tsx': 919,
   'screens/customer/support/ZaffyChatScreen.tsx': 1125,
-  'screens/customer/cart/PaymentMethodsPage.tsx': 932,
+  'screens/customer/cart/PaymentMethodsPage.tsx': 738, // main's fixed-CTA rewrite moved the styles out (932 -> 738)
   'screens/customer/orders/OrderTrackingScreen.tsx': 836,
   'screens/customer/services/MedicineScreen.tsx': 699,
   // 652 -> 608: the Dark Store readiness card moved to AdminReadinessCard so the
