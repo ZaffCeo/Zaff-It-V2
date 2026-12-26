@@ -610,6 +610,7 @@ export const hi: TranslationDictionary = {
   guestSignInTitle: 'साइन इन करें या खाता बनाएँ',
   guestSignInSubtitle: 'अपना कार्ट सुरक्षित रखें, ऑर्डर करें और हर डिलीवरी ट्रैक करें',
   guestSignInCta: 'आगे बढ़ें',
+  cartGuestMethod: 'साइन इन करें',
   guestWalletTitle: 'अपना वॉलेट सक्रिय करें',
   guestWalletSubtitle:
     'आपके Z-वॉलेट में आपके Z-कॉइन और कैशबैक रहते हैं। इसे खोलने और हर ऑर्डर पर कमाना शुरू करने के लिए साइन इन करें।',
@@ -1985,6 +1986,7 @@ export const hi: TranslationDictionary = {
   pdRemoveWishlistA11y: 'पसंदीदा से हटाएँ',
 
   cartItemsEtaChip: '{n} आइटम • 25 मिनट',
+  cartItemsChip: '{n} आइटम',
   cartFreeUnlockedSave: 'मुफ़्त डिलीवरी अनलॉक! आपने {amount} बचाए',
   cartIfUnavailable: 'सामान न मिलने पर:',
   cartUndoRemoved: 'सामान हटा दिया',

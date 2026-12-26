@@ -609,6 +609,7 @@ export const mwr: TranslationDictionary = {
   guestSignInTitle: 'साइन इन करो या खातो बणाओ',
   guestSignInSubtitle: 'आपणो कार्ट सुरक्षित राखो, ऑर्डर करो अर हर डिलीवरी ट्रैक करो',
   guestSignInCta: 'आगे बढ़ो',
+  cartGuestMethod: 'साइन इन करो',
   guestWalletTitle: 'आपणो वॉलेट चालू करो',
   guestWalletSubtitle:
     'थारे Z-वॉलेट में थारे Z-कॉइन अर कॅशबैक रैवे। इसे खोलण अर हर ऑर्डर पर कमाण शुरू करण खातर साइन इन करो।',
@@ -1986,6 +1987,7 @@ export const mwr: TranslationDictionary = {
   pdRemoveWishlistA11y: 'पसंद सूं हटाओ',
 
   cartItemsEtaChip: '{n} आइटम • 25 मिणट',
+  cartItemsChip: '{n} आइटम',
   cartFreeUnlockedSave: 'मुफ़्त डिलीवरी अनलॉक हुई! थे {amount} बचाया',
   cartIfUnavailable: 'चीज नां मिल्यां:',
   cartUndoRemoved: 'चीज हटा दी',

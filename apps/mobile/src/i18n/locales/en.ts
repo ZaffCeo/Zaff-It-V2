@@ -627,6 +627,7 @@ export const en: TranslationDictionary = {
   guestSignInTitle: 'Sign in or create account',
   guestSignInSubtitle: 'Save your cart, place orders and track every delivery',
   guestSignInCta: 'Continue',
+  cartGuestMethod: 'Sign in',
   guestWalletTitle: 'Activate Your Wallet',
   guestWalletSubtitle:
     'Your Z-Wallet holds your Z-Coins and cashback. Sign in to unlock it and start earning on every order.',
@@ -2054,6 +2055,8 @@ export const en: TranslationDictionary = {
   pdRemoveWishlistA11y: 'Remove from wishlist',
 
   cartItemsEtaChip: '{n} Items • 25 min',
+  /** Count without the ETA, for headers too narrow to hold both. */
+  cartItemsChip: '{n} Items',
   cartFreeUnlockedSave: 'Free delivery unlocked! You saved {amount}',
   cartIfUnavailable: 'If unavailable:',
   cartUndoRemoved: 'Item removed',

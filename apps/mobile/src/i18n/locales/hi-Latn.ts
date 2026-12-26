@@ -627,6 +627,7 @@ export const hiLatn: TranslationDictionary = {
   guestSignInTitle: 'Sign in karein ya account banayein',
   guestSignInSubtitle: 'Apna cart save rakhein, order karein aur har delivery track karein',
   guestSignInCta: 'Aage badhein',
+  cartGuestMethod: 'Sign in karein',
   guestWalletTitle: 'Apna Wallet Activate Karein',
   guestWalletSubtitle:
     'Aapke Z-Wallet me aapke Z-Coins aur cashback rehte hain. Ise unlock karne aur har order par kamana shuru karne ke liye sign in karein.',
@@ -2047,6 +2048,7 @@ export const hiLatn: TranslationDictionary = {
   pdRemoveWishlistA11y: 'Pasand se hatao',
 
   cartItemsEtaChip: '{n} Samaan • 25 Min',
+  cartItemsChip: '{n} Samaan',
   cartFreeUnlockedSave: 'Free delivery mil gayi! Aapne {amount} bachaye',
   cartIfUnavailable: 'Agar na mile:',
   cartUndoRemoved: 'Saaman hata diya',

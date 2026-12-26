@@ -787,6 +787,10 @@ export interface TranslationDictionary {
   guestSignInTitle: string;
   guestSignInSubtitle: string;
   guestSignInCta: string;
+  /** The guest checkout bar's method line: "Continue / Sign in" — same slot as
+   * "Cash on Delivery" for the other payment modes, so it must stay a short
+   * noun-ish label. "Sign in or create account" needed 156dp of a 150dp column. */
+  cartGuestMethod: string;
   guestWalletTitle: string;
   guestWalletSubtitle: string;
   guestWalletCta: string;
@@ -2227,6 +2231,7 @@ export interface TranslationDictionary {
 
   /* ── Basket & Smart Checkout (v2.0 Screen 4) ── */
   cartItemsEtaChip: string;
+  cartItemsChip: string;
   cartFreeUnlockedSave: string;
   cartIfUnavailable: string;
   cartUndoRemoved: string;

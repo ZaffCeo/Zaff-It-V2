@@ -427,6 +427,111 @@ async function assertCartPillFits(page, failures, tag) {
 }
 
 /**
+ * The checkout bar must say its whole instruction.
+ *
+ * Measured on the basket screen at 390dp: the guest bar read
+ * "Continue / Sign in or create acco…" — the one line that tells a signed-out
+ * customer what the button will do was 156dp of text in a 150dp column, because
+ * the slot is shared with "Cash on Delivery" and had been given a heading-length
+ * sentence. It now carries a method label ("Sign in"), which is what the other
+ * payment modes put there.
+ */
+async function assertCheckoutBarLegible(page, failures, tag) {
+  const opened = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('[role="button"],[role="tab"],button,a')].find((e) =>
+      /^Basket/.test((e.getAttribute('aria-label') || e.textContent || '').trim()),
+    );
+    if (!el) return false;
+    el.click();
+    return true;
+  });
+  if (!opened) {
+    failures.push(`${tag} checkout-bar: the Basket tab is not in the DOM`);
+    return;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 2_500));
+
+  const read = () =>
+    page.evaluate(() => {
+      const cta = document.querySelector('[data-testid="checkout-pay-button"]');
+      if (!cta) return null;
+      const box = cta.getBoundingClientRect();
+      const texts = [...cta.querySelectorAll('*')]
+        .filter((el) => el.children.length === 0 && (el.textContent || '').trim().length > 0)
+        .map((el) => ({
+          text: (el.textContent || '').trim(),
+          clipped: el.scrollWidth > el.clientWidth + 1,
+          width: Math.round(el.getBoundingClientRect().width),
+          needed: el.scrollWidth,
+        }));
+      /* The screen's own name, which had 126dp at 360dp beside the ETA chip
+         and painted "Your Bas…". */
+      /* Screens stay mounted in the navigation stack, so the heading has to be
+         the one on the visible screen: not inside an aria-hidden subtree, and in
+         the top strip of the viewport. */
+      const heading = [...document.querySelectorAll('[role="heading"], h1')]
+        .filter((el) => (el.textContent || '').trim().length > 0)
+        .filter((el) => !el.closest('[aria-hidden="true"]'))
+        .filter((el) => {
+          const top = el.getBoundingClientRect().top;
+          return top >= 0 && top < 140;
+        })
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+      return {
+        height: Math.round(box.height),
+        labels: texts,
+        amount: texts.find((t) => /₹/.test(t.text))?.text ?? null,
+        heading: heading
+          ? {
+              text: (heading.textContent || '').trim(),
+              clipped: heading.scrollWidth > heading.clientWidth + 1,
+              width: Math.round(heading.getBoundingClientRect().width),
+              needed: heading.scrollWidth,
+            }
+          : null,
+      };
+    });
+
+  const viewport = page.viewport();
+  const at385 = await read();
+  await page.setViewport({ ...viewport, width: 360 });
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  const at360 = await read();
+  await page.setViewport(viewport);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  for (const [label, m] of [
+    ['385', at385],
+    ['360', at360],
+  ]) {
+    if (!m) {
+      failures.push(
+        `${tag} checkout-bar@${label}: no [data-testid="checkout-pay-button"] rendered`,
+      );
+      continue;
+    }
+    if (!m.amount) {
+      failures.push(`${tag} checkout-bar@${label}: the bar shows no amount`);
+    }
+    if (m.heading?.clipped) {
+      failures.push(
+        `${tag} basket-title@${label}: "${m.heading.text}" ${m.heading.width}dp of ${m.heading.needed}dp`,
+      );
+    }
+    const clipped = m.labels.filter((t) => t.clipped);
+    if (clipped.length > 0) {
+      const detail = clipped.map((t) => `"${t.text}" ${t.width}dp of ${t.needed}dp`).join(', ');
+      failures.push(`${tag} checkout-bar@${label}: truncated copy ${detail}`);
+    } else {
+      console.log(
+        `[smoke-web] ${tag} checkout-bar@${label}: "${m.labels.map((t) => t.text).join(' | ')}" ` +
+          `in ${m.height}dp, title "${m.heading?.text ?? '—'}" whole, nothing truncated`,
+      );
+    }
+  }
+}
+
+/**
  * Every rendered word on the home screen has to clear WCAG AA against what is
  * actually behind it.
  *
@@ -1299,6 +1404,7 @@ async function main() {
     await tapTab(page, 'Home');
     await sleep(1_800);
     await assertCartPillFits(page, failures, 'en');
+    await assertCheckoutBarLegible(page, failures, 'en');
 
     if (consoleErrors.length) {
       failures.push(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`);
