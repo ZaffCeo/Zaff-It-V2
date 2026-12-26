@@ -154,6 +154,7 @@ export function ZaffDisc({
   return (
     <Animated.View style={{ transform: [{ translateY }, { scale: press }] }}>
       <Pressable
+        testID="dock-disc"
         onPress={handlePress}
         onLongPress={onLongPress}
         onPressIn={handlePressIn}

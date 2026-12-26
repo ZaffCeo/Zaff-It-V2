@@ -205,6 +205,57 @@ async function assertSectionAlignment(page, failures, tag) {
 }
 
 /**
+ * The raised ZAFF disc has to sit where the notch was cut for it.
+ *
+ * `notchGeometry` cuts a cradle whose top edge is `discRise` above the bar's top
+ * edge and the disc is placed with `top: -discRise` — from the gutter's top edge.
+ * On 2026-12-25 the customer bar's gutter was a bare width with no height, so its
+ * top edge landed on the row's centre line: the disc sat 34dp low, hung 9dp out
+ * of the bottom of the bar, stopped 3dp short of the bottom of a 844dp screen,
+ * and the notch cut for it was empty. Every number here is measured, not assumed:
+ * a screenshot showed the disc "sunk", and geometry said by how much.
+ *
+ * Range rather than equality for the rise: the pill density (which lifts the disc
+ * further) is a legitimate second mode.
+ */
+async function assertDockDisc(page, failures, tag) {
+  const m = await page.evaluate(() => {
+    const disc = document.querySelector('[data-testid="dock-disc"]');
+    const stage = document.querySelector('[data-testid="dock-stage"]');
+    if (!disc || !stage) return null;
+    const d = disc.getBoundingClientRect();
+    const s = stage.getBoundingClientRect();
+    return {
+      rise: Math.round(s.top - d.top),
+      spill: Math.round(d.bottom - s.bottom),
+      offCentre: Math.round(d.left + d.width / 2 - (s.left + s.width / 2)),
+      size: Math.round(d.width),
+      stageHeight: Math.round(s.height),
+    };
+  });
+  if (!m) {
+    failures.push(`${tag}: dock disc or stage not found (testIDs dock-disc / dock-stage)`);
+    return;
+  }
+  if (m.rise < 8) {
+    failures.push(
+      `${tag}: the ZAFF disc rises only ${m.rise}dp above the bar — the notch was cut for ~19dp; ` +
+        "the disc gutter needs the bar's height, not a bare width",
+    );
+  }
+  if (m.spill > -4) {
+    failures.push(`${tag}: the ZAFF disc hangs ${m.spill}dp past the bottom of the bar`);
+  }
+  if (Math.abs(m.offCentre) > 2) {
+    failures.push(`${tag}: the ZAFF disc is ${m.offCentre}dp off the centre of the bar`);
+  }
+  console.log(
+    `[smoke-web] ${tag} dock: disc ${m.size}dp rises ${m.rise}dp, spill ${m.spill}dp, ` +
+      `offCentre ${m.offCentre}dp, stage ${m.stageHeight}dp`,
+  );
+}
+
+/**
  * A translated pass: pick `locale` on onboarding, enter with its call to action,
  * and check the feed's copy. Returns the text it measured; failures are pushed.
  */
@@ -911,6 +962,7 @@ async function main() {
     }
 
     await assertSectionAlignment(page, failures, 'en');
+    await assertDockDisc(page, failures, 'en');
 
     const metrics = await feedMetrics(page);
     if (!metrics) {

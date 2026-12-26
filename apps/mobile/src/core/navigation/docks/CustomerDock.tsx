@@ -505,7 +505,11 @@ export function CustomerDock({
         // silhouette); `box-none` lets taps pass to the screen in that margin.
         pointerEvents="box-none"
       >
-        <View style={[styles.stage, { height: stageHeight }]} pointerEvents="box-none">
+        <View
+          testID="dock-stage"
+          style={[styles.stage, { height: stageHeight }]}
+          pointerEvents="box-none"
+        >
           {/*
             The pill. A plain rounded view, not a path: there is no notch to cut,
             so the sand hairline is a `border` and the shadow is a real RN shadow
@@ -595,8 +599,25 @@ export function CustomerDock({
                 under it. Slightly narrower than the disc: the cradle already
                 takes the visual space. */}
             {discIndex >= 0 ? (
+              /*
+               * The gutter's height is the bar's, not the disc's: `discAnchor`
+               * places the disc at `-discRise` from the gutter's TOP edge, and
+               * the notch was cut expecting the disc's top edge to sit
+               * `discRise` above the bar's top edge (see `notchGeometry`).
+               *
+               * A bare width left the gutter 0dp tall, so `alignItems: 'center'`
+               * on the row put its (zero-height) top edge on the row's centre
+               * line — 34dp down a 68dp bar. The disc then hung 9dp out of the
+               * bottom of the bar, 3dp off the bottom of a 844dp screen, and the
+               * notch cut for it was empty. `StaffDock`'s gutter has had the
+               * height all along (`height: CAPSULE_H`); this is the customer bar
+               * catching up with it.
+               */
               <View
-                style={{ width: isPill ? DISC_SIZE - 6 : DISC_SIZE - 24 }}
+                style={{
+                  width: isPill ? DISC_SIZE - 6 : DISC_SIZE - 24,
+                  height: stageHeight,
+                }}
                 pointerEvents="box-none"
               >
                 {/*
