@@ -259,6 +259,7 @@ export function CustomerDock({
   const pillRef = React.useRef<ViewInstance | null>(null);
 
   const { width: windowWidth } = useWindowDimensions();
+  const [measuredStageWidth, setMeasuredStageWidth] = React.useState(0);
   const safeInsets = useSafeAreaInsets();
 
   /*
@@ -271,11 +272,15 @@ export function CustomerDock({
 
   /*
    * The bar spans the window minus its gutters. `useWindowDimensions` rather than
-   * `onLayout` because the SVG path is derived from the width: an `onLayout`
+   * `onLayout` on native because the SVG path is derived from the width: an `onLayout`
    * measurement would paint the bar one frame late at the wrong size, which is
-   * visible as a flash on every mount and rotation.
+   * visible as a flash on every mount and rotation. On web, the app can live inside
+   * a narrower centred column than the browser window, so `stage`'s laid-out width wins.
    */
-  const barWidth = Math.max(0, windowWidth - BAR_GUTTER * 2);
+  const barWidth =
+    Platform.OS === 'web' && measuredStageWidth > 0
+      ? measuredStageWidth
+      : Math.max(0, windowWidth - BAR_GUTTER * 2);
 
   const geo = useMemo(() => notchGeometry(barWidth, BAR_HEIGHT), [barWidth]);
   const barPath = useMemo(() => buildBarPath(geo), [geo]);
@@ -505,7 +510,19 @@ export function CustomerDock({
         // silhouette); `box-none` lets taps pass to the screen in that margin.
         pointerEvents="box-none"
       >
-        <View style={[styles.stage, { height: stageHeight }]} pointerEvents="box-none">
+        <View
+          testID="dock-stage"
+          onLayout={
+            Platform.OS === 'web'
+              ? (e) => {
+                  const w = e.nativeEvent.layout.width;
+                  if (w > 0) setMeasuredStageWidth((prev) => (Math.abs(prev - w) > 1 ? w : prev));
+                }
+              : undefined
+          }
+          style={[styles.stage, { height: stageHeight }]}
+          pointerEvents="box-none"
+        >
           {/*
             The pill. A plain rounded view, not a path: there is no notch to cut,
             so the sand hairline is a `border` and the shadow is a real RN shadow
@@ -595,8 +612,18 @@ export function CustomerDock({
                 under it. Slightly narrower than the disc: the cradle already
                 takes the visual space. */}
             {discIndex >= 0 ? (
+              /*
+               * Keep the gutter at the full bar height (`stageHeight`): `discAnchor`
+               * positions the disc at `top: -discRise` from the gutter's top edge.
+               * With only `width` and an absolute child, flexbox collapsed the gutter
+               * to 0dp and `alignItems: 'center'` placed it at the 34dp midpoint,
+               * dropping the disc below the bar while leaving the cradle notch empty.
+               */
               <View
-                style={{ width: isPill ? DISC_SIZE - 6 : DISC_SIZE - 24 }}
+                style={{
+                  width: isPill ? DISC_SIZE - 6 : DISC_SIZE - 24,
+                  height: stageHeight,
+                }}
                 pointerEvents="box-none"
               >
                 {/*
