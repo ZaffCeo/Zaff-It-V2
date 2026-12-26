@@ -428,6 +428,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
           <Pressable
             onPress={submit}
             disabled={!canSubmit}
+            accessibilityState={{ disabled: !canSubmit }}
             accessibilityRole="button"
             accessibilityLabel={t.reqSubmitA11y}
             style={({ pressed }) => [

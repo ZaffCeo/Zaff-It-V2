@@ -97,6 +97,7 @@ export const PropertyServiceSheet: React.FC<Props> = ({ kind, onClose }) => {
               <Pressable
                 onPress={() => void submit()}
                 disabled={state === 'sending'}
+                accessibilityState={{ disabled: state === 'sending' }}
                 accessibilityRole="button"
                 accessibilityLabel={t.propertyAskSubmit}
                 style={styles.primaryButton}

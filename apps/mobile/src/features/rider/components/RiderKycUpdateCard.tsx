@@ -197,6 +197,7 @@ export const RiderKycUpdateCard: React.FC<RiderKycUpdateCardProps> = ({
           <Pressable
             onPress={() => void handleSave()}
             disabled={saving}
+            accessibilityState={{ disabled: saving, busy: saving }}
             accessibilityRole="button"
             accessibilityLabel={t.rkSubmitKycBtn}
             style={[

@@ -351,6 +351,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         style={[styles.sosFab, sosSending && { opacity: 0.6 }]}
         onPress={handleSos}
         disabled={sosSending}
+        accessibilityState={{ disabled: sosSending, busy: sosSending }}
         accessibilityRole="button"
         accessibilityLabel={t.rtSosA11y}
       >

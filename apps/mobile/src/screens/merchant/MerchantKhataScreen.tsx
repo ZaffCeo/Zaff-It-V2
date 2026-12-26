@@ -198,6 +198,7 @@ export const MerchantKhataScreen: React.FC = () => {
           accessibilityLabel={t.khRefreshA11y}
           onPress={load}
           disabled={loading}
+          accessibilityState={{ disabled: loading, busy: loading }}
           style={[styles.refreshPill, { borderColor: surface.border }]}
         >
           <Ionicons name="refresh" size={14} color={surface.textSecondary} />

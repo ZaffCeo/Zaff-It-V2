@@ -216,6 +216,7 @@ export const ShoppingListScreen: React.FC = () => {
             accessibilityLabel={t.shoppingListAdd}
             onPress={() => void add()}
             disabled={draft.trim() === '' || busy}
+            accessibilityState={{ disabled: draft.trim() === '' || busy }}
             style={[s.addButton, draft.trim() === '' || busy ? s.addButtonDisabled : null]}
           >
             <Ionicons name="add" size={26} color={BRAND_COLORS.charcoalBlack} />
@@ -260,6 +261,7 @@ export const ShoppingListScreen: React.FC = () => {
                       accessibilityLabel={t.shoppingListMakeCart}
                       onPress={() => void makeCart()}
                       disabled={filling}
+                      accessibilityState={{ disabled: filling }}
                       style={[s.cartButton, filling ? s.cartButtonOff : null]}
                     >
                       <Ionicons name="cart-outline" size={20} color={BRAND_COLORS.charcoalBlack} />

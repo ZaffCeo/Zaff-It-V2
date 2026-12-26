@@ -568,6 +568,7 @@ export const AccountComplianceScreen: React.FC = () => {
                       <Pressable
                         onPress={() => void handleDeletePasskey(pk.id)}
                         disabled={passkeyDeletingId === pk.id}
+                        accessibilityState={{ disabled: passkeyDeletingId === pk.id }}
                         accessibilityRole="button"
                         accessibilityLabel={t.pkRemoveA11y}
                         hitSlop={8}

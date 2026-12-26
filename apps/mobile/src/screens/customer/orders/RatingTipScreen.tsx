@@ -558,6 +558,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           <Pressable
             onPress={() => void submit()}
             disabled={submitting || stars === 0}
+            accessibilityState={{ disabled: submitting || stars === 0 }}
             style={({ pressed }) => [
               styles.submitBtn,
               {

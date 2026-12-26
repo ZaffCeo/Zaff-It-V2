@@ -363,6 +363,7 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
             style={[styles.selfieCta, profile.shiftSelfieVerified && styles.selfieCtaRetake]}
             onPress={() => void handleSelfieGate()}
             disabled={capturingSelfie}
+            accessibilityState={{ disabled: capturingSelfie }}
             accessibilityRole="button"
             accessibilityLabel={profile.shiftSelfieVerified ? t.rkRetakeSelfie : t.rkCaptureSelfie}
           >
@@ -391,6 +392,7 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
         <View style={styles.gateFooter}>
           <TouchableOpacity
             disabled={!canGoOnline || goingOnline}
+            accessibilityState={{ disabled: !canGoOnline || goingOnline }}
             onPress={() => void handleGoOnline()}
             accessibilityRole="button"
             accessibilityLabel={t.rkGoOnlineShift}

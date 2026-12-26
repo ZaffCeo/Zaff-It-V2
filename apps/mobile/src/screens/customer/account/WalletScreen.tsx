@@ -534,6 +534,7 @@ export const WalletScreen: React.FC = () => {
           <Pressable
             onPress={claimFirst500}
             disabled={first500Claiming}
+            accessibilityState={{ disabled: first500Claiming }}
             style={{
               flexDirection: 'row',
               alignItems: 'center',

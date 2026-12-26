@@ -186,6 +186,7 @@ export const RiderApplicationScreen: React.FC = () => {
             <Pressable
               onPress={() => void handleCheckStatus()}
               disabled={checking}
+              accessibilityState={{ disabled: checking, busy: checking }}
               accessibilityRole="button"
               accessibilityLabel={t.raA11yCheckStatus}
               style={[styles.primary, checking && styles.primaryDisabled]}
@@ -316,6 +317,7 @@ export const RiderApplicationScreen: React.FC = () => {
             <Pressable
               onPress={() => void handleApply()}
               disabled={submitting}
+              accessibilityState={{ disabled: submitting, busy: submitting }}
               accessibilityRole="button"
               accessibilityLabel={t.raA11yApply}
               style={[styles.primary, submitting && styles.primaryDisabled]}
@@ -375,6 +377,7 @@ export const RiderApplicationScreen: React.FC = () => {
           <Pressable
             onPress={() => void handleSignOut()}
             disabled={signingOut}
+            accessibilityState={{ disabled: signingOut }}
             accessibilityRole="button"
             accessibilityLabel={t.raA11ySignOut}
             style={styles.secondary}

@@ -780,6 +780,7 @@ export const UniversalSearchScreen: React.FC = () => {
               <Pressable
                 onPress={() => void loadMore()}
                 disabled={loadingMore}
+                accessibilityState={{ disabled: loadingMore, busy: loadingMore }}
                 accessibilityRole="button"
                 accessibilityLabel={translateTemplate(
                   'Load more results, {x0} remaining',

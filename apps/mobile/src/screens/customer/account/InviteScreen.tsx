@@ -350,6 +350,9 @@ export const InviteScreen: React.FC = () => {
                 <Pressable
                   onPress={handleApplyCode}
                   disabled={!isPlausibleCode(normaliseReferralCode(codeInput)) || applying}
+                  accessibilityState={{
+                    disabled: !isPlausibleCode(normaliseReferralCode(codeInput)) || applying,
+                  }}
                   style={[
                     styles.actionBtnSolid,
                     { opacity: isPlausibleCode(normaliseReferralCode(codeInput)) ? 1 : 0.5 },
@@ -379,6 +382,7 @@ export const InviteScreen: React.FC = () => {
           <Pressable
             onPress={handleWhatsApp}
             disabled={!summary}
+            accessibilityState={{ disabled: !summary }}
             style={[styles.waBtn, { opacity: summary ? 1 : 0.5 }]}
             accessibilityRole="button"
             accessibilityLabel={t.inviteShareWhatsApp}
@@ -390,6 +394,7 @@ export const InviteScreen: React.FC = () => {
             <Pressable
               onPress={handleSms}
               disabled={!summary}
+              accessibilityState={{ disabled: !summary }}
               style={[styles.chipBtn, { borderColor: surface.border, opacity: summary ? 1 : 0.5 }]}
               accessibilityRole="button"
               accessibilityLabel={t.inviteSmsA11y}
@@ -400,6 +405,7 @@ export const InviteScreen: React.FC = () => {
             <Pressable
               onPress={handleCopy}
               disabled={!summary}
+              accessibilityState={{ disabled: !summary }}
               style={[styles.chipBtn, { borderColor: surface.border, opacity: summary ? 1 : 0.5 }]}
               accessibilityRole="button"
               accessibilityLabel={t.inviteCopyA11y}

@@ -368,6 +368,8 @@ with expected(kind, name, introduced_by) as (
   ('function', 'product_events_prune', '249_product_events.sql'),
   ('function', 'admin_funnel_daily', '250_admin_funnel.sql'),
   ('function', 'reuse_handshake_issue', '251_reuse_handover.sql'),
+  ('function', 'admin_list_reuse_reports', '252_reuse_reports.sql'),
+  ('function', 'admin_resolve_reuse_report', '252_reuse_reports.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -547,7 +549,8 @@ with expected(kind, name, introduced_by) as (
   ('table', 'property_leads', '240_property_listings.sql'),
   ('table', 'saved_searches', '242_saved_searches_and_reports.sql'),
   ('table', 'property_reports', '242_saved_searches_and_reports.sql'),
-  ('table', 'product_events', '249_product_events.sql')
+  ('table', 'product_events', '249_product_events.sql'),
+  ('table', 'reuse_reports', '252_reuse_reports.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

@@ -165,6 +165,7 @@ export const AddAddressModal: React.FC<Props> = ({
               <Pressable
                 onPress={onSearch}
                 disabled={searching}
+                accessibilityState={{ disabled: searching }}
                 accessibilityRole="button"
                 accessibilityLabel={t.addrSearchOsm}
                 style={styles.searchBtn}

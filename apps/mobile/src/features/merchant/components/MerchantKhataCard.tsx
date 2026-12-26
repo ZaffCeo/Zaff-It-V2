@@ -50,6 +50,7 @@ export const MerchantKhataCard: React.FC = () => {
     <Pressable
       onPress={load}
       disabled={refreshing}
+      accessibilityState={{ disabled: refreshing }}
       accessibilityRole="button"
       accessibilityLabel={t.mKhRefreshA11y}
       style={styles.card}

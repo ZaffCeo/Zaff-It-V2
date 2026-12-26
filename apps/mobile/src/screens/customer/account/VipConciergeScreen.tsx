@@ -305,6 +305,7 @@ export const VipConciergeScreen: React.FC = () => {
             <Pressable
               onPress={() => dispatchRun()}
               disabled={runText.trim().length < 10}
+              accessibilityState={{ disabled: runText.trim().length < 10 }}
               accessibilityRole="button"
               accessibilityLabel={t.vipRunnerLabel}
               style={({ pressed }) => [

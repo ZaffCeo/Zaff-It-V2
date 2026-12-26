@@ -120,6 +120,7 @@ export const RateItemsModal: React.FC<Props> = ({ state }) => {
             accessibilityRole="button"
             accessibilityLabel={t.rvSubmit}
             disabled={state.submitting}
+            accessibilityState={{ disabled: state.submitting, busy: state.submitting }}
             onPress={() => void state.submit()}
             style={[reviewStyles.submit, state.submitting && reviewStyles.submitBusy]}
           >

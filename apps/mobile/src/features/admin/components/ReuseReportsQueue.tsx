@@ -189,6 +189,7 @@ export const ReuseReportsQueue: React.FC<Props> = ({ refreshToken, onToast }) =>
             <View style={styles.actionRow}>
               <Pressable
                 disabled={busy}
+                accessibilityState={{ disabled: busy, busy: busy }}
                 onPress={() => void decide(row, 'keep')}
                 accessibilityRole="button"
                 accessibilityLabel={t.reuseReportsKeep}
@@ -199,6 +200,7 @@ export const ReuseReportsQueue: React.FC<Props> = ({ refreshToken, onToast }) =>
               </Pressable>
               <Pressable
                 disabled={busy}
+                accessibilityState={{ disabled: busy, busy: busy }}
                 onPress={() => void decide(row, 'remove')}
                 accessibilityRole="button"
                 accessibilityLabel={t.reuseReportsRemove}
@@ -259,7 +261,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   keepBtn: { borderWidth: 1, borderColor: BRAND_COLORS.goldenYellow },
-  keepText: { ...TYPOGRAPHY.labelMd, color: BRAND_COLORS.goldenYellow },
+  keepText: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.brandOnDark },
   removeBtn: { backgroundColor: brandAlpha(0.16) },
   removeText: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.textPrimary },
   busy: { opacity: 0.5 },

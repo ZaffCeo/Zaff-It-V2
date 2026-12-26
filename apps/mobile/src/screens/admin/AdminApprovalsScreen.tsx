@@ -665,6 +665,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                       <Pressable
                         onPress={() => void decideReturn(ret, 'approve')}
                         disabled={returnBusyId !== null}
+                        accessibilityState={{ disabled: returnBusyId !== null }}
                         accessibilityRole="button"
                         accessibilityLabel={translateTemplate(
                           'Approve return for {x0}',
@@ -683,6 +684,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                           setReturnRejectErr(null);
                         }}
                         disabled={returnBusyId !== null}
+                        accessibilityState={{ disabled: returnBusyId !== null }}
                         accessibilityRole="button"
                         accessibilityLabel={translateTemplate(
                           'Reject return for {x0}',
@@ -704,6 +706,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                     <Pressable
                       onPress={() => void creditWallet(ret)}
                       disabled={returnBusyId !== null}
+                      accessibilityState={{ disabled: returnBusyId !== null }}
                       accessibilityRole="button"
                       accessibilityLabel={translateTemplate(
                         'Credit wallet refund for {x0}',
@@ -725,6 +728,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                     <Pressable
                       onPress={() => void rzpRefund(ret)}
                       disabled={returnBusyId !== null}
+                      accessibilityState={{ disabled: returnBusyId !== null }}
                       accessibilityRole="button"
                       accessibilityLabel={translateTemplate(
                         'Execute refund for {x0}',
@@ -985,6 +989,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                           <Pressable
                             onPress={() => void decide(r, 'approved')}
                             disabled={busyId !== null}
+                            accessibilityState={{ disabled: busyId !== null }}
                             accessibilityRole="button"
                             accessibilityLabel={translateTemplate('Approve {x0}', language, {
                               x0: r.display_name,
@@ -1011,6 +1016,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                               setRejectNote('');
                             }}
                             disabled={busyId !== null}
+                            accessibilityState={{ disabled: busyId !== null }}
                             accessibilityRole="button"
                             accessibilityLabel={translateTemplate('Reject {x0}', language, {
                               x0: r.display_name,

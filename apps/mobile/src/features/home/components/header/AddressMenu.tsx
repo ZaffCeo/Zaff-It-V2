@@ -144,6 +144,7 @@ export function AddressMenu({
       <Pressable
         onPress={onUseGps}
         disabled={usingGps}
+        accessibilityState={{ disabled: usingGps }}
         accessibilityRole="button"
         accessibilityLabel={labels.gps}
         style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}

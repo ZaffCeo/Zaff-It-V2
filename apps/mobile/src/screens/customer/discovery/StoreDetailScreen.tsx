@@ -359,6 +359,7 @@ export const StoreDetailScreen: React.FC = () => {
           hitSlop={8}
           onPress={() => quickAdd(row)}
           disabled={oos || isOwnStore}
+          accessibilityState={{ disabled: oos || isOwnStore }}
           accessibilityRole="button"
           accessibilityLabel={
             isOwnStore ? 'Your own store — add disabled' : `Add ${row.name} to basket`

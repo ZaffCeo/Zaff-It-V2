@@ -328,6 +328,9 @@ export const SellerOnboardingCard: React.FC<SellerOnboardingCardProps> = ({
           <Pressable
             onPress={() => void handleUploadDoc()}
             disabled={docUpload.phase === 'preparing' || docUpload.phase === 'uploading'}
+            accessibilityState={{
+              disabled: docUpload.phase === 'preparing' || docUpload.phase === 'uploading',
+            }}
             accessibilityRole="button"
             accessibilityLabel={t.soUploadKycDoc}
             style={[styles.uploadBtn, { borderColor: surface.borderStrong }]}
@@ -354,6 +357,7 @@ export const SellerOnboardingCard: React.FC<SellerOnboardingCardProps> = ({
           <Pressable
             onPress={() => void handleSubmitKyc()}
             disabled={submitting}
+            accessibilityState={{ disabled: submitting, busy: submitting }}
             accessibilityRole="button"
             accessibilityLabel={t.soSubmitKycBtn}
             style={[

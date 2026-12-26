@@ -605,6 +605,7 @@ export const MedicineScreen: React.FC = () => {
         <Pressable
           onPress={() => void submit()}
           disabled={submitting || !signedIn}
+          accessibilityState={{ disabled: submitting || !signedIn }}
           accessibilityRole="button"
           accessibilityLabel={
             signedIn

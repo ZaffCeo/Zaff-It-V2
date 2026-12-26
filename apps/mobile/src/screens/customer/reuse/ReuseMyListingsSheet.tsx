@@ -196,6 +196,7 @@ export const ReuseMyListingsSheet: React.FC<ReuseMyListingsSheetProps> = ({
                         <Pressable
                           onPress={() => void act(row, 'still')}
                           disabled={busy}
+                          accessibilityState={{ disabled: busy, busy: busy }}
                           accessibilityRole="button"
                           accessibilityLabel={`${t.reuseStillAvailable} — ${row.title}`}
                           style={[
@@ -208,6 +209,7 @@ export const ReuseMyListingsSheet: React.FC<ReuseMyListingsSheetProps> = ({
                         <Pressable
                           onPress={() => void act(row, 'sold')}
                           disabled={busy}
+                          accessibilityState={{ disabled: busy, busy: busy }}
                           accessibilityRole="button"
                           accessibilityLabel={`${t.reuseMarkSold} — ${row.title}`}
                           style={[sellerStyles.ghostBtn, busy ? sellerStyles.primaryBtnBusy : null]}

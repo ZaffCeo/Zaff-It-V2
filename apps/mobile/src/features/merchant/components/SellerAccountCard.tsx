@@ -107,6 +107,7 @@ export const SellerAccountCard: React.FC = () => {
       <Pressable
         onPress={() => void handleSignOut()}
         disabled={signingOut}
+        accessibilityState={{ disabled: signingOut }}
         accessibilityRole="button"
         accessibilityLabel={t.msSignOut}
         style={[

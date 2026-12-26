@@ -282,6 +282,7 @@ export function PaymentMethodsPage({
                   <Pressable
                     key={tile.key}
                     disabled={submitting}
+                    accessibilityState={{ disabled: submitting, busy: submitting }}
                     onPress={() =>
                       choose({ method: 'razorpay', rail: 'upi_intent', app: tile.app })
                     }
@@ -366,6 +367,7 @@ export function PaymentMethodsPage({
               <View style={styles.grid}>
                 <Pressable
                   disabled={submitting}
+                  accessibilityState={{ disabled: submitting, busy: submitting }}
                   onPress={() => setWalletOpen((open) => !open)}
                   accessibilityRole="button"
                   accessibilityLabel={line(t, 'paySheetWallets', 'Wallets')}
@@ -384,6 +386,7 @@ export function PaymentMethodsPage({
 
                 <Pressable
                   disabled={submitting}
+                  accessibilityState={{ disabled: submitting, busy: submitting }}
                   onPress={() => choose({ method: 'razorpay', rail: 'card' })}
                   accessibilityRole="button"
                   accessibilityLabel={line(t, 'paySheetCard', 'Cards & EMI')}
@@ -414,6 +417,7 @@ export function PaymentMethodsPage({
 
                 <Pressable
                   disabled={submitting}
+                  accessibilityState={{ disabled: submitting, busy: submitting }}
                   onPress={() => choose({ method: 'razorpay', rail: 'netbanking' })}
                   accessibilityRole="button"
                   accessibilityLabel={line(t, 'payNetBanking', 'Net Banking')}
@@ -481,6 +485,7 @@ export function PaymentMethodsPage({
                     <Pressable
                       key={wallet.id}
                       disabled={submitting}
+                      accessibilityState={{ disabled: submitting, busy: submitting }}
                       onPress={() =>
                         choose({ method: 'razorpay', rail: 'wallet', wallet: wallet.id })
                       }
@@ -540,6 +545,7 @@ export function PaymentMethodsPage({
           <Pressable
             testID="payment-pay-cta"
             disabled={submitting}
+            accessibilityState={{ disabled: submitting, busy: submitting }}
             onPress={() => choose({ method: 'razorpay', rail: 'card' })}
             accessibilityRole="button"
             accessibilityLabel={`${line(t, 'payNowCta', 'Pay')} ${amountLabel}`}

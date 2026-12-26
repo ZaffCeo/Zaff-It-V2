@@ -621,6 +621,7 @@ export const MerchantStoreScreen: React.FC = () => {
               <Pressable
                 onPress={() => void saveEdit()}
                 disabled={savingEdit}
+                accessibilityState={{ disabled: savingEdit, busy: savingEdit }}
                 accessibilityRole="button"
                 accessibilityLabel={t.msSaveSettingsA11y}
                 style={[

@@ -314,6 +314,7 @@ export const PropertyScreen: React.FC = () => {
           <Pressable
             onPress={() => void saveSearch()}
             disabled={saveState === 'saving'}
+            accessibilityState={{ disabled: saveState === 'saving' }}
             accessibilityRole="button"
             accessibilityLabel={t.saveSearchCta}
             style={styles.saveCta}

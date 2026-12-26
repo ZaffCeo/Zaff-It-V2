@@ -74,6 +74,7 @@ export const CodAppealModal: React.FC<CodAppealModalProps> = ({
             style={[styles.appealSubmit, sending && styles.appealSubmitBusy]}
             onPress={onSubmit}
             disabled={sending}
+            accessibilityState={{ disabled: sending, busy: sending }}
             accessibilityRole="button"
             accessibilityLabel={t.ccaSubmit}
           >

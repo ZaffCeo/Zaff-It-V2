@@ -200,6 +200,7 @@ export const ReuseComposer: React.FC<ReuseComposerProps> = ({
                   <Pressable
                     onPress={() => void addPhoto()}
                     disabled={photoState === 'busy'}
+                    accessibilityState={{ disabled: photoState === 'busy' }}
                     accessibilityRole="button"
                     accessibilityLabel={t.reusePhotoAdd}
                     style={sellerStyles.photoAdd}
@@ -401,6 +402,7 @@ export const ReuseComposer: React.FC<ReuseComposerProps> = ({
             <Pressable
               onPress={() => void post()}
               disabled={posting}
+              accessibilityState={{ disabled: posting }}
               accessibilityRole="button"
               accessibilityLabel={t.reusePublish}
               style={[styles.publish, posting ? styles.publishBusy : null]}

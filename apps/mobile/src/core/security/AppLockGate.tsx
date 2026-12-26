@@ -91,6 +91,7 @@ export function AppLockGate({ children }: { readonly children: React.ReactNode }
         accessibilityRole="button"
         accessibilityLabel={t.appLockUnlockBtn}
         disabled={busy}
+        accessibilityState={{ disabled: busy, busy: busy }}
         onPress={() => {
           void unlock();
         }}

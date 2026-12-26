@@ -97,6 +97,7 @@ export const RiderAccountCard: React.FC = () => {
       <Pressable
         onPress={() => void handleSignOut()}
         disabled={signingOut}
+        accessibilityState={{ disabled: signingOut }}
         accessibilityRole="button"
         accessibilityLabel={t.raA11ySignOut}
         style={[

@@ -155,6 +155,7 @@ export function GlowButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled || loading}
+      accessibilityState={{ disabled: disabled || loading }}
       onPress={onPress}
       onPressIn={() => {
         scale.value = withSpring(0.97, { damping: 18, stiffness: 340 });

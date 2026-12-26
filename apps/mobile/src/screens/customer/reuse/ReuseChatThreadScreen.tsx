@@ -302,6 +302,7 @@ export const ReuseChatThreadScreen: React.FC = () => {
             <Pressable
               onPress={() => void accept()}
               disabled={accepting}
+              accessibilityState={{ disabled: accepting }}
               accessibilityRole="button"
               accessibilityLabel={t.reuseDealAccept}
               style={[styles.dealBtn, accepting ? styles.dealBtnOff : null]}
@@ -344,6 +345,7 @@ export const ReuseChatThreadScreen: React.FC = () => {
           <Pressable
             onPress={() => void send()}
             disabled={!canSend(draft) || sending}
+            accessibilityState={{ disabled: !canSend(draft) || sending }}
             accessibilityRole="button"
             accessibilityLabel={t.reuseChatSend}
             style={[styles.send, !canSend(draft) || sending ? styles.sendOff : null]}

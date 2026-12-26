@@ -643,6 +643,7 @@ export const LoginOtpScreen: React.FC = () => {
                           void handlePasskeySignIn();
                         }}
                         disabled={passkeyLoading}
+                        accessibilityState={{ disabled: passkeyLoading, busy: passkeyLoading }}
                         accessibilityRole="button"
                         accessibilityLabel={t.authContinuePasskey}
                         style={({ pressed }) => [
@@ -881,6 +882,7 @@ export const LoginOtpScreen: React.FC = () => {
                       <Pressable
                         onPress={handleSendOtp}
                         disabled={loading || resendIn > 0}
+                        accessibilityState={{ disabled: loading || resendIn > 0 }}
                         accessibilityRole="button"
                         accessibilityLabel={
                           resendIn > 0

@@ -209,6 +209,7 @@ export const RiderSosModal: React.FC<{
               accessibilityRole="button"
               accessibilityLabel={t.sosSendNowA11y}
               disabled={sendDisabled}
+              accessibilityState={{ disabled: sendDisabled }}
               onPress={() => {
                 if (sendDisabled) return;
                 const userNote = note.trim();

@@ -179,6 +179,7 @@ export const PropertyItemSheet: React.FC<Props> = ({ listing, onClose }) => {
               <Pressable
                 onPress={() => void askVisit()}
                 disabled={visitState === 'sending'}
+                accessibilityState={{ disabled: visitState === 'sending' }}
                 accessibilityRole="button"
                 accessibilityLabel={t.propertyVisitAsk}
                 style={styles.primaryButton}
@@ -210,6 +211,7 @@ export const PropertyItemSheet: React.FC<Props> = ({ listing, onClose }) => {
                   <Pressable
                     key={reason}
                     disabled={reportState === 'sending'}
+                    accessibilityState={{ disabled: reportState === 'sending' }}
                     onPress={async () => {
                       setReportState('sending');
                       const result = await reportProperty({ listingId: listing.id, reason });

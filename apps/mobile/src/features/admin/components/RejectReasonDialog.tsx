@@ -129,6 +129,7 @@ export const RejectReasonDialog: React.FC<RejectReasonDialogProps> = ({
             <Pressable
               style={[styles.rejectConfirm, busy && { opacity: 0.6 }]}
               disabled={busy}
+              accessibilityState={{ disabled: busy, busy: busy }}
               onPress={onConfirm}
               accessibilityRole="button"
               accessibilityLabel={t.rjConfirmA11y}

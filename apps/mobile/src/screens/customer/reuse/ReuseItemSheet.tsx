@@ -264,6 +264,7 @@ export const ReuseItemSheet: React.FC<Props> = ({
                         <Pressable
                           key={paise}
                           disabled={busy}
+                          accessibilityState={{ disabled: busy, busy: busy }}
                           onPress={() => void send(paise, 'offer')}
                           accessibilityRole="button"
                           accessibilityLabel={`${t.reuseOfferAt} ${rupees(paise)}`}
@@ -279,6 +280,7 @@ export const ReuseItemSheet: React.FC<Props> = ({
                 {asking !== null ? (
                   <Pressable
                     disabled={busy}
+                    accessibilityState={{ disabled: busy, busy: busy }}
                     onPress={() => void send(asking, 'reserve')}
                     accessibilityRole="button"
                     accessibilityLabel={listing.deal === 'rent' ? t.reuseReserve : t.reuseBuyNow}
@@ -373,6 +375,7 @@ export const ReuseItemSheet: React.FC<Props> = ({
                     <Pressable
                       key={reason}
                       disabled={reportState === 'sending'}
+                      accessibilityState={{ disabled: reportState === 'sending' }}
                       onPress={() => void sendReport(reason)}
                       accessibilityRole="button"
                       accessibilityLabel={label}

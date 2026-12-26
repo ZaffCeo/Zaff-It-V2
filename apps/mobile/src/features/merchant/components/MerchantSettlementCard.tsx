@@ -105,6 +105,7 @@ export const MerchantSettlementCard: React.FC = () => {
     <Pressable
       onPress={load}
       disabled={refreshing}
+      accessibilityState={{ disabled: refreshing }}
       accessibilityRole="button"
       accessibilityLabel={t.mStRefreshA11y}
       style={styles.card}

@@ -171,6 +171,7 @@ export const StatTile: React.FC<{
     <Pressable
       onPress={onPress}
       disabled={!onPress}
+      accessibilityState={{ disabled: !onPress }}
       accessibilityRole={onPress ? 'button' : undefined}
       /* A stat is a number *and* what it counts; a screen reader given only the
          number reads "42" and nothing else. Both already arrive translated. */

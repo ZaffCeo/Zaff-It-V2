@@ -111,6 +111,7 @@ export const SecondaryButton: React.FC<{
   <PressableScale
     onPress={onPress}
     disabled={disabled}
+    accessibilityState={{ disabled: disabled }}
     accessibilityRole="button"
     accessibilityLabel={label}
     style={[fullWidth && styles.fullWidth, style]}

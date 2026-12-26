@@ -159,6 +159,7 @@ export const LinkShopScreen: React.FC = () => {
           <Pressable
             onPress={() => void handleClaim()}
             disabled={claiming || signingOut}
+            accessibilityState={{ disabled: claiming || signingOut }}
             accessibilityRole="button"
             accessibilityLabel={t.lsA11yClaim}
             style={({ pressed }) => [
@@ -286,6 +287,7 @@ export const LinkShopScreen: React.FC = () => {
           <Pressable
             onPress={() => void handleSignOut()}
             disabled={signingOut}
+            accessibilityState={{ disabled: signingOut }}
             accessibilityRole="button"
             accessibilityLabel={t.lsA11ySignOut}
             style={[styles.signOutBtn, { borderColor: surface.borderStrong }]}
