@@ -99,6 +99,7 @@ export const LoginOtpScreen: React.FC = () => {
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [phoneFocused, setPhoneFocused] = useState(false);
+  const fixInput = (n: any) => { if (n && typeof n.setAttribute === 'function') try { n.style.minWidth = '0'; n.style.width = '100%'; n.setAttribute('size', '1'); } catch { /* native */ } };
   // Email fallback. India's DLT registration gates SMS delivery by weeks, so a
   // launch that can ONLY do phone OTP has a hard dependency on paperwork
   // finishing. Supabase's email OTP is already enabled on the project and needs
@@ -763,6 +764,7 @@ export const LoginOtpScreen: React.FC = () => {
                         </Text>
                         <View style={styles.countryDivider} />
                         <TextInput
+                          ref={fixInput}
                           value={phoneDigits}
                           onChangeText={(txt) =>
                             setPhoneDigits(txt.replace(/\D/g, '').slice(0, 10))
@@ -778,7 +780,7 @@ export const LoginOtpScreen: React.FC = () => {
                           style={styles.input}
                           accessibilityLabel={t.phoneLabel}
                         />
-                        {phoneDigits.length === 10 ? <CheckCircleIcon /> : null}
+                        {phoneDigits.length === 10 ? <View style={{ width: 20, height: 20 }}><CheckCircleIcon /></View> : null}
                       </View>
                     )}
 

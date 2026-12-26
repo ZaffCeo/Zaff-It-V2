@@ -2490,6 +2490,34 @@ export interface TranslationDictionary {
   reuseRentDays: string;
   reuseRentTotalLabel: string;
   reuseRentDealLine: string;
+  reuseCertBadge: string;
+  reuseCertGet: string;
+  reuseCertFeeLow: string;
+  reuseCertFeeHigh: string;
+  reuseCertApplyTitle: string;
+  reuseCertApplyBody: string;
+  reuseCertApplyCta: string;
+  reuseCertRequested: string;
+  reuseCertFailed: string;
+  reuseCertInspector: string;
+  reuseCertValueForMoney: string;
+  reuseCertCondition: string;
+  reuseCertPartsOk: string;
+  reuseCertTested: string;
+  reuseCertViewAudit: string;
+  reuseCertAuditTitle: string;
+  reuseCertAuditCondition: string;
+  reuseCertAuditParts: string;
+  reuseCertAuditVerdict: string;
+  reuseCertAuditIssuedOn: string;
+  reuseCertAuditValidUntil: string;
+  reuseCertAuditNoReport: string;
+  reuseCertExpert: string;
+  reuseDraftRestored: string;
+  reuseDraftDiscard: string;
+  reuseHealthTitle: string;
+  reuseHealthMissingCount: string;
+  reuseHealthReady: string;
 }
 
 /**
