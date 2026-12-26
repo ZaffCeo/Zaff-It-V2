@@ -841,6 +841,26 @@ export interface TranslationDictionary {
   guestOrdersEmptyTitle: string;
   guestOrdersEmptySubtitle: string;
   guestOrdersEmptyCta: string;
+  ordEmptyTitle: string;
+  ordEmptySubtitle: string;
+  ordEmptyCta: string;
+  pbEmptyAll: string;
+  pbEmptyFiltered: string;
+  pbEmptyAllBody: string;
+  pbEmptyFilteredBody: string;
+  authEmailMeCode: string;
+  storeSearchNoMatch: string;
+  storeEmptySoon: string;
+  storeClearSearch: string;
+  storeEmptyBack: string;
+  storeNoResultsFor: string;
+  storeEmptyTitle: string;
+  storeSelect: string;
+  storeSelected: string;
+  storeCityLocal: string;
+  storeBrowseA11y: string;
+  storeSelectA11y: string;
+  stockInStock: string;
   guestCoinsTitle: string;
 
   // ── Home feed: section titles, badges, service cards ──

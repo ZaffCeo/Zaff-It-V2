@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { getTranslation } from '@/i18n';
+import { translateTemplate } from '@/i18n/phrases';
 import { useAppStore } from '@/store/useAppStore';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -263,63 +264,69 @@ export const ShopRow: React.FC<{
   onSelect: () => void;
   stockLabel?: string;
   onOpenStore?: () => void;
-}> = ({ name, city, pricePaise, inStock, selected, onSelect, stockLabel, onOpenStore }) => (
-  <View
-    style={[
-      styles.shopRow,
-      selected && { borderColor: SURFACE_CREAM.selectedBorder, borderWidth: 1.5 },
-    ]}
-  >
-    <View style={styles.shopIcon}>
-      <Ionicons name="storefront-outline" size={18} color={SURFACE_CREAM.textPrimary} />
-    </View>
-    <View style={styles.shopInfo}>
-      <Text
-        onPress={onOpenStore}
-        accessibilityRole={onOpenStore ? 'button' : undefined}
-        accessibilityLabel={onOpenStore ? `Browse ${name}` : undefined}
-        style={[styles.shopName, onOpenStore && { textDecorationLine: 'underline' }]}
-        numberOfLines={1}
-      >
-        {name}
-      </Text>
-      <View style={styles.shopMeta}>
-        <Ionicons name="location-outline" size={11} color={SURFACE_CREAM.faint} />
-        <Text style={styles.shopMetaText}>{city ?? 'Local'}</Text>
-        <StatusChip
-          label={inStock ? 'In Stock' : (stockLabel ?? 'Out of Stock')}
-          tone={inStock ? 'success' : 'muted'}
-          small
-        />
-      </View>
-    </View>
-    <Text style={styles.shopPrice}>{formatRupees(pricePaise)}</Text>
-    <PressableScale
-      onPress={onSelect}
-      disabled={!inStock}
-      accessibilityRole="button"
-      accessibilityLabel={`Select ${name}`}
-      accessibilityState={{ disabled: !inStock, selected }}
+}> = ({ name, city, pricePaise, inStock, selected, onSelect, stockLabel, onOpenStore }) => {
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
+  return (
+    <View
+      style={[
+        styles.shopRow,
+        selected && { borderColor: SURFACE_CREAM.selectedBorder, borderWidth: 1.5 },
+      ]}
     >
-      <View
-        style={[
-          styles.shopSelect,
-          selected && { backgroundColor: SURFACE_CREAM.selectedBorder },
-          !inStock && { opacity: 0.4 },
-        ]}
-      >
+      <View style={styles.shopIcon}>
+        <Ionicons name="storefront-outline" size={18} color={SURFACE_CREAM.textPrimary} />
+      </View>
+      <View style={styles.shopInfo}>
         <Text
+          onPress={onOpenStore}
+          accessibilityRole={onOpenStore ? 'button' : undefined}
+          accessibilityLabel={
+            onOpenStore ? translateTemplate(t.storeBrowseA11y, language, { x0: name }) : undefined
+          }
+          style={[styles.shopName, onOpenStore && { textDecorationLine: 'underline' }]}
+          numberOfLines={1}
+        >
+          {name}
+        </Text>
+        <View style={styles.shopMeta}>
+          <Ionicons name="location-outline" size={11} color={SURFACE_CREAM.faint} />
+          <Text style={styles.shopMetaText}>{city ?? t.storeCityLocal}</Text>
+          <StatusChip
+            label={inStock ? t.stockInStock : (stockLabel ?? t.outOfStock)}
+            tone={inStock ? 'success' : 'muted'}
+            small
+          />
+        </View>
+      </View>
+      <Text style={styles.shopPrice}>{formatRupees(pricePaise)}</Text>
+      <PressableScale
+        onPress={onSelect}
+        disabled={!inStock}
+        accessibilityRole="button"
+        accessibilityLabel={translateTemplate(t.storeSelectA11y, language, { x0: name })}
+        accessibilityState={{ disabled: !inStock, selected }}
+      >
+        <View
           style={[
-            styles.shopSelectText,
-            { color: selected ? SURFACE_CREAM.onPrimary : SURFACE_CREAM.selectText },
+            styles.shopSelect,
+            selected && { backgroundColor: SURFACE_CREAM.selectedBorder },
+            !inStock && { opacity: 0.4 },
           ]}
         >
-          {selected ? 'Selected' : 'Select'}
-        </Text>
-      </View>
-    </PressableScale>
-  </View>
-);
+          <Text
+            style={[
+              styles.shopSelectText,
+              { color: selected ? SURFACE_CREAM.onPrimary : SURFACE_CREAM.selectText },
+            ]}
+          >
+            {selected ? t.storeSelected : t.storeSelect}
+          </Text>
+        </View>
+      </PressableScale>
+    </View>
+  );
+};
 
 /** Trust strip — 3-up honest platform-backed claims. */
 export const TrustStrip: React.FC<{

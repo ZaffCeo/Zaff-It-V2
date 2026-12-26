@@ -783,7 +783,7 @@ export const LoginOtpScreen: React.FC = () => {
                     )}
 
                     <PrimaryButton
-                      label={channel === 'email' ? 'Email me a code' : t.sendOtpBtn}
+                      label={channel === 'email' ? t.authEmailMeCode : t.sendOtpBtn}
                       onPress={handleSendOtp}
                       loading={loading}
                       // Was `!isPhoneValid`, which disabled the button on the email

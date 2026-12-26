@@ -374,7 +374,7 @@ export const AccountComplianceScreen: React.FC = () => {
             mode={mode}
             icon="gift-outline"
             value={isGuest ? t.accActionInvite : '₹50'}
-            label={isGuest ? t.guestInviteTileLabel : 'Invite & Earn'}
+            label={isGuest ? t.guestInviteTileLabel : t.inviteTitle}
             accent
             onPress={() => navigation.navigate(isGuest ? 'LoginOtp' : 'Invite')}
           />

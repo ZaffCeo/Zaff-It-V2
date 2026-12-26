@@ -73,12 +73,36 @@ test('object-field matching stays narrow enough to be trustworthy', () => {
     /COPY_KEYS[\s\S]{0,120}'\(\[A-Z\]/,
     'value no longer has to start with a capital',
   );
-  const minLen = auditSrc.match(/\[A-Z\]\[\^'\]\{(\d+),(\d+)\}/);
+  /* Scoped to the COPY_KEYS rule: the prop-expression rule below it deliberately
+     matches short phrases ("Select", "Local"), and its narrowness is a different
+     guard (a phrase has a lowercase letter and a space — see the next test). */
+  const copyKeysBlock = auditSrc.slice(
+    auditSrc.indexOf('const COPY_KEYS'),
+    auditSrc.indexOf('const COPY_KEYS') + 400,
+  );
+  const minLen = copyKeysBlock.match(/\[A-Z\]\[\^'\]\{(\d+),(\d+)\}/);
   assert.ok(minLen, 'the minimum-length guard on COPY_KEYS was removed');
   assert.ok(
     Number(minLen![1]) >= 9,
     `COPY_KEYS accepts strings as short as ${minLen![1]} chars — too short to be UI copy`,
   );
+});
+
+test('the audit sees copy passed as a JSX prop expression', () => {
+  /*
+   * Pass 39. `title={isGuest ? t.guestOrdersEmptyTitle : 'No orders yet'}` is
+   * neither a JSX text node nor an object field, so the audit reported zero while
+   * the orders, passbook, store, login and shared shop row rendered English to a
+   * Hindi customer. Fourteen strings, one of them naming a city.
+   */
+  assert.match(auditSrc, /const PROP_EXPR/, 'prop-expression copy is invisible again');
+  const block = auditSrc.slice(
+    auditSrc.indexOf('const PROP_EXPR'),
+    auditSrc.indexOf('const PROP_EXPR') + 900,
+  );
+  assert.match(block, /includes\(' '\)/, 'the phrase guard is gone — "ACTIVE" would count');
+  assert.match(block, /\[a-z\]/, 'the lowercase guard is gone — "DARK" would count');
+  assert.match(block, /found\.push\(lit\[1\]\)/, 'the prop harvest no longer records a hit');
 });
 
 test('the workspace switch and partner pitch read the dictionary, not literals', () => {

@@ -78,6 +78,39 @@ const harvest = (src) => {
    * wrong refactor. Only keys that actually carry UI copy are matched, and only
    * when the value reads like a sentence, so `key: 'repair'` stays out.
    */
+  /*
+   * ── COPY PASSED AS A JSX PROP EXPRESSION (pass 39) ────────────────────────
+   *
+   *   title={isGuest ? t.guestOrdersEmptyTitle : 'No orders yet'}
+   *   subtitle={filter === 'all' ? 'No transactions yet' : 'Nothing in this filter'}
+   *
+   * Neither rule above can see this shape: it is not a `title:` object field and
+   * it is not a bare JSX text node. The audit reported **zero** while the orders,
+   * passbook, store and login screens all rendered English to a Hindi customer —
+   * fourteen strings, and one of them named a city ("Your Makrana quick-commerce
+   * orders…") that the app is meant to serve beyond. A `t.` in the *other* branch
+   * of the same ternary is what made it look translated in review; it is exactly
+   * the shape that hides the debt, so this rule counts every literal in the
+   * expression and the sibling key does not exempt it.
+   */
+  const PROP_EXPR =
+    /\b(?:title|subtitle|label|ctaLabel|heading|message|body|note|hint|desc|description)=\{([\s\S]{0,240}?)\}/g;
+  for (const m of src.matchAll(PROP_EXPR)) {
+    for (const lit of m[1].matchAll(/'([A-Z][^']{2,90})'/g)) {
+      /* Prose, not a token: "ACTIVE", "DARK" and "Z-Wallet" are a status word
+       * and a brand name, and translating them would be wrong. A phrase has a
+       * lowercase letter and a space. */
+      if (!/[a-z]/.test(lit[1]) || !lit[1].includes(' ')) continue;
+      found.push(lit[1]);
+    }
+    /* A template in the same slot is copy with a hole in it:
+     *   `"${query}" returned no results`  →  t.storeNoResultsFor = 'No results for "{x0}"' */
+    for (const tpl of m[1].matchAll(/`([^`]{4,90})`/g)) {
+      if (!/[a-z]{3}/.test(tpl[1]) || !tpl[1].includes(' ')) continue;
+      found.push(tpl[1]);
+    }
+  }
+
   const COPY_KEYS =
     /(?:title|description|desc|label|subtitle|body|note|hint|switchLabel|cta|heading|message):\s*'([A-Z][^']{9,90})'/g;
 

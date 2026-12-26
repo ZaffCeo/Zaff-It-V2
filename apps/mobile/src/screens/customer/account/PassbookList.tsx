@@ -130,12 +130,8 @@ export const PassbookList: React.FC<PassbookListProps> = ({
     return (
       <EmptyState
         icon="receipt-outline"
-        title={filter === 'all' ? 'No transactions yet' : 'Nothing in this filter'}
-        subtitle={
-          filter === 'all'
-            ? 'Earn coins on your first order and they will show up here.'
-            : 'Switch to "All" to see everything in your passbook.'
-        }
+        title={filter === 'all' ? t.pbEmptyAll : t.pbEmptyFiltered}
+        subtitle={filter === 'all' ? t.pbEmptyAllBody : t.pbEmptyFilteredBody}
         mode="light"
       />
     );
