@@ -21,13 +21,13 @@
  * migration 250. This component only sends the RPC and renders `{ ok, reason }` in the
  * customer's language — a client rule here would be a suggestion, not a lock.
  */
-import React, { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { AccessibilityInfo, Pressable, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { WARM } from '@zaff-it/shared/warm';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
-import { getTranslation } from '@/i18n';
+import { getTranslation, type AppLanguage } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {
   handshakeProblem,
@@ -39,6 +39,35 @@ import { sellerStyles as S } from './reuseSellerStyles';
 
 type IssueResult = { ok?: boolean; pin?: string; reason?: string } | null;
 type VerifyResult = { ok?: boolean; both_confirmed?: boolean; reason?: string } | null;
+
+/** The failure, in the reader's language. Top-level so an effect can call it. */
+const problemText = (language: AppLanguage, p: HandshakeProblem): string => {
+  const t = getTranslation(language);
+  return p === 'wrong'
+    ? t.reusePinWrong
+    : p === 'locked'
+      ? t.reusePinLocked
+      : p === 'no_pin'
+        ? t.reusePinNoPin
+        : t.reuseHandoverFailed;
+};
+
+/**
+ * Speak a change the layout made silently.
+ *
+ * The PIN, the failure and the "waiting for the other side" line all appear where
+ * nothing was before, so a screen reader has no reason to read them: the buyer taps
+ * "Show handover PIN" and hears nothing at all. `accessibilityLiveRegion` covers
+ * Android; iOS needs the announcement spelled out.
+ */
+const announce = (text: string): void => {
+  if (!text) return;
+  try {
+    AccessibilityInfo.announceForAccessibility(text);
+  } catch {
+    /* no screen reader attached: nothing to say it to */
+  }
+};
 
 export const ReuseHandoverStrip: React.FC<{
   dealId: string;
@@ -58,14 +87,14 @@ export const ReuseHandoverStrip: React.FC<{
 
   const amount = formatPaise(amountPaise, { trimZeros: true });
 
-  const problemText = (p: HandshakeProblem) =>
-    p === 'wrong'
-      ? t.reusePinWrong
-      : p === 'locked'
-        ? t.reusePinLocked
-        : p === 'no_pin'
-          ? t.reusePinNoPin
-          : t.reuseHandoverFailed;
+  useEffect(() => {
+    if (problem) announce(problemText(language, problem));
+  }, [problem, language]);
+
+  useEffect(() => {
+    /* "one two three four", not "one thousand two hundred thirty-four". */
+    if (pin) announce(pin.split('').join(', '));
+  }, [pin]);
 
   const issuePin = async () => {
     if (busy || !isSupabaseConfigured()) return;
@@ -136,17 +165,31 @@ export const ReuseHandoverStrip: React.FC<{
             <Text
               style={S.handoverPin}
               allowFontScaling={false}
+              accessibilityLiveRegion="polite"
               accessibilityLabel={pin.split('').join(' ')}
             >
               {pin}
             </Text>
             <Text style={S.handoverNote}>{t.reuseHandoverPinNote}</Text>
-            {waiting ? <Text style={S.handoverNote}>{t.reuseHandoverWaitingSeller}</Text> : null}
-            {problem ? <Text style={S.handoverError}>{problemText(problem)}</Text> : null}
+            {waiting ? (
+              <Text style={S.handoverNote} accessibilityLiveRegion="polite">
+                {t.reuseHandoverWaitingSeller}
+              </Text>
+            ) : null}
+            {problem ? (
+              <Text
+                style={S.handoverError}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
+              >
+                {problemText(language, problem)}
+              </Text>
+            ) : null}
             <Pressable
               onPress={() => void verifyPin(pin)}
               disabled={busy !== null}
               accessibilityRole="button"
+              accessibilityState={{ disabled: busy !== null, busy: busy !== null }}
               accessibilityLabel={t.reuseHandoverReceived}
               style={[S.primaryBtn, busy !== null ? S.primaryBtnBusy : null]}
             >
@@ -157,11 +200,20 @@ export const ReuseHandoverStrip: React.FC<{
           </>
         ) : (
           <>
-            {problem ? <Text style={S.handoverError}>{problemText(problem)}</Text> : null}
+            {problem ? (
+              <Text
+                style={S.handoverError}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
+              >
+                {problemText(language, problem)}
+              </Text>
+            ) : null}
             <Pressable
               onPress={() => void issuePin()}
               disabled={busy !== null}
               accessibilityRole="button"
+              accessibilityState={{ disabled: busy !== null, busy: busy !== null }}
               accessibilityLabel={t.reuseHandoverShowPin}
               style={[S.primaryBtn, busy !== null ? S.primaryBtnBusy : null]}
             >
@@ -173,7 +225,9 @@ export const ReuseHandoverStrip: React.FC<{
         )
       ) : role === 'seller' ? (
         waiting ? (
-          <Text style={S.handoverNote}>{t.reuseHandoverWaitingBuyer}</Text>
+          <Text style={S.handoverNote} accessibilityLiveRegion="polite">
+            {t.reuseHandoverWaitingBuyer}
+          </Text>
         ) : entryOpen ? (
           <>
             <TextInput
@@ -185,13 +239,26 @@ export const ReuseHandoverStrip: React.FC<{
               placeholderTextColor={WARM.faint}
               style={S.handoverInput}
               accessibilityLabel={t.reuseHandoverPinPlaceholder}
+              accessibilityHint={t.reuseHandoverPinNote}
             />
-            {problem ? <Text style={S.handoverError}>{problemText(problem)}</Text> : null}
+            {problem ? (
+              <Text
+                style={S.handoverError}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
+              >
+                {problemText(language, problem)}
+              </Text>
+            ) : null}
             <View style={S.btnRow}>
               <Pressable
                 onPress={() => void verifyPin(entered)}
                 disabled={!pinLooksValid(entered) || busy !== null}
                 accessibilityRole="button"
+                accessibilityState={{
+                  disabled: !pinLooksValid(entered) || busy !== null,
+                  busy: busy !== null,
+                }}
                 accessibilityLabel={t.reuseHandoverConfirm}
                 style={[
                   S.primaryBtn,
@@ -210,6 +277,7 @@ export const ReuseHandoverStrip: React.FC<{
                 }}
                 disabled={busy !== null}
                 accessibilityRole="button"
+                accessibilityState={{ disabled: busy !== null }}
                 accessibilityLabel={t.reuseHandoverCancel}
                 style={S.ghostBtn}
               >
@@ -219,7 +287,15 @@ export const ReuseHandoverStrip: React.FC<{
           </>
         ) : (
           <>
-            {problem ? <Text style={S.handoverError}>{problemText(problem)}</Text> : null}
+            {problem ? (
+              <Text
+                style={S.handoverError}
+                accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
+              >
+                {problemText(language, problem)}
+              </Text>
+            ) : null}
             <Pressable
               onPress={() => {
                 setEntryOpen(true);

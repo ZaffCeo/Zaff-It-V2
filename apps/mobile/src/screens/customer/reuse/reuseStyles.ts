@@ -452,7 +452,7 @@ export const sheetStyles = StyleSheet.create({
     justifyContent: 'center',
     gap: SPACING.sm,
     minHeight: 48,
-    borderRadius: RADII.md + 4,
+    borderRadius: RADII.lg,
     borderWidth: 1,
     borderColor: WARM.sandBorder,
     backgroundColor: WARM.surface,

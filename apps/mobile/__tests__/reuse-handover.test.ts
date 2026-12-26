@@ -167,3 +167,29 @@ test('the property photo upload sends the byte size the presigner requires', () 
   );
   assert.match(photo, /body:\s*bytes/, 'the decoded bytes are the PUT body');
 });
+
+test('the strip announces what it puts on screen, and its failures look like failures', () => {
+  const strip = read('screens/customer/reuse/ReuseHandoverStrip.tsx');
+  const styles = read('screens/customer/reuse/reuseSellerStyles.ts');
+  const chat = read('screens/customer/reuse/ReuseChatThreadScreen.tsx');
+
+  /*
+   * Everything this component adds arrives *silently*: the PIN replaces a button, the
+   * failure replaces nothing, the "waiting" line appears below the fold of a loop. A
+   * reader with a screen reader got no reason to re-read the strip — the buyer tapped
+   * "Show handover PIN" and heard nothing. Android reads a live region; iOS needs the
+   * announcement spelled out, so both must be present.
+   */
+  assert.match(strip, /accessibilityLiveRegion=/, 'Android announces the change');
+  assert.match(strip, /announceForAccessibility/, 'iOS needs the announcement, not the region');
+  assert.match(strip, /accessibilityState=\{\{/, 'a disabled button says it is disabled');
+  assert.match(strip, /accessibilityRole="alert"/, 'a failure is announced as a failure');
+
+  /*
+   * `WARM.cta` is Obsidian ink. Error copy drawn in it is indistinguishable from the
+   * amount above it — which is how the whole strip shipped: "PIN galat hai" in the same
+   * colour as the price. `WARM.danger` is `SURFACE_CREAM.dangerText`, 8.5:1 on the card.
+   */
+  assert.match(styles, /handoverError: \{[^}]*color: WARM\.danger/);
+  assert.match(chat, /failed: \{\s+\.\.\.TYPOGRAPHY\.captionMin,\s+color: WARM\.danger/);
+});
