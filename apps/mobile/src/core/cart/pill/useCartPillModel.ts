@@ -170,6 +170,8 @@ export function useCartPillModel(input: {
           cartPillUnavailable: t.cartPillUnavailable,
           cartPillFreeDelivery: t.cartPillFreeDelivery,
           cartPillAddForFree: t.cartPillAddForFree,
+          cartPillMinShort: t.cartPillMinShort,
+          cartPillReview: t.cartPillReview,
           a11yOpenBasket: t.a11yOpenBasket,
         },
         itemCount: totalUnits,
@@ -181,8 +183,24 @@ export function useCartPillModel(input: {
         status,
         unavailableCount: unavailable,
         freeDelivery,
+        /* The shortfall is a fact the pill can name: a ₹30 single item under a
+         * ₹99 minimum said "Checking prices…", which asks the customer to wait
+         * for something that will never arrive. */
+        minShortfallLabel:
+          validity.belowMinimum && validity.shortfallPaise > 0
+            ? formatPaise(validity.shortfallPaise, { trimZeros: true })
+            : undefined,
       }),
-    [t, totalUnits, totalPaise, status, unavailable, freeDelivery],
+    [
+      t,
+      totalUnits,
+      totalPaise,
+      status,
+      unavailable,
+      freeDelivery,
+      validity.belowMinimum,
+      validity.shortfallPaise,
+    ],
   );
 
   const decision = useCartPillVisibility({

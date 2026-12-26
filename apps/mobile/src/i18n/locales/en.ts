@@ -523,6 +523,8 @@ export const en: TranslationDictionary = {
   cartPillOffline: 'Saved offline',
   cartPillFreeDelivery: 'Free delivery unlocked',
   cartPillAddForFree: 'Add {amount} for free delivery',
+  cartPillMinShort: 'Add {amount} for minimum order',
+  cartPillReview: 'Tap to review basket',
   cartPillUnavailable: '{n} unavailable',
   a11yOpenBasket: 'Open basket',
 

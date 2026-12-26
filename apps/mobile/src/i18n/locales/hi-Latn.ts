@@ -524,6 +524,8 @@ export const hiLatn: TranslationDictionary = {
   cartPillOffline: 'Saved · net band',
   cartPillFreeDelivery: 'Free delivery unlock',
   cartPillAddForFree: '{amount} aur jodo, free delivery',
+  cartPillMinShort: '{amount} aur jodo, minimum order',
+  cartPillReview: 'Basket dekho',
   cartPillUnavailable: '{n} available nahi',
   a11yOpenBasket: 'Basket kholo',
 

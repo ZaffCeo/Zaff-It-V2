@@ -511,6 +511,8 @@ export const hi: TranslationDictionary = {
   cartPillOffline: 'सहेजा · ऑफ़लाइन',
   cartPillFreeDelivery: 'फ्री डिलीवरी अनलॉक',
   cartPillAddForFree: '{amount} और जोड़ें, फ्री डिलीवरी',
+  cartPillMinShort: '{amount} और जोड़ें, मिनिमम ऑर्डर',
+  cartPillReview: 'बास्केट देखें',
   cartPillUnavailable: '{n} नहीं हैं',
   a11yOpenBasket: 'बास्केट खोलें',
 

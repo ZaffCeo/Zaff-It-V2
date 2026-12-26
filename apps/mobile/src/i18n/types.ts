@@ -663,6 +663,8 @@ export interface TranslationDictionary {
   cartPillFreeDelivery: string;
   /** Contains `{amount}`: "Add ₹40 for free delivery". */
   cartPillAddForFree: string;
+  cartPillMinShort: string;
+  cartPillReview: string;
   /** Sticky basket pill: the basket changed and a quote is in flight. */
   cartPillSyncing: string;
   /** Sticky basket pill: no connection; the total is the last saved one. */

@@ -511,6 +511,8 @@ export const mwr: TranslationDictionary = {
   cartPillOffline: 'सहेज्यो · ऑफ़लाइन',
   cartPillFreeDelivery: 'फ्री डिलीवरी चालू',
   cartPillAddForFree: '{amount} और जोड़ो, फ्री डिलीवरी',
+  cartPillMinShort: '{amount} और जोड़ो, मिनिमम ऑर्डर',
+  cartPillReview: 'Basket dekho',
   cartPillUnavailable: '{n} कोनी',
   a11yOpenBasket: 'बास्केट खोलो',
 

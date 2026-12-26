@@ -44,6 +44,10 @@ export interface PillCopyDictionary {
   cartPillFreeDelivery: string;
   /** Contains `{amount}`: "Add ₹40 for free delivery". */
   cartPillAddForFree: string;
+  /** Contains `{amount}`: "Add ₹120 for minimum order". */
+  cartPillMinShort: string;
+  /** "Tap to review basket". */
+  cartPillReview: string;
   /** Accessibility label for the CTA. */
   a11yOpenBasket: string;
 }
@@ -87,6 +91,16 @@ export function buildPillLabels(input: {
    * must keep saying it is offline.
    */
   freeDelivery?: { unlocked: boolean; remainingLabel?: string };
+  /**
+   * How far the basket is from the shop's minimum order, already formatted.
+   *
+   * `blocked` used to print "Checking prices…", which is a *wait* message for a
+   * state that needs the customer to *do* something: the dot next to it was
+   * already the warning ink, so the colour said "attention" and the words said
+   * "hold on". Below the minimum the shortfall is known and worth naming; any
+   * other block (a closed shop, an invalid line) gets "Tap to review basket".
+   */
+  minShortfallLabel?: string;
 }): PillLabels {
   const { copy, itemCount, totalLabel } = input;
   const unavailable = Math.max(0, Math.trunc(input.unavailableCount ?? 0));
@@ -118,8 +132,11 @@ export function buildPillLabels(input: {
         break;
       case 'blocked':
         /* Nothing is wrong with the network and nothing is unavailable — the
-           basket is short of the shop's minimum, or a line is invalid. */
-        statusLabel = copy.cartPillSyncing;
+           basket is short of the shop's minimum, a line is invalid, or the shop
+           is shut. Never "checking": nothing is in flight. */
+        statusLabel = input.minShortfallLabel
+          ? copy.cartPillMinShort.replace('{amount}', input.minShortfallLabel)
+          : copy.cartPillReview;
         break;
       case 'syncing':
       default:

@@ -398,6 +398,8 @@ const T = {
   cartPillUnavailable: '{n} unavailable',
   cartPillFreeDelivery: 'Free delivery unlocked',
   cartPillAddForFree: 'Add {amount} for free delivery',
+  cartPillMinShort: 'Add {amount} for minimum order',
+  cartPillReview: 'Tap to review basket',
   a11yOpenBasket: 'Open basket',
 };
 
@@ -445,6 +447,48 @@ test('offline and sold-out baskets keep saying the more urgent thing', () => {
     freeDelivery: { unlocked: true },
   });
   assert.equal(blocked.statusLabel, '2 unavailable');
+});
+
+/*
+ * `blocked` is the basket the customer has to fix — under the shop's minimum, a
+ * dead line, or a shut shop. It used to print "Checking prices…": a wait message
+ * for a state that will not resolve by waiting, on a pill whose dot was already
+ * the warning ink. Measured on the export, a basket that never reaches
+ * `verified` sat on "Checking…" indefinitely, which is the same trap.
+ */
+test('a blocked basket says what to do, never "checking"', () => {
+  const short = copy.buildPillLabels({
+    copy: T,
+    itemCount: 1,
+    totalLabel: '₹30',
+    status: 'blocked',
+    minShortfallLabel: '₹69',
+  });
+  assert.equal(short.statusLabel, 'Add ₹69 for minimum order');
+  assert.equal(short.status, 'blocked');
+  assert.notEqual(short.statusLabel, T.cartPillSyncing);
+
+  const closed = copy.buildPillLabels({
+    copy: T,
+    itemCount: 2,
+    totalLabel: '₹180',
+    status: 'blocked',
+  });
+  assert.equal(closed.statusLabel, 'Tap to review basket');
+  assert.equal(closed.status, 'blocked');
+  assert.notEqual(closed.statusLabel, T.cartPillSyncing);
+});
+
+test('sold-out lines outrank the minimum-order shortfall', () => {
+  const both = copy.buildPillLabels({
+    copy: T,
+    itemCount: 2,
+    totalLabel: '₹60',
+    status: 'blocked',
+    minShortfallLabel: '₹39',
+    unavailableCount: 1,
+  });
+  assert.equal(both.statusLabel, '1 unavailable');
 });
 
 test('a zone with no threshold says nothing about delivery', () => {
