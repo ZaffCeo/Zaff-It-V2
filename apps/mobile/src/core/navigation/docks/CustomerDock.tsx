@@ -259,6 +259,7 @@ export function CustomerDock({
   const pillRef = React.useRef<ViewInstance | null>(null);
 
   const { width: windowWidth } = useWindowDimensions();
+  const [measuredStageWidth, setMeasuredStageWidth] = React.useState(0);
   const safeInsets = useSafeAreaInsets();
 
   /*
@@ -271,11 +272,15 @@ export function CustomerDock({
 
   /*
    * The bar spans the window minus its gutters. `useWindowDimensions` rather than
-   * `onLayout` because the SVG path is derived from the width: an `onLayout`
+   * `onLayout` on native because the SVG path is derived from the width: an `onLayout`
    * measurement would paint the bar one frame late at the wrong size, which is
-   * visible as a flash on every mount and rotation.
+   * visible as a flash on every mount and rotation. On web, the app can live inside
+   * a narrower centred column than the browser window, so `stage`'s laid-out width wins.
    */
-  const barWidth = Math.max(0, windowWidth - BAR_GUTTER * 2);
+  const barWidth =
+    Platform.OS === 'web' && measuredStageWidth > 0
+      ? measuredStageWidth
+      : Math.max(0, windowWidth - BAR_GUTTER * 2);
 
   const geo = useMemo(() => notchGeometry(barWidth, BAR_HEIGHT), [barWidth]);
   const barPath = useMemo(() => buildBarPath(geo), [geo]);
@@ -507,6 +512,14 @@ export function CustomerDock({
       >
         <View
           testID="dock-stage"
+          onLayout={
+            Platform.OS === 'web'
+              ? (e) => {
+                  const w = e.nativeEvent.layout.width;
+                  if (w > 0) setMeasuredStageWidth((prev) => (Math.abs(prev - w) > 1 ? w : prev));
+                }
+              : undefined
+          }
           style={[styles.stage, { height: stageHeight }]}
           pointerEvents="box-none"
         >
@@ -600,18 +613,11 @@ export function CustomerDock({
                 takes the visual space. */}
             {discIndex >= 0 ? (
               /*
-               * The gutter's height is the bar's, not the disc's: `discAnchor`
-               * places the disc at `-discRise` from the gutter's TOP edge, and
-               * the notch was cut expecting the disc's top edge to sit
-               * `discRise` above the bar's top edge (see `notchGeometry`).
-               *
-               * A bare width left the gutter 0dp tall, so `alignItems: 'center'`
-               * on the row put its (zero-height) top edge on the row's centre
-               * line — 34dp down a 68dp bar. The disc then hung 9dp out of the
-               * bottom of the bar, 3dp off the bottom of a 844dp screen, and the
-               * notch cut for it was empty. `StaffDock`'s gutter has had the
-               * height all along (`height: CAPSULE_H`); this is the customer bar
-               * catching up with it.
+               * Keep the gutter at the full bar height (`stageHeight`): `discAnchor`
+               * positions the disc at `top: -discRise` from the gutter's top edge.
+               * With only `width` and an absolute child, flexbox collapsed the gutter
+               * to 0dp and `alignItems: 'center'` placed it at the 34dp midpoint,
+               * dropping the disc below the bar while leaving the cradle notch empty.
                */
               <View
                 style={{

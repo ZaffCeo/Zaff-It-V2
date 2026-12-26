@@ -221,11 +221,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ...(existsSync(join(__dirname, 'google-services.json'))
         ? { googleServicesFile: './google-services.json' }
         : {}),
-      /* compileSdk is set in app.json under expo-build-properties, which is the
-       * plugin that actually writes android/gradle.properties. A legacy
-       * `android.compileSdkVersion` field here is ignored by prebuild — it was
-       * tried, and the AAR check kept reporting "compiled against android-36". */
-      targetSdkVersion: 36,
+      /* Both compileSdkVersion and targetSdkVersion live in app.json under
+       * expo-build-properties (which writes android/gradle.properties); top-level
+       * android.targetSdkVersion triggers an Expo config schema error in SDK 58. */
       adaptiveIcon: {
         foregroundImage: './assets/adaptive-icon.png',
         backgroundColor: '#121416',
