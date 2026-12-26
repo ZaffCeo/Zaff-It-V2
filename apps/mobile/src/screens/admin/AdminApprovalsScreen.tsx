@@ -30,6 +30,7 @@ import { formatPaise } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
 import { styles } from './adminApprovalsStyles';
 import { RejectReasonDialog } from '@/features/admin/components/RejectReasonDialog';
+import { ReuseReportsQueue } from '@/features/admin/components/ReuseReportsQueue';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 type VKind = 'seller' | 'rider' | 'service_provider';
@@ -181,7 +182,10 @@ export const AdminApprovalsScreen: React.FC = () => {
   }, []);
 
   // ── Returns & Disputes queue (wave 048/050) ──────────────────────────
-  const [queueMode, setQueueMode] = useState<'verifications' | 'returns'>('verifications');
+  const [queueMode, setQueueMode] = useState<'verifications' | 'returns' | 'reports'>(
+    'verifications',
+  );
+  const [reportsRefresh, setReportsRefresh] = useState(0);
   const [returns, setReturns] = useState<ReturnItem[]>([]);
   const [returnsLoading, setReturnsLoading] = useState(false);
   const [returnsErr, setReturnsErr] = useState<string | null>(null);
@@ -356,6 +360,7 @@ export const AdminApprovalsScreen: React.FC = () => {
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     if (queueMode === 'returns') await loadReturns();
+    else if (queueMode === 'reports') setReportsRefresh((n) => n + 1);
     else await load();
     setRefreshing(false);
   }, [queueMode, load, loadReturns]);
@@ -490,6 +495,16 @@ export const AdminApprovalsScreen: React.FC = () => {
             Returns{returns.length > 0 ? ` (${returns.length})` : ''}
           </Text>
         </Pressable>
+        <Pressable
+          onPress={() => setQueueMode('reports')}
+          accessibilityRole="button"
+          accessibilityLabel={t.apvReuseReportsQueueA11y}
+          style={[styles.segBtn, queueMode === 'reports' && styles.segBtnActive]}
+        >
+          <Text style={[styles.segText, queueMode === 'reports' && styles.segTextActive]}>
+            {t.apvReuseReportsQueue}
+          </Text>
+        </Pressable>
       </View>
 
       {queueMode === 'verifications' ? (
@@ -518,7 +533,9 @@ export const AdminApprovalsScreen: React.FC = () => {
           />
         }
       >
-        {queueMode === 'returns' ? (
+        {queueMode === 'reports' ? (
+          <ReuseReportsQueue refreshToken={reportsRefresh} onToast={flash} />
+        ) : queueMode === 'returns' ? (
           returnsLoading ? (
             <View
               style={[

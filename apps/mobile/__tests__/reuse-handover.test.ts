@@ -1,7 +1,7 @@
 /**
  * The handover loop: an agreed ReUse deal can now actually finish.
  *
- * Before migration 250 the strip said "Deal agreed" for ever: nothing created a
+ * Before migration 251 the strip said "Deal agreed" for ever: nothing created a
  * `reuse_handshakes` row, so verification always answered `no_pin`, and nothing moved a
  * deal off `held`. These tests pin the three pieces that close it:
  *

@@ -69,6 +69,8 @@ export const ReuseItemSheet: React.FC<Props> = ({
   const t = getTranslation(language);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportState, setReportState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
 
   const rupees = (paise: number) => formatINR(paise, { trimZeros: true });
 
@@ -115,6 +117,27 @@ export const ReuseItemSheet: React.FC<Props> = ({
           self_pickup: t.reuseDeliveryPickup,
           loader_addon: t.reuseDeliveryLoader,
         }[listing.delivery_mode];
+
+  /* Report reasons mirror `reuse_reports.reuse_report_reason` (migration 252): a
+   * fixed list of signal chips, not a free-text support ticket. */
+  const sendReport = async (reason: 'sold' | 'wrong_photo' | 'no_answer' | 'scam') => {
+    if (!isSupabaseConfigured() || !userId) {
+      onDone(t.reuseSignIn);
+      return;
+    }
+    setReportState('sending');
+    const result = await withBusy(setBusy, async () =>
+      supabase.from('reuse_reports').insert({
+        listing_id: listing.id,
+        reporter_id: userId,
+        reason,
+      }),
+    );
+    /* 23505 is the one-per-reason unique index: already flagged, which is a
+     * success from the customer's point of view. */
+    const ok = result.ok && (!result.value.error || result.value.error.code === '23505');
+    setReportState(ok ? 'sent' : 'failed');
+  };
 
   const send = async (amountPaise: number, kind: 'offer' | 'reserve') => {
     if (!isSupabaseConfigured() || !userId) {
@@ -330,6 +353,48 @@ export const ReuseItemSheet: React.FC<Props> = ({
                   })}
                 </ScrollView>
               </>
+            ) : null}
+
+            {/* Report sits under Chat: quiet, one tap, never a primary action. A seller
+                cannot report their own listing (the database refuses it too). */}
+            {userId && listing.seller_id !== userId ? (
+              reportState === 'sent' ? (
+                <Text style={styles.reportSent}>{t.reuseReportSent}</Text>
+              ) : reportOpen ? (
+                <View style={styles.reportRow}>
+                  {(
+                    [
+                      ['sold', t.reuseReportSold],
+                      ['wrong_photo', t.reuseReportWrongPhoto],
+                      ['no_answer', t.reuseReportNoAnswer],
+                      ['scam', t.reuseReportScam],
+                    ] as Array<['sold' | 'wrong_photo' | 'no_answer' | 'scam', string]>
+                  ).map(([reason, label]) => (
+                    <Pressable
+                      key={reason}
+                      disabled={reportState === 'sending'}
+                      onPress={() => void sendReport(reason)}
+                      accessibilityRole="button"
+                      accessibilityLabel={label}
+                      style={styles.reportChip}
+                    >
+                      <Text style={styles.reportChipText}>{label}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : (
+                <Pressable
+                  onPress={() => setReportOpen(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.reuseReportListing}
+                  hitSlop={12}
+                >
+                  <Text style={styles.reportLink}>{t.reuseReportListing}</Text>
+                </Pressable>
+              )
+            ) : null}
+            {reportState === 'failed' ? (
+              <Text style={styles.reportError}>{t.reuseReportFailed}</Text>
             ) : null}
 
             <Text style={styles.note}>{t.reuseCashNote}</Text>

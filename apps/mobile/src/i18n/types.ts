@@ -2412,6 +2412,22 @@ export interface TranslationDictionary {
   reusePinWrong: string;
   reusePinLocked: string;
   reusePinNoPin: string;
+  reuseReportListing: string;
+  reuseReportSold: string;
+  reuseReportWrongPhoto: string;
+  reuseReportNoAnswer: string;
+  reuseReportScam: string;
+  reuseReportSent: string;
+  reuseReportFailed: string;
+  apvReuseReportsQueue: string;
+  apvReuseReportsQueueA11y: string;
+  reuseReportsEmpty: string;
+  reuseReportsFailed: string;
+  reuseReportsKeep: string;
+  reuseReportsRemove: string;
+  reuseReportsKept: string;
+  reuseReportsRemoved: string;
+  reuseReportsActionFailed: string;
 }
 
 /**

@@ -458,6 +458,35 @@ export const sheetStyles = StyleSheet.create({
     backgroundColor: WARM.surface,
   },
   chatButtonText: { ...TYPOGRAPHY.labelMd, color: WARM.cta },
+  /* Report link sits under Chat and above the cash note: quiet, never a primary
+     action, but reachable in one tap when a listing is wrong. */
+  reportLink: {
+    ...TYPOGRAPHY.captionMin,
+    color: WARM.muted,
+    textDecorationLine: 'underline',
+    marginTop: SPACING.md,
+  },
+  reportRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm, marginTop: SPACING.sm },
+  reportChip: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.full,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+    backgroundColor: WARM.surface,
+  },
+  reportChipText: { ...TYPOGRAPHY.bodySm, color: WARM.ink },
+  reportSent: {
+    ...TYPOGRAPHY.captionMin,
+    color: WARM.cta,
+    marginTop: SPACING.md,
+  },
+  reportError: {
+    ...TYPOGRAPHY.captionMin,
+    color: WARM.offer,
+    marginTop: SPACING.xs,
+  },
 });
 
 /* ---------------------------------------------------------------------------
