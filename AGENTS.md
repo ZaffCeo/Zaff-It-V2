@@ -243,3 +243,11 @@ is wrong with it.** Screenshots go in a Drive folder (see
 `docs/design/dribbble-references.md`); the sentence becomes a rule; the rule
 becomes a number (spacing, size, contrast, share of frame); the number becomes a
 test where it can.
+
+## 7. Curated repo skills (`.cursor/skills/`)
+
+Six curated skills live directly in `.cursor/skills/` so both Cloud and local
+sessions can read `SKILL.md` on demand without extra token overhead:
+`react-native-architecture`, `ui-ux-pro-max`, `mobile-design`, `ui-a11y`,
+`api-security-best-practices`, and `e2e-testing-patterns` (alongside
+`context7-mcp`).

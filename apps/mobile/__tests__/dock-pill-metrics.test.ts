@@ -94,3 +94,11 @@ test('padding for the taller chrome keeps content clear of both silhouettes', ()
     'the hook must take the maximum of the two chrome cases',
   );
 });
+
+test('the disc gutter carries stageHeight so the ZAFF disc anchors to the bar top, not row midpoint', () => {
+  assert.match(
+    dockSource,
+    /width:\s*isPill \? DISC_SIZE - 6 : DISC_SIZE - 24,\s*height:\s*stageHeight/,
+    'discSlot without height: stageHeight collapses to 0dp under alignItems: center and drops the ZAFF disc 34dp low',
+  );
+});
