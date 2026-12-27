@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -193,6 +193,39 @@ export const AddressBookScreen: React.FC = () => {
     () => isMakranaServiceable({ city: newCity, pincode: newPincode, lat: newLat, lng: newLng }),
     [newCity, newPincode, newLat, newLng],
   );
+
+  // Unsaved-changes guard for the add-address modal.
+  const dirtyAddressForm =
+    newLine1.trim() !== '' ||
+    newRecipient.trim() !== '' ||
+    newLandmark.trim() !== '' ||
+    newInstructions.trim() !== '' ||
+    newPhone.trim() !== (phone ?? '').trim();
+
+  const handleCloseAddModal = useCallback(() => {
+    if (dirtyAddressForm) {
+      Alert.alert(
+        'Discard changes?',
+        'You have unsaved changes. Discard them?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          {
+            text: 'Discard',
+            style: 'destructive',
+            onPress: () => {
+              setAddModalOpen(false);
+              setNewLine1('');
+              setNewLandmark('');
+              setNewInstructions('');
+              setNewRecipient('');
+            },
+          },
+        ],
+      );
+      return;
+    }
+    setAddModalOpen(false);
+  }, [dirtyAddressForm]);
 
   const handleSaveNewAddress = async () => {
     const invalid = validateAddressDraft({
@@ -542,7 +575,7 @@ export const AddressBookScreen: React.FC = () => {
 
       <AddAddressModal
         visible={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
+        onClose={handleCloseAddModal}
         form={{
           label: newLabel,
           setLabel: setNewLabel,
