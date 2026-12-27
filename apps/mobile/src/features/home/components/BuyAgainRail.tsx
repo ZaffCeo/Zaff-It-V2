@@ -209,11 +209,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADII.lg,
     paddingLeft: 5,
     paddingRight: 7,
     height: 58,
+    /* Soft-UI raised pill — the same material as the new home shelves. */
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   art: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
   artImage: { width: 42, height: 42 },

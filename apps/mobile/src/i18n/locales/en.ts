@@ -719,6 +719,7 @@ export const en: TranslationDictionary = {
   homeUnder99Title: 'Under ₹99',
   homeUnder99Badge: 'Best value',
   homeDailyEssentialsTitle: 'Daily Essentials',
+  homeRecentlyViewedTitle: 'Recently viewed',
   homeAddLabel: 'Add',
   homeMorningTill11: 'till 11 am',
 

@@ -875,6 +875,8 @@ export interface TranslationDictionary {
   homeUnder99Title: string;
   homeUnder99Badge: string;
   homeDailyEssentialsTitle: string;
+  /** Recently viewed — the customer's own view history, resolved live. */
+  homeRecentlyViewedTitle: string;
   /** The one Add label shared by both rails. */
   homeAddLabel: string;
   /** The quiet "till 11 am" chip on the morning rail. */

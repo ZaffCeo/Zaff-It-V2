@@ -700,6 +700,7 @@ export const hi: TranslationDictionary = {
   homeUnder99Title: '₹99 से कम',
   homeUnder99Badge: 'सबसे किफ़ायती',
   homeDailyEssentialsTitle: 'रोज़ की ज़रूरतें',
+  homeRecentlyViewedTitle: 'हाल में देखे गए',
   homeAddLabel: 'जोड़ें',
   homeMorningTill11: 'सुबह 11 बजे तक',
 

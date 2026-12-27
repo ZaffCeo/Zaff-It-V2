@@ -87,9 +87,11 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
     minHeight: 30,
-    paddingLeft: SPACING.sm,
-    paddingRight: SPACING.xs + 2,
+    paddingLeft: SPACING.sm + 2,
+    paddingRight: SPACING.sm,
     borderRadius: RADII.full,
+    backgroundColor: 'rgba(255, 253, 249, 0.92)',
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.16), -2px -2px 6px rgba(255, 255, 255, 0.9)',
   },
   seeAllText: {
     fontSize: 12.5,
@@ -384,8 +386,9 @@ export const styles = StyleSheet.create({
   storeCard: {
     width: 224,
     borderRadius: RADII.md,
-    borderWidth: 1,
     padding: SPACING.sm,
+    /* Soft-UI raised card — the same material as the new home shelves. */
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   storeCardTop: {
     flexDirection: 'row',

@@ -699,6 +699,7 @@ export const mwr: TranslationDictionary = {
   homeUnder99Title: '₹99 se kam',
   homeUnder99Badge: 'Sasta',
   homeDailyEssentialsTitle: 'Roj ki jarurat',
+  homeRecentlyViewedTitle: 'हाल में देखे हुए',
   homeAddLabel: 'Jodo',
   homeMorningTill11: 'binsa 11 baje tak',
 

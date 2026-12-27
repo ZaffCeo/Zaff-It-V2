@@ -377,10 +377,11 @@ const styles = StyleSheet.create({
   rail: { paddingHorizontal: SPACING.screenPadding, gap: SPACING.sm },
   card: {
     width: CARD_WIDTH,
-    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADII.lg,
     padding: 8,
     gap: 3,
+    /* Soft-UI raised card — the same material as the new home shelves. */
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   cardArt: {
     height: 72,

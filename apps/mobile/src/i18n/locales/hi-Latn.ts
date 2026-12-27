@@ -719,6 +719,7 @@ export const hiLatn: TranslationDictionary = {
   homeUnder99Title: '₹99 se kam',
   homeUnder99Badge: 'Sabse sasta',
   homeDailyEssentialsTitle: 'Roz ki zarooratein',
+  homeRecentlyViewedTitle: 'Haal me dekhe gaye',
   homeAddLabel: 'Jodein',
   homeMorningTill11: 'subah 11 baje tak',
 
@@ -2361,7 +2362,8 @@ export const hiLatn: TranslationDictionary = {
   reuseCertApplyBody:
     'Zaff ReUse Inspector aapka device test karega aur condition + parts report wala certificate dega.',
   reuseCertApplyCta: 'Apply karo · {fee}',
-  reuseCertRequested: 'Certificate request mil gaya. Test schedule karne ke liye hum contact karenge.',
+  reuseCertRequested:
+    'Certificate request mil gaya. Test schedule karne ke liye hum contact karenge.',
   reuseCertFailed: 'Certificate request nahi ho saka. Phir try karo.',
   reuseCertInspector: 'Z Expert (field)',
   reuseCertValueForMoney: 'Value for money (paisa vasool)',

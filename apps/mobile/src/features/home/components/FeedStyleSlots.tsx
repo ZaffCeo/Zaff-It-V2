@@ -489,7 +489,8 @@ const styles = StyleSheet.create({
   listCard: {
     marginHorizontal: SPACING.screenPadding,
     borderRadius: RADII.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    /* Soft-UI raised shelf — the new home material. */
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
     overflow: 'hidden',
   },
   listRow: {
@@ -508,8 +509,9 @@ const styles = StyleSheet.create({
   collectionCard: {
     marginHorizontal: SPACING.screenPadding,
     borderRadius: RADII.lg,
-    borderWidth: StyleSheet.hairlineWidth,
     padding: SPACING.md,
+    /* Soft-UI raised shelf — the new home material. */
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   collectionHead: { marginBottom: SPACING.sm },
   collectionTitle: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
@@ -534,8 +536,9 @@ const styles = StyleSheet.create({
   featuredCard: {
     marginHorizontal: SPACING.screenPadding,
     borderRadius: RADII.lg,
-    borderWidth: StyleSheet.hairlineWidth,
     padding: SPACING.md,
+    /* Soft-UI raised shelf — the new home material. */
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   featuredRow: { flexDirection: 'row', gap: SPACING.md },
   featuredText: { flex: 1, justifyContent: 'center' },

@@ -34,6 +34,7 @@ import {
 import { buildFreshRail } from '@/features/fresh/freshRail';
 import { useCatalogueDiet } from '@/features/home/useCatalogueDiet';
 import { useHomeRails } from '@/features/home/hooks/useHomeRails';
+import { useHomeShelves } from '@/features/home/hooks/useHomeShelves';
 import { HomeEmptyShelf } from '@/features/home/components/HomeEmptyShelf';
 import { buildSearchSuggestions } from '@/features/home/searchSuggestions';
 /*
@@ -220,17 +221,6 @@ export const CustomerHomeScreen: React.FC = () => {
    */
   const nearbyStores = liveNearbyStores.length > 0 ? liveNearbyStores : FALLBACK_STORES;
 
-  // Ids ko live catalogue se match karo — discontinued/out-of-stock items
-  // chupchaap chhod diye jaate hain, koi placeholder nahi.
-  const regularProducts = useMemo<CatalogueProduct[]>(() => {
-    if (regularProductIds.length === 0) return [];
-    const byId = new Map(products.map((p) => [p.product_id, p]));
-    return regularProductIds
-      .map((productId) => byId.get(productId))
-      .filter((p): p is CatalogueProduct => p !== undefined && p.available_to_sell > 0)
-      .slice(0, 8);
-  }, [regularProductIds, products]);
-
   /*
    * `deliveryClosed` is computed inside the hook from the same store list the
    * header already renders — see `useHomeRails`. The screen passes the data, not
@@ -250,6 +240,14 @@ export const CustomerHomeScreen: React.FC = () => {
    * header. `useMemo` keyed on `products` alone because that is its only input.
    */
   const freshRail = useMemo(() => buildFreshRail(products), [products]);
+
+  /* Header shelves + the ids they show, so the feed below never repeats them. */
+  const { under99Products, essentialsProducts, recentlyViewedProducts, railIds } = useHomeShelves({
+    products,
+    breakfastProducts,
+    buyAgainProducts,
+    freshRail,
+  });
 
   // SearchBar dataset — pure builder in features/home/searchSuggestions.ts so the
   // category list cannot drift from the grid again.
@@ -404,6 +402,11 @@ export const CustomerHomeScreen: React.FC = () => {
     () => filterCatalogue(products, selectedCategory, searchQuery),
     [products, selectedCategory, searchQuery],
   );
+  /* Remove shelf duplicates from the feed, unless that would empty it. */
+  const feedProducts = useMemo(() => {
+    const rest = filteredProducts.filter((p) => !railIds.has(p.product_id));
+    return rest.length > 0 ? rest : filteredProducts;
+  }, [filteredProducts, railIds]);
 
   /*
    * The feed's schedule — where the commercial and editorial breaks go.
@@ -413,7 +416,7 @@ export const CustomerHomeScreen: React.FC = () => {
    * the rules and `useHomeFeedPlan` for the densities.
    */
   const { slots: feedPlan, categoryChips } = useHomeFeedPlan({
-    products: filteredProducts,
+    products: feedProducts,
     banners: adBanners.length,
     sponsored: sponsoredStores.length,
     hasMore,
@@ -676,7 +679,9 @@ export const CustomerHomeScreen: React.FC = () => {
       loadCatalogue={loadCatalogue}
       selectedCategory={selectedCategory}
       selectedWelcomeCode={selectedWelcomeCode}
-      regularProducts={regularProducts}
+      recentlyViewedProducts={recentlyViewedProducts}
+      under99Products={under99Products}
+      essentialsProducts={essentialsProducts}
       buyAgainProducts={buyAgainProducts}
       breakfastProducts={breakfastProducts}
       railState={railState}
