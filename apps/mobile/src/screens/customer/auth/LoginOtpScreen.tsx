@@ -461,7 +461,7 @@ export const LoginOtpScreen: React.FC = () => {
   // space is scarce. Never below 0.34 — the mascot must stay recognisable.
   // Landscape gets its own layout (hero and form side by side) rather than an
   // ever-smaller stacked one, so the hero does not need to shrink much.
-  const heroScale = isVeryShort ? 0.34 : isShort ? 0.62 : isLandscape ? 0.95 : 1;
+  const heroScale = isVeryShort ? 0.3 : isShort ? 0.5 : isLandscape ? 0.95 : 1;
 
   const mascotWidth = isLandscape
     ? Math.min(150, height * 0.34)
@@ -475,7 +475,7 @@ export const LoginOtpScreen: React.FC = () => {
   const heroRailWidth = Math.min(300, Math.round(width * 0.32));
   // Vertical padding around the form: trim it on short screens so the OTP row
   // and the verify button both land above the fold.
-  const shellPad = isVeryShort ? 8 : isShort ? 12 : 18;
+  const shellPad = isVeryShort ? 4 : isShort ? 8 : 18;
 
   // OTP box height. 6 boxes + 5 gaps of 7dp must fit inside the card, so the
   // available width per box is (contentWidth - 35) / 6, capped at the shell's
