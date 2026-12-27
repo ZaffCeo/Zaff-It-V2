@@ -14,6 +14,7 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { ScreenShell } from '@/shared/ui';
+import { ScreenBackChip } from '@/components/Chrome';
 
 import { styles } from './styles';
 import { AccountHeader } from './AccountHeader';
@@ -300,6 +301,7 @@ export const AccountComplianceScreen: React.FC = () => {
 
   return (
     <ScreenShell>
+      <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
       {/*
         Round 43 — the header used to print the phone number under the title,
         and the hero card printed it again two rows later. The subline is now a

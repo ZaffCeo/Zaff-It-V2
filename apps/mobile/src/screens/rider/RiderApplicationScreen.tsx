@@ -10,6 +10,8 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { ScreenBackChip } from '@/components/Chrome';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -53,6 +55,7 @@ export const RiderApplicationScreen: React.FC = () => {
   const signOutReset = useAppStore((s) => s.signOutReset);
   const { refresh: refreshRoles } = useHeldRoles();
   const t = getTranslation(language);
+  const navigation = useNavigation<any>();
 
   const { status, load, reviewNote, submittedAt, submit, refresh } = useRiderApplication();
 
@@ -132,6 +135,13 @@ export const RiderApplicationScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      <ScreenBackChip
+        fallback={() => {
+          useAppStore.getState().setActivePersona('customer');
+          useAppStore.getState().setRole('customer');
+          navigation.getParent()?.navigate('HomeTab');
+        }}
+      />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
           <View style={styles.heroBadge}>
