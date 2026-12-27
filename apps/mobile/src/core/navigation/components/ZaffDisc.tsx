@@ -150,28 +150,19 @@ export function ZaffDisc({
 
   const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -2] });
 
-  if (hubOpen) {
-    return (
-      <Animated.View style={{ transform: [{ scale: press }] }}>
-        <Pressable
-          testID="dock-disc"
-          onPress={() => {
-            onPressFeedback?.();
-            onPress();
-          }}
-          onLongPress={onLongPress}
-          onPressIn={handlePressIn}
-          onPressOut={handlePressOut}
-          accessibilityRole="button"
-          accessibilityLabel={accessibilityLabel}
-          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-          style={styles.discClosed}
-        >
-          <Text style={styles.closeIcon}>×</Text>
-        </Pressable>
-      </Animated.View>
-    );
-  }
+  const [hubProgress] = React.useState(() => new Animated.Value(hubOpen ? 1 : 0));
+  React.useEffect(() => {
+    Animated.timing(hubProgress, {
+      toValue: hubOpen ? 1 : 0,
+      duration: 180,
+      useNativeDriver: true,
+    }).start();
+  }, [hubOpen, hubProgress]);
+  const goldOpacity = hubProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
+  const goldScale = hubProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.7] });
+  const closedOpacity = hubProgress.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
+  const closedScale = hubProgress.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
+  const closedRotate = hubProgress.interpolate({ inputRange: [0, 1], outputRange: ['-45deg', '0deg'] });
 
   /* The warm variant: dark gradient, gold ring and gold mark. */
   const gradient = tone === 'ink' ? INK_GRADIENT : DISC_GRADIENT;
@@ -180,20 +171,22 @@ export function ZaffDisc({
 
   return (
     <Animated.View style={{ transform: [{ translateY }, { scale: press }] }}>
-      <Pressable
-        testID="dock-disc"
-        onPress={handlePress}
-        onLongPress={onLongPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityState={focused ? { selected: true } : {}}
-        // The disc is the largest target in the bar; a little horizontal slop
-        // makes it forgiving without stealing taps from its neighbours.
-        hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-        style={[styles.disc, { borderColor: ringColor }]}
+      <Animated.View
+        style={{ opacity: goldOpacity, transform: [{ scale: goldScale }] }}
+        pointerEvents={hubOpen ? 'none' : 'auto'}
       >
+        <Pressable
+          testID="dock-disc"
+          onPress={handlePress}
+          onLongPress={onLongPress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityState={focused ? { selected: true } : {}}
+          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+          style={[styles.disc, { borderColor: ringColor }]}
+        >
         <LinearGradient
           colors={[...gradient]}
           locations={[...DISC_GRADIENT_STOPS]}
@@ -230,6 +223,31 @@ export function ZaffDisc({
           </Text>
         </View>
       </Pressable>
+      </Animated.View>
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          { alignItems: 'center', justifyContent: 'center', opacity: closedOpacity, transform: [{ scale: closedScale }, { rotate: closedRotate }] },
+        ]}
+        pointerEvents={hubOpen ? 'auto' : 'none'}
+      >
+        <Pressable
+          testID="dock-disc"
+          onPress={() => {
+            onPressFeedback?.();
+            onPress();
+          }}
+          onLongPress={onLongPress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+          style={styles.discClosed}
+        >
+          <Text style={styles.closeIcon}>×</Text>
+        </Pressable>
+      </Animated.View>
     </Animated.View>
   );
 }

@@ -9,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWindowDimensions } from 'react-native';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { ZAFF_HUB_COLORS as C } from './ZaffHubTheme';
 
 const LOGO = require('../../../assets/brand/zaff-infinity-mark.png');
@@ -23,6 +24,7 @@ export interface ZaffHubSheetProps {
 export function ZaffHubSheet({ visible, onClose, onOpenPartner }: ZaffHubSheetProps): React.ReactElement | null {
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
+  const reduced = usePrefersReducedMotion();
   const sheetHeight = Math.min(screenHeight * 0.75, 640);
   const translateY = useSharedValue(screenHeight);
   const backdrop = useSharedValue(0);
@@ -30,12 +32,16 @@ export function ZaffHubSheet({ visible, onClose, onOpenPartner }: ZaffHubSheetPr
   useEffect(() => {
     if (visible) {
       backdrop.value = withTiming(0.42, { duration: 180 });
-      translateY.value = withSpring(0, { damping: 20, stiffness: 220, mass: 0.9 });
+      translateY.value = reduced
+        ? withTiming(0, { duration: 120 })
+        : withSpring(0, { damping: 20, stiffness: 220, mass: 0.9 });
     } else {
       backdrop.value = withTiming(0, { duration: 180 });
-      translateY.value = withSpring(screenHeight, { damping: 20, stiffness: 220, mass: 0.9 });
+      translateY.value = reduced
+        ? withTiming(screenHeight, { duration: 120 })
+        : withSpring(screenHeight, { damping: 20, stiffness: 220, mass: 0.9 });
     }
-  }, [visible, screenHeight, backdrop, translateY]);
+  }, [visible, reduced, screenHeight, backdrop, translateY]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
