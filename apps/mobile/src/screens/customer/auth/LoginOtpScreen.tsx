@@ -61,6 +61,7 @@ import { LoginTrustFooter } from './LoginTrustFooter';
 import { friendlyPasskeyError } from '@/features/customer/hooks/passkeyErrors';
 import { styles } from './loginStyles';
 import { LoginHero } from './LoginHero';
+import { DEV_PREVIEW_CODE, isDevPreviewPhone, shouldSkipDevPreviewSms } from './devPreviewAuth';
 import { configErrorMessage, humanizeError } from '@/core/errors/userFacingErrors';
 import { brandAlpha } from '@zaff-it/shared/tokens';
 
@@ -209,6 +210,9 @@ export const LoginOtpScreen: React.FC = () => {
       return;
     }
 
+    // Dev-only preview: skip SMS delivery for the founder test number.
+    if (shouldSkipDevPreviewSms(normalizedPhone)) { setOtpSlots(Array<string>(otpLen).fill('')); lastSubmittedRef.current = null; setStep('otp'); return; }
+
     // One path: Supabase native SMS (the only auth provider).
     if (!isSupabaseConfigured()) {
       setErrorMsg(configErrorMessage('Sign-in', 'EXPO_PUBLIC_SUPABASE_URL'));
@@ -247,6 +251,9 @@ export const LoginOtpScreen: React.FC = () => {
       setStep('phone');
       return;
     }
+
+    // Dev-only preview sign-in for the founder's test number.
+    if (__DEV__ && channel === 'phone' && isDevPreviewPhone(normalizedPhone) && code === DEV_PREVIEW_CODE) { completeSignIn('dev-preview-customer', normalizedPhone, 'customer'); return; }
 
     // Real path: Supabase SMS verify.
     if (!isSupabaseConfigured()) {
