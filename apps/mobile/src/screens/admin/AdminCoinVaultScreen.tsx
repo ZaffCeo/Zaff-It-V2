@@ -158,14 +158,14 @@ export const AdminCoinVaultScreen: React.FC = () => {
 
   return (
     <>
-      {navigation ? (
-        <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
-      ) : null}
       <ScrollView
         style={{ flex: 1, backgroundColor: surface.background }}
       contentContainerStyle={styles.wrap}
       keyboardShouldPersistTaps="handled"
     >
+      {navigation ? (
+        <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
+      ) : null}
       <Text style={[styles.title, { color: surface.textPrimary }]}>{t.cvTitle}</Text>
       <Text style={[styles.sub, { color: surface.textMuted }]}>{t.cvSubtitle}</Text>
 

@@ -243,8 +243,8 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
           />
         }
       >
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.topHeader}>
+          <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
           <Pressable
             onPress={() => setRole('customer')}
             accessibilityRole="button"

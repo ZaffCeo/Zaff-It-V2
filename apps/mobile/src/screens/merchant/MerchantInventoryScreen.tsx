@@ -232,18 +232,18 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <ScreenBackChip
-        fallback={() => {
-          if (APP_VARIANT === 'seller') {
-            navigation.navigate('MerchantDashboard');
-          } else {
-            useAppStore.getState().setActivePersona('customer');
-            useAppStore.getState().setRole('customer');
-            navigation.getParent()?.navigate('HomeTab');
-          }
-        }}
-      />
       <View style={styles.headerBlock}>
+        <ScreenBackChip
+          fallback={() => {
+            if (APP_VARIANT === 'seller') {
+              navigation.navigate('MerchantDashboard');
+            } else {
+              useAppStore.getState().setActivePersona('customer');
+              useAppStore.getState().setRole('customer');
+              navigation.getParent()?.navigate('HomeTab');
+            }
+          }}
+        />
         <View style={styles.titleRow}>
           <Text style={styles.screenTitle}>{t.miStoreInventory}</Text>
           <TouchableOpacity

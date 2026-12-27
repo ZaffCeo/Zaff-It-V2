@@ -124,14 +124,14 @@ export const LinkShopScreen: React.FC = () => {
       style={[styles.safe, { backgroundColor: surface.background }]}
       edges={['top', 'bottom']}
     >
-      <ScreenBackChip
-        fallback={() => {
-          useAppStore.getState().setActivePersona('customer');
-          useAppStore.getState().setRole('customer');
-        }}
-      />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
+          <ScreenBackChip
+            fallback={() => {
+              useAppStore.getState().setActivePersona('customer');
+              useAppStore.getState().setRole('customer');
+            }}
+          />
           <View
             style={[
               styles.iconDisc,

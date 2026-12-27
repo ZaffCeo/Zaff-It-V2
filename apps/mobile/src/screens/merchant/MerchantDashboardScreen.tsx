@@ -220,17 +220,6 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <ScreenBackChip
-        fallback={() => {
-          if (APP_VARIANT === 'seller') {
-            navigation.navigate('MerchantDashboard');
-          } else {
-            useAppStore.getState().setActivePersona('customer');
-            useAppStore.getState().setRole('customer');
-            navigation.getParent()?.navigate('HomeTab');
-          }
-        }}
-      />
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.container}
@@ -244,6 +233,17 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
       >
         {/* Store Header + Open/Close Toggle */}
         <View style={styles.headerCard}>
+          <ScreenBackChip
+            fallback={() => {
+              if (APP_VARIANT === 'seller') {
+                navigation.navigate('MerchantDashboard');
+              } else {
+                useAppStore.getState().setActivePersona('customer');
+                useAppStore.getState().setRole('customer');
+                navigation.getParent()?.navigate('HomeTab');
+              }
+            }}
+          />
           <View style={styles.headerLogoTile}>
             <Image
               source={require('../../../assets/zaff-logo-mark.webp')}

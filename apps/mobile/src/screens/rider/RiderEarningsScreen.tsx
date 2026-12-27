@@ -208,16 +208,16 @@ export const RiderEarningsView: React.FC<RiderEarningsScreenProps> = ({
 
   const header = (
     <View style={styles.headerRow}>
-      <ScreenBackChip
-        fallback={() => {
-          if (APP_VARIANT === 'rider') {
-            navigation.navigate('RiderDuty');
-          } else {
-            useAppStore.getState().setRole('customer');
-          }
-        }}
-      />
       <View style={styles.headerText}>
+        <ScreenBackChip
+          fallback={() => {
+            if (APP_VARIANT === 'rider') {
+              navigation.navigate('RiderDuty');
+            } else {
+              useAppStore.getState().setRole('customer');
+            }
+          }}
+        />
         <Text style={styles.title}>{t.reTitle}</Text>
         <Text style={styles.subtitle}>{t.reSubtitle}</Text>
       </View>

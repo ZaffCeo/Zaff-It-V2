@@ -177,17 +177,6 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <ScreenBackChip
-        fallback={() => {
-          if (APP_VARIANT === 'seller') {
-            navigation.navigate('MerchantDashboard');
-          } else {
-            useAppStore.getState().setActivePersona('customer');
-            useAppStore.getState().setRole('customer');
-            navigation.getParent()?.navigate('HomeTab');
-          }
-        }}
-      />
       {feed?.error != null ? (
         <ErrorRetryBanner
           message={feed.error}
@@ -205,6 +194,17 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
         />
       ) : null}
       <View style={styles.topHeader}>
+        <ScreenBackChip
+          fallback={() => {
+            if (APP_VARIANT === 'seller') {
+              navigation.navigate('MerchantDashboard');
+            } else {
+              useAppStore.getState().setActivePersona('customer');
+              useAppStore.getState().setRole('customer');
+              navigation.getParent()?.navigate('HomeTab');
+            }
+          }}
+        />
         <Text style={styles.screenTitle}>{t.moLiveOrdersTitle}</Text>
         <View style={styles.tabRow}>
           <TouchableOpacity

@@ -435,7 +435,6 @@ export const AdminApprovalsScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]} edges={['top']}>
-      <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
       {/* Header — gold gradient band */}
       <LinearGradient
         colors={[BRAND_COLORS.goldMid, BRAND_COLORS.goldenYellow, BRAND_COLORS.goldDeep]}
@@ -443,6 +442,7 @@ export const AdminApprovalsScreen: React.FC = () => {
         end={{ x: 1, y: 1 }}
         style={styles.hero}
       >
+        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.heroRow}>
           <View style={styles.heroIcon}>
             <Ionicons name="shield-checkmark" size={22} color={BRAND_COLORS.charcoalBlack} />

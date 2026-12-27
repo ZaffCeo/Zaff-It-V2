@@ -135,15 +135,15 @@ export const RiderApplicationScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <ScreenBackChip
-        fallback={() => {
-          useAppStore.getState().setActivePersona('customer');
-          useAppStore.getState().setRole('customer');
-          navigation.getParent()?.navigate('HomeTab');
-        }}
-      />
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
+          <ScreenBackChip
+            fallback={() => {
+              useAppStore.getState().setActivePersona('customer');
+              useAppStore.getState().setRole('customer');
+              navigation.getParent()?.navigate('HomeTab');
+            }}
+          />
           <View style={styles.heroBadge}>
             <Ionicons name="bicycle" size={30} color={BRAND_COLORS.goldenYellow} />
           </View>
