@@ -133,7 +133,9 @@ export const styles = StyleSheet.create({
   exploreFill: { borderRadius: RADII.full },
   exploreText: {
     ...TYPOGRAPHY.labelMd,
-    color: SURFACE_CREAM.onPrimary,
+    // White measures 5.34:1 on the door's green top and 8.11:1 on its bottom.
+    // `onPrimary` is the ink for a gold primary — on this green it was 3.26:1.
+    color: SURFACE_CREAM.onSuccess,
     fontWeight: '800',
     letterSpacing: 0.2,
   },

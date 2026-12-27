@@ -1,3 +1,5 @@
+export { AddToCartPill, ADD_PILL_METRICS } from './AddToCartPill';
+export type { AddToCartPillProps } from './AddToCartPill';
 /**
  * The UI kit's public surface.
  *

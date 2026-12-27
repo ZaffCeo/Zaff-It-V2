@@ -277,8 +277,13 @@ export const styles = StyleSheet.create({
   rowCardBadgeText: {
     fontSize: 11,
     fontWeight: '900',
-    // measured ink for the brand fill (AA), never charcoal: see palette.why
-    color: ON_BRAND,
+    /*
+     * White, measured: on the offer terracotta white is 4.73:1 and the ink this
+     * used to carry is 3.68:1. The old comment said "measured ink for the brand
+     * fill (AA)" — the fill is terracotta, not brand gold, so the ink was
+     * measured against a colour this badge never uses.
+     */
+    color: BRAND_COLORS.pureWhite,
   },
   rowCardName: {
     fontSize: 13.5,
@@ -341,12 +346,6 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  rowCardAddLabel: {
-    color: ON_BRAND,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.2,
   },
   rowCardStepper: {
     flexDirection: 'row',

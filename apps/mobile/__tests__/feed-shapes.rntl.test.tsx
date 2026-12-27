@@ -49,7 +49,25 @@ jest.mock('@/shared/ui', () => {
         overlay as never,
         children,
       );
+  /* The one add control. Mocked as a real button carrying the dictionary verb,
+   * because these tests assert that the row's ADD says "Add" in the chosen
+   * language — the behaviour the shared pill exists to guarantee. */
+  const addPill = ({
+    label,
+    accessibilityLabel,
+    onPress,
+  }: {
+    label?: string;
+    accessibilityLabel?: string;
+    onPress?: () => void;
+  }) =>
+    mockReact.createElement(
+      mockNative.Pressable,
+      { accessibilityLabel, accessibilityRole: 'button', onPress },
+      mockReact.createElement(mockNative.Text, null, label),
+    );
   return {
+    AddToCartPill: addPill,
     ProductStage: container('ProductStage'),
     /* The shapes now share `ProductCard`, which also wraps its add control in
      * `PopInView` and its tiles in `BouncePress`. Same narrow mock, same reason:

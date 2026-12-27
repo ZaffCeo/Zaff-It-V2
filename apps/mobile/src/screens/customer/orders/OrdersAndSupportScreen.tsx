@@ -561,13 +561,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
           empty={orders.length === 0}
           emptyState={
             <OrdersEmptyState
-              title={isGuest ? t.guestOrdersEmptyTitle : 'No orders yet'}
-              subtitle={
-                isGuest
-                  ? t.guestOrdersEmptySubtitle
-                  : 'Your Makrana quick-commerce orders and receipts will appear here.'
-              }
-              ctaLabel={isGuest ? t.guestOrdersEmptyCta : 'Raise a Support Ticket'}
+              title={isGuest ? t.guestOrdersEmptyTitle : t.ordEmptyTitle}
+              subtitle={isGuest ? t.guestOrdersEmptySubtitle : t.ordEmptySubtitle}
+              ctaLabel={isGuest ? t.guestOrdersEmptyCta : t.ordEmptyCta}
               onCtaPress={() => {
                 if (isGuest) {
                   // Founder rule: any guest tap that needs an account starts signup.

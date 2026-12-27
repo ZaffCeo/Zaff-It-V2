@@ -57,7 +57,6 @@ import { Text } from '@/components/LocalizedText';
 import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
-  BRAND_FAMILY,
   CARD,
   NUMERIC,
   RADII,
@@ -361,7 +360,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
               style={styles.add}
             >
-              <Ionicons name="add" size={15} color={ADD_INK} />
+              <Ionicons name="add" size={13} color={ADD_INK} />
               <Text style={styles.addLabel} allowFontScaling={false}>
                 {t.addBtn}
               </Text>
@@ -472,7 +471,9 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
   },
   discountText: {
-    color: BRAND_FAMILY.onBrand,
+    // 4.73:1 on `WARM.offer`; `onBrand` ink measured 3.68:1 there (it is the ink
+    // for the gold fill, and this badge is terracotta).
+    color: BRAND_COLORS.pureWhite,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.1,
@@ -529,11 +530,14 @@ const styles = StyleSheet.create({
     fontVariant: NUMERIC.fontVariant,
   },
   add: {
+    /* Same geometry as `AddToCartPill`: 30dp tall, 9dp of side padding, 1dp gap.
+     * Measured on the export, the grid's ADD was 60x30 next to the rails' 57x30
+     * for the identical word — the third variant of one control, in 3dp. */
     flexDirection: 'row',
-    gap: 2,
-    paddingHorizontal: 10,
+    gap: 1,
+    paddingHorizontal: 9,
     height: 30,
-    minWidth: 58,
+    minWidth: 30,
     borderRadius: RADII.full,
     backgroundColor: ADD_GOLD,
     alignItems: 'center',
@@ -541,7 +545,7 @@ const styles = StyleSheet.create({
   },
   addLabel: {
     color: ADD_INK,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.2,
   },

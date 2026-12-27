@@ -663,6 +663,8 @@ export interface TranslationDictionary {
   cartPillFreeDelivery: string;
   /** Contains `{amount}`: "Add ₹40 for free delivery". */
   cartPillAddForFree: string;
+  cartPillMinShort: string;
+  cartPillReview: string;
   /** Sticky basket pill: the basket changed and a quote is in flight. */
   cartPillSyncing: string;
   /** Sticky basket pill: no connection; the total is the last saved one. */
@@ -785,6 +787,10 @@ export interface TranslationDictionary {
   guestSignInTitle: string;
   guestSignInSubtitle: string;
   guestSignInCta: string;
+  /** The guest checkout bar's method line: "Continue / Sign in" — same slot as
+   * "Cash on Delivery" for the other payment modes, so it must stay a short
+   * noun-ish label. "Sign in or create account" needed 156dp of a 150dp column. */
+  cartGuestMethod: string;
   guestWalletTitle: string;
   guestWalletSubtitle: string;
   guestWalletCta: string;
@@ -835,6 +841,26 @@ export interface TranslationDictionary {
   guestOrdersEmptyTitle: string;
   guestOrdersEmptySubtitle: string;
   guestOrdersEmptyCta: string;
+  ordEmptyTitle: string;
+  ordEmptySubtitle: string;
+  ordEmptyCta: string;
+  pbEmptyAll: string;
+  pbEmptyFiltered: string;
+  pbEmptyAllBody: string;
+  pbEmptyFilteredBody: string;
+  authEmailMeCode: string;
+  storeSearchNoMatch: string;
+  storeEmptySoon: string;
+  storeClearSearch: string;
+  storeEmptyBack: string;
+  storeNoResultsFor: string;
+  storeEmptyTitle: string;
+  storeSelect: string;
+  storeSelected: string;
+  storeCityLocal: string;
+  storeBrowseA11y: string;
+  storeSelectA11y: string;
+  stockInStock: string;
   guestCoinsTitle: string;
 
   // ── Home feed: section titles, badges, service cards ──
@@ -2225,6 +2251,7 @@ export interface TranslationDictionary {
 
   /* ── Basket & Smart Checkout (v2.0 Screen 4) ── */
   cartItemsEtaChip: string;
+  cartItemsChip: string;
   cartFreeUnlockedSave: string;
   cartIfUnavailable: string;
   cartUndoRemoved: string;

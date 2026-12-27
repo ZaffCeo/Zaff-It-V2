@@ -39,6 +39,7 @@
 import React, { useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
+import { AddToCartPill } from '@/shared/ui';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -187,16 +188,11 @@ const BuyAgainPill: React.FC<{
           </Pressable>
         </View>
       ) : (
-        <Pressable
-          onPress={() => onAdd(item)}
-          accessibilityRole="button"
+        <AddToCartPill
+          label={addLabel}
           accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
-          hitSlop={6}
-          style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
-        >
-          <Ionicons name="add" size={14} color={BRAND_COLORS.goldInkDeep} />
-          <Text style={styles.addText}>{addLabel}</Text>
-        </Pressable>
+          onPress={() => onAdd(item)}
+        />
       )}
     </View>
   );

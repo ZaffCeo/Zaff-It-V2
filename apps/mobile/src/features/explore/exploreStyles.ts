@@ -122,7 +122,13 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   sectionTitle: { ...TYPOGRAPHY.headlineMd, color: surface.textPrimary },
-  sectionLink: { ...TYPOGRAPHY.labelMd, color: BRAND_COLORS.goldDeep },
+  /*
+   * `brandText`, not `goldDeep`: this is 12dp text on cream, and goldDeep
+   * measured 3.32:1 there — it is a shadow and gradient stop, not an ink. It is
+   * the "See all" door on Explore, Basket and Orders, so the failure was on
+   * every screen that has a rail.
+   */
+  sectionLink: { ...TYPOGRAPHY.labelMd, color: BRAND_FAMILY.brandText },
   sectionSub: { ...TYPOGRAPHY.bodySm, color: surface.textMuted, marginTop: -SPACING.xs },
 
   // ── cards ──────────────────────────────────────────────────────────────────

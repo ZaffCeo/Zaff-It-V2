@@ -1019,6 +1019,7 @@ export const ProductDetailScreen: React.FC = () => {
         addLabel={t.pdAddToBasket}
         viewBasketLabel={t.pdViewBasket}
         addA11y={translateTemplate('Add to Basket {x0}', language, { x0: product.name })}
+        viewBasketA11y={translateTemplate('View basket {x0}', language, { x0: product.name })}
         notifyLabel={t.pdNotifyMe}
         alertOnLabel={t.pdAlertOn}
         decA11y={t.pdQtyDecreaseA11y}
