@@ -23,6 +23,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -106,10 +107,43 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
     setErrorCode(null);
   }, []);
 
+  // Unsaved-changes guard: any field touched makes the sheet "dirty". Closing
+  // then asks for confirmation instead of silently discarding the input.
+  const dirty = useMemo(
+    () =>
+      name.trim() !== '' ||
+      mrp.trim() !== '' ||
+      price.trim() !== '' ||
+      unit.trim() !== '' ||
+      onHand.trim() !== '' ||
+      categoryId !== null ||
+      foodDishId !== null ||
+      masterId !== null,
+    [name, mrp, price, unit, onHand, categoryId, foodDishId, masterId],
+  );
+
   const handleClose = useCallback(() => {
+    if (dirty && !saved) {
+      Alert.alert(
+        t.apUnsavedTitle,
+        t.apUnsavedBody,
+        [
+          { text: t.cancelBtn, style: 'cancel' },
+          {
+            text: t.apDiscard,
+            style: 'destructive',
+            onPress: () => {
+              reset();
+              onClose();
+            },
+          },
+        ],
+      );
+      return;
+    }
     reset();
     onClose();
-  }, [onClose, reset]);
+  }, [dirty, saved, reset, onClose, t]);
 
   const handleSave = useCallback(async () => {
     setErrorCode(null);

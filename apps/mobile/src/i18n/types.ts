@@ -1433,6 +1433,9 @@ export interface TranslationDictionary {
   apErrExists: string;
   apErrOwner: string;
   apErrGeneric: string;
+  apUnsavedTitle: string;
+  apUnsavedBody: string;
+  apDiscard: string;
   /** The picked dish left the master catalogue before the save landed. */
   apErrDish: string;
   miNoProducts: string;
