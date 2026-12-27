@@ -256,6 +256,131 @@ async function assertDockDisc(page, failures, tag) {
 }
 
 /**
+ * The goal: the entered number and the valid-number checkmark stay inside the
+ * rounded phone box.
+ *
+ * The regression this gates: RN-web did not forward `minWidth: 0` to the
+ * underlying <input>, so on the web export the browser's default 20ch intrinsic
+ * width made the field overflow its rounded box. The green checkmark was then
+ * squeezed to 0 width and rendered outside the box. A source test can pin the
+ * callback-ref workaround, but only a browser can measure that the field and the
+ * checkmark actually fit after the user types a full 10-digit number.
+ */
+async function assertLoginPhoneInput(page, failures) {
+  const tag = 'login phone input';
+  const clickWhenReady = async (selector, label, timeout = 8_000) => {
+    const handle = await page.waitForSelector(selector, { timeout }).catch(() => null);
+    if (!handle) {
+      failures.push(`${tag}: ${label} not found (${selector})`);
+      return false;
+    }
+    await handle.click();
+    return true;
+  };
+
+  /* From Home: header profile -> Account tab -> sign in -> OTP -> phone form. */
+  if (!(await clickWhenReady('[aria-label^="Your profile"]', 'profile entry'))) return;
+  await sleep(1_500);
+  if (!(await clickWhenReady('[aria-label^="Sign in or create account"]', 'sign-in button')))
+    return;
+  await sleep(1_500);
+  if (!(await clickWhenReady('[aria-label="Continue with OTP"]', 'Continue with OTP')))
+    return;
+  await sleep(1_000);
+
+  const input = await page
+    .waitForSelector('input[aria-label="Mobile number"]', { timeout: 8_000 })
+    .catch(() => null);
+  if (!input) {
+    failures.push(`${tag}: mobile-number input not found`);
+    return;
+  }
+  await input.click();
+  await input.type('9876543210', { delay: 25 });
+  await page
+    .waitForFunction(
+      () => {
+        const el = document.querySelector('input[aria-label="Mobile number"]');
+        const row = el?.parentElement;
+        return Boolean(row && row.querySelector('svg'));
+      },
+      { timeout: 5_000 },
+    )
+    .catch(() => undefined);
+
+  const m = await page.evaluate(() => {
+    const el = document.querySelector('input[aria-label="Mobile number"]');
+    const row = el?.parentElement;
+    if (!el || !row) return null;
+    const ir = el.getBoundingClientRect();
+    const rr = row.getBoundingClientRect();
+    const svgs = [...row.querySelectorAll('svg')]
+      .map((svg) => {
+        const r = svg.getBoundingClientRect();
+        const cs = getComputedStyle(svg);
+        return {
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+          left: r.left,
+          right: r.right,
+          fills: [...svg.querySelectorAll('*')].map((c) => getComputedStyle(c).fill),
+          visible:
+            r.width > 0 &&
+            r.height > 0 &&
+            cs.visibility !== 'hidden' &&
+            cs.display !== 'none' &&
+            cs.opacity !== '0',
+        };
+      })
+      .sort((a, b) => b.w - a.w);
+    return {
+      row: { left: rr.left, right: rr.right, top: rr.top, bottom: rr.bottom, w: Math.round(rr.width) },
+      input: {
+        left: ir.left,
+        right: ir.right,
+        top: ir.top,
+        bottom: ir.bottom,
+        w: Math.round(ir.width),
+      },
+      check: svgs[0] ?? null,
+    };
+  });
+
+  if (!m) {
+    failures.push(`${tag}: could not measure the input and its rounded box`);
+    return;
+  }
+  const eps = 1;
+  if (m.input.left < m.row.left - eps || m.input.right > m.row.right - eps) {
+    failures.push(
+      `${tag}: the number field (x ${Math.round(m.input.left)}..${Math.round(m.input.right)}) ` +
+        `overflows its rounded box (x ${Math.round(m.row.left)}..${Math.round(m.row.right)})`,
+    );
+  }
+  if (m.input.top < m.row.top - eps || m.input.bottom > m.row.bottom - eps) {
+    failures.push(`${tag}: the number field sits outside the box vertically`);
+  }
+  if (!m.check || !m.check.visible || m.check.w < 18 || m.check.h < 18) {
+    failures.push(
+      `${tag}: the green checkmark is not visible (got ${m.check ? `${m.check.w}x${m.check.h}` : 'none'})`,
+    );
+  } else {
+    if (m.check.left < m.row.left - eps || m.check.right > m.row.right + eps) {
+      failures.push(`${tag}: the green checkmark sits outside the rounded box`);
+    }
+    if (!m.check.fills.includes('rgb(19, 115, 51)')) {
+      failures.push(
+        `${tag}: the checkmark is not the green success colour (fills: ${m.check.fills.join(', ')})`,
+      );
+    }
+  }
+  console.log(
+    `[smoke-web] ${tag}: input ${m.input.w}px inside ${m.row.w}px box, ` +
+      `checkmark ${m.check ? `${m.check.w}x${m.check.h}` : 'missing'}`,
+  );
+}
+
+/**
  * A translated pass: pick `locale` on onboarding, enter with its call to action,
  * and check the feed's copy. Returns the text it measured; failures are pushed.
  */
@@ -1026,6 +1151,8 @@ async function main() {
     if (switched < EXPECT.minTabsSwitched) {
       failures.push(`only ${switched}/${EXPECT.minTabsSwitched} tabs switched`);
     }
+
+    await assertLoginPhoneInput(page, failures);
 
     if (consoleErrors.length) {
       failures.push(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`);
