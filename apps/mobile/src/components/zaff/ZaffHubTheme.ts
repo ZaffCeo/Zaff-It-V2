@@ -1,6 +1,6 @@
 export const ZAFF_HUB_COLORS = {
-  backdrop: '#141416',
-  sheet: '#FDFBF5',
+  backdrop: '#181615',
+  sheet: '#FDFBF7',
   handle: '#D6CFC0',
   headerTitle: '#141416',
   headerSub: '#6B6558',
@@ -24,7 +24,7 @@ export const ZAFF_HUB_COLORS = {
   gridIconBg: '#F6EFE0',
   gridTitle: '#141416',
   gridSub: '#6B6558',
-  referralBg: '#141416',
+  referralBg: '#181615',
   referralBorder: 'rgba(230, 184, 76, 0.55)',
   gift: '#E6B84C',
   refTitle: '#FFFFFF',
