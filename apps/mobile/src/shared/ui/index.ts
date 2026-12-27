@@ -69,7 +69,14 @@ export { PopInView, BouncePress, LiftPress } from './HomeMotion';
 // ── Material depth ──────────────────────────────────────────────────────────
 // Glass and soft-UI surfaces, shared so the whole app has one definition of
 // each material (see Morphism.tsx for why the blur is web-only).
-export { GlassPanel, SoftPanel, GLASS_PALETTE, SOFT_SHADOW, glassBlurStyle } from './Morphism';
+export {
+  GlassPanel,
+  SoftPanel,
+  GLASS_PALETTE,
+  SOFT_SHADOW,
+  glassBlurStyle,
+  glassPathBlurStyle,
+} from './Morphism';
 export type { GlassPanelProps, SoftPanelProps, GlassTone } from './Morphism';
 export { SectionReveal } from './SectionReveal';
 

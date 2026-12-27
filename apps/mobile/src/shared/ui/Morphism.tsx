@@ -39,6 +39,20 @@ export function glassBlurStyle(px: number): ViewStyle | null {
   } as unknown as ViewStyle;
 }
 
+/**
+ * Web-only blur for a shape that is not a rounded rectangle, such as the
+ * notched dock and cart pill. The blur is clipped to the SVG path, so it
+ * follows the silhouette exactly like a GlassPanel follows its radius.
+ * Native returns null and keeps the translucent fill.
+ */
+export function glassPathBlurStyle(svgPath: string, px: number): ViewStyle | null {
+  if (!WEB) return null;
+  return {
+    ...(glassBlurStyle(px) as object),
+    clipPath: `path("${svgPath}")`,
+  } as unknown as ViewStyle;
+}
+
 export type GlassTone = 'light' | 'dark';
 
 export const GLASS_PALETTE = {
@@ -50,7 +64,9 @@ export const GLASS_PALETTE = {
     shadow: 'rgba(120, 90, 35, 0.16)',
   },
   dark: {
-    fill: 'rgba(28, 31, 35, 0.66)',
+    /* 0.80, not 0.66: over a cream page the lighter fill turned the cart pill
+       mid-grey and dropped its muted 11pt status line under 4.5:1. */
+    fill: 'rgba(22, 25, 29, 0.80)',
     rim: 'rgba(255, 255, 255, 0.20)',
     sheen: 'rgba(255, 255, 255, 0.32)',
     glow: 'rgba(255, 255, 255, 0.08)',

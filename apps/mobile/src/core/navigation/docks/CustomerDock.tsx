@@ -28,20 +28,13 @@
  * 2dp clearance, tangent fillets, no `NaN` at any width. See that file for why
  * each of those invariants exists.
  *
- * ## No plate behind the bar
+ * ## Glass surface
  *
- * The dock used to carry a translucent cream plate (plus a white hairline and,
- * on web, a `backdropFilter`). That plate is what read as a white layer sitting
- * behind the navigation: over a light page it is invisible, but over content it
- * is an opaque slab, and on web the live blur re-rasterised the whole region on
- * every scroll frame — the single most expensive thing on screen while the bar
- * was animating.
- *
- * The surface is now **flat and derived from the page**: a solid ground that
- * matches whatever is behind the bar, a soft top fade so content dissolves into
- * it instead of being cut, and no blur, no hairline stroke. The silhouette is
- * still the SVG path — the notch and corners do the shape work — so nothing is
- * lost but the plate.
+ * The dock uses the same frosted-glass material as `GlassPanel`: the
+ * translucent fill and lit rim come from `GLASS_PALETTE`, and on web a
+ * backdrop blur is clipped to the dock's own SVG path (`glassPathBlurStyle`).
+ * The silhouette is notched, so a rounded-rectangle View cannot express it;
+ * the dock reuses the material instead of the component.
  *
  * ## Layering
  *
@@ -63,15 +56,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import * as Haptics from 'expo-haptics';
-import { SURFACE_DARK, Z_INDEX } from '@zaff-it/shared/tokens';
+import { Z_INDEX } from '@zaff-it/shared/tokens';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { TabBarItem, type TabVisual } from '../components/TabBarItem';
 import { ZaffDisc } from '../components/ZaffDisc';
 import { DISC_SIZE, buildBarPath, notchGeometry } from '../notchGeometry';
 import { StickyCartPill, type StickyCartPillProps } from '@/core/cart/components/StickyCartPill';
 import { SADDLE_GAP } from './saddleGeometry';
-import { PEARL_BOTTOM, PEARL_TOP, SAND_HAIRLINE } from './dockTheme';
-import { PILL_SHADOW, WARM } from '@zaff-it/shared/warm';
+import { GlassPanel, GLASS_PALETTE, glassPathBlurStyle } from '@/shared/ui';
 import { CartFlightLayer } from '@/core/cart/components/CartFlightLayer';
 import { resetScrollSignal, useScrollHiddenBar } from '../useScrollVisibility';
 import { resolveCartPillDensity } from '@/core/cart/visibility/cartPillRules';
@@ -524,31 +516,33 @@ export function CustomerDock({
           pointerEvents="box-none"
         >
           {/*
-            The pill. A plain rounded view, not a path: there is no notch to cut,
-            so the sand hairline is a `border` and the shadow is a real RN shadow
-            — both of which an SVG path cannot do without a sibling view that
-            would then square off the corners.
+            The pill variant is a plain capsule, so it can use `GlassPanel`
+            directly: same fill, rim, blur, sheen and shadow as the header.
           */}
-          {isPill ? <View style={styles.pillBar} pointerEvents="none" /> : null}
+          {isPill ? (
+            <GlassPanel
+              tone={tone === 'dark' ? 'dark' : 'light'}
+              radius={PILL_RADIUS}
+              blur={20}
+              style={styles.pillBar}
+            />
+          ) : null}
+          {/*
+            Frosted glass on web, clipped to the notched silhouette. It sits
+            under the translucent SVG fill, so the fill tints the blurred page
+            the same way `GlassPanel` tints its own backdrop. Native has no
+            backdrop filter; the translucent fill and rim carry it there.
+          */}
+          {!isPill ? (
+            <View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, glassPathBlurStyle(barPath, 20)]}
+            />
+          ) : null}
           {/*
             The bar surface. `width: '100%'` on the SVG with the same viewBox as
             the geometry means the path is never stretched: barWidth is measured
             in dp and the path was computed in dp.
-          */}
-          {/*
-            No frosted sheet.
-
-            The reference's bar is a flat cream petal — there is no backdrop blur
-            behind it and no tint over it. An earlier frosted sheet (a `BlurView`
-            plus a 26% white tint, clipped to the path) was the grey band that kept
-            appearing across the top of the bar: it blurred the product cards
-            behind the dock and then washed them with white, so a card's cream came
-            through as blue-grey. Against the flat cream fill it read as a second,
-            dirtier surface stacked on the bar — which is exactly what made the dock
-            look doubled. That component is gone; this comment is the record of why
-            the blur does not come back.
-
-            The shape is unchanged; only the glass is gone.
           */}
 
           {/*
@@ -566,42 +560,14 @@ export function CustomerDock({
             >
               <BarSurfaceDefs tone={tone} />
               <Path d={barPath} fill="url(#barSurface)" />
-              {/*
-              The signature metallic rim.
-
-              1.5dp of gold traced along the same path the fill uses, so it
-              follows the cradle, the fillets and the corners in one continuous
-              line instead of being a rounded rectangle drawn around them. It is
-              the only edge the bar has — there is no white hairline — which is
-              what makes the dock read as a trimmed object rather than as a
-              cream shape with an outline.
-            */}
+              {/* The lit rim of the glass material, along the notched path. */}
               <Path
                 d={barPath}
                 fill="none"
                 stroke="url(#barRim)"
-                strokeWidth={1.5}
+                strokeWidth={1}
                 strokeLinejoin="round"
               />
-              {/*
-              The rim. A one-pixel stroke of light along the same path the glass
-              is clipped to — this is the cue that actually reads as glass, more
-              than the blur does. A frosted sheet has a lit edge where it turns
-              away from the viewer; without one it is just a translucent panel.
-              It is the page's own light (white at low alpha) so it never becomes
-              the cream hairline this bar used to have: that was a full-perimeter
-              outline painted *outside* the silhouette, this is a highlight that
-              follows the shape and fades along it.
-            */}
-              {/*
-              No rim stroke.
-
-              The reference's bar has no lit outline at all — its edge is just the
-              boundary between cream and the page. The 1.6dp white stroke read as
-              a drawn outline around the whole silhouette, which is the "hairline"
-              the founder rejected twice. The bar's shape is carried by the fill
-              and by the blur beneath it; it does not need an edge drawn for it.
-            */}
             </Svg>
           ) : null}
 
@@ -662,40 +628,20 @@ export function CustomerDock({
 }
 
 /**
- * The bar's surface, and its rim.
+ * The bar's glass fill and rim, taken from the shared `GlassPanel` palette so
+ * the dock and the header read as one material.
  */
 function BarSurfaceDefs({ tone }: { tone: 'cream' | 'dark' }): React.ReactElement {
-  const pearlTop = PEARL_TOP;
-  const pearlBottom = PEARL_BOTTOM;
+  const glass = GLASS_PALETTE[tone === 'dark' ? 'dark' : 'light'];
   return (
     <>
-      {tone === 'dark' ? (
-        <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
-          <SvgStop offset="0" stopColor={SURFACE_DARK.background} stopOpacity={1} />
-          <SvgStop offset="1" stopColor={SURFACE_DARK.background} stopOpacity={1} />
-        </SvgLinearGradient>
-      ) : (
-        <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
-          <SvgStop offset="0" stopColor={pearlTop} stopOpacity={0.94} />
-          <SvgStop offset="1" stopColor={pearlBottom} stopOpacity={0.96} />
-        </SvgLinearGradient>
-      )}
-      {/*
-        The rim's own gradient runs left → right, so the gold reads as metal
-        catching light: duller at the ends, brightest just past centre, warm
-        again at the right. A single flat gold stroke looks like a painted
-        outline at this weight.
-      */}
-      {/*
-        Warm palette: the bar keeps a *sand* hairline, not a gold one. Gold is
-        the brand mark and the raised ring (the brief's "gold Infinity-Z"), so a
-        gold outline around the whole bar made the chrome compete with the
-        button. One line, 35% sand: enough to separate white from alabaster,
-        not enough to read as a border.
-      */}
+      <SvgLinearGradient id="barSurface" x1="0" y1="0" x2="0" y2="1">
+        <SvgStop offset="0" stopColor={glass.fill} stopOpacity={1} />
+        <SvgStop offset="1" stopColor={glass.fill} stopOpacity={1} />
+      </SvgLinearGradient>
       <SvgLinearGradient id="barRim" x1="0" y1="0" x2="1" y2="0">
-        <SvgStop offset="0" stopColor={SAND_HAIRLINE} stopOpacity={1} />
-        <SvgStop offset="1" stopColor={SAND_HAIRLINE} stopOpacity={1} />
+        <SvgStop offset="0" stopColor={glass.rim} stopOpacity={1} />
+        <SvgStop offset="1" stopColor={glass.rim} stopOpacity={1} />
       </SvgLinearGradient>
     </>
   );
@@ -752,11 +698,7 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     height: PILL_HEIGHT,
-    borderRadius: PILL_RADIUS,
-    backgroundColor: WARM.surface,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
-    ...PILL_SHADOW,
+    pointerEvents: 'none',
   },
   discAnchor: {
     position: 'absolute',
