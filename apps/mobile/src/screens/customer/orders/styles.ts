@@ -10,7 +10,6 @@ import { StyleSheet } from 'react-native';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
-  CARD,
   RADII,
   RADIUS_ROLE,
   SPACING,
@@ -25,7 +24,10 @@ export const styles = StyleSheet.create({
   header: {
     paddingHorizontal: SPACING.screenPadding,
     paddingVertical: SPACING.md,
+    backgroundColor: 'rgba(255, 253, 249, 0.9)',
     borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.8)',
+    boxShadow: '0px 4px 10px rgba(150, 120, 70, 0.10)',
   },
   headerRow: {
     flexDirection: 'row',
@@ -56,9 +58,9 @@ export const styles = StyleSheet.create({
     minWidth: TOUCH_TARGETS.minSize,
     minHeight: TOUCH_TARGETS.minSize,
     borderRadius: RADII.md,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   supportTopBtn: {
     minWidth: TOUCH_TARGETS.minSize,
@@ -70,6 +72,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.xs,
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   /* Under 380dp the Help pill costs the screen its own name: "Orders & Support" was
      ellipsised to "Orders & Supp…" and so was the subtitle. The icon keeps the
@@ -103,9 +106,8 @@ export const styles = StyleSheet.create({
   card: {
     padding: SPACING.lg,
     borderRadius: RADIUS_ROLE.card,
-    borderWidth: 1,
     gap: SPACING.sm,
-    ...CARD.flat.layers.ambient,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   orderTopRow: {
     flexDirection: 'row',
@@ -149,11 +151,11 @@ export const styles = StyleSheet.create({
     minHeight: TOUCH_TARGETS.minSize,
     paddingHorizontal: SPACING.sm,
     borderRadius: RADII.md,
-    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.xs,
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   secondaryBtnText: {
     fontSize: TYPOGRAPHY.labelLg.fontSize,

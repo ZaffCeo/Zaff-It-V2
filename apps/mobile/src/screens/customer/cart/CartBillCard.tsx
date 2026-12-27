@@ -6,7 +6,7 @@ import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { SavingsChip } from '@/shared/ui';
 import { RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, CARD_SHADOW, TABULAR, WARM } from '@zaff-it/shared/warm';
+import { CARD_RADIUS, TABULAR, WARM } from '@zaff-it/shared/warm';
 
 export interface CartBillCardProps {
   t: ReturnType<typeof getTranslation>;
@@ -97,11 +97,9 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
     padding: SPACING.lg,
     gap: SPACING.md,
-    ...CARD_SHADOW,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   headerRow: {
     flexDirection: 'row',

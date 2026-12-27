@@ -79,6 +79,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 12,
     marginBottom: 12,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   promiseIconWrap: {
     width: 30,
@@ -146,10 +147,10 @@ export const styles = StyleSheet.create({
     minHeight: TOUCH_TARGETS.primaryCtaHeight,
     padding: SPACING.md,
     borderRadius: RADII.lg,
-    borderWidth: 1.5,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   addressIconCircle: {
     width: 40,
@@ -194,8 +195,8 @@ export const styles = StyleSheet.create({
   sectionCard: {
     padding: SPACING.lg,
     borderRadius: RADII.lg,
-    borderWidth: 1,
     gap: SPACING.md,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   sectionTitle: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,
@@ -519,9 +520,9 @@ export const styles = StyleSheet.create({
   forgotCard: {
     width: 116,
     borderRadius: RADII.md,
-    borderWidth: 1,
     padding: SPACING.sm,
     gap: 2,
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   forgotThumb: {
     width: '100%',
