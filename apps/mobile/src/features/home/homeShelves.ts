@@ -67,3 +67,19 @@ export function buildHomeShelves(input: HomeShelvesInput): HomeShelvesResult {
     railIds: shownIds,
   };
 }
+
+/**
+ * The feed the customer scrolls after the header shelves.
+ *
+ * Drops every product the header shelves already show, so a product never
+ * appears twice on Home. If that would leave the feed empty (a tiny catalogue
+ * whose every item is in a shelf), the full list is returned instead — an empty
+ * feed would look broken.
+ */
+export function feedAfterShelves<T extends { product_id: string }>(
+  products: readonly T[],
+  railIds: ReadonlySet<string>,
+): T[] {
+  const rest = products.filter((p) => !railIds.has(p.product_id));
+  return rest.length > 0 ? rest : [...products];
+}

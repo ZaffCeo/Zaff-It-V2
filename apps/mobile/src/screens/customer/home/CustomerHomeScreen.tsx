@@ -35,6 +35,7 @@ import { buildFreshRail } from '@/features/fresh/freshRail';
 import { useCatalogueDiet } from '@/features/home/useCatalogueDiet';
 import { useHomeRails } from '@/features/home/hooks/useHomeRails';
 import { useHomeShelves } from '@/features/home/hooks/useHomeShelves';
+import { feedAfterShelves } from '@/features/home/homeShelves';
 import { HomeEmptyShelf } from '@/features/home/components/HomeEmptyShelf';
 import { buildSearchSuggestions } from '@/features/home/searchSuggestions';
 /*
@@ -399,10 +400,10 @@ export const CustomerHomeScreen: React.FC = () => {
     [products, selectedCategory, searchQuery],
   );
   /* Remove shelf duplicates from the feed, unless that would empty it. */
-  const feedProducts = useMemo(() => {
-    const rest = filteredProducts.filter((p) => !railIds.has(p.product_id));
-    return rest.length > 0 ? rest : filteredProducts;
-  }, [filteredProducts, railIds]);
+  const feedProducts = useMemo(
+    () => feedAfterShelves(filteredProducts, railIds),
+    [filteredProducts, railIds],
+  );
 
   /*
    * The feed's schedule — where the commercial and editorial breaks go.
