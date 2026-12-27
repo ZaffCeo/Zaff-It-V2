@@ -36,7 +36,6 @@ import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 
 import type { CustomerStackParamList } from '@/navigation/types';
 import { ScreenShell, SectionReveal } from '@/shared/ui';
-import { ScreenBackChip } from '@/components/Chrome';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
@@ -151,7 +150,6 @@ export const ExploreScreen: React.FC = () => {
 
   return (
     <ScreenShell>
-      <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
       {/*
         The floating dock overlaps whatever scrolls under it. The shared `scroll`
         style stays dock-agnostic because pushed screens have no dock; this tab

@@ -7,7 +7,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { STATUS_COLORS } from '@zaff-it/shared/tokens';
 import { ScreenShell } from '@/shared/ui';
-import { ScreenBackChip } from '@/components/Chrome';
 
 import { styles } from './styles';
 /* The invoice pulls in expo-print, a PDF renderer that no one needs to open the
@@ -495,7 +494,6 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
   return (
     <ScreenShell>
-      <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
       <OrdersHeader
         isTabRoot={isTabRoot}
         canGoBack={navigation.canGoBack()}

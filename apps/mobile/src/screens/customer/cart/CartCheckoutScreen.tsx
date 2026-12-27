@@ -47,7 +47,6 @@ import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { ScreenShell } from '@/shared/ui';
-import { ScreenBackChip } from '@/components/Chrome';
 import { FreeDeliveryMeter } from '@/features/cart/components/FreeDeliveryMeter';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { FLAGS } from '@/core/flags/flagNames';
@@ -567,7 +566,6 @@ export const CartCheckoutScreen: React.FC = () => {
 
   return (
     <ScreenShell>
-      <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
       {cartItems.length === 0 ? (
         <>
           <TabHeader title={t.cartTitle} />

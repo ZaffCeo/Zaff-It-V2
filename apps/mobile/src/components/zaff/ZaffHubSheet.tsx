@@ -13,7 +13,6 @@ import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion'
 import { ZAFF_HUB_COLORS as C } from './ZaffHubTheme';
 
 const LOGO = require('../../../assets/brand/zaff-infinity-mark.png');
-const MASCOT = require('../../../assets/zaffy/zaffy-mascot.png');
 
 export interface ZaffHubSheetProps {
   visible: boolean;
@@ -21,7 +20,11 @@ export interface ZaffHubSheetProps {
   onOpenPartner?: () => void;
 }
 
-export function ZaffHubSheet({ visible, onClose, onOpenPartner }: ZaffHubSheetProps): React.ReactElement | null {
+export function ZaffHubSheet({
+  visible,
+  onClose,
+  onOpenPartner,
+}: ZaffHubSheetProps): React.ReactElement | null {
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   const reduced = usePrefersReducedMotion();
@@ -56,109 +59,127 @@ export function ZaffHubSheet({ visible, onClose, onOpenPartner }: ZaffHubSheetPr
       <Animated.View
         style={[
           styles.sheet,
-          { height: sheetHeight, paddingBottom: insets.bottom + 16 },
+          { height: sheetHeight, paddingBottom: insets.bottom + 8 },
           sheetStyle,
         ]}
       >
         <View style={styles.handle} />
-        {/* Section A */}
-        <View style={styles.headerRow}>
-          <View style={styles.headerLeft}>
-            <Image source={LOGO} style={styles.logo} contentFit="contain" />
-            <View style={{ marginLeft: 10 }}>
-              <Text style={styles.hubTitle}>Zaff Hub</Text>
-              <Text style={styles.hubSub}>Makrana</Text>
-            </View>
-          </View>
-          <Pressable onPress={onClose} hitSlop={8} style={styles.closeBtn}>
-            <Text style={styles.closeIcon}>×</Text>
-          </Pressable>
-        </View>
-
-        {/* Section B */}
-        <View style={styles.askCard}>
-          <Image source={MASCOT} style={styles.mascot} contentFit="contain" />
-          <View style={styles.askRight}>
-            <Text style={styles.eyebrow}>ASK ZAFFY</Text>
-            <View style={styles.inputBar}>
-              <Text style={styles.placeholder}>Bolo ya likho: 2 kg aloo, doodh...</Text>
-              <Text style={styles.waveIcon}>〰️</Text>
-              <View style={styles.micBtn}>
-                <Text style={styles.micIcon}>🎤</Text>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+          contentContainerStyle={styles.scrollContent}
+        >
+          {/* Section A */}
+          <View style={styles.headerRow}>
+            <View style={styles.headerLeft}>
+              <Image source={LOGO} style={styles.logo} contentFit="contain" />
+              <View style={{ marginLeft: 10 }}>
+                <Text style={styles.hubTitle}>Zaff Hub</Text>
+                <Text style={styles.hubSub}>Makrana</Text>
               </View>
             </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsRow}
-            >
-              {[
-                ['🖨️', 'Xerox / Print'],
-                ['🔌', 'Electrician'],
-                ['🔧', 'Plumber'],
-                ['🥛', '+ 1L Milk'],
-                ['❄️', 'AC Rep'],
-                ['💊', 'Medicine'],
-                ['💧', 'Water Can'],
-                ['🔥', 'Gas / Key'],
-              ].map(([icon, c], i) => (
-                <View key={c} style={[styles.chip, i === 0 && styles.chipHighlight]}>
-                  <Text style={styles.chipText}>{icon} {c}</Text>
-                </View>
-              ))}
-            </ScrollView>
+            <Pressable onPress={onClose} hitSlop={8} style={styles.closeBtn}>
+              <Text style={styles.closeIcon}>×</Text>
+            </Pressable>
           </View>
-        </View>
 
-        {/* Section C */}
-        <View style={styles.grid}>
-          {[
-            ['🛒', 'Grocery', '25–30 min'],
-            ['🍽️', 'Food', 'Hot local'],
-            ['🛵', 'Zaff Move', 'Parcel & drop'],
-            ['🔧', 'Services', 'Home repair'],
-            ['♻️', 'ReUse', 'Buy & sell'],
-            ['🏠', 'Property', 'Plots & rent'],
-            ['👗', 'ReSha', 'Modest wear'],
-            ['🧥', 'ZAFF & CO.', 'Streetwear'],
-            ['🤝', 'Partner', '100% kamai'],
-          ].map(([icon, t, s]) => {
-            const isPartner = t === 'Partner';
-            const card = (
-              <View style={styles.gridCard}>
-                <View style={styles.gridIcon}>
-                  <Text style={styles.gridIconText}>{icon}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.gridTitle}>{t}</Text>
-                  <Text style={styles.gridSub}>{s}</Text>
+          {/* Section B */}
+          <View style={styles.askCard}>
+            <View style={styles.askRight}>
+              <Text style={styles.eyebrow}>ASK ZAFFY</Text>
+              <View style={styles.inputBar}>
+                <Text style={styles.placeholder}>Bolo ya likho: 2 kg aloo, doodh...</Text>
+                <Text style={styles.waveIcon}>〰️</Text>
+                <View style={styles.micBtn}>
+                  <Text style={styles.micIcon}>🎤</Text>
                 </View>
               </View>
-            );
-            if (isPartner) {
-              return (
-                <Pressable key={t} onPress={onOpenPartner} style={{ width: '31%' }}>
-                  {card}
-                </Pressable>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chipsRow}
+              >
+                {[
+                  ['🖨️', 'Xerox / Print'],
+                  ['🔌', 'Electrician'],
+                  ['🔧', 'Plumber'],
+                  ['🥛', '+ 1L Milk'],
+                  ['❄️', 'AC Rep'],
+                  ['💊', 'Medicine'],
+                  ['💧', 'Water Can'],
+                  ['🔥', 'Gas / Key'],
+                ].map(([icon, c], i) => (
+                  <View key={c} style={[styles.chip, i === 0 && styles.chipHighlight]}>
+                    <Text style={styles.chipText}>
+                      {icon} {c}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+
+          {/* Section C */}
+          <View style={styles.grid}>
+            {[
+              ['🛒', 'Grocery', '25–30 min'],
+              ['🍽️', 'Food', 'Hot local'],
+              ['🛵', 'Zaff Move', 'Parcel & drop'],
+              ['🔧', 'Services', 'Home repair'],
+              ['♻️', 'ReUse', 'Buy & sell'],
+              ['🏠', 'Property', 'Plots & rent'],
+              ['👗', 'ReSha', 'Modest wear'],
+              ['🧥', 'ZAFF & CO.', 'Streetwear'],
+              ['🤝', 'Partner', '100% kamai'],
+            ].map(([icon, t, s]) => {
+              const isPartner = t === 'Partner';
+              const card = (
+                <View style={styles.gridCard}>
+                  <View style={styles.gridIcon}>
+                    <Text style={styles.gridIconText}>{icon}</Text>
+                  </View>
+                  <Text
+                    style={styles.gridTitle}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                  >
+                    {t}
+                  </Text>
+                  <Text style={styles.gridSub} numberOfLines={1}>
+                    {s}
+                  </Text>
+                </View>
               );
-            }
-            return <View key={t} style={{ width: '31%' }}>{card}</View>;
-          })}
-        </View>
+              if (isPartner) {
+                return (
+                  <Pressable key={t} onPress={onOpenPartner} style={{ width: '31%' }}>
+                    {card}
+                  </Pressable>
+                );
+              }
+              return (
+                <View key={t} style={{ width: '31%' }}>
+                  {card}
+                </View>
+              );
+            })}
+          </View>
 
-        {/* Section D */}
-        <View style={styles.referral}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-            <Text style={styles.gift}>🎁</Text>
-            <View style={{ marginLeft: 10 }}>
-              <Text style={styles.refTitle}>Invite & Earn ₹50</Text>
-              <Text style={styles.refSub}>Dost ko bhi ₹50 off · Pehle order pe</Text>
+          {/* Section D */}
+          <View style={styles.referral}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+              <Text style={styles.gift}>🎁</Text>
+              <View style={{ marginLeft: 10 }}>
+                <Text style={styles.refTitle}>Invite & Earn ₹50</Text>
+                <Text style={styles.refSub}>Dost ko bhi ₹50 off · Pehle order pe</Text>
+              </View>
+            </View>
+            <View style={styles.inviteBtn}>
+              <Text style={styles.inviteText}>Invite →</Text>
             </View>
           </View>
-          <View style={styles.inviteBtn}>
-            <Text style={styles.inviteText}>Invite →</Text>
-          </View>
-        </View>
+        </ScrollView>
       </Animated.View>
     </View>
   );
@@ -179,6 +200,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 28,
     paddingHorizontal: 16,
     paddingTop: 10,
+  },
+  scrollContent: {
+    paddingBottom: 16,
   },
   handle: {
     width: 36,
@@ -209,7 +233,6 @@ const styles = StyleSheet.create({
   },
   closeIcon: { fontSize: 18, color: C.backdrop },
   askCard: {
-    flexDirection: 'row',
     backgroundColor: C.askCardBg,
     borderWidth: 1,
     borderColor: C.askCardBorder,
@@ -218,9 +241,14 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     overflow: 'visible',
   },
-  mascot: { width: 58, height: 76 },
-  askRight: { flex: 1, marginLeft: 10 },
-  eyebrow: { fontSize: 11, fontWeight: '600', letterSpacing: 0.8, color: C.eyebrow, marginBottom: 6 },
+  askRight: { flex: 1 },
+  eyebrow: {
+    fontSize: 11,
+    fontWeight: '600',
+    letterSpacing: 0.8,
+    color: C.eyebrow,
+    marginBottom: 6,
+  },
   inputBar: {
     height: 44,
     borderRadius: 22,
@@ -264,22 +292,31 @@ const styles = StyleSheet.create({
   },
   gridCard: {
     width: '100%',
-    height: 58,
+    height: 78,
     borderRadius: 14,
     backgroundColor: C.inputBg,
     borderWidth: 1,
     borderColor: C.chipBorder,
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    gap: 8,
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    paddingVertical: 6,
+    gap: 4,
   },
-  gridIcon: { width: 28, height: 28, borderRadius: 8, backgroundColor: C.gridIconBg, alignItems: 'center', justifyContent: 'center' },
-  gridIconText: { fontSize: 16 },
-  gridTitle: { fontSize: 13, fontWeight: '700', color: C.backdrop },
-  gridSub: { fontSize: 10.5, color: C.headerSub },
+  gridIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: C.gridIconBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gridIconText: { fontSize: 18 },
+  gridTitle: { fontSize: 12, fontWeight: '700', color: C.backdrop, textAlign: 'center' },
+  gridSub: { fontSize: 9.5, color: C.headerSub, textAlign: 'center' },
   referral: {
-    height: 62,
+    height: 48,
     backgroundColor: C.backdrop,
     borderRadius: 16,
     borderWidth: 1,
@@ -287,7 +324,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    marginBottom: 16,
+    marginBottom: 12,
   },
   gift: { fontSize: 22, color: C.micBg },
   refTitle: { fontSize: 14, fontWeight: '700', color: C.inputBg },

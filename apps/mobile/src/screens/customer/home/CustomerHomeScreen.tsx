@@ -3,7 +3,6 @@ import { log } from '../../../core/logging/logger.ts';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Platform, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ScreenBackChip } from '@/components/Chrome';
 import { FlashList } from '@shopify/flash-list';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
@@ -736,7 +735,6 @@ export const CustomerHomeScreen: React.FC = () => {
       style={[styles.safe, { backgroundColor: surface.background }]}
       edges={['top', 'left', 'right']}
     >
-      <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
       {Platform.OS === 'web' ? (
         <FlatList {...listProps} ref={flatRef} />
       ) : (
