@@ -440,6 +440,7 @@ const HEX_BUDGET = {
   'screens/admin/adminApprovalsStyles.ts': 4,
   'screens/admin/CatalogReviewScreen.tsx': 2,
   'screens/customer/account/AccountComplianceScreen.tsx': 1, // round 43: the hero's literal moved out with IdentityHero
+  'screens/customer/account/PartnerTheme.ts': 4,
   'screens/customer/account/InviteScreen.tsx': 2,
   'screens/customer/account/VipConciergeScreen.tsx': 6,
   'screens/customer/account/WalletScreen.tsx': 7,
