@@ -35,6 +35,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
 import { MOTION } from '@zaff-it/shared/tokens';
 import { ZaffDiscMark } from './ZaffDiscMark';
+import { ZAFF_DISC_COLORS as DC } from '@/components/zaff/ZaffHubTheme';
 import { DISC_RIM, DISC_SIZE } from '../notchGeometry';
 import {
   DISC_SPECULAR_GOLD,
@@ -65,6 +66,8 @@ const DISC_GRADIENT_STOPS = [0, 0.52, 1] as const;
 const DISC_INK = INK_ON_GOLD;
 
 export interface ZaffDiscProps {
+  /** Whether the Zaff Hub is currently open (morphs disc to close state). */
+  hubOpen?: boolean;
   /** Whether the route this disc opens is currently focused. */
   focused: boolean;
   /**
@@ -88,6 +91,7 @@ export interface ZaffDiscProps {
 }
 
 export function ZaffDisc({
+  hubOpen = false,
   focused,
   tone = 'gold',
   onPress,
@@ -145,6 +149,29 @@ export function ZaffDisc({
   }, [onPress, onPressFeedback]);
 
   const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -2] });
+
+  if (hubOpen) {
+    return (
+      <Animated.View style={{ transform: [{ scale: press }] }}>
+        <Pressable
+          testID="dock-disc"
+          onPress={() => {
+            onPressFeedback?.();
+            onPress();
+          }}
+          onLongPress={onLongPress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+          style={styles.discClosed}
+        >
+          <Text style={styles.closeIcon}>×</Text>
+        </Pressable>
+      </Animated.View>
+    );
+  }
 
   /* The warm variant: dark gradient, gold ring and gold mark. */
   const gradient = tone === 'ink' ? INK_GRADIENT : DISC_GRADIENT;
@@ -234,6 +261,27 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.32,
     shadowRadius: 20,
     elevation: 10,
+  },
+  discClosed: {
+    width: DISC_SIZE,
+    height: DISC_SIZE,
+    borderRadius: DISC_SIZE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: DC.closedBg,
+    borderWidth: 1.5,
+    borderColor: DC.closedBorder,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  closeIcon: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: DC.closedIcon,
+    lineHeight: 32,
   },
   content: {
     alignItems: 'center',

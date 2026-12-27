@@ -423,6 +423,7 @@ const HEX_BUDGET = {
    * shades were deleted rather than left as a second palette to choose from.
    */
   'core/navigation/docks/dockTheme.ts': 3,
+  'components/zaff/ZaffHubTheme.ts': 34,
   'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 0, // the store card's status colours moved to STATUS_COLORS // Zaff Fresh + Makrana cards moved out; see docs

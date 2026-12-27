@@ -211,6 +211,13 @@ export interface CustomerDockProps extends BottomTabBarProps {
    */
   cart?: Omit<StickyCartPillProps, 'bottomOffset'> | null;
   /**
+   * Toggle the Zaff Hub bottom sheet. When provided, the centre disc opens the
+   * hub instead of navigating to its tab route.
+   */
+  onZaffHubToggle?: () => void;
+  /** Whether the Zaff Hub is currently open (drives the disc morph). */
+  zaffHubOpen?: boolean;
+  /**
    * The page tone the dock is floating over.
    *
    * The dock has no plate of its own any more — its ground has to *be* the page
@@ -241,6 +248,8 @@ export function CustomerDock({
   cartPulseKey,
   tone = 'cream',
   variant = 'saddle',
+  onZaffHubToggle,
+  zaffHubOpen = false,
 }: CustomerDockProps): React.ReactElement {
   const isPill = variant === 'pill';
   const reduced = usePrefersReducedMotion();
@@ -604,9 +613,10 @@ export function CustomerDock({
                   <View style={[styles.discAnchor, { top: -discRise }]} pointerEvents="box-none">
                     <ZaffDisc
                       focused={discFocused}
+                      hubOpen={zaffHubOpen}
                       tone="gold"
                       reduceMotion={reduced}
-                      onPress={discHandlers.onPress}
+                      onPress={onZaffHubToggle ? onZaffHubToggle : discHandlers.onPress}
                       onLongPress={discHandlers.onLongPress}
                       accessibilityLabel={
                         descriptors[discRoute.key].options.tabBarAccessibilityLabel ??
