@@ -663,6 +663,8 @@ export interface TranslationDictionary {
   cartPillFreeDelivery: string;
   /** Contains `{amount}`: "Add ₹40 for free delivery". */
   cartPillAddForFree: string;
+  cartPillMinShort: string;
+  cartPillReview: string;
   /** Sticky basket pill: the basket changed and a quote is in flight. */
   cartPillSyncing: string;
   /** Sticky basket pill: no connection; the total is the last saved one. */
@@ -785,6 +787,10 @@ export interface TranslationDictionary {
   guestSignInTitle: string;
   guestSignInSubtitle: string;
   guestSignInCta: string;
+  /** The guest checkout bar's method line: "Continue / Sign in" — same slot as
+   * "Cash on Delivery" for the other payment modes, so it must stay a short
+   * noun-ish label. "Sign in or create account" needed 156dp of a 150dp column. */
+  cartGuestMethod: string;
   guestWalletTitle: string;
   guestWalletSubtitle: string;
   guestWalletCta: string;
@@ -835,6 +841,26 @@ export interface TranslationDictionary {
   guestOrdersEmptyTitle: string;
   guestOrdersEmptySubtitle: string;
   guestOrdersEmptyCta: string;
+  ordEmptyTitle: string;
+  ordEmptySubtitle: string;
+  ordEmptyCta: string;
+  pbEmptyAll: string;
+  pbEmptyFiltered: string;
+  pbEmptyAllBody: string;
+  pbEmptyFilteredBody: string;
+  authEmailMeCode: string;
+  storeSearchNoMatch: string;
+  storeEmptySoon: string;
+  storeClearSearch: string;
+  storeEmptyBack: string;
+  storeNoResultsFor: string;
+  storeEmptyTitle: string;
+  storeSelect: string;
+  storeSelected: string;
+  storeCityLocal: string;
+  storeBrowseA11y: string;
+  storeSelectA11y: string;
+  stockInStock: string;
   guestCoinsTitle: string;
 
   // ── Home feed: section titles, badges, service cards ──
@@ -849,6 +875,8 @@ export interface TranslationDictionary {
   homeUnder99Title: string;
   homeUnder99Badge: string;
   homeDailyEssentialsTitle: string;
+  /** Recently viewed — the customer's own view history, resolved live. */
+  homeRecentlyViewedTitle: string;
   /** The one Add label shared by both rails. */
   homeAddLabel: string;
   /** The quiet "till 11 am" chip on the morning rail. */
@@ -2225,6 +2253,7 @@ export interface TranslationDictionary {
 
   /* ── Basket & Smart Checkout (v2.0 Screen 4) ── */
   cartItemsEtaChip: string;
+  cartItemsChip: string;
   cartFreeUnlockedSave: string;
   cartIfUnavailable: string;
   cartUndoRemoved: string;
@@ -2490,6 +2519,34 @@ export interface TranslationDictionary {
   reuseRentDays: string;
   reuseRentTotalLabel: string;
   reuseRentDealLine: string;
+  reuseCertBadge: string;
+  reuseCertGet: string;
+  reuseCertFeeLow: string;
+  reuseCertFeeHigh: string;
+  reuseCertApplyTitle: string;
+  reuseCertApplyBody: string;
+  reuseCertApplyCta: string;
+  reuseCertRequested: string;
+  reuseCertFailed: string;
+  reuseCertInspector: string;
+  reuseCertValueForMoney: string;
+  reuseCertCondition: string;
+  reuseCertPartsOk: string;
+  reuseCertTested: string;
+  reuseCertViewAudit: string;
+  reuseCertAuditTitle: string;
+  reuseCertAuditCondition: string;
+  reuseCertAuditParts: string;
+  reuseCertAuditVerdict: string;
+  reuseCertAuditIssuedOn: string;
+  reuseCertAuditValidUntil: string;
+  reuseCertAuditNoReport: string;
+  reuseCertExpert: string;
+  reuseDraftRestored: string;
+  reuseDraftDiscard: string;
+  reuseHealthTitle: string;
+  reuseHealthMissingCount: string;
+  reuseHealthReady: string;
 }
 
 /**

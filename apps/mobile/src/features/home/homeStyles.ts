@@ -87,9 +87,11 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
     minHeight: 30,
-    paddingLeft: SPACING.sm,
-    paddingRight: SPACING.xs + 2,
+    paddingLeft: SPACING.sm + 2,
+    paddingRight: SPACING.sm,
     borderRadius: RADII.full,
+    backgroundColor: 'rgba(255, 253, 249, 0.92)',
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.16), -2px -2px 6px rgba(255, 255, 255, 0.9)',
   },
   seeAllText: {
     fontSize: 12.5,
@@ -250,8 +252,12 @@ export const styles = StyleSheet.create({
   rowCard: {
     borderRadius: RADII.lg,
     padding: 8,
-    ...CARD.flat.layers.ambient,
+    borderWidth: 1,
+    /* Raised weight, like the grid tile: the white card must sit clearly above
+     * the cream page, not dissolve into it. */
+    ...CARD.raised.layers.ambient,
   },
+  rowCardPressed: { opacity: 0.92 },
   rowCardVisual: {
     height: 112,
     borderRadius: RADII.md,
@@ -273,8 +279,13 @@ export const styles = StyleSheet.create({
   rowCardBadgeText: {
     fontSize: 11,
     fontWeight: '900',
-    // measured ink for the brand fill (AA), never charcoal: see palette.why
-    color: ON_BRAND,
+    /*
+     * White, measured: on the offer terracotta white is 4.73:1 and the ink this
+     * used to carry is 3.68:1. The old comment said "measured ink for the brand
+     * fill (AA)" — the fill is terracotta, not brand gold, so the ink was
+     * measured against a colour this badge never uses.
+     */
+    color: BRAND_COLORS.pureWhite,
   },
   rowCardName: {
     fontSize: 13.5,
@@ -337,18 +348,16 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  rowCardAddLabel: {
-    color: ON_BRAND,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.2,
+    /* Soft-UI, same control light as the grid card's add button. */
+    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 4px rgba(150, 100, 20, 0.28)',
   },
   rowCardStepper: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: RADII.full,
     overflow: 'hidden',
+    /* Soft-UI well, same as the grid card's quantity stepper. */
+    boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.32), 0 2px 4px rgba(120, 80, 20, 0.26)',
   },
   rowCardStepBtn: {
     width: 28,
@@ -377,8 +386,9 @@ export const styles = StyleSheet.create({
   storeCard: {
     width: 224,
     borderRadius: RADII.md,
-    borderWidth: 1,
     padding: SPACING.sm,
+    /* Soft-UI raised card — the same material as the new home shelves. */
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   storeCardTop: {
     flexDirection: 'row',
@@ -444,11 +454,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     maxWidth: '92%',
-    backgroundColor: '#1A1D20',
-    borderRadius: RADII.full,
     paddingHorizontal: SPACING.md,
     paddingVertical: 9,
-    ...CARD.floating.layers.key,
   },
   homeToastText: {
     flexShrink: 1,

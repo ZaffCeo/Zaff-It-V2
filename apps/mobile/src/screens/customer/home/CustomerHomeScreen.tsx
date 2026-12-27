@@ -3,6 +3,7 @@ import { log } from '../../../core/logging/logger.ts';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Platform, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenBackChip } from '@/components/Chrome';
 import { FlashList } from '@shopify/flash-list';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
@@ -34,6 +35,8 @@ import {
 import { buildFreshRail } from '@/features/fresh/freshRail';
 import { useCatalogueDiet } from '@/features/home/useCatalogueDiet';
 import { useHomeRails } from '@/features/home/hooks/useHomeRails';
+import { useHomeShelves } from '@/features/home/hooks/useHomeShelves';
+import { feedAfterShelves } from '@/features/home/homeShelves';
 import { HomeEmptyShelf } from '@/features/home/components/HomeEmptyShelf';
 import { buildSearchSuggestions } from '@/features/home/searchSuggestions';
 /*
@@ -220,17 +223,6 @@ export const CustomerHomeScreen: React.FC = () => {
    */
   const nearbyStores = liveNearbyStores.length > 0 ? liveNearbyStores : FALLBACK_STORES;
 
-  // Ids ko live catalogue se match karo — discontinued/out-of-stock items
-  // chupchaap chhod diye jaate hain, koi placeholder nahi.
-  const regularProducts = useMemo<CatalogueProduct[]>(() => {
-    if (regularProductIds.length === 0) return [];
-    const byId = new Map(products.map((p) => [p.product_id, p]));
-    return regularProductIds
-      .map((productId) => byId.get(productId))
-      .filter((p): p is CatalogueProduct => p !== undefined && p.available_to_sell > 0)
-      .slice(0, 8);
-  }, [regularProductIds, products]);
-
   /*
    * `deliveryClosed` is computed inside the hook from the same store list the
    * header already renders — see `useHomeRails`. The screen passes the data, not
@@ -250,6 +242,10 @@ export const CustomerHomeScreen: React.FC = () => {
    * header. `useMemo` keyed on `products` alone because that is its only input.
    */
   const freshRail = useMemo(() => buildFreshRail(products), [products]);
+
+  /* Header shelves + the ids they show, so the feed below never repeats them. */
+  const shelves = useHomeShelves(products, breakfastProducts, buyAgainProducts, freshRail);
+  const { under99Products, essentialsProducts, recentlyViewedProducts, railIds } = shelves;
 
   // SearchBar dataset — pure builder in features/home/searchSuggestions.ts so the
   // category list cannot drift from the grid again.
@@ -404,6 +400,11 @@ export const CustomerHomeScreen: React.FC = () => {
     () => filterCatalogue(products, selectedCategory, searchQuery),
     [products, selectedCategory, searchQuery],
   );
+  /* Remove shelf duplicates from the feed, unless that would empty it. */
+  const feedProducts = useMemo(
+    () => feedAfterShelves(filteredProducts, railIds),
+    [filteredProducts, railIds],
+  );
 
   /*
    * The feed's schedule — where the commercial and editorial breaks go.
@@ -413,7 +414,7 @@ export const CustomerHomeScreen: React.FC = () => {
    * the rules and `useHomeFeedPlan` for the densities.
    */
   const { slots: feedPlan, categoryChips } = useHomeFeedPlan({
-    products: filteredProducts,
+    products: feedProducts,
     banners: adBanners.length,
     sponsored: sponsoredStores.length,
     hasMore,
@@ -676,7 +677,9 @@ export const CustomerHomeScreen: React.FC = () => {
       loadCatalogue={loadCatalogue}
       selectedCategory={selectedCategory}
       selectedWelcomeCode={selectedWelcomeCode}
-      regularProducts={regularProducts}
+      recentlyViewedProducts={recentlyViewedProducts}
+      under99Products={under99Products}
+      essentialsProducts={essentialsProducts}
       buyAgainProducts={buyAgainProducts}
       breakfastProducts={breakfastProducts}
       railState={railState}
@@ -730,9 +733,10 @@ export const CustomerHomeScreen: React.FC = () => {
 
   return (
     <SafeAreaView
-      style={[styles.safe, { backgroundColor: surface.canvasLowest }]}
+      style={[styles.safe, { backgroundColor: surface.background }]}
       edges={['top', 'left', 'right']}
     >
+      <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
       {Platform.OS === 'web' ? (
         <FlatList {...listProps} ref={flatRef} />
       ) : (

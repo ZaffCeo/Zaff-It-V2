@@ -1,11 +1,13 @@
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
+import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BRAND_COLORS, BRAND_GRADIENTS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+
+import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { PARTNER_PILL_COLORS as PC } from './PartnerTheme';
 import { styles } from './styles';
 import { getTranslation } from '@/i18n';
 import type { UserRole } from '@/store/useAppStore';
@@ -60,25 +62,45 @@ export const PartnerSection: React.FC<PartnerSectionProps> = ({
   const isRider = heldRoles.includes('rider');
   const multiRole = isMerchant || isRider;
 
+  const LOGO = require('../../../../assets/brand/zaff-infinity-mark.png');
+  const MASCOT = require('../../../../assets/zaffy/zaffy-mascot.png');
+
   if (!multiRole) {
-    /* Single-role (the normal case): one pitch, no state-confirmation card. */
+    /* Single-role (the normal case): capsule pill per locked spec. */
+    const isPartner = heldRoles.includes('merchant') || heldRoles.includes('rider');
     return (
-      <LinearGradient colors={[...BRAND_GRADIENTS.goldWarm]} style={styles.partnerBanner}>
-        <View style={styles.partnerTopRow}>
-          <Ionicons name="briefcase-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
-          <Text style={styles.partnerTitle}>{t.accPartnerTitle}</Text>
+      <Pressable
+        onPress={onRegister}
+        accessibilityRole="button"
+        accessibilityLabel={t.accPartnerTitle}
+        style={({ pressed }) => [
+          {
+            height: 56,
+            borderRadius: 28,
+            backgroundColor: PC.bg,
+            borderWidth: 1,
+            borderColor: PC.border,
+            paddingHorizontal: 16,
+            flexDirection: 'row',
+            alignItems: 'center',
+            opacity: pressed ? 0.92 : 1,
+            marginHorizontal: 16,
+            marginVertical: 14,
+          },
+        ]}
+      >
+        <Image source={LOGO} style={{ width: 34, height: 20 }} contentFit="contain" />
+        <View style={{ flex: 1, marginHorizontal: 12 }}>
+          <Text style={{ fontSize: 15, fontWeight: '700', color: PC.title }} numberOfLines={1}>
+            {isPartner ? 'Open Partner Dashboard →' : 'Partner With Zaff-It'}
+          </Text>
+          <Text style={{ fontSize: 11, color: PC.sub }} numberOfLines={1}>
+            Business & Service · 100% Aapki Kamai
+          </Text>
         </View>
-        <Pressable
-          onPress={onRegister}
-          accessibilityRole="button"
-          accessibilityLabel={t.accPartnerCta}
-          style={({ pressed }) => [styles.partnerCta, { opacity: pressed ? 0.9 : 1 }]}
-        >
-          <Ionicons name="rocket-outline" size={15} color={BRAND_COLORS.goldenYellow} />
-          <Text style={styles.partnerCtaText}>{t.accPartnerCta}</Text>
-          <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.goldenYellow} />
-        </Pressable>
-      </LinearGradient>
+        <Image source={MASCOT} style={{ width: 34, height: 44 }} contentFit="contain" />
+        <Ionicons name="chevron-forward" size={18} color={PC.chevron} style={{ marginLeft: 8 }} />
+      </Pressable>
     );
   }
 

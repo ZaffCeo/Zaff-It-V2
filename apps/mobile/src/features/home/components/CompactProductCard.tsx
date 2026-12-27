@@ -29,6 +29,7 @@ import { Text } from '@/components/LocalizedText';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
+  RADII,
   SURFACE_CREAM,
   TOUCH_TARGETS,
   pickProductArt,
@@ -42,7 +43,7 @@ import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 import { DietMark } from '@/features/catalogue/components/DietMark';
 import { unitPriceText } from '@/features/catalogue/unitPrice';
 import { brandEyebrow, lowStockCount } from '@/features/home/productCardCopy';
-import { ProductStage } from '@/shared/ui';
+import { AddToCartPill, LiftPress, ProductStage } from '@/shared/ui';
 
 export interface CompactProductCardProps {
   item: CatalogueProduct;
@@ -87,10 +88,18 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
   const unitPrice = unitPriceText(item.unit_label, item.selling_price_paise, formatPaise);
 
   return (
-    <Pressable
+    <LiftPress
       onPress={() => onOpenDetail(item)}
       accessibilityLabel={item.name}
-      style={[styles.rowCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+      tilt
+      gloss
+      depth
+      depthEdge={RADII.lg}
+      contentStyle={[
+        styles.rowCard,
+        { backgroundColor: surface.surface1, borderColor: surface.border },
+      ]}
+      pressedContentStyle={styles.rowCardPressed}
     >
       <ProductStage
         source={imageUrl ? { uri: imageUrl } : (freshImage ?? null)}
@@ -184,20 +193,13 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
             </Pressable>
           </View>
         ) : (
-          <Pressable
-            onPress={() => onAdd(item)}
-            accessibilityRole="button"
+          <AddToCartPill
+            label={addLabel}
             accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
-            style={[styles.rowCardAdd, { backgroundColor: BRAND_COLORS.goldenYellow }]}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
-          >
-            <Ionicons name="add" size={13} color={BRAND_FAMILY.onBrand} />
-            <Text style={styles.rowCardAddLabel} allowFontScaling={false}>
-              {addLabel}
-            </Text>
-          </Pressable>
+            onPress={() => onAdd(item)}
+          />
         )}
       </View>
-    </Pressable>
+    </LiftPress>
   );
 };

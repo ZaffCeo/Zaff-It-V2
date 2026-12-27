@@ -13,7 +13,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
+import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 
 import { styles } from './styles';
 
@@ -48,12 +48,11 @@ export const AddressCard: React.FC<AddressCardProps> = ({
     accessibilityLabel={a11yLabel}
     style={({ pressed }) => [
       styles.addressCard,
-      CARD_SHADOW,
       {
         backgroundColor: WARM.surface,
-        borderColor: hasAddress ? WARM.sandBorder : BRAND_COLORS.goldenYellow,
+        borderColor: BRAND_COLORS.goldenYellow,
         borderRadius: CARD_RADIUS,
-        borderWidth: hasAddress ? 1 : 1.5,
+        borderWidth: hasAddress ? 0 : 1.5,
         opacity: pressed ? 0.9 : 1,
       },
     ]}

@@ -30,7 +30,7 @@ import { Text } from '@/components/LocalizedText';
 import { useAppStore } from '@/store/useAppStore';
 import type { TranslationDictionary } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
-import { BRAND_COLORS, BRAND_FAMILY, CARD, STATUS_COLORS } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, BRAND_FAMILY, STATUS_COLORS } from '@zaff-it/shared/tokens';
 import type { StoreInfo } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
 import { SectionHead } from './SectionHead';
@@ -103,8 +103,7 @@ export function StoresNearbySection({
             })}
             style={({ pressed }) => [
               styles.storeCard,
-              CARD.flat.layers.ambient,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
+              { backgroundColor: surface.surface1 },
               pressed ? { opacity: 0.92, transform: [{ scale: 0.985 }] } : null,
             ]}
           >

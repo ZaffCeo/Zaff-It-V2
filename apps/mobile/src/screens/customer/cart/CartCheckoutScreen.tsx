@@ -19,6 +19,7 @@ import { CartItemsCard } from './CartItemsCard';
 import { computePriceDrift, type PriceDrift } from './priceDrift';
 import { trackCheckoutStarted, trackOrderPlaced } from '@/core/analytics';
 import { PromoCodeCard } from './PromoCodeCard';
+import { checkoutBarCopy } from '@/core/cart/copy/checkoutBarCopy';
 import { PaymentSelector, type PaymentMethod, type CodAvailability } from './PaymentSelector';
 import { PaymentMethodsPage } from './PaymentMethodsPage';
 import { usePaymentSheetChoice } from './usePaymentSheetChoice';
@@ -46,6 +47,7 @@ import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { ScreenShell } from '@/shared/ui';
+import { ScreenBackChip } from '@/components/Chrome';
 import { FreeDeliveryMeter } from '@/features/cart/components/FreeDeliveryMeter';
 import type { CustomerTabParamList } from '@/navigation/types';
 import { FLAGS } from '@/core/flags/flagNames';
@@ -557,8 +559,15 @@ export const CartCheckoutScreen: React.FC = () => {
   const hasSelectedAddress = selectedAddressId !== null && selectedAddressLabel.trim().length > 0;
   const isGuest = userId === null;
 
+  const { ctaLabel, subLabel: ctaSubLabel } = checkoutBarCopy({
+    isGuest,
+    method: effectivePaymentMethod,
+    t,
+  });
+
   return (
     <ScreenShell>
+      <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
       {cartItems.length === 0 ? (
         <>
           <TabHeader title={t.cartTitle} />
@@ -575,6 +584,7 @@ export const CartCheckoutScreen: React.FC = () => {
           <CartHeader
             title={t.cartTitle}
             etaChipLabel={translateTemplate(t.cartItemsEtaChip, language, { n: String(itemCount) })}
+            itemsChipLabel={translateTemplate(t.cartItemsChip, language, { n: String(itemCount) })}
             backLabel={t.cartBackA11y}
             onBack={() =>
               navigation.canGoBack() ? navigation.goBack() : navigation.navigate('HomeTab')
@@ -737,20 +747,8 @@ export const CartCheckoutScreen: React.FC = () => {
 
                 <CheckoutFooter
                   amountLabel={formatPaise(payableTotalPaise)}
-                  ctaLabel={
-                    isGuest
-                      ? t.guestSignInCta
-                      : effectivePaymentMethod === 'cod'
-                        ? t.payPlaceCodCta
-                        : t.payProceedCta
-                  }
-                  subLabel={
-                    isGuest
-                      ? t.guestSignInTitle
-                      : effectivePaymentMethod === 'cod'
-                        ? t.codTitle
-                        : t.razorpayTitle
-                  }
+                  ctaLabel={ctaLabel}
+                  subLabel={ctaSubLabel}
                   waitingLabel={t.payProcessingCta}
                   mode={isGuest ? 'guest' : effectivePaymentMethod === 'cod' ? 'cod' : 'online'}
                   confirmedLabel={t.swipeToPayConfirmed}

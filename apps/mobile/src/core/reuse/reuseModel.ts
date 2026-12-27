@@ -48,6 +48,10 @@ export type ReuseListing = {
   /** Platform sample stock (192). Nobody re-confirms it, so the 48-hour rule
       exempts it — see `ReuseRail` and migration 208. */
   is_demo?: boolean | null;
+  /** True once a Zaff ReUse Certified certificate has been issued for this item. */
+  certified?: boolean | null;
+  /** The issued certificate id, when certified. */
+  certificate_id?: string | null;
   created_at: string;
 };
 

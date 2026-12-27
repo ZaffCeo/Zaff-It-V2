@@ -469,6 +469,8 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
+    /* Soft-UI disc: light from the top-left, warm shade below-right. */
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   /* 42 of the 56 dp disc: the cutout is a photograph with margins of its own, so
    * filling the disc crops the produce. */

@@ -256,6 +256,498 @@ async function assertDockDisc(page, failures, tag) {
 }
 
 /**
+ * The goal: the entered number and the valid-number checkmark stay inside the
+ * rounded phone box.
+ *
+ * The regression this gates: RN-web did not forward `minWidth: 0` to the
+ * underlying <input>, so on the web export the browser's default 20ch intrinsic
+ * width made the field overflow its rounded box. The green checkmark was then
+ * squeezed to 0 width and rendered outside the box. A source test can pin the
+ * callback-ref workaround, but only a browser can measure that the field and the
+ * checkmark actually fit after the user types a full 10-digit number.
+ */
+async function assertLoginPhoneInput(page, failures) {
+  const tag = 'login phone input';
+  const clickWhenReady = async (selector, label, timeout = 8_000) => {
+    const handle = await page.waitForSelector(selector, { timeout }).catch(() => null);
+    if (!handle) {
+      failures.push(`${tag}: ${label} not found (${selector})`);
+      return false;
+    }
+    await handle.click();
+    return true;
+  };
+
+  /* From Home: header profile -> Account tab -> sign in -> OTP -> phone form. */
+  if (!(await clickWhenReady('[aria-label^="Your profile"]', 'profile entry'))) return;
+  await sleep(1_500);
+  if (!(await clickWhenReady('[aria-label^="Sign in or create account"]', 'sign-in button')))
+    return;
+  await sleep(1_500);
+  if (!(await clickWhenReady('[aria-label="Continue with OTP"]', 'Continue with OTP')))
+    return;
+  await sleep(1_000);
+
+  const input = await page
+    .waitForSelector('input[aria-label="Mobile number"]', { timeout: 8_000 })
+    .catch(() => null);
+  if (!input) {
+    failures.push(`${tag}: mobile-number input not found`);
+    return;
+  }
+  await input.click();
+  await input.type('9876543210', { delay: 25 });
+  await page
+    .waitForFunction(
+      () => {
+        const el = document.querySelector('input[aria-label="Mobile number"]');
+        const row = el?.parentElement;
+        return Boolean(row && row.querySelector('svg'));
+      },
+      { timeout: 5_000 },
+    )
+    .catch(() => undefined);
+
+  const m = await page.evaluate(() => {
+    const el = document.querySelector('input[aria-label="Mobile number"]');
+    const row = el?.parentElement;
+    if (!el || !row) return null;
+    const ir = el.getBoundingClientRect();
+    const rr = row.getBoundingClientRect();
+    const svgs = [...row.querySelectorAll('svg')]
+      .map((svg) => {
+        const r = svg.getBoundingClientRect();
+        const cs = getComputedStyle(svg);
+        return {
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+          left: r.left,
+          right: r.right,
+          fills: [...svg.querySelectorAll('*')].map((c) => getComputedStyle(c).fill),
+          visible:
+            r.width > 0 &&
+            r.height > 0 &&
+            cs.visibility !== 'hidden' &&
+            cs.display !== 'none' &&
+            cs.opacity !== '0',
+        };
+      })
+      .sort((a, b) => b.w - a.w);
+    return {
+      row: { left: rr.left, right: rr.right, top: rr.top, bottom: rr.bottom, w: Math.round(rr.width) },
+      input: {
+        left: ir.left,
+        right: ir.right,
+        top: ir.top,
+        bottom: ir.bottom,
+        w: Math.round(ir.width),
+      },
+      check: svgs[0] ?? null,
+    };
+  });
+
+  if (!m) {
+    failures.push(`${tag}: could not measure the input and its rounded box`);
+    return;
+  }
+  const eps = 1;
+  if (m.input.left < m.row.left - eps || m.input.right > m.row.right - eps) {
+    failures.push(
+      `${tag}: the number field (x ${Math.round(m.input.left)}..${Math.round(m.input.right)}) ` +
+        `overflows its rounded box (x ${Math.round(m.row.left)}..${Math.round(m.row.right)})`,
+    );
+  }
+  if (m.input.top < m.row.top - eps || m.input.bottom > m.row.bottom - eps) {
+    failures.push(`${tag}: the number field sits outside the box vertically`);
+  }
+  if (!m.check || !m.check.visible || m.check.w < 18 || m.check.h < 18) {
+    failures.push(
+      `${tag}: the green checkmark is not visible (got ${m.check ? `${m.check.w}x${m.check.h}` : 'none'})`,
+    );
+  } else {
+    if (m.check.left < m.row.left - eps || m.check.right > m.row.right + eps) {
+      failures.push(`${tag}: the green checkmark sits outside the rounded box`);
+    }
+    if (!m.check.fills.includes('rgb(19, 115, 51)')) {
+      failures.push(
+        `${tag}: the checkmark is not the green success colour (fills: ${m.check.fills.join(', ')})`,
+      );
+    }
+  }
+  console.log(
+    `[smoke-web] ${tag}: input ${m.input.w}px inside ${m.row.w}px box, ` +
+      `checkmark ${m.check ? `${m.check.w}x${m.check.h}` : 'missing'}`,
+  );
+}
+
+/**
+ * Every add-to-cart control shows the verb.
+ *
+ * Measured on the export before this gate existed: home rendered five different
+ * shapes for the one money action, and two of them — the morning rail's and the
+ * expandable slot's — were a bare `+` glyph with no word at all, 30dp and 34dp
+ * wide. A `+` is how a row expands; only a fill and a verb say "this spends
+ * money". The rails now share `AddToCartPill`, and this gate keeps them there:
+ * an add control with no visible text fails the build.
+ */
+async function assertAddControlsCarryTheWord(page, failures, tag, expected) {
+  const found = await page.evaluate(() =>
+    [...document.querySelectorAll('[role="button"],button')]
+      .filter((el) => /^add /i.test(el.getAttribute('aria-label') || ''))
+      .map((el) => {
+        const box = el.getBoundingClientRect();
+        return {
+          label: el.getAttribute('aria-label') || '',
+          text: (el.textContent || '').trim(),
+          w: Math.round(box.width),
+          h: Math.round(box.height),
+        };
+      })
+      .filter((v) => v.w > 0 && v.h > 0),
+  );
+
+  if (found.length === 0) {
+    console.log(`[smoke-web] ${tag} add-controls: none on this screen`);
+    return;
+  }
+  /* An icon glyph is a private-use codepoint, so `textContent` is not empty even
+   * when the control shows no word — strip everything that is not a letter or a
+   * digit before deciding. */
+  const words = found.map((v) => ({ ...v, word: v.text.replace(/[^\p{L}\p{N}]+/gu, '') }));
+  const wordless = words.filter((v) => v.word.length === 0);
+  const wrongWord = words.filter((v) => v.word.length > 0 && !v.word.includes(expected));
+  if (wordless.length > 0) {
+    const shapes = [...new Set(wordless.map((v) => `${v.w}x${v.h}`))].join(', ');
+    failures.push(
+      `${tag}: ${wordless.length} add control(s) with no word (${shapes}) - ` +
+        `example "${wordless[0].label.slice(0, 40)}"`,
+    );
+  }
+  if (wrongWord.length > 0) {
+    failures.push(
+      `${tag}: ${wrongWord.length} add control(s) not using the dictionary verb ` +
+        `"${expected}" - example "${wrongWord[0].text.slice(0, 20)}"`,
+    );
+  }
+  if (wordless.length === 0 && wrongWord.length === 0) {
+    const sizes = [...new Set(found.map((v) => `${v.w}x${v.h}`))].join(', ');
+    console.log(
+      `[smoke-web] ${tag} add-controls: ${found.length} all carry "${expected}" (${sizes})`,
+    );
+  }
+}
+
+/**
+ * The basket capsule must not spend the count on decoration.
+ *
+ * Measured on the export at 390dp with five lines in the basket: the count line
+ * had 27dp of a 366dp capsule and painted "5…", the status line painted "Ch…",
+ * because three discs and a "+N" chip together took 87dp of the 338dp interior.
+ * A truncated primary fact is not a density trade - it is a bug that a
+ * screenshot shows and no unit test can.
+ *
+ * This gate adds six lines, then asserts on the rendered capsule, at 385dp and at
+ * 360dp: the count reads as a whole number of items, no text node is clipped, and
+ * the gold CTA ends inside the capsule.
+ */
+async function assertCartPillFits(page, failures, tag) {
+  for (let i = 0; i < 6; i += 1) {
+    const added = await page.evaluate(() => {
+      const control = [...document.querySelectorAll('[role="button"],button')].find(
+        (el) =>
+          /^add /i.test(el.getAttribute('aria-label') || '') &&
+          !/decrease|increase/i.test(el.getAttribute('aria-label') || ''),
+      );
+      if (!control) return false;
+      control.click();
+      return true;
+    });
+    if (!added) break;
+    await new Promise((resolve) => setTimeout(resolve, 220));
+  }
+  await new Promise((resolve) => setTimeout(resolve, 700));
+
+  const read = () =>
+    page.evaluate(() => {
+      const pill = [...document.querySelectorAll('div')]
+        .filter((el) => {
+          const text = el.textContent || '';
+          const box = el.getBoundingClientRect();
+          /* The basket *screen* also says "Your Basket ... In basket" over a
+            69dp bar, so the capsule is identified by its shape and its money:
+            one row, 60dp, where the count and a rupee total share a line. */
+          return (
+            /Basket/.test(text) &&
+            /Item/.test(text) &&
+            /₹/.test(text) &&
+            !/Your Basket/.test(text) &&
+            box.height > 50 &&
+            box.height < 75
+          );
+        })
+        .sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+      if (!pill) return null;
+      const box = pill.getBoundingClientRect();
+      const texts = [...pill.querySelectorAll('*')]
+        .filter((el) => (el.textContent || '').trim().length > 0 && el.children.length === 0)
+        .map((el) => ({
+          text: (el.textContent || '').trim(),
+          clipped: el.scrollWidth > el.clientWidth + 1,
+        }));
+      const count = texts.find((t) => /\d/.test(t.text) && /Item/i.test(t.text));
+      const gold = [...pill.querySelectorAll('*')]
+        .map((el) => ({ el, bg: getComputedStyle(el).backgroundColor }))
+        .filter((v) => /rgb\(2[0-9]{2}, 1[5-9][0-9], [0-9]{1,2}\)/.test(v.bg))
+        .map((v) => v.el.getBoundingClientRect())
+        .sort((a, b) => b.width - a.width)[0];
+      return {
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+        count: count ? count.text : null,
+        countClipped: count ? count.clipped : true,
+        clipped: texts.filter((t) => t.clipped).map((t) => t.text.slice(0, 18)),
+        ctaInset: gold ? Math.round(box.right - gold.right) : null,
+        labels: texts.map((t) => t.text).join(' | '),
+      };
+    });
+
+  const viewport = page.viewport();
+  const at385 = await read();
+  await page.setViewport({ ...viewport, width: 360 });
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  const at360 = await read();
+  await page.setViewport(viewport);
+  await new Promise((resolve) => setTimeout(resolve, 600));
+
+  for (const [label, m] of [
+    ['385', at385],
+    ['360', at360],
+  ]) {
+    if (!m) {
+      failures.push(`${tag} cart-pill@${label}: no capsule rendered with a basket open`);
+      continue;
+    }
+    if (!m.count || !/^\d+ Items?$/.test(m.count)) {
+      failures.push(`${tag} cart-pill@${label}: count reads "${m.count ?? ''}"`);
+    }
+    if (m.countClipped) {
+      failures.push(`${tag} cart-pill@${label}: the count is clipped ("${m.count ?? ''}")`);
+    }
+    const otherClipped = m.clipped.filter((t) => t !== m.count);
+    if (otherClipped.length > 0) {
+      failures.push(
+        `${tag} cart-pill@${label}: clipped text ${otherClipped.join(', ')} in a ${m.width}dp capsule`,
+      );
+    }
+    if (m.ctaInset !== null && m.ctaInset < 8) {
+      failures.push(`${tag} cart-pill@${label}: CTA ${m.ctaInset}dp from the capsule edge`);
+    }
+    if (m.count && !m.countClipped && otherClipped.length === 0) {
+      console.log(
+        `[smoke-web] ${tag} cart-pill@${label}: "${m.labels}" in ${m.width}x${m.height}dp, ` +
+          `CTA inset ${m.ctaInset}dp`,
+      );
+    }
+  }
+}
+
+/**
+ * The checkout bar must say its whole instruction.
+ *
+ * Measured on the basket screen at 390dp: the guest bar read
+ * "Continue / Sign in or create acco…" — the one line that tells a signed-out
+ * customer what the button will do was 156dp of text in a 150dp column, because
+ * the slot is shared with "Cash on Delivery" and had been given a heading-length
+ * sentence. It now carries a method label ("Sign in"), which is what the other
+ * payment modes put there.
+ */
+async function assertCheckoutBarLegible(page, failures, tag) {
+  const opened = await page.evaluate(() => {
+    const el = [...document.querySelectorAll('[role="button"],[role="tab"],button,a')].find((e) =>
+      /^Basket/.test((e.getAttribute('aria-label') || e.textContent || '').trim()),
+    );
+    if (!el) return false;
+    el.click();
+    return true;
+  });
+  if (!opened) {
+    failures.push(`${tag} checkout-bar: the Basket tab is not in the DOM`);
+    return;
+  }
+  await new Promise((resolve) => setTimeout(resolve, 2_500));
+
+  const read = () =>
+    page.evaluate(() => {
+      const cta = document.querySelector('[data-testid="checkout-pay-button"]');
+      if (!cta) return null;
+      const box = cta.getBoundingClientRect();
+      const texts = [...cta.querySelectorAll('*')]
+        .filter((el) => el.children.length === 0 && (el.textContent || '').trim().length > 0)
+        .map((el) => ({
+          text: (el.textContent || '').trim(),
+          clipped: el.scrollWidth > el.clientWidth + 1,
+          width: Math.round(el.getBoundingClientRect().width),
+          needed: el.scrollWidth,
+        }));
+      /* The screen's own name, which had 126dp at 360dp beside the ETA chip
+         and painted "Your Bas…". */
+      /* Screens stay mounted in the navigation stack, so the heading has to be
+         the one on the visible screen: not inside an aria-hidden subtree, and in
+         the top strip of the viewport. */
+      const heading = [...document.querySelectorAll('[role="heading"], h1')]
+        .filter((el) => (el.textContent || '').trim().length > 0)
+        .filter((el) => !el.closest('[aria-hidden="true"]'))
+        .filter((el) => {
+          const top = el.getBoundingClientRect().top;
+          return top >= 0 && top < 140;
+        })
+        .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0];
+      return {
+        height: Math.round(box.height),
+        labels: texts,
+        amount: texts.find((t) => /₹/.test(t.text))?.text ?? null,
+        heading: heading
+          ? {
+              text: (heading.textContent || '').trim(),
+              clipped: heading.scrollWidth > heading.clientWidth + 1,
+              width: Math.round(heading.getBoundingClientRect().width),
+              needed: heading.scrollWidth,
+            }
+          : null,
+      };
+    });
+
+  const viewport = page.viewport();
+  const at385 = await read();
+  await page.setViewport({ ...viewport, width: 360 });
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  const at360 = await read();
+  await page.setViewport(viewport);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+
+  for (const [label, m] of [
+    ['385', at385],
+    ['360', at360],
+  ]) {
+    if (!m) {
+      failures.push(
+        `${tag} checkout-bar@${label}: no [data-testid="checkout-pay-button"] rendered`,
+      );
+      continue;
+    }
+    if (!m.amount) {
+      failures.push(`${tag} checkout-bar@${label}: the bar shows no amount`);
+    }
+    if (m.heading?.clipped) {
+      failures.push(
+        `${tag} basket-title@${label}: "${m.heading.text}" ${m.heading.width}dp of ${m.heading.needed}dp`,
+      );
+    }
+    const clipped = m.labels.filter((t) => t.clipped);
+    if (clipped.length > 0) {
+      const detail = clipped.map((t) => `"${t.text}" ${t.width}dp of ${t.needed}dp`).join(', ');
+      failures.push(`${tag} checkout-bar@${label}: truncated copy ${detail}`);
+    } else {
+      console.log(
+        `[smoke-web] ${tag} checkout-bar@${label}: "${m.labels.map((t) => t.text).join(' | ')}" ` +
+          `in ${m.height}dp, title "${m.heading?.text ?? '—'}" whole, nothing truncated`,
+      );
+    }
+  }
+}
+
+/**
+ * Every rendered word on the home screen has to clear WCAG AA against what is
+ * actually behind it.
+ *
+ * Measured, not token-matched: 83 pieces of text failed on 2026-12-25 and the
+ * tokens all "looked" fine in isolation. The `% OFF` chip carried `onBrand` ink
+ * (the ink for gold) on a terracotta fill at 3.68:1, the LIVE chip carried the
+ * same ink on success green at 2.92:1, the ReUse door carried `onPrimary` ink on
+ * its green at 3.26:1, and the offers fine print sat at 4.08:1. Reading colours
+ * out of a palette cannot catch any of those — only the painted pair can.
+ *
+ * The background is resolved by walking up the tree and blending translucent
+ * layers, which is also how the gradient door was caught: the gradient view
+ * carries its first stop as `backgroundColor`, so the green resolves.
+ *
+ * Large text (>=24dp, or >=18.66dp bold) is allowed 3:1, per the same rule the
+ * platform's accessibility scanner uses.
+ */
+async function assertTextContrast(page, failures, tag) {
+  const bad = await page.evaluate(() => {
+    const parse = (c) => {
+      const m = c && c.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+      return m ? { r: +m[1], g: +m[2], b: +m[3], a: m[4] === undefined ? 1 : +m[4] } : null;
+    };
+    const channel = (v) => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    };
+    const lum = (c) => 0.2126 * channel(c.r) + 0.7152 * channel(c.g) + 0.0722 * channel(c.b);
+    const over = (top, bottom) => ({
+      r: top.r * top.a + bottom.r * (1 - top.a),
+      g: top.g * top.a + bottom.g * (1 - top.a),
+      b: top.b * top.a + bottom.b * (1 - top.a),
+      a: 1,
+    });
+    const background = (el) => {
+      let acc = null;
+      for (let e = el; e; e = e.parentElement) {
+        const c = parse(getComputedStyle(e).backgroundColor);
+        if (!c || c.a === 0) continue;
+        acc = acc ? over(acc, c) : c;
+        if (acc.a >= 0.999) return acc;
+      }
+      return acc ?? { r: 255, g: 255, b: 255, a: 1 };
+    };
+
+    const out = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = (n.textContent || '').trim();
+      if (text.length < 2) continue;
+      const el = n.parentElement;
+      if (!el) continue;
+      const box = el.getBoundingClientRect();
+      if (box.width < 2 || box.height < 2) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
+      const fg = parse(cs.color);
+      if (!fg) continue;
+      const bg = background(el);
+      const ink = fg.a >= 0.999 ? fg : over(fg, bg);
+      const [hi, lo] = [lum(ink), lum(bg)].sort((a, b) => b - a);
+      const ratio = (hi + 0.05) / (lo + 0.05);
+      const size = parseFloat(cs.fontSize);
+      const weight = Number(cs.fontWeight) || 400;
+      const need = size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5;
+      if (ratio < need) {
+        out.push({
+          text: text.slice(0, 30),
+          ratio: Math.round(ratio * 100) / 100,
+          need,
+          size,
+          color: cs.color,
+          bg: `rgb(${Math.round(bg.r)}, ${Math.round(bg.g)}, ${Math.round(bg.b)})`,
+        });
+      }
+    }
+    return out;
+  });
+
+  if (bad.length === 0) {
+    console.log(`[smoke-web] ${tag} contrast: every visible word clears AA`);
+    return;
+  }
+  const worst = bad
+    .sort((a, b) => a.ratio - b.ratio)
+    .slice(0, 6)
+    .map((v) => `"${v.text}" ${v.ratio}:1 (needs ${v.need}) ${v.color} on ${v.bg} @${v.size}px`);
+  failures.push(`${tag}: ${bad.length} text run(s) below AA - ${worst.join('; ')}`);
+}
+
+/**
  * A translated pass: pick `locale` on onboarding, enter with its call to action,
  * and check the feed's copy. Returns the text it measured; failures are pushed.
  */
@@ -963,6 +1455,8 @@ async function main() {
 
     await assertSectionAlignment(page, failures, 'en');
     await assertDockDisc(page, failures, 'en');
+    await assertTextContrast(page, failures, 'en');
+    await assertAddControlsCarryTheWord(page, failures, 'en', 'Add');
 
     const metrics = await feedMetrics(page);
     if (!metrics) {
@@ -1026,6 +1520,19 @@ async function main() {
     if (switched < EXPECT.minTabsSwitched) {
       failures.push(`only ${switched}/${EXPECT.minTabsSwitched} tabs switched`);
     }
+
+    /*
+     * Last, because it adds six lines: the basket capsule then sits over the dock
+     * and would swallow the tab taps above. The loop ends on Home, so the feed is
+     * the screen this measures.
+     */
+    await tapTab(page, 'Home');
+    await sleep(1_800);
+    await assertCartPillFits(page, failures, 'en');
+    await assertCheckoutBarLegible(page, failures, 'en');
+
+    /* Phone field fit — after the basket checks, so the capsule is already open. */
+    await assertLoginPhoneInput(page, failures);
 
     if (consoleErrors.length) {
       failures.push(`console errors: ${consoleErrors.slice(0, 3).join(' | ')}`);

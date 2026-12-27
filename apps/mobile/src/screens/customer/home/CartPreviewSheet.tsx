@@ -86,6 +86,7 @@ export const CartPreviewSheet: React.FC<Props> = ({
       onClose={onClose}
       closeLabel={t.cartPreviewCloseA11y}
       backgroundColor={surface.canvasLowest}
+      glass
     >
       <View style={styles.cartPreviewHeader}>
         <View style={{ flex: 1 }}>

@@ -119,6 +119,8 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
     borderWidth: StyleSheet.hairlineWidth,
     justifyContent: 'center',
+    /* Soft-UI lift so the shortcut chips match the new glass header. */
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.14), -2px -2px 6px rgba(255, 255, 255, 0.9)',
   },
   /* 12.5/700: a chip is a label, and the name inside it is long enough that 13
    * pushed the third chip off a 360dp screen before the customer saw a reason

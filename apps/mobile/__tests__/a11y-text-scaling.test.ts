@@ -71,10 +71,6 @@ const FIXED_SIZE: Record<string, { count: number; why: string }> = {
     count: 2,
     why: 'CTA label and its arrow, inside a fixed-height pill',
   },
-  'features/home/components/CompactProductCard.tsx': {
-    count: 1,
-    why: 'the ADD label in the compact row',
-  },
   'features/catalog/pdp/PdpStickyBar.tsx': { count: 1, why: 'stepper quantity in the sticky bar' },
   'core/navigation/components/ZaffDisc.tsx': { count: 1, why: 'initials centred in a fixed disc' },
   'core/cart/pill/PillTotals.tsx': {

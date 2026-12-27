@@ -15,7 +15,7 @@ import {
   TYPOGRAPHY,
   pickProductArt,
 } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, CARD_SHADOW, TABULAR, WARM } from '@zaff-it/shared/warm';
+import { CARD_RADIUS, TABULAR, WARM } from '@zaff-it/shared/warm';
 
 import { CartSponsoredTile } from '@/features/cart/sponsored/CartSponsoredTile';
 
@@ -171,11 +171,9 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
-    ...CARD_SHADOW,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   undoBar: {
     flexDirection: 'row',

@@ -551,13 +551,11 @@ export const StoreDetailScreen: React.FC = () => {
       icon="grid-outline"
       title={
         localQuery.trim().length > 0
-          ? `"${localQuery.trim()}" returned no results`
-          : 'This store has no items yet'
+          ? translateTemplate(t.storeNoResultsFor, language, { x0: localQuery.trim() })
+          : t.storeEmptyTitle
       }
-      subtitle={
-        localQuery.trim().length > 0 ? 'Try different keywords.' : 'The store will add items soon.'
-      }
-      ctaLabel={localQuery.trim().length > 0 ? 'Clear search' : 'Back Jayein'}
+      subtitle={localQuery.trim().length > 0 ? t.storeSearchNoMatch : t.storeEmptySoon}
+      ctaLabel={localQuery.trim().length > 0 ? t.storeClearSearch : t.storeEmptyBack}
       onCtaPress={() => {
         if (localQuery.trim().length > 0) setLocalQuery('');
         else if (navigation.canGoBack()) navigation.goBack();

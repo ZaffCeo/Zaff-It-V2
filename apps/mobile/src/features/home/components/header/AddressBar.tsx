@@ -44,6 +44,7 @@ import React from 'react';
 import { Text } from '@/components/LocalizedText';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { GlassPanel } from '@/shared/ui';
 import { HEADER_METRICS, HEADER_TYPE, type HeaderPalette } from './headerTheme';
 
 export interface AddressBarProps {
@@ -122,12 +123,14 @@ export function AddressBar({
   );
 
   return (
-    <View
+    <GlassPanel
       /* `scripts/smoke-web.mjs` measures this row against the tile column, so the
-         testID is the hook the smoke gate reads. The capsule fill and border are
-         gone: the flat header is main's design, and a background here would
-         paint a second rounded shape inside it. */
+         testID is the hook the smoke gate reads. It sits on the outer glass pane,
+         so the bar's left edge stays on the feed gutter. */
       testID="home-address-bar"
+      tone="light"
+      radius={HEADER_METRICS.barRadius}
+      blur={18}
       style={[styles.bar, compact && styles.barCompact]}
     >
       <Pressable
@@ -164,18 +167,19 @@ export function AddressBar({
           </Text>
         </Pressable>
       ) : null}
-    </View>
+    </GlassPanel>
   );
 }
 
 const styles = StyleSheet.create({
   bar: {
-    minHeight: 36,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    paddingVertical: 2,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   inlineRow: {
     flexDirection: 'row',

@@ -21,7 +21,7 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, SPACING, STATUS_COLORS, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
+import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { styles } from './styles';
@@ -191,18 +191,15 @@ const localStyles = StyleSheet.create({
     minHeight: TOUCH_TARGETS.recommendedSize + 4,
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
-    ...CARD_SHADOW,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   expandedCard: {
     borderRadius: CARD_RADIUS,
-    ...CARD_SHADOW,
   },
   pressed: {
     opacity: 0.85,

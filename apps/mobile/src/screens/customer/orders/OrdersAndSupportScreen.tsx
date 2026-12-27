@@ -7,6 +7,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { STATUS_COLORS } from '@zaff-it/shared/tokens';
 import { ScreenShell } from '@/shared/ui';
+import { ScreenBackChip } from '@/components/Chrome';
 
 import { styles } from './styles';
 /* The invoice pulls in expo-print, a PDF renderer that no one needs to open the
@@ -494,6 +495,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
 
   return (
     <ScreenShell>
+      <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
       <OrdersHeader
         isTabRoot={isTabRoot}
         canGoBack={navigation.canGoBack()}
@@ -561,13 +563,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
           empty={orders.length === 0}
           emptyState={
             <OrdersEmptyState
-              title={isGuest ? t.guestOrdersEmptyTitle : 'No orders yet'}
-              subtitle={
-                isGuest
-                  ? t.guestOrdersEmptySubtitle
-                  : 'Your Makrana quick-commerce orders and receipts will appear here.'
-              }
-              ctaLabel={isGuest ? t.guestOrdersEmptyCta : 'Raise a Support Ticket'}
+              title={isGuest ? t.guestOrdersEmptyTitle : t.ordEmptyTitle}
+              subtitle={isGuest ? t.guestOrdersEmptySubtitle : t.ordEmptySubtitle}
+              ctaLabel={isGuest ? t.guestOrdersEmptyCta : t.ordEmptyCta}
               onCtaPress={() => {
                 if (isGuest) {
                   // Founder rule: any guest tap that needs an account starts signup.

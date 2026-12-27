@@ -29,7 +29,6 @@ import type { CatalogueProduct, StoreInfo } from '@/features/home/homeData';
 import { styles } from '@/features/home/homeStyles';
 import { HomeHeaderTop } from './header/HomeHeaderTop';
 import { AppSwitcher } from './header/AppSwitcher';
-import { dailyEssentials, under99 } from '../railBuilders';
 import { BuyAgainRail } from './BuyAgainRail';
 import { ShopByCategorySection } from './ShopByCategorySection';
 import { StoresNearbySection } from './StoresNearbySection';
@@ -77,8 +76,11 @@ type Props = {
   loadCatalogue: () => void;
   selectedCategory: string;
   selectedWelcomeCode: string | null;
-  /** Your Usuals — the frequency rail. */
-  regularProducts: CatalogueProduct[];
+  /** Recently viewed — persisted view history, resolved against the live catalogue. */
+  recentlyViewedProducts: CatalogueProduct[];
+  /** Under ₹99 and Daily Essentials — built from the full catalogue, deduped. */
+  under99Products: CatalogueProduct[];
+  essentialsProducts: CatalogueProduct[];
   /**
    * Buy Again — the *recency* rail, above the hero.
    *
@@ -147,7 +149,9 @@ type Props = {
   errorMsg,
   selectedCategory,
   selectedWelcomeCode,
-  regularProducts,
+  recentlyViewedProducts,
+  under99Products,
+  essentialsProducts,
   buyAgainProducts,
   breakfastProducts,
   railState,
@@ -174,21 +178,6 @@ type Props = {
    * the feed already holds — no query, no extra page. `shallow` ids are excluded so
    * neither rail repeats a card the customer has already scrolled past.
    */
-  const shallowIds = useMemo(() => {
-    const shown = new Set<string>();
-    for (const product of breakfastProducts) shown.add(product.product_id);
-    for (const product of buyAgainProducts) shown.add(product.product_id);
-    return shown;
-  }, [breakfastProducts, buyAgainProducts]);
-  const under99Products = useMemo(
-    () => under99(regularProducts, { exclude: shallowIds }),
-    [regularProducts, shallowIds],
-  );
-  const essentialsProducts = useMemo(
-    () => dailyEssentials(regularProducts, { exclude: shallowIds }),
-    [regularProducts, shallowIds],
-  );
-
   const bannerSlides = useMemo(
     () =>
       homeBannerSlides({
@@ -420,29 +409,6 @@ type Props = {
       )}
 
       {/*
-        ── Under ₹99 · Daily Essentials ────────────────────────────────
-
-        Both rails are filters over the catalogue already in memory (railBuilders.ts),
-        so they cost nothing to add: no query, no page, no bundle beyond two functions.
-        They sit below Buy Again because Buy Again is what the customer came to do and
-        these are what they did not know they wanted.
-
-        Rendered only when non-empty: an empty "Under ₹99" is a claim about the shop's
-        pricing that it cannot keep.
-      */}
-      {under99Products.length > 0
-        ? renderThemedRow(
-            t.homeUnder99Title,
-            'pricetag-outline',
-            under99Products,
-            t.homeUnder99Badge,
-          )
-        : null}
-      {essentialsProducts.length > 0
-        ? renderThemedRow(t.homeDailyEssentialsTitle, 'basket-outline', essentialsProducts)
-        : null}
-
-      {/*
         ── Buy Again ──────────────────────────────────────────────────────
         
         Recency, not frequency — what you bought last, one tap to repeat. It sits
@@ -460,6 +426,34 @@ type Props = {
         title={t.homeBuyAgainTitle}
         addLabel={t.homeAddLabel}
       />
+
+      {/*
+        ── Under ₹99 · Daily Essentials · Recently viewed ───────────────
+
+        These three rails are honest filters over the catalogue already in memory
+        (railBuilders.ts) or the customer's persisted view history, so they cost no
+        query and no page. They sit below Buy Again because Buy Again is what the
+        customer came to do and these are what they did not know they wanted.
+
+        Rendered only when non-empty. The old "Steal Deals — Under ₹99 Store" rail
+        repeated this same idea from the full catalogue, and "Your Usuals" repeated
+        Buy Again from the same order history; both are removed so every shelf shows
+        a different set of products.
+      */}
+      {under99Products.length > 0
+        ? renderThemedRow(
+            t.homeUnder99Title,
+            'pricetag-outline',
+            under99Products,
+            t.homeUnder99Badge,
+          )
+        : null}
+      {essentialsProducts.length > 0
+        ? renderThemedRow(t.homeDailyEssentialsTitle, 'basket-outline', essentialsProducts)
+        : null}
+      {recentlyViewedProducts.length > 0
+        ? renderThemedRow(t.homeRecentlyViewedTitle, 'time-outline', recentlyViewedProducts)
+        : null}
 
       {/*
               Welcome offers — where the ZAFFFIRST hero banner used to sit.
@@ -487,12 +481,6 @@ type Props = {
        * and opens the two-row menu when tapped (`DeliveryPromiseMenu`). `homeTier`
        * and `setHomeTier` are unchanged — only the control moved.
        */}
-
-      {/* W33 Phase 1: Your Usuals — repeat purchase rail ("quick restock"
-                pattern, sirf real order history se). */}
-      {regularProducts.length > 0
-        ? renderThemedRow(t.homeUsualsTitle, 'repeat', regularProducts, t.homeUsualsBadge)
-        : null}
 
       {/*
         ── Zaff Fresh ─────────────────────────────────────────────────────
@@ -554,27 +542,9 @@ type Props = {
         with a "BEFORE 7 AM" badge, shown at every hour of the day. It is gone.
         The IST-gated rail at the top of the screen replaces it: same idea, but
         it actually stops existing at 11:00 instead of claiming 7 AM at noon.
-        `homeDailyEssentialsTitle` / `homeBefore7Badge` are now unused and removed from
-        the dictionary.
+        `homeBefore7Badge` is now unused and removed from the dictionary; the
+        honest "Daily Essentials" rail is built from the full catalogue above.
       */}
-
-      {/*
-        Steal Deals Under ₹99 — title only, no badge.
-
-        "FAST MOVING" used to sit opposite a 32-character title. The badge could
-        not shrink, the title would not ellipsise, and the two were drawn on top
-        of each other on a 390dp phone. Worse, the badge was decorative urgency
-        ("hurry, it is moving") on a row the customer can already see the prices
-        on — the same pressure tactic this screen refuses elsewhere. The price cap
-        is in the title where it belongs; the urgency is not ours to invent.
-      */}
-      {renderThemedRow(
-        t.homeStealDealsTitle,
-        'pricetag-outline',
-        products
-          .filter((pr) => pr.selling_price_paise <= 9900 && pr.available_to_sell > 0)
-          .slice(0, 8),
-      )}
 
       {/*
         The sliding promo carousel is gone (founder, 2026-12-18: "green sliding banner
@@ -661,37 +631,10 @@ type Props = {
           onPress={() => navigation.navigate('Services')}
         />
         {/*
-          Zaff ReUse belongs in this strip, not only under its own banner.
-
-          The founder's question was the right one: apart from the rail, how does a
-          customer reach the hub? The banner is a door, but a door you scroll past is
-          not a destination — and this strip is the app's index of services, the one
-          place a person goes when they know they want *a thing Zaff does*. A service
-          that is live and is not listed there is a service nobody finds twice.
+          Zaff ReUse and Food are not repeated here: each already has its own
+          section directly above this strip. A second card for the same service
+          10 dp later is the duplicate this pass removes.
         */}
-        <ComingSoonCard
-          mode="light"
-          icon="repeat-outline"
-          title={t.reuseTitle}
-          subtitle={t.reuseBannerSub}
-          note={t.reuseHomeNote}
-          status="live"
-          onPress={() => navigation.navigate('ReUse')}
-        />
-        {/*
-          Food in the index too. The banner below is a door, but a door you
-          scroll past is not a destination — the same argument as ReUse above:
-          a live service missing from this strip is one nobody finds twice.
-        */}
-        <ComingSoonCard
-          mode="light"
-          icon="fast-food-outline"
-          title={t.homeFoodTitle}
-          subtitle={t.foodBannerSub}
-          note={t.homeFoodNote}
-          status="live"
-          onPress={() => navigation.navigate('Food')}
-        />
         {/*
           Property joins the index for the same reason ReUse and Food did: a live
           service that is missing from this strip is one nobody finds twice. It is

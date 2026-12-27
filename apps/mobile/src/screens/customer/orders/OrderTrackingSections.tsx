@@ -9,7 +9,7 @@ import { translateTemplate } from '@/i18n/phrases';
 import type { AppLanguage } from '@/i18n/types';
 import { PulsingDot } from '@/shared/ui';
 import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, CARD_SHADOW, TABULAR, WARM } from '@zaff-it/shared/warm';
+import { CARD_RADIUS, TABULAR, WARM } from '@zaff-it/shared/warm';
 
 const RIDER_AVATAR = require('../../../../assets/rider/ramesh-avatar.webp');
 
@@ -297,19 +297,19 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingHorizontal: SPACING.screenPadding,
     paddingVertical: SPACING.md,
-    backgroundColor: WARM.surface,
+    backgroundColor: 'rgba(255, 253, 249, 0.9)',
     borderBottomWidth: 1,
-    borderBottomColor: WARM.sandBorder,
+    borderBottomColor: 'rgba(255, 255, 255, 0.8)',
+    boxShadow: '0px 4px 10px rgba(150, 120, 70, 0.10)',
   },
   backBtn: {
     width: TOUCH_TARGETS.iconButtonSize,
     height: TOUCH_TARGETS.iconButtonSize,
     borderRadius: RADII.full,
     backgroundColor: WARM.canvas,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   headerTitle: {
     flex: 1,
@@ -328,9 +328,8 @@ const styles = StyleSheet.create({
     gap: 5,
     paddingHorizontal: 12,
     borderRadius: RADII.full,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
     backgroundColor: WARM.surface,
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   helpText: {
     fontSize: 13,
@@ -343,11 +342,9 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
     padding: SPACING.lg,
     gap: SPACING.md,
-    ...CARD_SHADOW,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -473,10 +470,9 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   zaffyBadge: {
     width: 32,
@@ -501,10 +497,8 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
     padding: SPACING.md + 2,
-    ...CARD_SHADOW,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   riderAvatar: {
     width: 52,
@@ -537,10 +531,9 @@ const styles = StyleSheet.create({
     height: TOUCH_TARGETS.recommendedSize,
     borderRadius: RADII.full,
     backgroundColor: WARM.canvas,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   chatBtn: {
     width: TOUCH_TARGETS.recommendedSize,

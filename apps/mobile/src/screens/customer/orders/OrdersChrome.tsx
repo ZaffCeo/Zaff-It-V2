@@ -98,8 +98,10 @@ export const OrdersEmptyState: React.FC<{
 
 const styles = StyleSheet.create({
   header: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: SURFACE_CREAM.border,
+    backgroundColor: 'rgba(255, 253, 249, 0.9)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.8)',
+    boxShadow: '0px 4px 10px rgba(150, 120, 70, 0.10)',
   },
   headerRow: {
     flexDirection: 'row',

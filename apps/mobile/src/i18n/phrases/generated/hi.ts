@@ -1032,6 +1032,7 @@ export const PHRASES: PhraseBundle = {
     "Sponsored: {x0}. {x1}": "प्रायोजित: {x0}. {x1}",
     "Switch to {x0}": "{x0} पर जाएँ",
     "Updated {seconds}s ago": "{seconds} सेकंड पहले अपडेट",
+    "View basket {x0}": "बास्केट देखें {x0}",
     "View invoice for {x0}": "{x0} का बिल देखें",
     "Waiting for the first location": "पहली लोकेशन का इंतज़ार",
     "Wishlist {x0}": "{x0} विशलिस्ट में डालें",

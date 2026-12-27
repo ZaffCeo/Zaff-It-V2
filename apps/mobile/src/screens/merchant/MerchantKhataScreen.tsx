@@ -17,6 +17,9 @@ import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { ScreenBackChip } from '@/components/Chrome';
+import { APP_VARIANT } from '@/core/config/variant';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import {
@@ -158,6 +161,7 @@ const SplitBars: React.FC<{
 
 export const MerchantKhataScreen: React.FC = () => {
   const t = getTranslation(useAppStore((st) => st.language));
+  const navigation = useNavigation<any>();
   // merchant surfaces are dark-themed (matches the dashboard cards)
   const isDark = true;
   const surface = isDark ? SURFACE_DARK : SURFACE_LIGHT;
@@ -188,6 +192,17 @@ export const MerchantKhataScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]} edges={['top']}>
+      <ScreenBackChip
+        fallback={() => {
+          if (APP_VARIANT === 'seller') {
+            navigation.navigate('MerchantDashboard');
+          } else {
+            useAppStore.getState().setActivePersona('customer');
+            useAppStore.getState().setRole('customer');
+            navigation.getParent()?.navigate('HomeTab');
+          }
+        }}
+      />
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <View style={styles.headerRow}>
           <Ionicons name="book" size={18} color={BRAND_COLORS.goldenYellow} />

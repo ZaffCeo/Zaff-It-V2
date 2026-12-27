@@ -12,6 +12,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScreenBackChip } from '@/components/Chrome';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -123,6 +124,12 @@ export const LinkShopScreen: React.FC = () => {
       style={[styles.safe, { backgroundColor: surface.background }]}
       edges={['top', 'bottom']}
     >
+      <ScreenBackChip
+        fallback={() => {
+          useAppStore.getState().setActivePersona('customer');
+          useAppStore.getState().setRole('customer');
+        }}
+      />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <View

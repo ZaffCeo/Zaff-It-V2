@@ -22,6 +22,8 @@ import { useNavigationState } from '@react-navigation/native';
 
 import { useAppStore } from '@/store/useAppStore';
 import { CustomerDock } from '@/core/navigation/docks/CustomerDock';
+import { ZaffHubSheet } from '@/components/zaff/ZaffHubSheet';
+import { PartnerOnboardingSheet } from '@/components/zaff/PartnerOnboardingSheet';
 import { useCartPillModel } from '@/core/cart/pill/useCartPillModel';
 import {
   deepestFocusedRouteName,
@@ -341,6 +343,8 @@ export const CustomerTabs: React.FC = () => {
    * perceived event rather than two.
    */
   const [cartPulseKey, setCartPulseKey] = React.useState(0);
+  const [hubOpen, setHubOpen] = React.useState(false);
+  const [partnerSheetOpen, setPartnerSheetOpen] = React.useState(false);
   const lastCartSignature = React.useRef<string>('');
 
   React.useEffect(() => {
@@ -383,6 +387,7 @@ export const CustomerTabs: React.FC = () => {
   });
 
   return (
+    <>
     <CustomerTab.Navigator
       tabBar={(props) => {
         navigationForCart.current = props.navigation as unknown as {
@@ -398,7 +403,9 @@ export const CustomerTabs: React.FC = () => {
             variant="saddle"
             cartPulseKey={cartPulseKey}
             tone={DARK_TABS.has(activeRoute) ? 'dark' : 'cream'}
-            cart={cartPill.props}
+            cart={hubOpen ? null : cartPill.props}
+            onZaffHubToggle={() => setHubOpen((v) => !v)}
+            zaffHubOpen={hubOpen}
           />
         );
       }}
@@ -493,6 +500,20 @@ export const CustomerTabs: React.FC = () => {
         />
       ) : null}
     </CustomerTab.Navigator>
+    <ZaffHubSheet
+      visible={hubOpen}
+      onClose={() => setHubOpen(false)}
+      onOpenPartner={() => {
+        setHubOpen(false);
+        setPartnerSheetOpen(true);
+      }}
+    />
+    <PartnerOnboardingSheet
+      visible={partnerSheetOpen}
+      source="zaff_hub"
+      onClose={() => setPartnerSheetOpen(false)}
+    />
+    </>
   );
 };
 

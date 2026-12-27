@@ -35,6 +35,7 @@ import React from 'react';
 import { Text } from '@/components/LocalizedText';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { GlassPanel } from '@/shared/ui';
 import { isActiveAddress, type SavedAddressSummary } from '@/features/address/useSavedAddresses';
 import { addressIcon } from '@/features/address/addressLabel';
 import { HEADER_METRICS, HEADER_TYPE, type HeaderPalette } from './headerTheme';
@@ -80,15 +81,11 @@ export function AddressMenu({
   onAddNew,
 }: AddressMenuProps): React.ReactElement {
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: palette.menu,
-          borderColor: palette.menuEdge,
-          shadowColor: palette.menuShadow,
-        },
-      ]}
+    <GlassPanel
+      tone="light"
+      radius={HEADER_METRICS.menuRadius}
+      blur={22}
+      style={[styles.card, { shadowColor: palette.menuShadow }]}
     >
       <Text style={[styles.section, { color: palette.inkMuted }]}>{labels.section}</Text>
 
@@ -174,14 +171,12 @@ export function AddressMenu({
           {labels.add}
         </Text>
       </Pressable>
-    </View>
+    </GlassPanel>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: HEADER_METRICS.menuRadius,
-    borderWidth: 1,
     paddingTop: 8,
     paddingBottom: 6,
     /* The dropdown overlaps the feed; a shadow is what separates it from a card

@@ -47,6 +47,8 @@ import { recordCampaignFunding, type CoinCampaign } from '@/core/api/zaffcoin';
 import { CampaignComposer } from '@/features/zaffcoin/components/CampaignComposer';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
+import { ScreenBackChip } from '@/components/Chrome';
+import { NavigationContext } from '@react-navigation/native';
 
 type CampaignRow = CoinCampaign & {
   budget_paise: number;
@@ -152,9 +154,15 @@ export const AdminCoinVaultScreen: React.FC = () => {
     }
   }, [collected, committed, loadData, reference, selected]);
 
+  const navigation = React.useContext(NavigationContext);
+
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: surface.background }}
+    <>
+      {navigation ? (
+        <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
+      ) : null}
+      <ScrollView
+        style={{ flex: 1, backgroundColor: surface.background }}
       contentContainerStyle={styles.wrap}
       keyboardShouldPersistTaps="handled"
     >
@@ -295,6 +303,7 @@ export const AdminCoinVaultScreen: React.FC = () => {
         </Text>
       ) : null}
     </ScrollView>
+    </>
   );
 };
 

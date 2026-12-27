@@ -14,6 +14,7 @@ import type { CustomerStackParamList } from '@/navigation/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { ScreenShell } from '@/shared/ui';
+import { ScreenBackChip } from '@/components/Chrome';
 
 import { styles } from './styles';
 import { AccountHeader } from './AccountHeader';
@@ -24,6 +25,7 @@ import { NameEditorModal } from './NameEditorModal';
 import { ZaffIdRow } from './ZaffIdRow';
 import { IdentityHero } from './IdentityHero';
 import { PartnerSection } from './PartnerSection';
+import { PartnerOnboardingSheet } from '@/components/zaff/PartnerOnboardingSheet';
 import { SocialFollowRow } from '@/components/SocialFollowRow';
 import { BrandFooter } from '@/components/BrandFooter';
 import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
@@ -67,6 +69,7 @@ export const AccountComplianceScreen: React.FC = () => {
   const [legalModal, setLegalModal] = useState<LegalDoc | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
+  const [partnerSheetOpen, setPartnerSheetOpen] = useState(false);
 
   const [deleting, setDeleting] = useState(false);
   const [deleteDone, setDeleteDone] = useState(false);
@@ -300,6 +303,7 @@ export const AccountComplianceScreen: React.FC = () => {
 
   return (
     <ScreenShell>
+      <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
       {/*
         Round 43 — the header used to print the phone number under the title,
         and the hero card printed it again two rows later. The subline is now a
@@ -374,7 +378,7 @@ export const AccountComplianceScreen: React.FC = () => {
             mode={mode}
             icon="gift-outline"
             value={isGuest ? t.accActionInvite : '₹50'}
-            label={isGuest ? t.guestInviteTileLabel : 'Invite & Earn'}
+            label={isGuest ? t.guestInviteTileLabel : t.inviteTitle}
             accent
             onPress={() => navigation.navigate(isGuest ? 'LoginOtp' : 'Invite')}
           />
@@ -647,7 +651,7 @@ export const AccountComplianceScreen: React.FC = () => {
           heldRoles={heldPersonas}
           activeRole={activePersona}
           onSwitch={setActivePersona}
-          onRegister={() => navigation.navigate('MerchantRegister')}
+          onRegister={() => setPartnerSheetOpen(true)}
           merchantName={myMerchantName}
         />
 
@@ -754,6 +758,11 @@ export const AccountComplianceScreen: React.FC = () => {
           a11yCancel: t.a11yCancelDeleteAccount,
           a11yConfirm: t.a11yConfirmDeleteAccount,
         }}
+      />
+      <PartnerOnboardingSheet
+        visible={partnerSheetOpen}
+        source="account_pill"
+        onClose={() => setPartnerSheetOpen(false)}
       />
     </ScreenShell>
   );

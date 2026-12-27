@@ -11,7 +11,7 @@
  *  - 'supabase'= Supabase native SMS (EXPO_PUBLIC_DEMO_OTP=false + gateway)
  */
 import { log } from '../../../core/logging/logger.ts';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   KeyboardAvoidingView,
@@ -61,6 +61,7 @@ import { LoginTrustFooter } from './LoginTrustFooter';
 import { friendlyPasskeyError } from '@/features/customer/hooks/passkeyErrors';
 import { styles } from './loginStyles';
 import { LoginHero } from './LoginHero';
+import { DEV_PREVIEW_CODE, isDevPreviewPhone, shouldSkipDevPreviewSms } from './devPreviewAuth';
 import { configErrorMessage, humanizeError } from '@/core/errors/userFacingErrors';
 import { brandAlpha } from '@zaff-it/shared/tokens';
 
@@ -99,6 +100,7 @@ export const LoginOtpScreen: React.FC = () => {
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [phoneFocused, setPhoneFocused] = useState(false);
+  const fixInput = useCallback((n: any) => { if (n && typeof n.setAttribute === 'function') try { n.style.minWidth = '0'; n.style.width = '100%'; n.setAttribute('size', '1'); } catch { /* native */ } }, []);
   // Email fallback. India's DLT registration gates SMS delivery by weeks, so a
   // launch that can ONLY do phone OTP has a hard dependency on paperwork
   // finishing. Supabase's email OTP is already enabled on the project and needs
@@ -208,6 +210,9 @@ export const LoginOtpScreen: React.FC = () => {
       return;
     }
 
+    // Dev-only preview: skip SMS delivery for the founder test number.
+    if (shouldSkipDevPreviewSms(normalizedPhone)) { setOtpSlots(Array<string>(otpLen).fill('')); lastSubmittedRef.current = null; setStep('otp'); return; }
+
     // One path: Supabase native SMS (the only auth provider).
     if (!isSupabaseConfigured()) {
       setErrorMsg(configErrorMessage('Sign-in', 'EXPO_PUBLIC_SUPABASE_URL'));
@@ -246,6 +251,9 @@ export const LoginOtpScreen: React.FC = () => {
       setStep('phone');
       return;
     }
+
+    // Dev-only preview sign-in for the founder's test number.
+    if (__DEV__ && channel === 'phone' && isDevPreviewPhone(normalizedPhone) && code === DEV_PREVIEW_CODE) { completeSignIn('dev-preview-customer', normalizedPhone, 'customer'); return; }
 
     // Real path: Supabase SMS verify.
     if (!isSupabaseConfigured()) {
@@ -460,7 +468,7 @@ export const LoginOtpScreen: React.FC = () => {
   // space is scarce. Never below 0.34 — the mascot must stay recognisable.
   // Landscape gets its own layout (hero and form side by side) rather than an
   // ever-smaller stacked one, so the hero does not need to shrink much.
-  const heroScale = isVeryShort ? 0.34 : isShort ? 0.62 : isLandscape ? 0.95 : 1;
+  const heroScale = isVeryShort ? 0.3 : isShort ? 0.5 : isLandscape ? 0.95 : 1;
 
   const mascotWidth = isLandscape
     ? Math.min(150, height * 0.34)
@@ -474,7 +482,7 @@ export const LoginOtpScreen: React.FC = () => {
   const heroRailWidth = Math.min(300, Math.round(width * 0.32));
   // Vertical padding around the form: trim it on short screens so the OTP row
   // and the verify button both land above the fold.
-  const shellPad = isVeryShort ? 8 : isShort ? 12 : 18;
+  const shellPad = isVeryShort ? 4 : isShort ? 8 : 18;
 
   // OTP box height. 6 boxes + 5 gaps of 7dp must fit inside the card, so the
   // available width per box is (contentWidth - 35) / 6, capped at the shell's
@@ -763,6 +771,7 @@ export const LoginOtpScreen: React.FC = () => {
                         </Text>
                         <View style={styles.countryDivider} />
                         <TextInput
+                          ref={fixInput}
                           value={phoneDigits}
                           onChangeText={(txt) =>
                             setPhoneDigits(txt.replace(/\D/g, '').slice(0, 10))
@@ -778,12 +787,12 @@ export const LoginOtpScreen: React.FC = () => {
                           style={styles.input}
                           accessibilityLabel={t.phoneLabel}
                         />
-                        {phoneDigits.length === 10 ? <CheckCircleIcon /> : null}
+                        {phoneDigits.length === 10 ? <View style={{ width: 20, height: 20 }}><CheckCircleIcon /></View> : null}
                       </View>
                     )}
 
                     <PrimaryButton
-                      label={channel === 'email' ? 'Email me a code' : t.sendOtpBtn}
+                      label={channel === 'email' ? t.authEmailMeCode : t.sendOtpBtn}
                       onPress={handleSendOtp}
                       loading={loading}
                       // Was `!isPhoneValid`, which disabled the button on the email
