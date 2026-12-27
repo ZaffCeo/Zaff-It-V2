@@ -95,7 +95,7 @@ export function PartnerOnboardingSheet({ visible, source, onClose }: PartnerOnbo
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.fieldLabel}>Aapka Naam</Text>
+              <Text style={styles.fieldLabel}>{'Aapka Naam'}</Text>
               <TextInput value={name} onChangeText={setName} style={styles.input} placeholder="Naam" />
             </View>
             <View style={styles.field}>

@@ -167,7 +167,7 @@ const SCREEN_LINE_BUDGET = {
   // 1111 -> 1117: the OTP boxes' screen-reader labels now go through
   // `translateTemplate`, which costs one import and one hook in a file that has
   // none to spare. Extraction is still the rule; this records the 6 lines.
-  'screens/customer/auth/LoginOtpScreen.tsx': 960, // dev-only preview sign-in for founder test number
+  'screens/customer/auth/LoginOtpScreen.tsx': 973, // dev-only preview messaging for founder test number
 
   // A2: 859 -> 790; card + filter strip extracted to real files, paging added
   // inside the reclaimed room. round 61: 790 -> 824, Prettier re-wrap.

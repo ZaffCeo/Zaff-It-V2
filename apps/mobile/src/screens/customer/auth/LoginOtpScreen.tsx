@@ -137,6 +137,8 @@ export const LoginOtpScreen: React.FC = () => {
 
   const normalizedPhone = `+91${phoneDigits.replace(/\D/g, '').slice(0, 10)}`;
   const isPhoneValid = phoneDigits.replace(/\D/g, '').length === 10;
+  // Dev-only preview: the founder test number skips SMS entirely.
+  const isDevPreview = __DEV__ && channel === 'phone' && isDevPreviewPhone(normalizedPhone);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -581,7 +583,9 @@ export const LoginOtpScreen: React.FC = () => {
                   {step === 'options'
                     ? t.loginSignInMakrana
                     : step === 'otp'
-                      ? `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
+                      ? isDevPreview
+                      ? 'Enter the test code to sign in'
+                      : `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
                       : channel === 'email'
                         ? t.loginEnterEmail
                         : t.loginHeroSubPhone}
@@ -887,25 +891,27 @@ export const LoginOtpScreen: React.FC = () => {
                       />
                     )}
 
-                    <View style={styles.resendRow}>
-                      <Pressable
-                        onPress={handleSendOtp}
-                        disabled={loading || resendIn > 0}
-                        accessibilityState={{ disabled: loading || resendIn > 0 }}
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          resendIn > 0
-                            ? `Resend OTP available in ${resendIn} seconds`
-                            : 'Resend OTP'
-                        }
-                        style={styles.resendBtn}
-                      >
-                        <RefreshIcon color={resendIn > 0 ? INK_SOFT : GOLD_DEEP} />
-                        <Text style={[styles.resendText, resendIn > 0 && { color: INK_SOFT }]}>
-                          {resendIn > 0 ? `${t.resendOtpBtn} · ${resendIn}s` : t.resendOtpBtn}
-                        </Text>
-                      </Pressable>
-                    </View>
+                    {!isDevPreview ? (
+                      <View style={styles.resendRow}>
+                        <Pressable
+                          onPress={handleSendOtp}
+                          disabled={loading || resendIn > 0}
+                          accessibilityState={{ disabled: loading || resendIn > 0 }}
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            resendIn > 0
+                              ? `Resend OTP available in ${resendIn} seconds`
+                              : 'Resend OTP'
+                          }
+                          style={styles.resendBtn}
+                        >
+                          <RefreshIcon color={resendIn > 0 ? INK_SOFT : GOLD_DEEP} />
+                          <Text style={[styles.resendText, resendIn > 0 && { color: INK_SOFT }]}>
+                            {resendIn > 0 ? `${t.resendOtpBtn} · ${resendIn}s` : t.resendOtpBtn}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
 
                     {/*
                      * Honest fallback. Until an SMS provider is configured on the
@@ -915,13 +921,20 @@ export const LoginOtpScreen: React.FC = () => {
                      * one number that has a test code, costs nothing and stops a
                      * new user from concluding the app is broken.
                      */}
-                    <View style={styles.noSmsCard}>
-                      <Text style={styles.noSmsTitle}>SMS not received?</Text>
-                      <Text style={styles.noSmsBody}>
-                        SMS delivery is being switched on for launch. Until then the founder number
-                        has a test code — support can sign you in manually.
-                      </Text>
-                    </View>
+                    {isDevPreview ? (
+                      <View style={styles.noSmsCard}>
+                        <Text style={styles.noSmsTitle}>DEV PREVIEW</Text>
+                        <Text style={styles.noSmsBody}>{'Test code: ' + DEV_PREVIEW_CODE}</Text>
+                      </View>
+                    ) : (
+                      <View style={styles.noSmsCard}>
+                        <Text style={styles.noSmsTitle}>SMS not received?</Text>
+                        <Text style={styles.noSmsBody}>
+                          SMS delivery is being switched on for launch. Until then the founder number
+                          has a test code — support can sign you in manually.
+                        </Text>
+                      </View>
+                    )}
                   </View>
                 ) : null}
 
