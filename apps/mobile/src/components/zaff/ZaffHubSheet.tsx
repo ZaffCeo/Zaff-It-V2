@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, {
   useAnimatedStyle,
@@ -86,13 +86,17 @@ export function ZaffHubSheet({ visible, onClose, onOpenPartner }: ZaffHubSheetPr
                 <Text style={styles.micIcon}>🎤</Text>
               </View>
             </View>
-            <View style={styles.chipsRow}>
-              {['Xerox / Print', 'Electrician', 'Plumber', '+ 1L Milk', 'AC Repair'].map((c, i) => (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsRow}
+            >
+              {['Xerox / Print', 'Electrician', 'Plumber', '+ 1L Milk', 'AC Repair', 'Medicine', 'Water Can', 'Gas / Key'].map((c, i) => (
                 <View key={c} style={[styles.chip, i === 0 && styles.chipHighlight]}>
                   <Text style={styles.chipText}>{c}</Text>
                 </View>
               ))}
-            </View>
+            </ScrollView>
           </View>
         </View>
 
@@ -200,6 +204,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 12,
     marginBottom: 14,
+    overflow: 'visible',
   },
   mascot: { width: 58, height: 76 },
   askRight: { flex: 1, marginLeft: 10 },
@@ -224,7 +229,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   micIcon: { fontSize: 14 },
-  chipsRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  chipsRow: { flexDirection: 'row', gap: 8, marginTop: 10, paddingRight: 16 },
   chip: {
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -245,7 +250,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   gridCard: {
-    width: '31%',
+    width: '100%',
     height: 58,
     borderRadius: 14,
     backgroundColor: 'C.inputBg',
