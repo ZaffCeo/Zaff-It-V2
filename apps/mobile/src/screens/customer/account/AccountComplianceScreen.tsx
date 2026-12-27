@@ -25,6 +25,7 @@ import { NameEditorModal } from './NameEditorModal';
 import { ZaffIdRow } from './ZaffIdRow';
 import { IdentityHero } from './IdentityHero';
 import { PartnerSection } from './PartnerSection';
+import { PartnerOnboardingSheet } from '@/components/zaff/PartnerOnboardingSheet';
 import { SocialFollowRow } from '@/components/SocialFollowRow';
 import { BrandFooter } from '@/components/BrandFooter';
 import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
@@ -68,6 +69,7 @@ export const AccountComplianceScreen: React.FC = () => {
   const [legalModal, setLegalModal] = useState<LegalDoc | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
+  const [partnerSheetOpen, setPartnerSheetOpen] = useState(false);
 
   const [deleting, setDeleting] = useState(false);
   const [deleteDone, setDeleteDone] = useState(false);
@@ -649,7 +651,7 @@ export const AccountComplianceScreen: React.FC = () => {
           heldRoles={heldPersonas}
           activeRole={activePersona}
           onSwitch={setActivePersona}
-          onRegister={() => navigation.navigate('MerchantRegister')}
+          onRegister={() => setPartnerSheetOpen(true)}
           merchantName={myMerchantName}
         />
 
@@ -756,6 +758,11 @@ export const AccountComplianceScreen: React.FC = () => {
           a11yCancel: t.a11yCancelDeleteAccount,
           a11yConfirm: t.a11yConfirmDeleteAccount,
         }}
+      />
+      <PartnerOnboardingSheet
+        visible={partnerSheetOpen}
+        source="account_pill"
+        onClose={() => setPartnerSheetOpen(false)}
       />
     </ScreenShell>
   );

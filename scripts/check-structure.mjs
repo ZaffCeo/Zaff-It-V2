@@ -424,6 +424,7 @@ const HEX_BUDGET = {
    */
   'core/navigation/docks/dockTheme.ts': 3,
   'components/zaff/ZaffHubTheme.ts': 34,
+  'components/zaff/PartnerOnboardingTheme.ts': 17,
   'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 0, // the store card's status colours moved to STATUS_COLORS // Zaff Fresh + Makrana cards moved out; see docs
@@ -548,6 +549,7 @@ const I18N_BUDGET = {
    * while the copy came back.
    */
   'screens/customer/account/PartnerSection.tsx': 0,
+  'components/zaff/PartnerOnboardingSheet.tsx': 1,
 
   // `post({ type: 'failed', description: 'Checkout failed to start: ' + e.message })`
   // — the one string inside the Razorpay checkout *webview's* inline HTML. It never

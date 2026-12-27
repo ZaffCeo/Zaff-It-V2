@@ -17,9 +17,10 @@ const MASCOT = require('../../../assets/zaffy/zaffy-mascot.png');
 export interface ZaffHubSheetProps {
   visible: boolean;
   onClose: () => void;
+  onOpenPartner?: () => void;
 }
 
-export function ZaffHubSheet({ visible, onClose }: ZaffHubSheetProps): React.ReactElement | null {
+export function ZaffHubSheet({ visible, onClose, onOpenPartner }: ZaffHubSheetProps): React.ReactElement | null {
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   const sheetHeight = Math.min(screenHeight * 0.75, 640);
@@ -101,15 +102,26 @@ export function ZaffHubSheet({ visible, onClose }: ZaffHubSheetProps): React.Rea
             ['ReSha', 'Modest wear'],
             ['ZAFF & CO.', 'Streetwear'],
             ['Partner', '100% kamai'],
-          ].map(([t, s]) => (
-            <View key={t} style={styles.gridCard}>
-              <View style={styles.gridIcon} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.gridTitle}>{t}</Text>
-                <Text style={styles.gridSub}>{s}</Text>
+          ].map(([t, s]) => {
+            const isPartner = t === 'Partner';
+            const card = (
+              <View style={styles.gridCard}>
+                <View style={styles.gridIcon} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.gridTitle}>{t}</Text>
+                  <Text style={styles.gridSub}>{s}</Text>
+                </View>
               </View>
-            </View>
-          ))}
+            );
+            if (isPartner) {
+              return (
+                <Pressable key={t} onPress={onOpenPartner} style={{ width: '31%' }}>
+                  {card}
+                </Pressable>
+              );
+            }
+            return <View key={t} style={{ width: '31%' }}>{card}</View>;
+          })}
         </View>
 
         {/* Section D */}
