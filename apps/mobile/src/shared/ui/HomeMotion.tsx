@@ -4,8 +4,8 @@
  * the call-site micro-effect layer (W30).
  */
 import React, { useEffect } from 'react';
-import { Animated, Pressable, type ViewInstance } from 'react-native';
-import { PRESS, SPRING } from '@zaff-it/shared/tokens';
+import { Animated, Easing, Pressable, type ViewInstance } from 'react-native';
+import { MOTION, PRESS, SPRING } from '@zaff-it/shared/tokens';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
@@ -31,6 +31,83 @@ export function PopInView({ children }: { children: React.ReactNode }) {
     </Animated.View>
   );
 }
+
+/**
+ * LiftPress — a card that rises in once on mount and springs under the thumb.
+ *
+ * Product tiles are white cards on a cream page. Two small motions make them
+ * read as objects rather than cut-outs: an entrance fade with a 10dp rise the
+ * first time the card mounts, and a 0.97 scale while it is pressed. Both run on
+ * the native driver and both are skipped when reduce-motion is on.
+ *
+ * The layout box (flex / margin) goes on the outer Animated.View. The card's own
+ * look — background, border, shadow, padding — goes on the Pressable through
+ * `contentStyle`, so nested buttons (heart, +, stepper) stay tappable.
+ */
+export const LiftPress = function LiftPress({
+  onPress,
+  style,
+  contentStyle,
+  pressedContentStyle,
+  accessibilityLabel,
+  children,
+}: {
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  contentStyle?: StyleProp<ViewStyle>;
+  pressedContentStyle?: StyleProp<ViewStyle>;
+  accessibilityLabel?: string;
+  children: React.ReactNode;
+}) {
+  const reducedMotion = usePrefersReducedMotion();
+  const enter = useAnimatedValue(reducedMotion ? 1 : 0);
+  const scale = useAnimatedValue(1);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      enter.setValue(1);
+      return;
+    }
+    const anim = Animated.timing(enter, {
+      toValue: 1,
+      duration: MOTION.smooth,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [enter, reducedMotion]);
+
+  const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [10, 0] });
+
+  return (
+    <Animated.View style={[style, { opacity: enter, transform: [{ translateY }, { scale }] }]}>
+      <Pressable
+        onPress={onPress}
+        accessibilityLabel={accessibilityLabel}
+        onPressIn={() => {
+          if (reducedMotion) return;
+          Animated.spring(scale, {
+            toValue: 0.97,
+            ...SPRING.press,
+            useNativeDriver: true,
+          }).start();
+        }}
+        onPressOut={() => {
+          if (reducedMotion) return;
+          Animated.spring(scale, {
+            toValue: 1,
+            ...SPRING.press,
+            useNativeDriver: true,
+          }).start();
+        }}
+        style={({ pressed }) => [contentStyle, pressed && pressedContentStyle]}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
+  );
+};
 
 /**
  * Press bounce — premium button feel (scale 0.9 in, spring back out).

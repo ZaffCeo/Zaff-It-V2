@@ -50,7 +50,7 @@
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
@@ -58,9 +58,11 @@ import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
+  CARD,
   NUMERIC,
   RADII,
   RADIUS_ROLE,
+  SPRING,
   STATUS_COLORS,
   SURFACE_CREAM,
   TOUCH_TARGETS,
@@ -70,7 +72,9 @@ import { formatPaise } from '@/store/useAppStore';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
-import { PopInView, BouncePress, ProductStage } from '@/shared/ui';
+import { PopInView, BouncePress, LiftPress, ProductStage } from '@/shared/ui';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 
 const tapHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => {
   if (Platform.OS === 'web') return;
@@ -137,6 +141,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   compareLabel,
 }) => {
   const language = useAppStore((s) => s.language);
+  const reducedMotion = usePrefersReducedMotion();
+  /* The wishlist heart pops when it is tapped, so the state change is seen. */
+  const heartScale = useAnimatedValue(1);
   const outOfStock = item.available_to_sell <= 0;
   const discountPct =
     item.mrp_paise > item.selling_price_paise
@@ -150,17 +157,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     /* No `accessibilityRole="button"` on the card itself (see CompactProductCard header). */
-    <Pressable
+    <LiftPress
       onPress={() => onOpenDetail(item)}
       accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
         x0: item.name,
         x1: money(item.selling_price_paise),
       })}
-      style={({ pressed }) => [
+      style={styles.cardWrap}
+      contentStyle={[
         styles.card,
         { backgroundColor: surface.surface1, borderColor: surface.border },
-        pressed && styles.cardPressed,
       ]}
+      pressedContentStyle={styles.cardPressed}
     >
       <View style={styles.visualWrap}>
         <ProductStage
@@ -182,19 +190,35 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               ) : null}
 
               <Pressable
-                onPress={() => onToggleWishlist(item.product_id)}
+                onPress={() => {
+                  onToggleWishlist(item.product_id);
+                  if (!reducedMotion) {
+                    Animated.sequence([
+                      Animated.spring(heartScale, {
+                        toValue: 1.32,
+                        ...SPRING.pop,
+                        useNativeDriver: true,
+                      }),
+                      Animated.spring(heartScale, {
+                        toValue: 1,
+                        ...SPRING.pop,
+                        useNativeDriver: true,
+                      }),
+                    ]).start();
+                  }
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={translateTemplate('Wishlist {x0}', language, { x0: item.name })}
                 style={styles.heart}
                 hitSlop={TOUCH_TARGETS.hitSlopDefault}
               >
-                <View style={styles.heartDisc}>
+                <Animated.View style={[styles.heartDisc, { transform: [{ scale: heartScale }] }]}>
                   <Ionicons
                     name={isWishlisted ? 'heart' : 'heart-outline'}
                     size={14}
                     color={isWishlisted ? STATUS_COLORS.error : surface.textSecondary}
                   />
-                </View>
+                </Animated.View>
               </Pressable>
             </>
           }
@@ -345,26 +369,27 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </PopInView>
         )}
       </View>
-    </Pressable>
+    </LiftPress>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
+  cardWrap: {
     flex: 1,
     margin: 6,
+  },
+  card: {
+    flex: 1,
     padding: 10,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
     overflow: 'visible',
-    shadowColor: WARM.shadow,
-    shadowOpacity: 0.04,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    /* Raised weight: the warm brand-tinted shadow lifts the white card off the
+     * cream page, which the old 0.04 neutral shadow did not do. */
+    ...CARD.raised.layers.ambient,
   },
   cardPressed: {
-    opacity: 0.85,
+    opacity: 0.9,
   },
   visualWrap: {
     position: 'relative',

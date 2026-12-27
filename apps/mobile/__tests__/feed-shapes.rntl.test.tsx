@@ -56,6 +56,9 @@ jest.mock('@/shared/ui', () => {
      * the motion kit pulls a worklets native module that does not exist under node. */
     PopInView: container('PopInView'),
     BouncePress: container('BouncePress'),
+    /* The grid and rail cards now wrap the tile in `LiftPress` (entrance + press
+     * spring). Same narrow container mock, so the nested controls stay reachable. */
+    LiftPress: container('LiftPress'),
   };
 });
 

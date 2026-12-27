@@ -730,7 +730,7 @@ export const CustomerHomeScreen: React.FC = () => {
 
   return (
     <SafeAreaView
-      style={[styles.safe, { backgroundColor: surface.canvasLowest }]}
+      style={[styles.safe, { backgroundColor: surface.background }]}
       edges={['top', 'left', 'right']}
     >
       {Platform.OS === 'web' ? (

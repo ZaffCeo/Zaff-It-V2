@@ -250,8 +250,12 @@ export const styles = StyleSheet.create({
   rowCard: {
     borderRadius: RADII.lg,
     padding: 8,
-    ...CARD.flat.layers.ambient,
+    borderWidth: 1,
+    /* Raised weight, like the grid tile: the white card must sit clearly above
+     * the cream page, not dissolve into it. */
+    ...CARD.raised.layers.ambient,
   },
+  rowCardPressed: { opacity: 0.92 },
   rowCardVisual: {
     height: 112,
     borderRadius: RADII.md,

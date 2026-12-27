@@ -62,7 +62,7 @@ export type { BottomSheetModalProps } from './BottomSheetModal';
 // ── Motion primitives ───────────────────────────────────────────────────────
 // Entrance / press animations that are not tied to a visual style. Kept in their
 // own file because screens use them without wanting the kit's look and feel.
-export { PopInView, BouncePress } from './HomeMotion';
+export { PopInView, BouncePress, LiftPress } from './HomeMotion';
 export { SectionReveal } from './SectionReveal';
 
 // ── Screen states ───────────────────────────────────────────────────────────

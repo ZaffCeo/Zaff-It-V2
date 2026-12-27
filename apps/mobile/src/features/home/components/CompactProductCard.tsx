@@ -42,7 +42,7 @@ import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
 import { DietMark } from '@/features/catalogue/components/DietMark';
 import { unitPriceText } from '@/features/catalogue/unitPrice';
 import { brandEyebrow, lowStockCount } from '@/features/home/productCardCopy';
-import { ProductStage } from '@/shared/ui';
+import { LiftPress, ProductStage } from '@/shared/ui';
 
 export interface CompactProductCardProps {
   item: CatalogueProduct;
@@ -87,10 +87,14 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
   const unitPrice = unitPriceText(item.unit_label, item.selling_price_paise, formatPaise);
 
   return (
-    <Pressable
+    <LiftPress
       onPress={() => onOpenDetail(item)}
       accessibilityLabel={item.name}
-      style={[styles.rowCard, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+      contentStyle={[
+        styles.rowCard,
+        { backgroundColor: surface.surface1, borderColor: surface.border },
+      ]}
+      pressedContentStyle={styles.rowCardPressed}
     >
       <ProductStage
         source={imageUrl ? { uri: imageUrl } : (freshImage ?? null)}
@@ -198,6 +202,6 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
           </Pressable>
         )}
       </View>
-    </Pressable>
+    </LiftPress>
   );
 };
