@@ -346,12 +346,16 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
+    /* Soft-UI, same control light as the grid card's add button. */
+    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 4px rgba(150, 100, 20, 0.28)',
   },
   rowCardStepper: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: RADII.full,
     overflow: 'hidden',
+    /* Soft-UI well, same as the grid card's quantity stepper. */
+    boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.32), 0 2px 4px rgba(120, 80, 20, 0.26)',
   },
   rowCardStepBtn: {
     width: 28,
@@ -447,11 +451,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     maxWidth: '92%',
-    backgroundColor: '#1A1D20',
-    borderRadius: RADII.full,
     paddingHorizontal: SPACING.md,
     paddingVertical: 9,
-    ...CARD.floating.layers.key,
   },
   homeToastText: {
     flexShrink: 1,

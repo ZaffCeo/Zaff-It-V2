@@ -33,6 +33,7 @@ import React from 'react';
 import { Text } from '@/components/LocalizedText';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { GlassPanel } from '@/shared/ui';
 import { HEADER_METRICS, HEADER_TYPE, type HeaderPalette } from './headerTheme';
 
 export type HomeTier = 'kwick' | 'same-day';
@@ -67,15 +68,11 @@ export function DeliveryPromiseMenu({
   onSelect,
 }: DeliveryPromiseMenuProps): React.ReactElement {
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: palette.menu,
-          borderColor: palette.menuEdge,
-          shadowColor: palette.menuShadow,
-        },
-      ]}
+    <GlassPanel
+      tone="light"
+      radius={HEADER_METRICS.menuRadius}
+      blur={22}
+      style={[styles.card, { shadowColor: palette.menuShadow }]}
     >
       <Text style={[styles.section, { color: palette.inkMuted }]} numberOfLines={1}>
         {section}
@@ -115,14 +112,12 @@ export function DeliveryPromiseMenu({
           </Pressable>
         );
       })}
-    </View>
+    </GlassPanel>
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: HEADER_METRICS.menuRadius,
-    borderWidth: 1,
     paddingTop: 8,
     paddingBottom: 6,
     /* Solid, and elevated for the same reason as the address menu: no blur engine,

@@ -4,7 +4,7 @@
  * the call-site micro-effect layer (W30).
  */
 import React, { useEffect } from 'react';
-import { Animated, Easing, Pressable, type ViewInstance } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 import { MOTION, PRESS, SPRING } from '@zaff-it/shared/tokens';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
@@ -50,6 +50,10 @@ export const LiftPress = function LiftPress({
   contentStyle,
   pressedContentStyle,
   accessibilityLabel,
+  tilt = false,
+  gloss = false,
+  depth = false,
+  depthEdge,
   children,
 }: {
   onPress: () => void;
@@ -57,11 +61,20 @@ export const LiftPress = function LiftPress({
   contentStyle?: StyleProp<ViewStyle>;
   pressedContentStyle?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
+  /** Cards only: fold in on mount and press with a 3D perspective tilt. */
+  tilt?: boolean;
+  /** Cards only: a lit top rim so the face reads as a glossy plane. */
+  gloss?: boolean;
+  /** Cards only: an extruded bottom edge under the card (3D thickness). */
+  depth?: boolean;
+  /** Corner radius of the depth edge; match the card's radius. */
+  depthEdge?: number;
   children: React.ReactNode;
 }) {
   const reducedMotion = usePrefersReducedMotion();
   const enter = useAnimatedValue(reducedMotion ? 1 : 0);
   const scale = useAnimatedValue(1);
+  const press = useAnimatedValue(0);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -78,36 +91,95 @@ export const LiftPress = function LiftPress({
     return () => anim.stop();
   }, [enter, reducedMotion]);
 
-  const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [10, 0] });
+  const translateY = enter.interpolate({ inputRange: [0, 1], outputRange: [12, 0] });
+  const enterTilt = enter.interpolate({
+    inputRange: [0, 1],
+    outputRange: [tilt ? '10deg' : '0deg', '0deg'],
+  });
+  const pressTilt = press.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', tilt ? '4deg' : '0deg'],
+  });
+
+  /* Perspective must come before the rotations, or the flip reads as a flat squash. */
+  const transform = [
+    { perspective: 900 },
+    { rotateX: enterTilt },
+    { rotateX: pressTilt },
+    { translateY },
+    { scale },
+  ];
 
   return (
-    <Animated.View style={[style, { opacity: enter, transform: [{ translateY }, { scale }] }]}>
+    <Animated.View style={[style, { opacity: enter, transform }]}>
+      {depth ? (
+        <View
+          pointerEvents="none"
+          style={[styles.depthEdge, depthEdge ? { borderRadius: depthEdge } : null]}
+        />
+      ) : null}
       <Pressable
         onPress={onPress}
         accessibilityLabel={accessibilityLabel}
         onPressIn={() => {
           if (reducedMotion) return;
-          Animated.spring(scale, {
-            toValue: 0.97,
-            ...SPRING.press,
-            useNativeDriver: true,
-          }).start();
+          Animated.parallel([
+            Animated.spring(scale, {
+              toValue: 0.975,
+              ...SPRING.press,
+              useNativeDriver: true,
+            }),
+            Animated.spring(press, {
+              toValue: 1,
+              ...SPRING.press,
+              useNativeDriver: true,
+            }),
+          ]).start();
         }}
         onPressOut={() => {
           if (reducedMotion) return;
-          Animated.spring(scale, {
-            toValue: 1,
-            ...SPRING.press,
-            useNativeDriver: true,
-          }).start();
+          Animated.parallel([
+            Animated.spring(scale, {
+              toValue: 1,
+              ...SPRING.press,
+              useNativeDriver: true,
+            }),
+            Animated.spring(press, {
+              toValue: 0,
+              ...SPRING.press,
+              useNativeDriver: true,
+            }),
+          ]).start();
         }}
         style={({ pressed }) => [contentStyle, pressed && pressedContentStyle]}
       >
         {children}
+        {gloss ? <View pointerEvents="none" style={styles.gloss} /> : null}
       </Pressable>
     </Animated.View>
   );
 };
+
+const styles = StyleSheet.create({
+  depthEdge: {
+    position: 'absolute',
+    left: 3,
+    right: 3,
+    top: 6,
+    bottom: -3,
+    borderRadius: 20,
+    backgroundColor: 'rgba(150, 108, 32, 0.22)',
+  },
+  gloss: {
+    position: 'absolute',
+    top: 1,
+    left: 14,
+    right: 14,
+    height: 1.5,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+  },
+});
 
 /**
  * Press bounce — premium button feel (scale 0.9 in, spring back out).

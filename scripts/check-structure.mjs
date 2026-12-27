@@ -434,7 +434,7 @@ const HEX_BUDGET = {
    * argued for rather than added.
    */
   'screens/customer/explore/exploreHubStyles.ts': 1,
-  'features/home/homeStyles.ts': 1, // pass 13: 69 dead style keys removed (10 -> 1 literal)
+  'features/home/homeStyles.ts': 0, // pass 13: 69 dead style keys removed (10 -> 1 literal); glass toast moved its last literal into Morphism.tsx (1 -> 0)
   'screens/admin/AdminApprovalsScreen.tsx': 24,
   'screens/admin/adminApprovalsStyles.ts': 4,
   'screens/admin/CatalogReviewScreen.tsx': 2,

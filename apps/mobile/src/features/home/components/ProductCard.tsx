@@ -162,6 +162,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         x0: item.name,
         x1: money(item.selling_price_paise),
       })}
+      tilt
+      gloss
+      depth
+      depthEdge={CARD_RADIUS}
       style={styles.cardWrap}
       contentStyle={[
         styles.card,
@@ -542,6 +546,8 @@ const styles = StyleSheet.create({
     backgroundColor: ADD_GOLD,
     alignItems: 'center',
     justifyContent: 'center',
+    /* Soft-UI: a lit top lip and a warm underside so the gold reads raised. */
+    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 4px rgba(150, 100, 20, 0.28)',
   },
   addLabel: {
     color: ADD_INK,
@@ -556,6 +562,8 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
     paddingHorizontal: 4,
     height: 30,
+    /* Soft-UI well: the quantity sits in a pressed groove, not a flat pill. */
+    boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.32), 0 2px 4px rgba(120, 80, 20, 0.26)',
   },
   stepperBtn: {
     width: 24,

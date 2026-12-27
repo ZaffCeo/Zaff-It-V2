@@ -32,6 +32,7 @@ import { CARD, DURATION, RADIUS_ROLE, SPRING, SURFACE_CREAM } from '@zaff-it/sha
 import { SIZE } from '@zaff-it/shared/premium';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { useOverlayPresence } from '@/core/overlays/overlayPresence';
+import { glassBlurStyle, GLASS_PALETTE } from './Morphism';
 
 const CLOSED_OFFSET = 420;
 const DISMISS_THRESHOLD = 96;
@@ -46,6 +47,8 @@ export interface BottomSheetModalProps {
   maxHeight?: ViewStyle['maxHeight'];
   sheetStyle?: StyleProp<ViewStyle>;
   showGrabber?: boolean;
+  /** Frosted sheet: translucent fill, web blur and a lit top rim. */
+  glass?: boolean;
 }
 
 export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
@@ -57,6 +60,7 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
   maxHeight = '86%',
   sheetStyle,
   showGrabber = true,
+  glass = false,
 }) => {
   const reduced = usePrefersReducedMotion();
   const insets = useSafeAreaInsets();
@@ -135,15 +139,27 @@ export const BottomSheetModal: React.FC<BottomSheetModalProps> = ({
           style={[
             styles.sheet,
             {
-              backgroundColor,
+              backgroundColor: glass ? GLASS_PALETTE.light.fill : backgroundColor,
               maxHeight,
               paddingBottom: Math.max(insets.bottom, 20),
             },
+            glass ? glassBlurStyle(22) : null,
+            glass
+              ? {
+                  borderTopWidth: 1,
+                  borderTopColor: GLASS_PALETTE.light.rim,
+                }
+              : null,
             CARD.floating.layers.key,
             sheetAnimStyle,
             sheetStyle,
           ]}
         >
+          {glass ? (
+            <View pointerEvents="none" style={styles.glassSheen}>
+              <View style={[styles.glassRim, { backgroundColor: GLASS_PALETTE.light.sheen }]} />
+            </View>
+          ) : null}
           {showGrabber ? (
             <View style={styles.grabberWrap} accessibilityElementsHidden>
               <View style={styles.grabber} />
@@ -174,6 +190,19 @@ const styles = StyleSheet.create({
     borderTopRightRadius: RADIUS_ROLE.sheet,
     paddingHorizontal: 18,
     paddingTop: 8,
+  },
+  glassSheen: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 1,
+  },
+  glassRim: {
+    marginHorizontal: 22,
+    height: 1,
+    borderRadius: 1,
+    opacity: 0.85,
   },
   grabberWrap: {
     alignItems: 'center',

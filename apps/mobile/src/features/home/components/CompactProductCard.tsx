@@ -29,6 +29,7 @@ import { Text } from '@/components/LocalizedText';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
+  RADII,
   SURFACE_CREAM,
   TOUCH_TARGETS,
   pickProductArt,
@@ -90,6 +91,10 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
     <LiftPress
       onPress={() => onOpenDetail(item)}
       accessibilityLabel={item.name}
+      tilt
+      gloss
+      depth
+      depthEdge={RADII.lg}
       contentStyle={[
         styles.rowCard,
         { backgroundColor: surface.surface1, borderColor: surface.border },
