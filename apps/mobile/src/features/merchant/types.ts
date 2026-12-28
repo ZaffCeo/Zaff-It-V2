@@ -31,6 +31,9 @@ export interface MerchantOrderRecord {
   status: MerchantOrderStatus;
   customerLocality: string;
   paymentMode: 'UPI' | 'COD';
+  /** The customer's out-of-stock instruction (258): ask (call first, the
+   * default) | allow (substitute pre-approved) | never (skip the line). */
+  substitutionConsent: 'ask' | 'allow' | 'never';
   totalPaise: number;
   prepMinutesRemaining: number;
   items: MerchantOrderItemLine[];

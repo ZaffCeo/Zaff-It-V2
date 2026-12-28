@@ -63,6 +63,12 @@ const checkoutSchema = z.object({
    */
   quote_id: z.string().uuid().optional().nullable(),
   /*
+   * The customer's out-of-stock instruction (258): 'ask' (default — the shop
+   * calls first), 'allow' (pre-approved substitute) or 'never' (skip the
+   * line). Validated here, written to the order after creation below.
+   */
+  substitution_consent: z.enum(['ask', 'allow', 'never']).optional(),
+  /*
    * A cart line identifies a LISTING, not a product. `store_product_id` is the
    * precise form (the same product can be listed twice at one shop — two pack
    * sizes, two price bands); `product_id` stays for app builds that predate 140.
@@ -217,7 +223,12 @@ Deno.serve(
      * a part of what the customer is buying — hashing it would turn "re-quote and
      * retry" into a spurious idempotency conflict on the same basket.
      */
-    const payloadHash = await sha256Hex(JSON.stringify({ ...payload, quote_id: undefined }));
+    /* substitution_consent is excluded for the same reason: it is a preference
+     * recorded after creation (first-write wins on an idempotent replay), not
+     * part of what was ordered — flipping it must not read as a new payload. */
+    const payloadHash = await sha256Hex(
+      JSON.stringify({ ...payload, quote_id: undefined, substitution_consent: undefined }),
+    );
     const adminClient = createClient(supabaseUrl, serviceKey);
     /* S-5/H-6: per-user DB rate limit before any heavy work. check_rate_limit
      is authoritative; a transient error fails open (mirrors zaffy-ai-assistant). */
@@ -602,6 +613,24 @@ Deno.serve(
       .select('fulfillment_type, created_at')
       .eq('id', orderId)
       .maybeSingle();
+
+    /* substitution_consent (258) rides as a service-role update rather than an
+     * RPC parameter: create_checkout_order's signature is frozen by its replay
+     * guarantees, and the column default ('ask') is the safe direction — if
+     * this write fails, the shop still has to call before substituting. Log
+     * it, never fail the order over a preference. */
+    if (payload.substitution_consent && payload.substitution_consent !== 'ask') {
+      const { error: consentErr } = await adminClient
+        .from('orders')
+        .update({ substitution_consent: payload.substitution_consent })
+        .eq('id', orderId);
+      if (consentErr) {
+        log.error('substitution consent write failed (order keeps ask-first default)', {
+          orderId,
+          error: consentErr.message,
+        });
+      }
+    }
 
     let razorpayOrderId: string | null = null;
     if (payload.payment_method === 'razorpay') {

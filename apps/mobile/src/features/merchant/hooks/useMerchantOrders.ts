@@ -41,6 +41,7 @@ type MerchantOrderRow = {
   order_number: string;
   status: string;
   payment_method: string | null;
+  substitution_consent: string | null;
   total_paise: number | null;
   created_at: string;
   delivery_address: {
@@ -138,6 +139,12 @@ function mapRow(row: MerchantOrderRow): MerchantOrderRecord | null {
     customerLocality: localityOf(row.delivery_address),
     // The checkout RPC stores 'razorpay' | 'cod'; the screen shows UPI/COD.
     paymentMode: row.payment_method === 'cod' ? 'COD' : 'UPI',
+    // 258: anything unrecognised (incl. pre-258 rows) reads as 'ask' — the
+    // shop calls first, which is the only safe misread.
+    substitutionConsent:
+      row.substitution_consent === 'allow' || row.substitution_consent === 'never'
+        ? row.substitution_consent
+        : 'ask',
     totalPaise: Math.trunc(row.total_paise ?? 0),
     // Kwick promise is 25–30 min; the countdown is informational, so it is
     // derived from the order's own age rather than a stored deadline.
@@ -181,6 +188,7 @@ export function useMerchantOrders(): MerchantOrdersFeed {
           order_number,
           status,
           payment_method,
+          substitution_consent,
           total_paise,
           created_at,
           delivery_address:delivery_address_id ( line1, city, pincode ),

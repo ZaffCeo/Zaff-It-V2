@@ -998,6 +998,16 @@ export interface TranslationDictionary {
   pdPriceDrop: string;
   pdFoodSafety: string;
   pdBoughtTogether: string;
+  subConsentTitle: string;
+  subOptionAsk: string;
+  subOptionAskHint: string;
+  subOptionAllow: string;
+  subOptionAllowHint: string;
+  subOptionNever: string;
+  subOptionNeverHint: string;
+  moConsentAsk: string;
+  moConsentAllow: string;
+  moConsentNever: string;
   pdReviewsTitle: string;
   /** Says why there is nothing, not just that there is nothing. */
   pdReviewsEmpty: string;

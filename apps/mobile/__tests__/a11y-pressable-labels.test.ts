@@ -258,8 +258,10 @@ test('destructive controls state their effect, not just "button"', () => {
 test('list rows name the item they act on', () => {
   /* "Accept" spoken ten times down a list is useless. MerchantOrders taught this
    * rule: its labels now carry the order code. */
+  /* The rows moved to MerchantOrderCard when the screen hit its line budget
+   * (258 extraction); the rule — labels carry the order code — did not move. */
   const src = readFileSync(
-    join(root, 'apps/mobile/src/screens/merchant/MerchantOrdersScreen.tsx'),
+    join(root, 'apps/mobile/src/features/merchant/components/MerchantOrderCard.tsx'),
     'utf8',
   );
   const labels = [...src.matchAll(/accessibilityLabel=\{`([^`]+)`/g)].map((m) => m[1]);

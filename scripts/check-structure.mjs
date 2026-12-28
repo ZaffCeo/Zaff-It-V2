@@ -192,7 +192,7 @@ const SCREEN_LINE_BUDGET = {
   // funnel card could land without the board growing (see `AdminFunnelCard` note).
   'screens/admin/AdminOpsBoardScreen.tsx': 609,
   'screens/rider/RiderTasksScreen.tsx': 652,
-  'screens/merchant/MerchantOrdersScreen.tsx': 637,
+  'screens/merchant/MerchantOrdersScreen.tsx': 462, // 2026-12-26: order card extracted to features/merchant/components/MerchantOrderCard.tsx (637 -> 462)
   'screens/customer/discovery/StoreDetailScreen.tsx': 631,
   'screens/rider/RiderDeliveryOtpScreen.tsx': 631,
   'screens/customer/orders/OrderTrackingSections.tsx': 607,
