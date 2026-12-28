@@ -61,6 +61,12 @@ create table if not exists public.reuse_revenue_ledger (
 
 alter table public.reuse_revenue_ledger enable row level security;
 
+-- Deny-all for client roles: every read/write goes through the SECURITY
+-- DEFINER RPCs below (issue/request/report/revoke). Default privileges would
+-- otherwise hand anon/authenticated ALL on these new tables.
+revoke all on public.reuse_inspectors, public.reuse_certificates, public.reuse_revenue_ledger
+  from public, anon, authenticated;
+
 -- ── 3b. listing columns for certificate state (must exist before issue RPC) ──
 alter table public.reuse_listings
   add column if not exists certified boolean not null default false;

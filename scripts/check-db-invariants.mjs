@@ -42,6 +42,11 @@ const INTERNAL_ONLY = new Set([
   // function calls with the service role. A cached answer must never be exposed
   // without the role check that produced it (070_zaffy_answer_cache.sql).
   'zaffy_answer_cache',
+  // 254: ReUse certification — inspectors, certificates and the revenue
+  // ledger are written/read only by definer RPCs (issue/request/revoke).
+  'reuse_inspectors',
+  'reuse_certificates',
+  'reuse_revenue_ledger',
   'product_provenance',
   'rate_limit_events',
   // Send SMS hook attempt ledger: written and read only by the edge function
