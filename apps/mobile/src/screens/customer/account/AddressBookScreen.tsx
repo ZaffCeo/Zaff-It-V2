@@ -205,12 +205,12 @@ export const AddressBookScreen: React.FC = () => {
   const handleCloseAddModal = useCallback(() => {
     if (dirtyAddressForm) {
       Alert.alert(
-        'Discard changes?',
-        'You have unsaved changes. Discard them?',
+        t.apUnsavedTitle,
+        t.apUnsavedBody,
         [
-          { text: 'Cancel', style: 'cancel' },
+          { text: t.cancelBtn, style: 'cancel' },
           {
-            text: 'Discard',
+            text: t.apDiscard,
             style: 'destructive',
             onPress: () => {
               setAddModalOpen(false);
@@ -225,7 +225,7 @@ export const AddressBookScreen: React.FC = () => {
       return;
     }
     setAddModalOpen(false);
-  }, [dirtyAddressForm]);
+  }, [dirtyAddressForm, t]);
 
   const handleSaveNewAddress = async () => {
     const invalid = validateAddressDraft({

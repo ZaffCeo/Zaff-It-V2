@@ -155,12 +155,12 @@ export const ServicesScreen: React.FC = () => {
     const dirty = postTitle.trim() !== '' || postDesc.trim() !== '';
     if (dirty) {
       Alert.alert(
-        'Discard changes?',
-        'You have unsaved changes. Discard them?',
+        t.apUnsavedTitle,
+        t.apUnsavedBody,
         [
-          { text: 'Cancel', style: 'cancel' },
+          { text: t.cancelBtn, style: 'cancel' },
           {
-            text: 'Discard',
+            text: t.apDiscard,
             style: 'destructive',
             onPress: () => {
               setPostOpen(false);
@@ -174,7 +174,7 @@ export const ServicesScreen: React.FC = () => {
       return;
     }
     setPostOpen(false);
-  }, [postTitle, postDesc]);
+  }, [postTitle, postDesc, t]);
 
   // Accept-in-flight quote id (prevents double taps)
   const [busyQuoteId, setBusyQuoteId] = useState<string | null>(null);
