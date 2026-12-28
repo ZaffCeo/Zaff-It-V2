@@ -926,6 +926,7 @@ export const mwr: TranslationDictionary = {
   pdEta: '25–30 मिनट',
   pdPriceDrop: '{date} सूं {amount} कम',
   pdFoodSafety: 'FSSAI लाइसेंस नंबर {licence}',
+  pdBoughtTogether: 'अक्सर साथ मोल्या गिया',
   pdQualityAssured: 'गुणवत्ता प्रमाणित',
   pdReviewsTitle: 'रेटिंग अर समीक्षा',
   pdReviewsEmpty: 'अजे कोई समीक्षा कोनी। सिर्फ़ डिलीवर हुए ऑर्डर आला ग्राहक लिख सके।',

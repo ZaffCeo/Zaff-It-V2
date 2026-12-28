@@ -997,6 +997,7 @@ export interface TranslationDictionary {
   /** '{amount} less than on {date}' — {amount} is formatINR's own output. */
   pdPriceDrop: string;
   pdFoodSafety: string;
+  pdBoughtTogether: string;
   pdReviewsTitle: string;
   /** Says why there is nothing, not just that there is nothing. */
   pdReviewsEmpty: string;

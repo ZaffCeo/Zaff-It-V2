@@ -962,6 +962,7 @@ export const en: TranslationDictionary = {
   pdEta: '25–30 min',
   pdPriceDrop: '{amount} less than on {date}',
   pdFoodSafety: 'FSSAI Lic. No. {licence}',
+  pdBoughtTogether: 'Frequently bought together',
   pdQualityAssured: 'Quality Assured',
   pdReviewsTitle: 'Ratings & reviews',
   pdReviewsEmpty: 'No reviews yet. Only customers with a delivered order can write one.',
