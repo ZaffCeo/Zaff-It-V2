@@ -1,8 +1,11 @@
 # Where every bundled catalogue picture came from
 
-The files in `apps/mobile/assets/cutouts/fresh`, `assets/catalogue` and
-`assets/loose` are derivatives. This is the provenance list, kept so that a
-licensing question has an answer that does not depend on anyone's memory.
+The files in `apps/mobile/assets/cutouts/fresh`, `assets/catalogue`,
+`assets/catalogue-drinks`, `assets/fresh` (pack shots) and `assets/loose` are
+derivatives. This is the provenance list, kept so that a licensing question has
+an answer that does not depend on anyone's memory. Every bundled pack image is
+also listed in `apps/mobile/assets/catalogue/CREDITS.json`, enforced by
+`apps/mobile/__tests__/pack-art-credits.test.ts`.
 
 ## Licence classes
 
@@ -10,8 +13,8 @@ licensing question has an answer that does not depend on anyone's memory.
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | **OFF**     | Open Food Facts contributor photo, CC-BY-SA 3.0. Needs attribution; safe to ship.                                                 |
 | **Free**    | Pixabay / Unsplash content licence — free for commercial use, no attribution required.                                            |
-| **Preview** | A stock library's unwatermarked preview (iStock, Dreamstime, Adobe Stock, retailer CDN). **Not licensed.** Replace before launch. |
-| **Own**     | The founder's own studio shots (`assets/fresh`, `assets/loose` originals).                                                        |
+| **Preview** | A stock library's unwatermarked preview (iStock, Dreamstime, Adobe Stock, retailer CDN). **Not licensed.** Retired 2026-12-28 — no shipped image uses this class. |
+| **Own**     | The founder's own studio shots (`assets/fresh`, `assets/loose` originals) and own unbranded pack art.                            |
 
 ## Produce — `assets/cutouts/fresh` (640 px plates)
 
@@ -43,44 +46,58 @@ white plate and saved as WebP; the credits above are the attribution the
 CC BY / CC BY-SA licences require. Nothing on the produce shelf is a stock
 preview any more.
 
-## Packs — `assets/catalogue` (640 px plates)
+## Packs — `assets/catalogue` and `assets/fresh` (640 px plates)
 
-| SKU                        | Source                           | Class   |
-| -------------------------- | -------------------------------- | ------- |
-| Tata Sampann Toor Dal      | thaneshop product page (1020 px) | Preview |
-| Amul Gold 500 ml           | retail-marketplace product page             | Preview |
-| Maggi 8-pack               | dookan product page              | Preview |
-| Colgate Strong Teeth 200 g | sastasundar product page         | Preview |
-| Harpic Power Plus 500 ml   | indiamart product page (1000 px) | Preview |
-| Lay's Classic Salted       | tradeindia product page          | Preview |
-| Madhur Sugar 5 kg          | marketplace product page         | Preview |
+On 2026-12-28 all 26 third-party **Preview** pack shots (7 `assets/catalogue`,
+15 `assets/catalogue-drinks`, 4 `assets/fresh`) were replaced. Nothing is an
+unlicensed stock preview any more. Each file is recorded in
+`apps/mobile/assets/catalogue/CREDITS.json`.
+
+| SKU                        | Source                                          | Class |
+| -------------------------- | ----------------------------------------------- | ----- |
+| Tata Sampann Toor Dal      | Open Food Facts, barcode 8904043926216          | OFF   |
+| Amul Gold 500 ml           | own unbranded pack art (AI-generated, no label) | Own   |
+| Maggi 8-pack               | own unbranded pack art (AI-generated, no label) | Own   |
+| Colgate Strong Teeth 200 g | own unbranded pack art (AI-generated, no label) | Own   |
+| Harpic Power Plus 500 ml   | own unbranded pack art (AI-generated, no label) | Own   |
+| Lay's Classic Salted       | own unbranded pack art (AI-generated, no label) | Own   |
+| Madhur Sugar 5 kg          | own unbranded pack art (AI-generated, no label) | Own   |
+| Tata Salt 1 kg             | own unbranded pack art (AI-generated, no label) | Own   |
+| India Gate Rozana 1 kg     | own unbranded pack art (AI-generated, no label) | Own   |
+| Fortune Sunlite 1 L        | own unbranded pack art (AI-generated, no label) | Own   |
+| Surf Excel Easy Wash 1 kg  | own unbranded pack art (AI-generated, no label) | Own   |
+| Zaff Fresh Atta pouch      | own unbranded pack art (no third-party packaging) | Own |
+| Zaff Fresh Milk bottle     | own unbranded pack art (no third-party packaging) | Own |
 
 Everything else with a picture uses `products.image_url` pointing at Open Food
 Facts `.full.jpg` — **OFF** class, 30 SKUs.
 
-## Drinks — `assets/catalogue-drinks` (640 px plates, round 55)
+## Drinks — `assets/catalogue-drinks` (640 px plates)
 
-| SKU                  | Source                                   | Class   |
-| -------------------- | ---------------------------------------- | ------- |
-| Coca-Cola 750 ml     | indiamart product page                   | Preview |
-| Pepsi 750 ml         | nxtby product page                       | Preview |
-| Thums Up 750 ml      | hipermart product page                   | Preview |
-| Sprite 750 ml        | tradeindia product page                  | Preview |
-| Fanta Orange 750 ml  | baskethunt product page                  | Preview |
-| Maaza Mango 600 ml   | starquik product page (1000 px)          | Preview |
-| Sting Energy 250 ml  | indiamart product page (900 px)          | Preview |
-| Coca-Cola Can 330 ml | amazon pack shot                         | Preview |
-| Pepsi Can 330 ml     | nicepng cutout (grey page, plated)       | Preview |
-| Sprite Can 330 ml    | liquorltd product page                   | Preview |
-| Red Bull 250 ml      | austriansupermarket product page         | Preview |
-| Real Mixed Fruit 1 L | aapkabazar product page (900 px)         | Preview |
-| Tropicana Orange 1 L | pinterest-original carton shot (2365 px) | Preview |
-| Bisleri 1 L          | amazon pack shot (1500 px)               | Preview |
-| Kinley 1 L           | tradeindia product page                  | Preview |
+| SKU                  | Source                                          | Class |
+| -------------------- | ----------------------------------------------- | ----- |
+| Coca-Cola 750 ml     | own unbranded pack art (AI-generated, no label) | Own   |
+| Pepsi 750 ml         | own unbranded pack art (AI-generated, no label) | Own   |
+| Thums Up 750 ml      | own unbranded pack art (AI-generated, no label) | Own   |
+| Sprite 750 ml        | own unbranded pack art (AI-generated, no label) | Own   |
+| Fanta Orange 750 ml  | own unbranded pack art (AI-generated, no label) | Own   |
+| Maaza Mango 600 ml   | own unbranded pack art (AI-generated, no label) | Own   |
+| Sting Energy 250 ml  | Open Food Facts, barcode 8902080495023          | OFF   |
+| Coca-Cola Can 330 ml | own unbranded pack art (AI-generated, no label) | Own   |
+| Pepsi Can 330 ml     | own unbranded pack art (AI-generated, no label) | Own   |
+| Sprite Can 330 ml    | own unbranded pack art (AI-generated, no label) | Own   |
+| Red Bull 250 ml      | own unbranded pack art (AI-generated, no label) | Own   |
+| Real Mixed Fruit 1 L | Open Food Facts, barcode 4796008920049          | OFF   |
+| Tropicana Orange 1 L | Open Food Facts, barcode 8902080013029          | OFF   |
+| Bisleri 1 L          | own unbranded pack art (AI-generated, no label) | Own   |
+| Kinley 1 L           | own unbranded pack art (AI-generated, no label) | Own   |
 
-Retailer and marketplace pack shots are the same class as the rest of the shelf:
-recognisable, accurate, and **not licensed**. They are the category the pilot can
-least do without, so they are recorded rather than hidden.
+Open Food Facts photos are ODbL / CC BY-SA 3.0 and need attribution ("Open Food
+Facts contributors"), recorded per file in CREDITS.json. The reason only four of
+the 26 kept a real pack photo: the rest of the OFF hits were shelf or hand-held
+shots, a wrong variant (Pepsi Max for Pepsi, Fortune Soya Life for Sunlite), or
+had no exact-pack record at all (Colgate Strong Teeth 200 g, Lay's 52 g). An
+unbranded pack shot is honest and clean; a wrong branded one is not.
 
 ## What is deliberately blank
 

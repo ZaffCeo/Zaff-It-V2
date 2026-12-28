@@ -116,11 +116,11 @@ normalised to pure white and the frame is faded into the card, no matte — at
 
 Open Food Facts photographs are contributed under CC-BY-SA and are fine to use
 with attribution; every packaged SKU that resolves to one now points at
-`.full.jpg` rather than a 200/400 px thumbnail. The produce plates come from
-stock libraries — some free (Pixabay, Unsplash), some previews of paid images.
-**They must be replaced with licensed or own photography before launch.** The
-watermarked ones were rejected on sight during this pass; a paid licence or one
-studio day removes the whole question.
+`.full.jpg` rather than a 200/400 px thumbnail. The bundled pack shots are either
+own unbranded art or Open Food Facts photos — no stock preview remains (replaced
+2026-12-28, recorded in `apps/mobile/assets/catalogue/CREDITS.json`). The produce
+plates are Commons, Free or Own; the ten old stock previews were replaced on
+2026-12-22 (see `docs/catalogue-image-sources.md`).
 
 The seven ReSha own-brand SKUs (abaya, burqa, ethnic suit, naqab, soaps, NOOR
 cream) and Makrana Bakery bread have no picture at all, by choice: a stock abaya

@@ -30,11 +30,18 @@ pack for "Snacks & Namkeen", a Surf Excel pack for "Home & Cleaning", Pepsi and
 Tata Tea for "Drinks & Chai", and an unbranded-but-real JBL-style case for
 "Zaff Tech & Gadgets".
 
-**The gap:** the 14 Wikimedia food photographs have a signed record
-(`assets/food/CREDITS.json`, enforced by `image-credits.test.ts`). These 26 have
-none — no author, no source, no licence, no date. If they came from a supplier
-sheet or a retailer listing, that is fine for a shop that sells those SKUs, but
-the app currently cannot prove it.
+**Resolved 2026-12-28:** all 26 images were replaced. 22 are now own unbranded
+pack art (no third-party packaging, no logos or text). 4 keep a real pack photo
+under an Open Food Facts licence (Toor Dal 8904043926216, Sting 250 ml
+8902080495023, Real Mixed Fruit 1 L 4796008920049, Tropicana Orange 1 L
+8902080013029) — ODbL / CC BY-SA 3.0, attributed to Open Food Facts contributors.
+Every entry is recorded in `apps/mobile/assets/catalogue/CREDITS.json`, and
+`apps/mobile/__tests__/pack-art-credits.test.ts` fails if a required pack image
+has no entry or a stock preview reappears. See `docs/catalogue-image-sources.md`.
+
+**The gap (as measured on 2026-12-23):** the 14 Wikimedia food photographs had a
+signed record (`assets/food/CREDITS.json`, enforced by `image-credits.test.ts`).
+These 26 had none — no author, no source, no licence, no date.
 
 **Action (one of two, per file):**
 
