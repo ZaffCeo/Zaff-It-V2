@@ -183,17 +183,4 @@ export const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 1,
   },
-  zaffyEntry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: SPACING.sm,
-    minHeight: TOUCH_TARGETS.minSize,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADII.full,
-    backgroundColor: SURFACE_DARK.surface1,
-    borderWidth: 1,
-    borderColor: BRAND_COLORS.goldenYellow,
-  },
-  zaffyEntryText: { ...TYPOGRAPHY.labelMd, color: BRAND_COLORS.goldSoftStrong },
 });

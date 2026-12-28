@@ -19,6 +19,9 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWindowDimensions } from 'react-native';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
+import { getTranslation } from '@/i18n';
+import { translateTemplate } from '@/i18n/phrases';
+import { useAppStore } from '@/store/useAppStore';
 import { PARTNER_ONBOARDING_COLORS as C } from './PartnerOnboardingTheme';
 
 export interface PartnerOnboardingSheetProps {
@@ -40,6 +43,8 @@ export function PartnerOnboardingSheet({
   source,
   onClose,
 }: PartnerOnboardingSheetProps): React.ReactElement | null {
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   const reduced = usePrefersReducedMotion();
@@ -85,7 +90,7 @@ export function PartnerOnboardingSheet({
           style={StyleSheet.absoluteFill}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Band karein"
+          accessibilityLabel={t.a11yDismissSheet}
         />
       </Animated.View>
       <KeyboardAvoidingView
@@ -110,7 +115,7 @@ export function PartnerOnboardingSheet({
                 hitSlop={8}
                 style={styles.closeBtn}
                 accessibilityRole="button"
-                accessibilityLabel="Band karein"
+                accessibilityLabel={t.a11yDismissSheet}
               >
                 <Text style={styles.closeIcon}>×</Text>
               </Pressable>
@@ -127,7 +132,7 @@ export function PartnerOnboardingSheet({
                     onPress={() => setRole(r)}
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
-                    accessibilityLabel={`Role chunein: ${r}`}
+                    accessibilityLabel={translateTemplate(t.a11yPartnerRole, language, { role: r })}
                     style={[styles.roleChip, selected && styles.roleChipSelected]}
                   >
                     <Text style={[styles.roleChipText, selected && styles.roleChipTextSelected]}>
@@ -174,7 +179,7 @@ export function PartnerOnboardingSheet({
               onPress={handleSubmit}
               style={styles.cta}
               accessibilityRole="button"
-              accessibilityLabel="Submit karein"
+              accessibilityLabel={t.a11yPartnerSubmit}
             >
               <Text style={styles.ctaText}>Submit Karein →</Text>
             </Pressable>
