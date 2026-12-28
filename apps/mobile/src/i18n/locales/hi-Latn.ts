@@ -952,6 +952,7 @@ export const hiLatn: TranslationDictionary = {
   pdEasyReturns: 'Aasan returns',
   pdEta: '25–30 minat',
   pdPriceDrop: '{date} se {amount} kam',
+  pdFoodSafety: 'FSSAI licence no. {licence}',
   pdQualityAssured: 'Quality certified',
   pdReviewsTitle: 'Rating aur sameeksha',
   pdReviewsEmpty: 'Abhi koi sameeksha nahi. Sirf delivered order wale grahak likh sakte hain.',

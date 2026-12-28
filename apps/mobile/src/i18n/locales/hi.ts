@@ -926,6 +926,7 @@ export const hi: TranslationDictionary = {
   pdEasyReturns: 'आसान वापसी',
   pdEta: '25–30 मिनट',
   pdPriceDrop: '{date} से {amount} कम',
+  pdFoodSafety: 'FSSAI लाइसेंस नं. {licence}',
   pdQualityAssured: 'गुणवत्ता प्रमाणित',
   pdReviewsTitle: 'रेटिंग और समीक्षा',
   pdReviewsEmpty: 'अभी कोई समीक्षा नहीं। सिर्फ़ डिलीवर हुए ऑर्डर वाले ग्राहक लिख सकते हैं।',
