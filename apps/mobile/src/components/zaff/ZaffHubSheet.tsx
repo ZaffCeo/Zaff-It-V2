@@ -10,6 +10,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWindowDimensions } from 'react-native';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
+import { RADII } from '@zaff-it/shared/tokens';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ZAFF_HUB_COLORS as C } from './ZaffHubTheme';
 
 const LOGO = require('../../../assets/brand/zaff-infinity-mark.png');
@@ -100,9 +102,14 @@ export function ZaffHubSheet({
               <Text style={styles.eyebrow}>ASK ZAFFY</Text>
               <View style={styles.inputBar}>
                 <Text style={styles.placeholder}>Bolo ya likho: 2 kg aloo, doodh...</Text>
-                <Text style={styles.waveIcon}>〰️</Text>
+                <Ionicons
+                  name="pulse-outline"
+                  size={16}
+                  color={C.headerSub}
+                  style={styles.waveIcon}
+                />
                 <View style={styles.micBtn}>
-                  <Text style={styles.micIcon}>🎤</Text>
+                  <Ionicons name="mic" size={14} color={C.backdrop} />
                 </View>
               </View>
               <ScrollView
@@ -110,20 +117,21 @@ export function ZaffHubSheet({
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.chipsRow}
               >
-                {[
-                  ['🖨️', 'Xerox / Print'],
-                  ['🔌', 'Electrician'],
-                  ['🔧', 'Plumber'],
-                  ['🥛', '+ 1L Milk'],
-                  ['❄️', 'AC Rep'],
-                  ['💊', 'Medicine'],
-                  ['💧', 'Water Can'],
-                  ['🔥', 'Gas / Key'],
-                ].map(([icon, c], i) => (
+                {(
+                  [
+                    ['print-outline', 'Xerox / Print'],
+                    ['flash-outline', 'Electrician'],
+                    ['construct-outline', 'Plumber'],
+                    ['cafe-outline', '+ 1L Milk'],
+                    ['snow-outline', 'AC Rep'],
+                    ['medical-outline', 'Medicine'],
+                    ['water-outline', 'Water Can'],
+                    ['flame-outline', 'Gas / Key'],
+                  ] as Array<[keyof typeof Ionicons.glyphMap, string]>
+                ).map(([icon, c], i) => (
                   <View key={c} style={[styles.chip, i === 0 && styles.chipHighlight]}>
-                    <Text style={styles.chipText}>
-                      {icon} {c}
-                    </Text>
+                    <Ionicons name={icon} size={13} color={C.backdrop} />
+                    <Text style={styles.chipText}>{c}</Text>
                   </View>
                 ))}
               </ScrollView>
@@ -132,22 +140,24 @@ export function ZaffHubSheet({
 
           {/* Section C */}
           <View style={styles.grid}>
-            {[
-              ['🛒', 'Grocery', '25–30 min'],
-              ['🍽️', 'Food', 'Hot local'],
-              ['🛵', 'Zaff Move', 'Parcel & drop'],
-              ['🔧', 'Services', 'Home repair'],
-              ['♻️', 'ReUse', 'Buy & sell'],
-              ['🏠', 'Property', 'Plots & rent'],
-              ['👗', 'ReSha', 'Modest wear'],
-              ['🧥', 'ZAFF & CO.', 'Streetwear'],
-              ['🤝', 'Partner', '100% kamai'],
-            ].map(([icon, t, s]) => {
+            {(
+              [
+                ['cart-outline', 'Grocery', '25–30 min'],
+                ['restaurant-outline', 'Food', 'Hot local'],
+                ['bicycle-outline', 'Zaff Move', 'Parcel & drop'],
+                ['construct-outline', 'Services', 'Home repair'],
+                ['refresh-outline', 'ReUse', 'Buy & sell'],
+                ['home-outline', 'Property', 'Plots & rent'],
+                ['sparkles-outline', 'ReSha', 'Modest wear'],
+                ['shirt-outline', 'ZAFF & CO.', 'Streetwear'],
+                ['people-outline', 'Partner', '100% kamai'],
+              ] as Array<[keyof typeof Ionicons.glyphMap, string, string]>
+            ).map(([icon, t, s]) => {
               const isPartner = t === 'Partner';
               const card = (
                 <View style={styles.gridCard}>
                   <View style={styles.gridIcon}>
-                    <Text style={styles.gridIconText}>{icon}</Text>
+                    <Ionicons name={icon} size={18} color={C.backdrop} />
                   </View>
                   <Text
                     style={styles.gridTitle}
@@ -186,7 +196,7 @@ export function ZaffHubSheet({
           {/* Section D */}
           <View style={styles.referral}>
             <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-              <Text style={styles.gift}>🎁</Text>
+              <Ionicons name="gift-outline" size={22} color={C.micBg} />
               <View style={{ marginLeft: 10 }}>
                 <Text style={styles.refTitle}>Invite & Earn ₹50</Text>
                 <Text style={styles.refSub}>Dost ko bhi ₹50 off · Pehle order pe</Text>
@@ -224,7 +234,7 @@ const styles = StyleSheet.create({
   handle: {
     width: 36,
     height: 4,
-    borderRadius: 2,
+    borderRadius: RADII.full,
     backgroundColor: C.handle,
     alignSelf: 'center',
     marginBottom: 12,
@@ -253,7 +263,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.askCardBg,
     borderWidth: 1,
     borderColor: C.askCardBorder,
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 12,
     marginBottom: 14,
     overflow: 'visible',
@@ -268,7 +278,7 @@ const styles = StyleSheet.create({
   },
   inputBar: {
     height: 44,
-    borderRadius: 22,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: C.inputBorder,
     backgroundColor: C.inputBg,
@@ -277,7 +287,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   placeholder: { flex: 1, fontSize: 13, color: C.headerSub },
-  waveIcon: { fontSize: 16, color: C.headerSub, marginRight: 8 },
+  waveIcon: { marginRight: 8 },
   micBtn: {
     width: 32,
     height: 32,
@@ -286,9 +296,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  micIcon: { fontSize: 14 },
   chipsRow: { flexDirection: 'row', gap: 8, marginTop: 10, paddingRight: 16 },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 16,
@@ -310,7 +322,7 @@ const styles = StyleSheet.create({
   gridCard: {
     width: '100%',
     height: 78,
-    borderRadius: 14,
+    borderRadius: 16,
     backgroundColor: C.inputBg,
     borderWidth: 1,
     borderColor: C.chipBorder,
@@ -324,14 +336,13 @@ const styles = StyleSheet.create({
   gridIcon: {
     width: 32,
     height: 32,
-    borderRadius: 10,
+    borderRadius: 12,
     backgroundColor: C.gridIconBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  gridIconText: { fontSize: 18 },
   gridTitle: { fontSize: 12, fontWeight: '700', color: C.backdrop, textAlign: 'center' },
-  gridSub: { fontSize: 9.5, color: C.headerSub, textAlign: 'center' },
+  gridSub: { fontSize: 11, color: C.headerSub, textAlign: 'center' },
   referral: {
     height: 48,
     backgroundColor: C.backdrop,
@@ -343,13 +354,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginBottom: 12,
   },
-  gift: { fontSize: 22, color: C.micBg },
   refTitle: { fontSize: 14, fontWeight: '700', color: C.inputBg },
   refSub: { fontSize: 11, color: C.refSub },
   inviteBtn: {
     height: 34,
     paddingHorizontal: 14,
-    borderRadius: 17,
+    borderRadius: 16,
     backgroundColor: C.micBg,
     alignItems: 'center',
     justifyContent: 'center',

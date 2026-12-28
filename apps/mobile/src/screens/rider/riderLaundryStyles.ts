@@ -14,7 +14,7 @@ export const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: SURFACE_DARK.background },
   container: { padding: SPACING.screenPadding, gap: SPACING.lg, paddingBottom: SPACING.xxl },
   title: { ...TYPOGRAPHY.headlineLg, color: SURFACE_DARK.textPrimary },
-  sectionLabel: { ...TYPOGRAPHY.labelLg, color: BRAND_COLORS.goldenYellow },
+  sectionLabel: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.brandOnDark },
   taskCard: {
     backgroundColor: SURFACE_DARK.surface1,
     borderRadius: RADII.lg,
@@ -38,7 +38,7 @@ export const styles = StyleSheet.create({
   addressLine: { ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textSecondary },
   notesLine: { ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textMuted },
   phoneRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
-  phoneText: { ...TYPOGRAPHY.labelLg, color: BRAND_COLORS.goldenYellow },
+  phoneText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.brandOnDark },
   priceText: {
     ...TYPOGRAPHY.titleMd,
     color: SURFACE_DARK.brandOnDark,

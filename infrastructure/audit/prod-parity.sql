@@ -372,6 +372,14 @@ with expected(kind, name, introduced_by) as (
   ('function', 'admin_resolve_reuse_report', '252_reuse_reports.sql'),
   ('function', 'reuse_submit_review', '253_reuse_final.sql'),
   ('function', 'reuse_seller_profile', '253_reuse_final.sql'),
+  ('function', 'reuse_issue_certificate', '254_reuse_certificate.sql'),
+  ('function', 'reuse_request_certificate', '254_reuse_certificate.sql'),
+  ('function', 'reuse_certificate_for_listing', '254_reuse_certificate.sql'),
+  ('function', 'get_store_food_safety', '256_get_store_food_safety.sql'),
+  ('function', 'get_frequently_bought_together', '257_frequently_bought_together.sql'),
+  ('function', 'list_laundry_tasks', '259_rider_laundry_tasks.sql'),
+  ('function', 'claim_laundry_task', '259_rider_laundry_tasks.sql'),
+  ('function', 'rider_set_laundry_status', '259_rider_laundry_tasks.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -553,7 +561,10 @@ with expected(kind, name, introduced_by) as (
   ('table', 'property_reports', '242_saved_searches_and_reports.sql'),
   ('table', 'product_events', '249_product_events.sql'),
   ('table', 'reuse_reports', '252_reuse_reports.sql'),
-  ('table', 'reuse_reviews', '253_reuse_final.sql')
+  ('table', 'reuse_reviews', '253_reuse_final.sql'),
+  ('table', 'reuse_inspectors', '254_reuse_certificate.sql'),
+  ('table', 'reuse_certificates', '254_reuse_certificate.sql'),
+  ('table', 'reuse_revenue_ledger', '254_reuse_certificate.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

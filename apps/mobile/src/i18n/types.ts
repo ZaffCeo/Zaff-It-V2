@@ -887,8 +887,6 @@ export interface TranslationDictionary {
   guestCoinsTitle: string;
 
   // ── Home feed: section titles, badges, service cards ──
-  homeUsualsTitle: string;
-  homeUsualsBadge: string;
   homeZaffFreshTitle: string;
   homeZaffFreshSubtitle: string;
   /** Buy Again — the recency rail above the hero banner. */
@@ -913,7 +911,6 @@ export interface TranslationDictionary {
   /** Empty breakfast shelf: what it means, and the door to asking for the item. */
   homeBreakfastEmptyBody: string;
   homeBreakfastEmptyCta: string;
-  homeStealDealsTitle: string;
   homeStoresNearYou: string;
   /** The open/closed chip on a store card — a label, not a sentence. */
   homeStoreOpenNow: string;
@@ -2053,7 +2050,6 @@ export interface TranslationDictionary {
   reuseCat_sports: string;
   reuseCat_other: string;
   reuseBannerLabel: string;
-  reuseBannerSub: string;
   reuseExplore: string;
   reuseChipForSale: string;
   reuseChipForRent: string;
@@ -2087,7 +2083,6 @@ export interface TranslationDictionary {
   reusePostedYesterday: string;
   reusePostedDaysAgo: string;
   reuseHandover: string;
-  reuseHomeNote: string;
   reuseEmptyFiltered: string;
   /** A listings request that never answered — not an empty hub. */
   reuseLoadFailed: string;
@@ -2240,7 +2235,6 @@ export interface TranslationDictionary {
   propertyComposeErrMoney: string;
   propertyComposeErrBhk: string;
   homeFoodTitle: string;
-  homeFoodNote: string;
   apFoodPick: string;
   /** Master-catalogue picker (the general shelf, not only food). */
   apMasterPick: string;
@@ -2565,13 +2559,8 @@ export interface TranslationDictionary {
   reuseCertFeeHigh: string;
   reuseCertApplyTitle: string;
   reuseCertApplyBody: string;
-  reuseCertApplyCta: string;
   reuseCertRequested: string;
   reuseCertFailed: string;
-  reuseCertInspector: string;
-  reuseCertValueForMoney: string;
-  reuseCertCondition: string;
-  reuseCertPartsOk: string;
   reuseCertTested: string;
   reuseCertViewAudit: string;
   reuseCertAuditTitle: string;

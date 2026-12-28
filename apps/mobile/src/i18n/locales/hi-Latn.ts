@@ -709,8 +709,6 @@ export const hiLatn: TranslationDictionary = {
   stockInStock: 'Stock mein',
   guestCoinsTitle: 'Aapke coins taiyaar hain',
   // ── Home feed: section titles, badges, service cards ──
-  homeUsualsTitle: 'Aapke usuals — dobara mangayein',
-  homeUsualsBadge: 'DOBARA',
   homeZaffFreshTitle: 'Zaff Fresh',
   homeZaffFreshSubtitle: 'Mandi se taaza, roz delivery.',
   /* Home rails — the two rows above the hero banner. */
@@ -728,7 +726,6 @@ export const hiLatn: TranslationDictionary = {
   homeRailClosedNote: 'Subah 6 baje se phir khulega',
   homeBreakfastEmptyBody: 'Maangiye — hum laane ki koshish karenge.',
   homeBreakfastEmptyCta: 'Request karein',
-  homeStealDealsTitle: 'Steal deals — ₹99 se kam',
   homeStoresNearYou: 'Aapke paas ki dukaanein',
   homeStoreOpenNow: 'Abhi khula',
   homeStoreClosedNow: 'Band',
@@ -1366,7 +1363,7 @@ export const hiLatn: TranslationDictionary = {
   apErrGeneric: 'Save nahi hua. Numbers check karke phir try karo.',
   apUnsavedTitle: 'Changes discard karo?',
   apUnsavedBody: 'Unsaved changes hain. Discard karo?',
-  apDiscard: 'Discard',
+  apDiscard: 'Hata do',
   miNoProducts: 'Koi milta product nahi',
   miNoMatchBody: 'Apni search ya stock filter hataakar dekhein.',
   miNoProductsBody: 'Abhi aapki dukaan se koi product juda nahi hai.',
@@ -1849,7 +1846,6 @@ export const hiLatn: TranslationDictionary = {
   reuseCat_other: 'Kuch aur',
 
   reuseBannerLabel: 'Zaff ReUse kholen',
-  reuseBannerSub: 'Paas me kharido, becho aur kiraye pe lo',
   reuseExplore: 'Dekhein',
   reuseChipForSale: 'Bikau',
   reuseChipForRent: 'Kiraye par',
@@ -1883,7 +1879,6 @@ export const hiLatn: TranslationDictionary = {
   reusePostedYesterday: 'Kal lagaya',
   reusePostedDaysAgo: '{n} din pehle lagaya',
   reuseHandover: 'Saupna',
-  reuseHomeNote: 'Khareedo, becho, kiraye par lo — paas mein',
   reuseEmptyFiltered: 'In filter ke saath kuch nahi mila. Ek kam karke dekhein.',
 
   reuseClearSearch: 'Search mitaayein',
@@ -2038,7 +2033,6 @@ export const hiLatn: TranslationDictionary = {
   propertyComposeErrMoney: 'Sirf ankde likhiye.',
   propertyComposeErrBhk: 'Kamre chuniye.',
   homeFoodTitle: 'Zaff Food',
-  homeFoodNote: 'Veg ya non-veg · smart combos',
   apFoodPick: 'Master catalog se dish choose karo',
   apMasterPick: 'Zaff catalog se chuno',
   apMasterSearch: 'Catalog search karo',
@@ -2401,14 +2395,8 @@ export const hiLatn: TranslationDictionary = {
   reuseCertApplyTitle: 'Zaff ReUse Certificate lo',
   reuseCertApplyBody:
     'Zaff ReUse Inspector aapka device test karega aur condition + parts report wala certificate dega.',
-  reuseCertApplyCta: 'Apply karo · {fee}',
-  reuseCertRequested:
-    'Certificate request mil gaya. Test schedule karne ke liye hum contact karenge.',
+  reuseCertRequested: 'Request mil gaya. Test ke liye hum contact karenge.',
   reuseCertFailed: 'Certificate request nahi ho saka. Phir try karo.',
-  reuseCertInspector: 'Z Expert (field)',
-  reuseCertValueForMoney: 'Value for money (paisa vasool)',
-  reuseCertCondition: 'Condition (halaat)',
-  reuseCertPartsOk: 'Sab parts working',
   reuseCertTested: 'ZRC Tested (verified)',
   reuseCertViewAudit: 'Audit dekho',
   reuseCertAuditTitle: 'ZRC Audit (ZRC)',

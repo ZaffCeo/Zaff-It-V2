@@ -689,8 +689,6 @@ export const mwr: TranslationDictionary = {
   stockInStock: 'स्टॉक में',
   guestCoinsTitle: 'थारे कॉइन तैयार हैं',
   // ── Home feed: section titles, badges, service cards ──
-  homeUsualsTitle: 'तांईं रोज़ का ऑर्डर — फेर मँगावो',
-  homeUsualsBadge: 'फेर',
   homeZaffFreshTitle: 'ज़फ़ फ्रेश',
   homeZaffFreshSubtitle: 'मंडी सूं ताज़ो, रोज़ डिलीवरी।',
   /* Home rails — the two rows above the hero banner. */
@@ -708,7 +706,6 @@ export const mwr: TranslationDictionary = {
   homeRailClosedNote: 'Binsa 6 baje se pher khulso',
   homeBreakfastEmptyBody: 'मांगो — हम ल्यावण री कोशिश करसां।',
   homeBreakfastEmptyCta: 'मांगो',
-  homeStealDealsTitle: 'सस्ता सौदो — ₹99 सूं कम',
   homeStoresNearYou: 'थारै कने की दुकानां',
   homeStoreOpenNow: 'अबै खुल्यो',
   homeStoreClosedNow: 'बंद',
@@ -1791,7 +1788,6 @@ export const mwr: TranslationDictionary = {
   reuseCat_other: 'कांई और',
 
   reuseBannerLabel: 'ज़फ़ रीयूज़ खोलो',
-  reuseBannerSub: 'नेड़े में खरीदो, बेचो अर किराये पे लो',
   reuseExplore: 'देखो',
   reuseChipForSale: 'बिकाऊ',
   reuseChipForRent: 'किराया पर',
@@ -1825,7 +1821,6 @@ export const mwr: TranslationDictionary = {
   reusePostedYesterday: 'काल लगायो',
   reusePostedDaysAgo: '{n} दीण पैली लगायो',
   reuseHandover: 'सौंपणो',
-  reuseHomeNote: 'खरीदो, बेचो, किराये पर लो — नेड़े मांय',
   reuseEmptyFiltered: 'इन फ़िल्टर सूं कुछ कोनी मिल्यो। एक कम कर देखो।',
 
   reuseClearSearch: 'खोज मिटावो',
@@ -1977,7 +1972,6 @@ export const mwr: TranslationDictionary = {
   propertyComposeErrMoney: 'सिर्फ आंकड़ा लिखो।',
   propertyComposeErrBhk: 'कमरा चुणो।',
   homeFoodTitle: 'ज़ैफ़ फ़ूड',
-  homeFoodNote: 'वेज अनि नॉन-वेज · स्मार्ट कॉम्बो',
   apFoodPick: 'मास्टर कैटलॉग सां डिश चुणो',
   apMasterPick: 'ज़ैफ कैटलॉग सां चुणो',
   apMasterSearch: 'कैटलॉग खोजो',
@@ -2335,13 +2329,8 @@ export const mwr: TranslationDictionary = {
   reuseCertApplyTitle: 'Zaff ReUse प्रमाणपत्र लो',
   reuseCertApplyBody:
     'Zaff ReUse इंस्पेक्टर आपरो डिवाइस टेस्ट करेगो अर हालत अर पार्ट्स री रिपोर्ट वालो प्रमाणपत्र देगो।',
-  reuseCertApplyCta: 'आवेदन करो · {fee}',
   reuseCertRequested: 'प्रमाणपत्र रा लिए आवेदन मिल गयो। टेस्ट तय करवा लिए हम संपर्क करेंगा।',
   reuseCertFailed: 'प्रमाणपत्र रो आवेदन नी हो सक्यो। फिर कोशिश करो।',
-  reuseCertInspector: 'Z Expert',
-  reuseCertValueForMoney: 'पैसा वसूल',
-  reuseCertCondition: 'हालत',
-  reuseCertPartsOk: 'सब पार्ट्स काम कर रह्या है',
   reuseCertTested: 'ZRC टेस्टेड',
   reuseCertViewAudit: 'ऑडिट देखो',
   reuseCertAuditTitle: 'ZRC ऑडिट',

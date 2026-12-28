@@ -709,8 +709,6 @@ export const en: TranslationDictionary = {
   storeSelectA11y: 'Select {x0}',
   stockInStock: 'In Stock',
   // ── Home feed: section titles, badges, service cards ──
-  homeUsualsTitle: 'Your Usuals — order again',
-  homeUsualsBadge: 'REPEAT',
   homeZaffFreshTitle: 'Zaff Fresh',
   homeZaffFreshSubtitle: 'Fresh From Mandi, daily Delivery.',
   /* Home rails — the two rows above the hero banner. */
@@ -729,7 +727,6 @@ export const en: TranslationDictionary = {
   /** Empty breakfast shelf: what it means, and the door to asking for the item. */
   homeBreakfastEmptyBody: 'Ask for it and we will try to stock it.',
   homeBreakfastEmptyCta: 'Request it',
-  homeStealDealsTitle: 'Steal Deals — Under ₹99 Store',
   homeStoresNearYou: 'Stores near you',
   homeStoreOpenNow: 'OPEN NOW',
   homeStoreClosedNow: 'CLOSED',
@@ -1856,7 +1853,6 @@ export const en: TranslationDictionary = {
   reuseCat_other: 'Something else',
 
   reuseBannerLabel: 'Open Zaff ReUse',
-  reuseBannerSub: 'Buy, sell and rent nearby',
   reuseExplore: 'Explore',
   reuseChipForSale: 'For sale',
   reuseChipForRent: 'For rent',
@@ -1890,7 +1886,6 @@ export const en: TranslationDictionary = {
   reusePostedYesterday: 'Listed yesterday',
   reusePostedDaysAgo: 'Listed {n} days ago',
   reuseHandover: 'Handover',
-  reuseHomeNote: 'Buy, sell, rent — near you',
   reuseEmptyFiltered: 'Nothing here with these filters. Try one less.',
 
   reuseClearSearch: 'Clear search',
@@ -2045,7 +2040,6 @@ export const en: TranslationDictionary = {
   propertyComposeErrMoney: 'सिर्फ़ आंकड़े लिखिए।',
   propertyComposeErrBhk: 'कमरे चुनिए।',
   homeFoodTitle: 'Zaff Food',
-  homeFoodNote: 'Veg & non-veg · smart combos',
   apFoodPick: 'Pick a dish from the master catalog',
   apMasterPick: 'Pick from the Zaff catalog',
   apMasterSearch: 'Search the catalog',
@@ -2406,13 +2400,8 @@ export const en: TranslationDictionary = {
   reuseCertApplyTitle: 'Get a Zaff ReUse Certificate',
   reuseCertApplyBody:
     'A Zaff ReUse Inspector tests your device and issues a certificate showing its condition and working parts.',
-  reuseCertApplyCta: 'Apply · {fee}',
   reuseCertRequested: 'Certificate requested. We will contact you to schedule the test.',
   reuseCertFailed: 'Could not request the certificate. Try again.',
-  reuseCertInspector: 'Z Expert',
-  reuseCertValueForMoney: 'Value for money',
-  reuseCertCondition: 'Condition',
-  reuseCertPartsOk: 'All parts working',
   reuseCertTested: 'ZRC Tested',
   reuseCertViewAudit: 'View Audit',
   reuseCertAuditTitle: 'ZRC Audit',

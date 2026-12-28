@@ -19,6 +19,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWindowDimensions } from 'react-native';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
+import { RADII } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
 import { useAppStore } from '@/store/useAppStore';
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
   handle: {
     width: 36,
     height: 4,
-    borderRadius: 2,
+    borderRadius: RADII.full,
     backgroundColor: C.handle,
     alignSelf: 'center',
     marginBottom: 12,
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 12,
   },
-  goldPillText: { fontSize: 10, fontWeight: '700', color: C.goldPillText, letterSpacing: 0.6 },
+  goldPillText: { fontSize: 11, fontWeight: '700', color: C.goldPillText, letterSpacing: 0.6 },
   closeBtn: {
     width: 32,
     height: 32,
@@ -237,7 +238,7 @@ const styles = StyleSheet.create({
   roleChip: {
     flex: 1,
     height: 40,
-    borderRadius: 20,
+    borderRadius: RADII.full,
     backgroundColor: C.chipBg,
     borderWidth: 1,
     borderColor: C.chipBorder,
@@ -273,7 +274,7 @@ const styles = StyleSheet.create({
   inputFlex: { flex: 1, fontSize: 14, color: C.title },
   cta: {
     height: 52,
-    borderRadius: 14,
+    borderRadius: 16,
     backgroundColor: C.ctaBg,
     alignItems: 'center',
     justifyContent: 'center',

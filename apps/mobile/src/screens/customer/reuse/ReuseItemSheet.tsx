@@ -46,6 +46,7 @@ import {
 import {
   canApplyForCertificate,
   certificateFeePaise,
+  certificateTier,
   isCertifiableCategory,
 } from '@/core/reuse/final/certificate';
 import { ReuseSellerSheet } from './ReuseSellerSheet';
@@ -185,7 +186,8 @@ export const ReuseItemSheet: React.FC<Props> = ({
         p_value_paise: valuePaise,
       }),
     );
-    const data = result.ok && !result.value.error ? (result.value.data as { ok?: boolean } | null) : null;
+    const data =
+      result.ok && !result.value.error ? (result.value.data as { ok?: boolean } | null) : null;
     if (!result.ok || result.value.error || !data?.ok) {
       onDone(t.reuseCertFailed);
       return;
@@ -466,23 +468,38 @@ export const ReuseItemSheet: React.FC<Props> = ({
               </Pressable>
             ) : null}
 
-            {userId && listing.seller_id === userId && isCertifiableCategory(listing.category_slug) && !listing.certified ? (
-              <Pressable
-                disabled={certBusy}
-                accessibilityState={{ disabled: certBusy, busy: certBusy }}
-                onPress={() => void applyCert()}
-                accessibilityRole="button"
-                accessibilityLabel={t.reuseCertGet}
-                style={styles.primaryButton}
-              >
-                <Ionicons name="shield-checkmark-outline" size={18} color={WARM.surface} />
-                <Text style={styles.primaryText}>{t.reuseCertGet}</Text>
-                <Text style={styles.primaryAmount}>
-                  {formatINR(certificateFeePaise(listing.price_paise ?? listing.rent_per_day_paise), {
-                    trimZeros: true,
-                  })}
+            {userId &&
+            listing.seller_id === userId &&
+            isCertifiableCategory(listing.category_slug) &&
+            !listing.certified ? (
+              <>
+                <Text style={styles.certTitle}>{t.reuseCertApplyTitle}</Text>
+                <Text style={styles.certBody}>{t.reuseCertApplyBody}</Text>
+                <Text style={styles.certFee}>
+                  {certificateTier(listing.price_paise ?? listing.rent_per_day_paise) === 'low'
+                    ? t.reuseCertFeeLow
+                    : t.reuseCertFeeHigh}
                 </Text>
-              </Pressable>
+                <Pressable
+                  disabled={certBusy}
+                  accessibilityState={{ disabled: certBusy, busy: certBusy }}
+                  onPress={() => void applyCert()}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.reuseCertGet}
+                  style={styles.primaryButton}
+                >
+                  <Ionicons name="shield-checkmark-outline" size={18} color={WARM.surface} />
+                  <Text style={styles.primaryText}>{t.reuseCertGet}</Text>
+                  <Text style={styles.primaryAmount}>
+                    {formatINR(
+                      certificateFeePaise(listing.price_paise ?? listing.rent_per_day_paise),
+                      {
+                        trimZeros: true,
+                      },
+                    )}
+                  </Text>
+                </Pressable>
+              </>
             ) : null}
 
             {listing.certified ? (

@@ -137,6 +137,7 @@ export const RiderLaundryScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel={t.rlnClaim}
             disabled={feed.busy}
+            accessibilityState={{ disabled: feed.busy }}
             onPress={() => void handleClaim(task)}
           >
             <Text style={styles.actionBtnText}>{t.rlnClaim}</Text>
@@ -147,6 +148,7 @@ export const RiderLaundryScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel={t.rlnPickedUp}
             disabled={feed.busy}
+            accessibilityState={{ disabled: feed.busy }}
             onPress={() => void feed.markStatus(task.orderId, 'picked_up')}
           >
             <Text style={styles.actionBtnText}>{t.rlnPickedUp}</Text>
@@ -157,6 +159,7 @@ export const RiderLaundryScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel={t.rlnDelivered}
             disabled={feed.busy}
+            accessibilityState={{ disabled: feed.busy }}
             onPress={() => void feed.markStatus(task.orderId, 'delivered')}
           >
             <Text style={styles.actionBtnText}>{t.rlnDelivered}</Text>

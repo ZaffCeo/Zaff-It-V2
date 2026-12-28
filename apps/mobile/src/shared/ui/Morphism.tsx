@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
     left: 14,
     right: 14,
     height: 1,
-    borderRadius: 1,
+    borderRadius: 0,
     opacity: 0.85,
   },
   soft: {

@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import { PARTNER_PILL_COLORS as PC } from './PartnerTheme';
 import { styles } from './styles';
 import { getTranslation } from '@/i18n';
@@ -76,7 +76,7 @@ export const PartnerSection: React.FC<PartnerSectionProps> = ({
         style={({ pressed }) => [
           {
             height: 56,
-            borderRadius: 28,
+            borderRadius: RADII.full,
             backgroundColor: PC.bg,
             borderWidth: 1,
             borderColor: PC.border,
