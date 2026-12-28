@@ -54,7 +54,12 @@ export function ZaffHubSheet({
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Animated.View style={[styles.backdrop, backdropStyle]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+        />
       </Animated.View>
       <Animated.View
         style={[
@@ -78,7 +83,13 @@ export function ZaffHubSheet({
                 <Text style={styles.hubSub}>Makrana</Text>
               </View>
             </View>
-            <Pressable onPress={onClose} hitSlop={8} style={styles.closeBtn}>
+            <Pressable
+              onPress={onClose}
+              hitSlop={8}
+              style={styles.closeBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
               <Text style={styles.closeIcon}>×</Text>
             </Pressable>
           </View>
@@ -153,7 +164,13 @@ export function ZaffHubSheet({
               );
               if (isPartner) {
                 return (
-                  <Pressable key={t} onPress={onOpenPartner} style={{ width: '31%' }}>
+                  <Pressable
+                    key={t}
+                    onPress={onOpenPartner}
+                    style={{ width: '31%' }}
+                    accessibilityRole="button"
+                    accessibilityLabel={t}
+                  >
                     {card}
                   </Pressable>
                 );

@@ -1887,7 +1887,9 @@ export interface TranslationDictionary {
   accPasskeysSub: string;
   accZaffIdSub: string;
   accPartnerTitle: string;
-  accPartnerCta: string;
+  accPartnerOpen: string;
+  accPartnerJoin: string;
+  accPartnerTagline: string;
   accPrivacyPill: string;
   accSwitchWorkspace: string;
   accProActive: string;

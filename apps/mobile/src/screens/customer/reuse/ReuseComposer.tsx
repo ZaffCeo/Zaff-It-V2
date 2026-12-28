@@ -239,7 +239,11 @@ export const ReuseComposer: React.FC<ReuseComposerProps> = ({
               }}
             >
               <Text style={styles.note}>{t.reuseDraftRestored}</Text>
-              <Pressable onPress={discardDraft} accessibilityRole="button">
+              <Pressable
+                onPress={discardDraft}
+                accessibilityRole="button"
+                accessibilityLabel={t.reuseDraftDiscard}
+              >
                 <Text style={styles.note}>{t.reuseDraftDiscard}</Text>
               </Pressable>
             </View>

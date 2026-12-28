@@ -1,6 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import {
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWindowDimensions } from 'react-native';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
@@ -20,7 +35,11 @@ const THIRD_FIELD: Record<Role, string> = {
   Rider: 'Vehicle Type (Bike/Scooty) & Area',
 };
 
-export function PartnerOnboardingSheet({ visible, source, onClose }: PartnerOnboardingSheetProps): React.ReactElement | null {
+export function PartnerOnboardingSheet({
+  visible,
+  source,
+  onClose,
+}: PartnerOnboardingSheetProps): React.ReactElement | null {
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   const reduced = usePrefersReducedMotion();
@@ -62,17 +81,37 @@ export function PartnerOnboardingSheet({ visible, source, onClose }: PartnerOnbo
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       <Animated.View style={[styles.backdrop, backdropStyle]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Band karein"
+        />
       </Animated.View>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.kav}>
-        <Animated.View style={[styles.sheet, { height: sheetHeight, paddingBottom: insets.bottom + 16 }, sheetStyle]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={styles.kav}
+      >
+        <Animated.View
+          style={[
+            styles.sheet,
+            { height: sheetHeight, paddingBottom: insets.bottom + 16 },
+            sheetStyle,
+          ]}
+        >
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={styles.handle} />
             <View style={styles.header}>
               <View style={styles.goldPill}>
                 <Text style={styles.goldPillText}>0% COMMISSION · 2 MIN SETUP</Text>
               </View>
-              <Pressable onPress={onClose} hitSlop={8} style={styles.closeBtn}>
+              <Pressable
+                onPress={onClose}
+                hitSlop={8}
+                style={styles.closeBtn}
+                accessibilityRole="button"
+                accessibilityLabel="Band karein"
+              >
                 <Text style={styles.closeIcon}>×</Text>
               </Pressable>
             </View>
@@ -86,9 +125,14 @@ export function PartnerOnboardingSheet({ visible, source, onClose }: PartnerOnbo
                   <Pressable
                     key={r}
                     onPress={() => setRole(r)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`Role chunein: ${r}`}
                     style={[styles.roleChip, selected && styles.roleChipSelected]}
                   >
-                    <Text style={[styles.roleChipText, selected && styles.roleChipTextSelected]}>{r}</Text>
+                    <Text style={[styles.roleChipText, selected && styles.roleChipTextSelected]}>
+                      {r}
+                    </Text>
                   </Pressable>
                 );
               })}
@@ -96,7 +140,12 @@ export function PartnerOnboardingSheet({ visible, source, onClose }: PartnerOnbo
 
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>{'Aapka Naam'}</Text>
-              <TextInput value={name} onChangeText={setName} style={styles.input} placeholder="Naam" />
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                style={styles.input}
+                placeholder="Naam"
+              />
             </View>
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>WhatsApp / Mobile Number</Text>
@@ -113,10 +162,20 @@ export function PartnerOnboardingSheet({ visible, source, onClose }: PartnerOnbo
             </View>
             <View style={styles.field}>
               <Text style={styles.fieldLabel}>{THIRD_FIELD[role]}</Text>
-              <TextInput value={detail} onChangeText={setDetail} style={styles.input} placeholder={THIRD_FIELD[role]} />
+              <TextInput
+                value={detail}
+                onChangeText={setDetail}
+                style={styles.input}
+                placeholder={THIRD_FIELD[role]}
+              />
             </View>
 
-            <Pressable onPress={handleSubmit} style={styles.cta}>
+            <Pressable
+              onPress={handleSubmit}
+              style={styles.cta}
+              accessibilityRole="button"
+              accessibilityLabel="Submit karein"
+            >
               <Text style={styles.ctaText}>Submit Karein →</Text>
             </Pressable>
             <Text style={styles.footer}>Koi joining fee nahi · Documents baad me</Text>
@@ -137,11 +196,35 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
   },
-  handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: C.handle, alignSelf: 'center', marginBottom: 12 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  goldPill: { backgroundColor: C.goldPillBg, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
+  handle: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: C.handle,
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  goldPill: {
+    backgroundColor: C.goldPillBg,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
   goldPillText: { fontSize: 10, fontWeight: '700', color: C.goldPillText, letterSpacing: 0.6 },
-  closeBtn: { width: 32, height: 32, borderRadius: 16,     backgroundColor: C.closeBtnBg, alignItems: 'center', justifyContent: 'center' },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: C.closeBtnBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   closeIcon: { fontSize: 18, color: C.title },
   title: { fontSize: 20, fontWeight: '700', color: C.title, marginBottom: 4 },
   sub: { fontSize: 12, color: C.sub, marginBottom: 14 },

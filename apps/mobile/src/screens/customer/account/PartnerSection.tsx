@@ -92,10 +92,10 @@ export const PartnerSection: React.FC<PartnerSectionProps> = ({
         <Image source={LOGO} style={{ width: 34, height: 20 }} contentFit="contain" />
         <View style={{ flex: 1, marginHorizontal: 12 }}>
           <Text style={{ fontSize: 15, fontWeight: '700', color: PC.title }} numberOfLines={1}>
-            {isPartner ? 'Open Partner Dashboard →' : 'Partner With Zaff-It'}
+            {isPartner ? t.accPartnerOpen : t.accPartnerJoin}
           </Text>
           <Text style={{ fontSize: 11, color: PC.sub }} numberOfLines={1}>
-            Business & Service · 100% Aapki Kamai
+            {t.accPartnerTagline}
           </Text>
         </View>
         <Image source={MASCOT} style={{ width: 34, height: 44 }} contentFit="contain" />

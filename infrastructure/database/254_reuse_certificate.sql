@@ -196,4 +196,5 @@ as $$
   );
 $$;
 
+revoke all on function public.reuse_certificate_for_listing(uuid) from public, anon;
 grant execute on function public.reuse_certificate_for_listing(uuid) to anon, authenticated, service_role;
