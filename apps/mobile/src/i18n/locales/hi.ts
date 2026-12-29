@@ -694,6 +694,8 @@ export const hi: TranslationDictionary = {
   homeZaffFreshSubtitle: 'मंडी से ताज़ा, रोज़ डिलीवरी।',
   /* Home rails — the two rows above the hero banner. */
   homeBuyAgainTitle: 'फिर से मँगाएँ',
+  homeForYouTitle: 'आपके लिए',
+  homeForYouSubtitle: 'आपके ऑर्डर और स्टोर के लोकप्रिय आइटम से',
   homeMorningTitle: 'सुबह की ज़रूरतें',
   homeUnder99Title: '₹99 से कम',
   homeUnder99Badge: 'सबसे किफ़ायती',

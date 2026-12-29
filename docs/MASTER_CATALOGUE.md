@@ -33,10 +33,31 @@ so the home feed reads `catalogue_master` through `get_master_catalogue()` — o
 call, every active SKU, no per-store merge and no 30-SKU ceiling. The store-driven
 path (`get_store_catalogue()`, merged across shops, best offer per product) is
 still in the loader behind `source: 'store'`, because that is the model once
-sellers list their own stock; the screen asks for `'master'` today.
+sellers list their own stock. Home now asks for `source: 'market'`
+(`HOME_FEED_SOURCE`): the master catalogue plus every active non-house,
+non-demo seller store's listings, merged so one product is one card carrying
+the winning offer's real store id. A seller listing therefore reaches Home as
+soon as it is in `store_products`, and the cart and checkout quote that same
+store. The first-page load and the paging hook both use the same constant, so
+they cannot read different shelves.
 
 That switch is what makes 200 sellers possible in a month: they pick from the same
 rows, so a Britannia Good Day card shows one photograph for every seller.
+
+### The house store sells the master catalogue (263)
+
+The house shopfront (`stores.is_house`, slug `zaff-fresh-godown`) is ZAFF-IT's own
+seller of record. `263_master_catalogue_house_shelf.sql` lists every active master
+SKU in that store with stock from `stock_default` (the house shelf is uncapped
+since 194), and `get_master_catalogue()` now returns the house store's `store_id`
+and `store_name`. The app uses that real id on every card, so cart preview,
+checkout and `get_recommended_products` get a store that exists. Before 263 the
+app stamped `00000000-0000-0000-0000-000000000001` on master cards, which no
+store row carried: checkout refused the basket with 404 NOT_FOUND and the
+recommendation rail was always empty. A trigger keeps the house listing's price,
+stock and active flag in step with the master row. Seller stores are untouched:
+when a seller lists products, the store-driven feed shows each seller's own id,
+and no partner (ReSha included) is special-cased.
 
 ### Growing the catalogue from Open Food Facts
 
@@ -116,16 +137,18 @@ normalised to pure white and the frame is faded into the card, no matte — at
 
 Open Food Facts photographs are contributed under CC-BY-SA and are fine to use
 with attribution; every packaged SKU that resolves to one now points at
-`.full.jpg` rather than a 200/400 px thumbnail. The produce plates come from
-stock libraries — some free (Pixabay, Unsplash), some previews of paid images.
-**They must be replaced with licensed or own photography before launch.** The
-watermarked ones were rejected on sight during this pass; a paid licence or one
-studio day removes the whole question.
+`.full.jpg` rather than a 200/400 px thumbnail. The bundled pack shots are either
+own unbranded art or Open Food Facts photos — no stock preview remains (replaced
+2026-12-28, recorded in `apps/mobile/assets/catalogue/CREDITS.json`). The produce
+plates are Commons, Free or Own; the ten old stock previews were replaced on
+2026-12-22 (see `docs/catalogue-image-sources.md`).
 
-The seven ReSha own-brand SKUs (abaya, burqa, ethnic suit, naqab, soaps, NOOR
-cream) and Makrana Bakery bread have no picture at all, by choice: a stock abaya
-under "Emerald Abaya" is the same defect as Amul Gold showing Amul Masti Dahi.
-They need the founder's own photographs.
+The seven ReSha SKUs (abaya, burqa, ethnic suit, naqab, soaps, NOOR cream),
+Dettol 125 g and Makrana Bakery bread had no picture at all, by choice: a stock
+abaya under "Emerald Abaya" is the same defect as Amul Gold showing Amul Masti
+Dahi. Since round 59 (migration 256) each carries an own unbranded art plate —
+the same class as Colgate and Surf Excel — and still waits for the merchant's
+own photograph; see docs/catalogue-image-sources.md.
 
 ## Regenerating the cutouts
 

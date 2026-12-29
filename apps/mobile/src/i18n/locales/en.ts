@@ -713,6 +713,8 @@ export const en: TranslationDictionary = {
   homeZaffFreshSubtitle: 'Fresh From Mandi, daily Delivery.',
   /* Home rails — the two rows above the hero banner. */
   homeBuyAgainTitle: 'Buy Again',
+  homeForYouTitle: 'For you',
+  homeForYouSubtitle: 'From your orders and store favourites',
   homeMorningTitle: 'Morning Essentials',
   homeUnder99Title: 'Under ₹99',
   homeUnder99Badge: 'Best value',

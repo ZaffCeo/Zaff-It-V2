@@ -5,27 +5,35 @@
 > catalogue. Numbers are as of the last commit that touched this file — if you
 > change the tiles, update the counts.
 
-## 1. Tiles: 16, from which 6 can actually sell
+## 1. Tiles: 16, from which 8 can actually sell
 
 A tile is "live" when it maps to at least one row in `public.categories`. A tile
 that maps to nothing still opens search for its own name, so a customer gets an
 answer instead of an empty grid — but nothing can be bought through it yet.
 
-### Live — 6 tiles
+### Live — 8 tiles (updated 2026-12-29)
+
+The database now carries the drinks shelves (`cold-drinks`, `beverage-cans`,
+`juices`, `packaged-water`, `tea-coffee`), `chocolates`, `poha-sooji`,
+`personal-care` and ReSha's four modest-wear categories. The mapping below now
+uses them, so two tiles that used to open search fallbacks — Beauty & Care and
+ReSha Modest Wear — are live, and Drinks & Chai opens drinks instead of milk.
 
 | Tile | id | Catalogue rows behind it |
 | --- | --- | --- |
 | Fresh Fruits & Veg | `fruits-veg` | Fruits & Veggies |
 | Dairy & Milk | `dairy-milk` | Dairy & Breakfast |
-| Grocery & Atta | `grocery-atta` | Atta, Rice & Dal · Edible Oils & Masala |
-| Snacks & Namkeen | `snacks-namkeen` | Snacks & Biscuits |
-| Drinks & Chai | `drinks-chai` | Dairy & Breakfast |
+| Grocery & Atta | `grocery-atta` | Atta, Rice & Dal · Edible Oils & Masala · Poha, Sooji & Rava |
+| Snacks & Namkeen | `snacks-namkeen` | Snacks & Biscuits · Chocolates |
+| Drinks & Chai | `drinks-chai` | Cold Drinks · Cans & Energy · Juices · Packaged Water · Tea & Coffee |
 | Home & Cleaning | `home-cleaning` | Household & Cleaning |
+| Beauty & Care | `beauty-care` | Personal Care · Skincare & Home |
+| ReSha Modest Wear | `resha-modest-wear` | Burqa · Abayas · Naqab · Ethnic Wear |
 
-Note the two-or-more mapping: Grocery pulls two catalogue rows because the store
-data splits staples by weight, not by aisle. `drinks-chai` pointing at
-`Dairy & Breakfast` is honest today and wrong in intent — tea and cold drinks want
-their own row. That is gap **C2** below.
+Note the two-or-more mapping: Grocery pulls several catalogue rows because the
+store data splits staples by weight, not by aisle, and a tile opens the first
+name in its list — the others are reachable from the chips on the deep-dive
+screen.
 
 ### Live tiles that are thin — the products are the problem, not the tile
 
@@ -33,14 +41,12 @@ A tile can be live and still disappointing: `fruits-veg` maps to a category that
 has few photographed products, so the deep-dive screen for it looks emptier than the
 tile promised. Adding tiles never fixes this; adding photographed SKUs does.
 
-### Not live — 10 tiles (clock badge, search fallback)
+### Not live — 8 tiles (clock badge, search fallback)
 
 | Tile | id | What is missing |
 | --- | --- | --- |
 | Zaff Pharmacy | `zaff-pharmacy` | Catalogue row absent. Also needs a compliance decision: scheduled drugs cannot be sold through a cart flow without a prescription step. |
-| Beauty & Care | `beauty-care` | Catalogue row absent. Low risk, first candidate. |
-| ReSha Modest Wear | `resha-modest-wear` | Catalogue row absent; needs size/colour variants, which the schema does not model yet. |
-| Men's Fashion | `mens-fashion` | Same variant problem as ReSha. |
+| Men's Fashion | `mens-fashion` | Catalogue row absent; needs size/colour variants, which the schema does not model yet. |
 | Zaff Tech & Gadgets | `zaff-tech` | Catalogue row absent; needs serial/warranty fields the product table does not have. |
 | Kitchen & Cookware | `kitchen-cookware` | Catalogue row absent. |
 | Zaff Hardware | `zaff-hardware` | Catalogue row absent. |
@@ -58,7 +64,7 @@ No screen changes.
 | # | Gap | Why it blocks a tile | Where it lands |
 | --- | --- | --- | --- |
 | C1 | No `variants` table (size, colour, model) | Fashion, Modest Wear, Tech, Toys all need one SKU → many variants. Today one row = one item. | `products` schema + PDP + cart |
-| C2 | `Dairy & Breakfast` is doing double duty (milk *and* tea/cold drinks) | Drinks tile points at a grocery row. | one `categories` row |
+| C2 | ~~`Dairy & Breakfast` is doing double duty~~ **closed 2026-12-29** — the drinks shelves exist and `drinks-chai` maps to them | — | done |
 | C3 | No warranty / serial fields | Tech tile cannot show or honour a warranty. | `products` |
 | C4 | No ISBN / author / publisher | Study tile cannot be browsed meaningfully. | `products` |
 | C5 | No age rating | Toys cannot be filtered safely. | `products` |

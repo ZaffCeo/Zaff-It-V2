@@ -693,6 +693,8 @@ export const mwr: TranslationDictionary = {
   homeZaffFreshSubtitle: 'मंडी सूं ताज़ो, रोज़ डिलीवरी।',
   /* Home rails — the two rows above the hero banner. */
   homeBuyAgainTitle: 'Pher se mangao',
+  homeForYouTitle: 'आपारै खातर',
+  homeForYouSubtitle: 'थारै ऑर्डर अर स्टोर रा लोकप्रिय आइटम सूं',
   homeMorningTitle: 'Binsa ki jarurat',
   homeUnder99Title: '₹99 se kam',
   homeUnder99Badge: 'Sasta',

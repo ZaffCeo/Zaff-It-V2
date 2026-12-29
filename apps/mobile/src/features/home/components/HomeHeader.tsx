@@ -90,6 +90,11 @@ type Props = {
    */
   buyAgainProducts: CatalogueProduct[];
   /**
+   * "Aapke liye" — server recommendations from get_recommended_products(),
+   * resolved against the live catalogue and free of ids shown above it.
+   */
+  recommendedProducts: CatalogueProduct[];
+  /**
    * The breakfast rail — same items all day, only the header changes.
    *
    * It used to be `morningProducts: [] | null` because the row vanished at 11:00.
@@ -153,6 +158,7 @@ type Props = {
   under99Products,
   essentialsProducts,
   buyAgainProducts,
+  recommendedProducts,
   breakfastProducts,
   railState,
   cartLine,
@@ -426,6 +432,19 @@ type Props = {
         title={t.homeBuyAgainTitle}
         addLabel={t.homeAddLabel}
       />
+
+      {/*
+        ── Aapke liye ───────────────────────────────────────────────────
+
+        Server recommendations (get_recommended_products): repeat buys first, then
+        the store's best sellers, resolved live by the hook. Rendered only when it
+        has at least one card — an empty rail is worse than no rail.
+      */}
+      {recommendedProducts.length > 0
+        ? renderThemedRow(t.homeForYouTitle, 'sparkles-outline', recommendedProducts, undefined, {
+            subtitle: t.homeForYouSubtitle,
+          })
+        : null}
 
       {/*
         ── Under ₹99 · Daily Essentials · Recently viewed ───────────────

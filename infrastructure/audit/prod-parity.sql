@@ -380,6 +380,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'list_laundry_tasks', '259_rider_laundry_tasks.sql'),
   ('function', 'claim_laundry_task', '259_rider_laundry_tasks.sql'),
   ('function', 'rider_set_laundry_status', '259_rider_laundry_tasks.sql'),
+  ('function', 'sync_master_catalogue_house_shelf', '263_master_catalogue_house_shelf.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),

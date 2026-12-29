@@ -32,11 +32,23 @@ const images = [
     /require\('\.\.\/\.\.\/\.\.\/assets\/categories\/([a-z0-9-]+\.(?:webp|png))'\)/g,
   ),
 ].map((m) => m[1]);
-const catalogueRefs = [...source.matchAll(/catalogueCategories: \[([^\]]*)\]/g)].flatMap((m) =>
-  [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]),
+// The mapping lives in the pure meta module, not the artwork join file. Reading
+// the join file here made this test pass vacuously: it found zero references and
+// stayed green while tiles pointed at category names the database never had.
+const metaSource = (await import('node:fs')).readFileSync(
+  join(ROOT, 'src', 'features', 'catalogue', 'categoryMeta.ts'),
+  'utf8',
 );
+const catalogueRefs = [
+  ...metaSource.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/catalogueCategories: \[([^\]]*)\]/g),
+].flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]));
 
-/** The categories that actually exist in the seeded catalogue. */
+/**
+ * Every category name a tile may point at: the original seed shelves plus the
+ * ones live in production `public.categories` on 2026-12-29 (drinks, chocolates,
+ * poha-sooji, personal care, ReSha's own four seed categories). A new mapping
+ * needs the category to exist in the database first, not just here.
+ */
 const SEEDED_CATEGORIES = [
   'Dairy & Breakfast',
   'Atta, Rice & Dal',
@@ -44,7 +56,24 @@ const SEEDED_CATEGORIES = [
   'Snacks & Biscuits',
   'Household & Cleaning',
   'Fruits & Veggies',
+  'Cold Drinks',
+  'Cans & Energy',
+  'Juices',
+  'Packaged Water',
+  'Tea & Coffee',
+  'Chocolates',
+  'Poha, Sooji & Rava',
+  'Personal Care',
+  'Skincare & Home',
+  'Burqa',
+  'Abayas',
+  'Naqab',
+  'Ethnic Wear',
 ];
+
+test('tile catalogue mapping is actually read by this test', () => {
+  assert.ok(catalogueRefs.length > 0, 'parsed no catalogueCategories — the regex lost the file');
+});
 
 test('every tile id is unique', () => {
   assert.equal(ids.length, 16, `expected 16 tiles, found ${ids.length}`);

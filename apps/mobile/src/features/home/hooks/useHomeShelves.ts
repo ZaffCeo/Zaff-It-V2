@@ -11,24 +11,42 @@ import { useMemo } from 'react';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import { useAppStore } from '@/store/useAppStore';
 import { buildHomeShelves, type HomeShelvesResult } from '../homeShelves';
+import { useRecommendedProducts } from './useRecommendedProducts';
+
+export type HomeShelvesWithRecommended = HomeShelvesResult & {
+  /** "Aapke liye" — server recommendations, empty for guests or on failure. */
+  recommendedProducts: CatalogueProduct[];
+};
 
 export function useHomeShelves(
   products: CatalogueProduct[],
   breakfastProducts: CatalogueProduct[],
   buyAgainProducts: CatalogueProduct[],
   freshRail: { items: CatalogueProduct[] },
-): HomeShelvesResult {
+  stores: readonly { id: string }[],
+): HomeShelvesWithRecommended {
   const recentlyViewed = useAppStore((s) => s.recentlyViewed);
+  const userId = useAppStore((s) => s.userId);
+  const recommendedProducts = useRecommendedProducts({
+    products,
+    stores,
+    userId,
+    breakfastProducts,
+    buyAgainProducts,
+    freshRailItems: freshRail.items,
+  });
 
-  return useMemo(
+  const shelves = useMemo(
     () =>
       buildHomeShelves({
         products,
         breakfastProducts,
         buyAgainProducts,
         freshRail,
+        recommendedProducts,
         recentlyViewed,
       }),
-    [products, breakfastProducts, buyAgainProducts, freshRail, recentlyViewed],
+    [products, breakfastProducts, buyAgainProducts, freshRail, recommendedProducts, recentlyViewed],
   );
+  return { ...shelves, recommendedProducts };
 }

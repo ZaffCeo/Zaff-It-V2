@@ -713,6 +713,8 @@ export const hiLatn: TranslationDictionary = {
   homeZaffFreshSubtitle: 'Mandi se taaza, roz delivery.',
   /* Home rails — the two rows above the hero banner. */
   homeBuyAgainTitle: 'Phir se mangayein',
+  homeForYouTitle: 'Aapke liye',
+  homeForYouSubtitle: 'Aapke orders aur store ke popular items se',
   homeMorningTitle: 'Subah ki zarooratein',
   homeUnder99Title: '₹99 se kam',
   homeUnder99Badge: 'Sabse sasta',

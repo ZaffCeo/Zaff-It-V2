@@ -79,6 +79,24 @@ const PACKS: readonly PackEntry[] = [
     words: ['fresh chakki atta', 'chakki fresh atta', 'whole wheat atta'],
   },
   { labelKey: 'packFreshMilk', words: ['fresh toned milk', 'full cream milk', 'fresh milk'] },
+
+  // Round 59: the ten rows that had no picture at all (255 left them blank).
+  // Each is own unbranded art now, so the phrases stay narrow: `dettol` alone
+  // would also claim the Dettol handwash, and the 4-pack soap must be listed
+  // before the single bar or the single entry would take it.
+  { labelKey: 'packDettolSoap', words: ['dettol original soap'] },
+  { labelKey: 'packMakranaBread', words: ['makrana bakery'] },
+  { labelKey: 'packReshaSaunf', words: ['mouth freshener'] },
+  { labelKey: 'packReshaBurqa', words: ['embroidered burqa'] },
+  { labelKey: 'packReshaAbaya', words: ['emerald abaya'] },
+  { labelKey: 'packReshaNaqab', words: ['silk naqab'] },
+  { labelKey: 'packReshaEthnic', words: ['festive ethnic suit'] },
+  { labelKey: 'packReshaNoor', words: ['daily radiance', 'noor cream', 'resha noor'] },
+  {
+    labelKey: 'packReshaSoap4Pack',
+    words: ['rice water & sandal (4 pack)', 'soap 4 pack', 'soap 4-pack'],
+  },
+  { labelKey: 'packReshaSoapSingle', words: ['rice water & sandal', 'handmade soap'] },
 ];
 
 /**
