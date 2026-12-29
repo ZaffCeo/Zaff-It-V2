@@ -26,6 +26,12 @@ export interface HomeShelvesInput {
   buyAgainProducts: readonly CatalogueProduct[];
   freshRail: { items: readonly CatalogueProduct[] };
   recentlyViewed: readonly ViewedProductLike[];
+  /**
+   * "Aapke liye" — server recommendations, already resolved against the live
+   * catalogue and already free of the ids shown above it. Optional so existing
+   * callers and tests keep working; when absent it behaves as an empty rail.
+   */
+  recommendedProducts?: readonly CatalogueProduct[];
 }
 
 export interface HomeShelvesResult {
@@ -50,6 +56,7 @@ export function buildHomeShelves(input: HomeShelvesInput): HomeShelvesResult {
   for (const product of breakfastProducts) shownIds.add(product.product_id);
   for (const product of buyAgainProducts) shownIds.add(product.product_id);
   for (const product of freshRail.items) shownIds.add(product.product_id);
+  for (const product of input.recommendedProducts ?? []) shownIds.add(product.product_id);
 
   const under99Products = under99(products, { exclude: shownIds });
   for (const product of under99Products) shownIds.add(product.product_id);

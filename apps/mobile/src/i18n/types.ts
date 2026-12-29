@@ -870,6 +870,9 @@ export interface TranslationDictionary {
   homeZaffFreshSubtitle: string;
   /** Buy Again — the recency rail above the hero banner. */
   homeBuyAgainTitle: string;
+  /** "Aapke liye" — server recommendations rail, shown only when non-empty. */
+  homeForYouTitle: string;
+  homeForYouSubtitle: string;
   /** Morning Essentials — only ever rendered between 06:00 and 11:00 IST. */
   homeMorningTitle: string;
   homeUnder99Title: string;
