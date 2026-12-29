@@ -96,7 +96,9 @@ intact. This is a financial-integrity vulnerability, not a code-style issue.
 **Impact:** an authenticated account can exhaust database connections, inflate Razorpay order creation,
 fill `audit_logs`, and trigger push/notification work.
 **Correction:** per-user DB rate limit on each endpoint; body cap in `order-lifecycle`.
-**Status:** open.
+**Status:** fixed — `check_rate_limit` (fail-open) on checkout-create-order (12/min),
+cart-preview (60/min), order-lifecycle (30/min, plus a 64 KB body cap answering 413),
+razorpay-create-refund (10/min) and r2-presign-upload (30/min).
 
 ---
 
@@ -107,7 +109,10 @@ fill `audit_logs`, and trigger push/notification work.
 
 **Impact:** a merchant/rider account can store arbitrarily large objects at the platform's cost.
 **Correction:** require `size_bytes` (≤ 5 MB images, ≤ 10 MB PDF), sign `content-length`, reject mismatch at R2.
-**Status:** open.
+**Status:** fixed — `r2-presign-upload` now requires a declared `size_bytes`
+(5 MB images / 10 MB PDF caps), signs `content-length` alongside
+`content-type;host`, and returns `required_headers` so the client must send the
+exact length it declared. Sole app caller (`RequestItScreen`) updated to match.
 
 ---
 
@@ -116,7 +121,9 @@ fill `audit_logs`, and trigger push/notification work.
 `supabase/functions/notify-sweep/index.ts:221-226` compares `Bearer <secret>` with `!==`.
 `razorpay-webhook` already implements `timingSafeEqual`; reuse it.
 **Exploitability:** practical timing attack over the public internet against a 32+ byte secret is very low.
-**Status:** open.
+**Status:** fixed — `notify-sweep` compares with a module-level constant-time
+`secretsEqual` (same shape as razorpay-webhook) and still fails closed when
+`NOTIFY_SWEEP_SECRET` is unset.
 
 ---
 

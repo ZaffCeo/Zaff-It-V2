@@ -103,7 +103,9 @@ export const ReuseHandoverStrip: React.FC<{
    * recreates the callback every render, which would otherwise reset the 5s
    * timer on every state update and stall auto-refresh. */
   const onRefreshRef = useRef(onRefresh);
-  useEffect(() => { onRefreshRef.current = onRefresh; });
+  useEffect(() => {
+    onRefreshRef.current = onRefresh;
+  });
 
   const amount = formatPaise(amountPaise, { trimZeros: true });
   /* A rental says which days it covers and what deposit rides on it, so the deal

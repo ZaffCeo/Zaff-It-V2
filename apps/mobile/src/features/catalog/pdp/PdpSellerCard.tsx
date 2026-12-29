@@ -12,6 +12,8 @@ type Props = {
   verifiedLabel: string;
   compareLabel: string | null;
   onComparePress?: () => void;
+  /** FSSAI licence line for food sellers; null/absent prints nothing. */
+  foodSafetyLabel?: string | null;
 };
 
 export const PdpSellerCard: React.FC<Props> = ({
@@ -20,6 +22,7 @@ export const PdpSellerCard: React.FC<Props> = ({
   verifiedLabel,
   compareLabel,
   onComparePress,
+  foodSafetyLabel,
 }) => (
   <View style={styles.sellerCard}>
     <View style={styles.sellerIconBox}>
@@ -37,6 +40,14 @@ export const PdpSellerCard: React.FC<Props> = ({
           {verifiedLabel}
         </Text>
       </View>
+      {foodSafetyLabel ? (
+        <View style={styles.sellerMetaRow}>
+          <Ionicons name="shield-checkmark-outline" size={12} color={WARM.muted} />
+          <Text style={styles.sellerFoodSafetyText} numberOfLines={1}>
+            {foodSafetyLabel}
+          </Text>
+        </View>
+      ) : null}
     </View>
     {compareLabel && onComparePress ? (
       <Pressable

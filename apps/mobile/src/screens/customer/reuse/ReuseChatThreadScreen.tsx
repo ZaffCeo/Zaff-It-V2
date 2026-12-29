@@ -223,19 +223,22 @@ export const ReuseChatThreadScreen: React.FC = () => {
     setStrip(await fetchDealStrip(threadId, userId));
   };
   const refreshStripRef = useRef(refreshStrip);
-  useEffect(() => { refreshStripRef.current = refreshStrip; });
+  useEffect(() => {
+    refreshStripRef.current = refreshStrip;
+  });
 
   /* A handover that is still held is only visible to the other side once they reopen
    * the chat. Poll the deal while it is held so the buyer and the seller both see the
    * release without having to leave and come back: the confirming side already
    * refreshes, and this covers the side that did not. */
+  const isDealSettled = strip.kind === 'deal' && strip.settled;
   useEffect(() => {
-    if (strip.kind !== 'deal' || strip.settled) return;
+    if (strip.kind !== 'deal' || isDealSettled) return;
     const id = setInterval(() => {
       void refreshStripRef.current();
     }, 5000);
     return () => clearInterval(id);
-  }, [strip.kind, strip.kind === 'deal' && (strip as { settled: boolean }).settled, threadId, userId]);
+  }, [strip.kind, isDealSettled, threadId, userId]);
 
   /**
    * Say yes. The RPC owns every rule — seller-only, pending-only, unexpired — so this

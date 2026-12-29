@@ -27,6 +27,7 @@ import { RiderDeliveryOtpScreen } from '@/screens/rider/RiderDeliveryOtpScreen';
 import { RiderShiftKycScreen } from '@/screens/rider/RiderShiftKycScreen';
 import { RiderEarningsScreen } from '@/screens/rider/RiderEarningsScreen';
 import { RiderZaffyScreen } from '@/screens/rider/RiderZaffyScreen';
+import { RiderLaundryScreen } from '@/screens/rider/RiderLaundryScreen';
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RiderStackParamList, RiderTabParamList } from './types';
@@ -46,6 +47,7 @@ export const RiderTabs: React.FC<RiderTabsProps> = ({ navigation: stackNavigatio
         <RiderTasksScreen
           onProceedToOtp={() => navigation.navigate('RiderHandover')}
           onOpenZaffy={() => stackNavigation.navigate('RiderZaffy')}
+          onOpenLaundry={() => stackNavigation.navigate('RiderLaundry')}
         />
       )}
     </RiderTab.Screen>
@@ -90,6 +92,7 @@ export const RiderApp: React.FC = () => {
         <>
           <RiderStackNav.Screen name="RiderTabs" component={RiderTabs} />
           <RiderStackNav.Screen name="RiderZaffy" component={RiderZaffyScreen} />
+          <RiderStackNav.Screen name="RiderLaundry" component={RiderLaundryScreen} />
         </>
       ) : (
         /* Signed in without the role: apply, check status, or sign out. */

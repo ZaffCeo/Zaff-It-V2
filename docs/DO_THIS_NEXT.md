@@ -1,3 +1,11 @@
+> **Status update — 2026-12-26 (PR #438 audit):** Step 1 below is STILL the
+> #1 launch gate — `EXPO_PUBLIC_RAZORPAY_KEY_ID` remains absent from
+> `.env.production` (the `rzp_` in that file is only a comment). Server-side
+> Razorpay secrets exist. Catalogue/store numbers in the table below are
+> stale (468 products / 5 stores at last live count) — re-measure before
+> quoting them. Everything else here predates the 2026-12-22 bug scan and
+> PR #427; treat steps 2–7 as history and re-verify before acting.
+
 # Tumhe kya karna hai — step by step
 
 **Likha: 2026-12-06 · updated 2026-12-07.** Har step ke saath likha hai **kaise pata

@@ -147,6 +147,8 @@ export type RiderStackParamList = {
   RiderApplication: undefined;
   /** Rider-only Zaffy chat: read-only tasks and payout questions. */
   RiderZaffy: undefined;
+  /** Laundry board (259): claim pickups, mark picked up / delivered. */
+  RiderLaundry: undefined;
 };
 
 export type MerchantTabParamList = {

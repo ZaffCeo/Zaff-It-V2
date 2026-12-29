@@ -36,6 +36,15 @@ export const CHECKOUT_ORDER_FN = 'checkout-create-order';
 
 export type CheckoutPaymentMethod = 'razorpay' | 'cod';
 
+/**
+ * The customer's out-of-stock instruction (258), as recorded on the order:
+ * 'ask' — the shop calls before replacing anything (default); 'allow' — a
+ * similar substitute is pre-approved; 'never' — skip the line entirely.
+ * Written by checkout-create-order after creation; the merchant reads it at
+ * packing time. Keep this in step with the picker and the DB CHECK.
+ */
+export type SubstitutionConsent = 'ask' | 'allow' | 'never';
+
 export interface CheckoutQuoteItem {
   productId: string;
   quantity: number;

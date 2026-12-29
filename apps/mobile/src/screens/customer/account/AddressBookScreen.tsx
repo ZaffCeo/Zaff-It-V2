@@ -204,24 +204,20 @@ export const AddressBookScreen: React.FC = () => {
 
   const handleCloseAddModal = useCallback(() => {
     if (dirtyAddressForm) {
-      Alert.alert(
-        t.apUnsavedTitle,
-        t.apUnsavedBody,
-        [
-          { text: t.cancelBtn, style: 'cancel' },
-          {
-            text: t.apDiscard,
-            style: 'destructive',
-            onPress: () => {
-              setAddModalOpen(false);
-              setNewLine1('');
-              setNewLandmark('');
-              setNewInstructions('');
-              setNewRecipient('');
-            },
+      Alert.alert(t.apUnsavedTitle, t.apUnsavedBody, [
+        { text: t.cancelBtn, style: 'cancel' },
+        {
+          text: t.apDiscard,
+          style: 'destructive',
+          onPress: () => {
+            setAddModalOpen(false);
+            setNewLine1('');
+            setNewLandmark('');
+            setNewInstructions('');
+            setNewRecipient('');
           },
-        ],
-      );
+        },
+      ]);
       return;
     }
     setAddModalOpen(false);

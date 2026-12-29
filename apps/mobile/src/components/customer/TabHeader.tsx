@@ -48,7 +48,11 @@ export const TabHeader: React.FC<{
         <Text
           numberOfLines={1}
           accessibilityRole="header"
-          style={[TYPOGRAPHY.headlineLg, styles.title, { color: surface.textPrimary, fontSize: 26, lineHeight: 34, fontWeight: '800' }]}
+          style={[
+            TYPOGRAPHY.headlineLg,
+            styles.title,
+            { color: surface.textPrimary, fontSize: 26, lineHeight: 34, fontWeight: '800' },
+          ]}
         >
           {title}
         </Text>

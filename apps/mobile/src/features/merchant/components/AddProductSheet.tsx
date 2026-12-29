@@ -124,21 +124,17 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
 
   const handleClose = useCallback(() => {
     if (dirty && !saved) {
-      Alert.alert(
-        t.apUnsavedTitle,
-        t.apUnsavedBody,
-        [
-          { text: t.cancelBtn, style: 'cancel' },
-          {
-            text: t.apDiscard,
-            style: 'destructive',
-            onPress: () => {
-              reset();
-              onClose();
-            },
+      Alert.alert(t.apUnsavedTitle, t.apUnsavedBody, [
+        { text: t.cancelBtn, style: 'cancel' },
+        {
+          text: t.apDiscard,
+          style: 'destructive',
+          onPress: () => {
+            reset();
+            onClose();
           },
-        ],
-      );
+        },
+      ]);
       return;
     }
     reset();

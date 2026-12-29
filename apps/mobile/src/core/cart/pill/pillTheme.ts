@@ -27,13 +27,7 @@
  */
 import { ACTIVE_BRAND } from '@zaff-it/shared/tokens';
 import { SADDLE_HEIGHT } from '@/core/navigation/docks/saddleGeometry';
-import {
-  BADGE_RED,
-  FREE_GREEN,
-  GOLD_RIM_STOPS,
-  INK_ON_DARK,
-  PEARL_RING,
-} from '@/core/navigation/docks/dockTheme';
+import { BADGE_RED, FREE_GREEN, INK_ON_DARK, PEARL_RING } from '@/core/navigation/docks/dockTheme';
 
 /* ─────────────────────────────── palette ─────────────────────────────── */
 
@@ -42,7 +36,6 @@ export const PILL_SHELL = '#181A20';
 /**
  * Subtle top specular highlight on the #181A20 Obsidian capsule.
  */
-export const PILL_SHELL_TOP = '#20232B';
 
 /** The CTA's Amber Gold accent (#F5A623). */
 export const PILL_ACCENT = ACTIVE_BRAND;
@@ -73,7 +66,6 @@ export const PILL_STATUS_INK = {
 } as const;
 
 /** The rim, left → right, taken from the dock so the two rims are one metal. */
-export const PILL_RIM_STOPS = GOLD_RIM_STOPS;
 
 /* ─────────────────────────────── metrics ─────────────────────────────── */
 

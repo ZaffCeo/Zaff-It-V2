@@ -127,15 +127,28 @@ test('both implementations price the same three delivery tiers', () => {
   );
 });
 
-test('the delivery range check survives the flat fee', () => {
-  /* The RPC is the authority: beyond 10 km the order cannot be placed at all —
-   * that is serviceability, and 209 kept it even though distance no longer
-   * prices the fee. cart-preview never had this check (it prices what the RPC
-   * will accept; the rejection happens at order time). */
-  assert.match(
-    checkoutRpc,
-    /v_distance_m > 10000[\s\S]{0,80}RAISE EXCEPTION/,
-    'RPC no longer rejects >10 km',
+test('the live pricing definition (255) keeps 209 tiers and the zone boundary', () => {
+  /* 227 re-issued compute_checkout_pricing from 154's slab body, which would
+   * have replaced 209's tiers the moment it applied. 255 carries 209's body
+   * plus 227's zone block and is now the live definition — so assert HERE,
+   * not on 209's file (its text no longer runs; the old ">10 km" raise it
+   * pinned was replaced by the zone-geometry check, mirroring cart-preview).
+   * The executable version of this guard is in test-sql-checkout-quote.mjs. */
+  const live = readFileSync(
+    join(root, 'infrastructure/database/255_fix_zone_boundary_on_tiers.sql'),
+    'utf8',
+  );
+  assert.ok(
+    live.includes('v_zone.free_delivery_threshold2_paise') &&
+      live.includes('v_zone.mid_delivery_fee_paise') &&
+      live.includes('v_zone.base_delivery_fee_paise'),
+    '255 lost the three tiers',
+  );
+  assert.doesNotMatch(live, /v_distance_m\s*<=\s*3000/, '255 prices by distance again');
+  assert.ok(live.includes("DETAIL = 'OUT_OF_SERVICE_ZONE'"), '255 lost the zone-boundary raise');
+  assert.ok(
+    live.includes("v_promo.discount_type = 'free_delivery'"),
+    '255 lost the free_delivery waiver',
   );
 });
 

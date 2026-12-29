@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   glassRim: {
     marginHorizontal: 22,
     height: 1,
-    borderRadius: 1,
+    borderRadius: 0,
     opacity: 0.85,
   },
   grabberWrap: {
