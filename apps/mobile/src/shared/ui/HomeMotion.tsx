@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     right: 3,
     top: 6,
     bottom: -3,
-    borderRadius: 20,
+    borderRadius: 24,
     backgroundColor: 'rgba(150, 108, 32, 0.22)',
   },
   gloss: {
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     left: 14,
     right: 14,
     height: 1.5,
-    borderRadius: 2,
+    borderRadius: 0,
     backgroundColor: 'rgba(255, 255, 255, 0.88)',
   },
 });

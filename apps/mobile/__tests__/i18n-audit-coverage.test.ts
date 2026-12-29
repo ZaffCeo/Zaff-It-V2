@@ -136,7 +136,8 @@ test('the workspace switch and partner pitch read the dictionary, not literals',
     'the workspace options are no longer dictionary keys',
   );
   assert.match(partner, /t\.accPartnerTitle/, 'the partner pitch title is not a dictionary key');
-  assert.match(partner, /t\.accPartnerCta/, 'the partner CTA is not a dictionary key');
+  assert.match(partner, /t\.accPartnerJoin/, 'the partner CTA is not a dictionary key');
+  assert.match(partner, /t\.accPartnerOpen/, 'the partner dashboard CTA is not a dictionary key');
 
   // …and it stays measured at zero.
   const budget = budgetSrc.match(/'screens\/customer\/account\/PartnerSection\.tsx':\s*(\d+)/);

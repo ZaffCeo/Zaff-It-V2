@@ -9,6 +9,28 @@
 
 ---
 
+## 📋 Status refresh — 2026-12-26 (verified against code + live DB)
+
+| # | Item | State today |
+|---|------|-------------|
+| 1 | Laundry | Customer booking **built**. Rider pickup/return tasks + admin ladder UI **open** |
+| 2 | Service marketplace | **Built** (`ServicesScreen`/`ServiceJobsScreen`, quote flow calls the 033 RPCs). Escrow deferred by design |
+| 3 | Admin Approvals | **Built** (`AdminApprovalsScreen`) |
+| 4 | Returns & Disputes | Returns flow **built** (wired to `request_order_return`); dedicated dispute-evidence UI **partial** |
+| 5 | Merchant store editing | **Built** (`MerchantStoreScreen`: timings, prep, min-order, GSTIN) |
+| 6 | Invoice viewer | **Built** (`InvoiceModal` + `invoiceBill`) |
+| 7 | Z-Coins tiers/passbook | **Built** (`PassbookList`, `zCoinTiers`) |
+| 8 | VIP Concierge | Screen **built**; giveaways honest Coming Soon (no draws table yet) |
+| 9 | Rider SOS | **Built** (`RiderSosModal` + 062 handover RPCs) |
+| 10 | Push notifications | **Built** (`integrations/notifications/push.ts`, registered from Home + compliance) |
+| 11–14 | Group orders / ZAFF Move / Print / Eco-bag | **Open** (new DB scopes, post-launch) |
+| 15 | City expansion | **Open** (post-launch by design) |
+| 16 | EMI screen | **Open** (cosmetic, Razorpay handles) |
+
+New since this list was written: price-drop RPC is live in prod with **no app
+surface yet** (192 history rows) — see PR #438 step plan. ReUse grew 251–254
+migrations (handover/reports/certificate) with partial UI.
+
 ## 🔥 NOW — backend ready ya high-value (is order me, one-by-one)
 
 ### 1. Laundry booking UI (customer) — ✅ IMPLEMENTED (2026-11-28)
@@ -70,9 +92,11 @@ city_switch_transition, kuchaman_launch_meter, zaff_it_city_expansion_engine_pre
 ### 16. Payment EMI options screen (cosmetic)
 payment_options_emi_zaff_it, payment_processing_bank_otp · Razorpay already handles · ¼ din
 
-## 🔒 Founder-blocked (code ready jab creds aayenge)
-- Medicine checkout v5 + prescription R2+OCR (R2 creds ×5 chahiye)
-- Real SMS OTP provider · Razorpay LIVE keys · EAS/Play Store builds · CPC/CPM pricing · GST docs
+## 🔒 Founder-blocked (updated 2026-12-26 against the live project)
+- **Razorpay server secrets ARE set** (key id/secret + webhook secret, 2026-11-26). The remaining payment blocker is client-side: `EXPO_PUBLIC_RAZORPAY_KEY_ID` is absent from `apps/mobile/.env.production`, so the shipped build fails closed. Add it there + rebuild.
+- **SMS**: Fast2SMS key present in prod secrets (2026-12-06) — live, not blocked.
+- **R2**: no R2 secrets in the prod secret list — `r2-presign-upload` (RequestIt photos, medicine prescriptions) will fail at runtime until R2 creds are set.
+- EAS/Play Store builds · CPC/CPM pricing · GST docs — still founder-side.
 
 ## 🧹 Pre-launch code checklist (chhota, pending)
 - [ ] 025 SQL file: 2 CHECK rebuilds + 024 `%:02s` typo patch (DB live sahi hai, file sync baaki)

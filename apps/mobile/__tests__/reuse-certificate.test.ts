@@ -83,7 +83,10 @@ test('migration 254 keeps the database as the authority', () => {
   assert.match(MIGRATION, /create table if not exists public\.reuse_certificates/);
   assert.match(MIGRATION, /create table if not exists public\.reuse_inspectors/);
   assert.match(MIGRATION, /create table if not exists public\.reuse_revenue_ledger/);
-  assert.match(MIGRATION, /check \(status in \('requested','assigned','inspected','issued','rejected','expired'\)\)/);
+  assert.match(
+    MIGRATION,
+    /check \(status in \('requested','assigned','inspected','issued','rejected','expired'\)\)/,
+  );
   assert.match(MIGRATION, /create or replace function public\.reuse_request_certificate/);
   assert.match(MIGRATION, /create or replace function public\.reuse_issue_certificate/);
   assert.match(MIGRATION, /alter table public\.reuse_listings/);
@@ -101,13 +104,8 @@ test('every new string exists in all four locales and the dictionary', () => {
     'reuseCertFeeHigh',
     'reuseCertApplyTitle',
     'reuseCertApplyBody',
-    'reuseCertApplyCta',
     'reuseCertRequested',
     'reuseCertFailed',
-    'reuseCertInspector',
-    'reuseCertValueForMoney',
-    'reuseCertCondition',
-    'reuseCertPartsOk',
     'reuseCertTested',
     'reuseCertViewAudit',
     'reuseCertAuditTitle',

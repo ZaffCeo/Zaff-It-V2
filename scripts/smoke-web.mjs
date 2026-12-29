@@ -284,8 +284,7 @@ async function assertLoginPhoneInput(page, failures) {
   if (!(await clickWhenReady('[aria-label^="Sign in or create account"]', 'sign-in button')))
     return;
   await sleep(1_500);
-  if (!(await clickWhenReady('[aria-label="Continue with OTP"]', 'Continue with OTP')))
-    return;
+  if (!(await clickWhenReady('[aria-label="Continue with OTP"]', 'Continue with OTP'))) return;
   await sleep(1_000);
 
   const input = await page
@@ -334,7 +333,13 @@ async function assertLoginPhoneInput(page, failures) {
       })
       .sort((a, b) => b.w - a.w);
     return {
-      row: { left: rr.left, right: rr.right, top: rr.top, bottom: rr.bottom, w: Math.round(rr.width) },
+      row: {
+        left: rr.left,
+        right: rr.right,
+        top: rr.top,
+        bottom: rr.bottom,
+        w: Math.round(rr.width),
+      },
       input: {
         left: ir.left,
         right: ir.right,
@@ -980,8 +985,13 @@ const EXPECT = {
    * vanishing rail (~290 px) still trips it, which is the whole job this floor has
    * — ROUND 163 already handed the tight guard to `offset`, and that still reads
    * 489 against a 464–534 window.
+   * ROUND 166 — `ccdfc3a4` regrouped the home shelves and removed the duplicate
+   * Steal Deals, Your Usuals and mid-feed category strip, bringing CI's
+   * measured `scrollHeight` from 7020 to 4905 (with `offset` 326 anchored on
+   * "Shop By Category"). Set the floor to 4600 so a missing section still trips
+   * it while matching the deduplicated shelf layout.
    */
-  scrollHeightMin: 6800,
+  scrollHeightMin: 4600,
   scrollHeightMax: 10600,
   minTabsSwitched: 4,
 };

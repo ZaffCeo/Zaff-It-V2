@@ -838,6 +838,81 @@ check(
   JSON.stringify(drift.rows),
 );
 
+/* ------------------------------------------- 209 tiers + 227 zone (255) */
+/*
+ * Executable guard for a real regression: 227 re-issued compute_checkout_pricing
+ * from 154's slab body, which would have replaced 209's founder-decided flat
+ * tiers the moment it applied — and dropped the free_delivery waiver. 255
+ * carries tiers + zone boundary together; these assertions fail if either
+ * half regresses (the pricing-parity node test only regex-checks files).
+ */
+await db.query(
+  `update public.service_zones
+      set base_delivery_fee_paise = 3000,
+          mid_delivery_fee_paise = 1500,
+          free_delivery_threshold_paise = 19900,
+          free_delivery_threshold2_paise = 29900
+    where id = $1`,
+  [shop.zone_id],
+);
+
+await setPrice(SP_A, 15000);
+const qTierLow = await quote(CUSTOMER_A, ADDR_A, items(1));
+check(
+  '209 tiers: basket below \u20b9199 pays the base fee (\u20b930)',
+  qTierLow.delivery_fee_paise === 3000,
+  JSON.stringify(qTierLow),
+);
+
+await setPrice(SP_A, 25000);
+const qTierMid = await quote(CUSTOMER_A, ADDR_A, items(1));
+check(
+  '209 tiers: basket \u20b9199\u2013\u20b9298 pays the mid fee (\u20b915)',
+  qTierMid.delivery_fee_paise === 1500,
+  JSON.stringify(qTierMid),
+);
+
+await setPrice(SP_A, 35000);
+const qTierFree = await quote(CUSTOMER_A, ADDR_A, items(1));
+check(
+  '209 tiers: basket at \u20b9299+ ships free',
+  qTierFree.delivery_fee_paise === 0,
+  JSON.stringify(qTierFree),
+);
+
+/* LAUNCH15's waiver: a free_delivery promo zeroes the fee (227 dropped this). */
+await db.query(
+  `insert into public.promotions (code, title, discount_type, discount_value, min_order_paise, store_id, starts_at, ends_at, is_active)
+   values ('LAUNCH15PROOF', 'proof', 'free_delivery', 0, 0, $1, now() - interval '1 day', now() + interval '1 day', true)
+   on conflict (code) do update set used_count = 0, is_active = true`,
+  [shop.store_id],
+);
+await setPrice(SP_A, 15000);
+const qWaived = await quote(CUSTOMER_A, ADDR_A, items(1), { coupon: 'LAUNCH15PROOF' });
+check(
+  'a free_delivery coupon waives the tier fee (LAUNCH15)',
+  qWaived.delivery_fee_paise === 0,
+  JSON.stringify(qWaived),
+);
+
+/* Zone boundary (227 via 255): a polygon decides; outside it the quote is
+ * refused before any money arithmetic — mirroring cart-preview's 422. */
+await db.query(
+  `update public.service_zones
+      set geojson_polygon = '{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}'::jsonb
+    where id = $1`,
+  [shop.zone_id],
+);
+const zoneRefusal = await expectError(quote(CUSTOMER_A, ADDR_A, items(1)), 'outside service zone');
+check(
+  'an address outside the zone polygon is refused at quote time',
+  zoneRefusal.ok,
+  zoneRefusal.message,
+);
+await db.query(`update public.service_zones set geojson_polygon = null where id = $1`, [
+  shop.zone_id,
+]);
+
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length > 0) {
   for (const f of failures) console.error(`  · ${f}`);

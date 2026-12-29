@@ -363,7 +363,8 @@ const storeGeo = await one(`select lat, lng from public.stores where id = $1`, [
    cart cannot reach, and a cart that clears the store minimum. */
 await db.query(
   `update public.service_zones set launch_free_delivery = false,
-     free_delivery_threshold_paise = 1000000 where id = $1`,
+     free_delivery_threshold_paise = 1000000,
+     free_delivery_threshold2_paise = 1000000 where id = $1`,
   [shop.zone_id],
 );
 await db.query(`update public.inventory set on_hand_qty = 50 where store_product_id = $1`, [sp.id]);
@@ -405,7 +406,7 @@ check(
   'a first-time customer gets ₹0 delivery and the waived amount is reported',
   freeQuote.ok &&
     freeQuote.value.rows[0].p.delivery_fee_paise === 0 &&
-    freeQuote.value.rows[0].p.delivery_fee_waived_paise === 2500,
+    freeQuote.value.rows[0].p.delivery_fee_waived_paise === 3000,
   JSON.stringify(
     freeQuote.ok
       ? {

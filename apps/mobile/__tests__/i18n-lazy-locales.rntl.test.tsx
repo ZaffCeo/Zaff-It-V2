@@ -62,7 +62,7 @@ test('only the baseline is resident before anything asks for more', () => {
 test('an unloaded language answers with the baseline dictionary, never undefined', () => {
   const { registry } = makeRegistry();
   const fallback = registry.getTranslation('mwr');
-  expect(fallback.homeUsualsTitle).toBe(en.homeUsualsTitle);
+  expect(fallback.cartSafeGuarantee).toBe(en.cartSafeGuarantee);
   // A partial dictionary would be the dangerous shape; this catches a refactor
   // that returns `{}` instead of the whole baseline.
   expect(Object.keys(fallback).length).toBe(Object.keys(en).length);
@@ -78,7 +78,7 @@ test('three concurrent loads of one language share a single fetch', async () => 
   expect(calls.hi).toBe(1);
   expect(registry.isLanguageLoaded('hi')).toBe(true);
   expect(registry.getTranslation('hi')).toBe(hi);
-  expect(registry.getTranslation('hi').homeUsualsTitle).not.toBe(en.homeUsualsTitle);
+  expect(registry.getTranslation('hi').cartSafeGuarantee).not.toBe(en.cartSafeGuarantee);
 });
 
 test('loading the baseline is free and calls no loader', async () => {

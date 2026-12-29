@@ -415,6 +415,9 @@ export const sheetStyles = StyleSheet.create({
     color: WARM.surface,
     fontVariant: ['tabular-nums'],
   },
+  certTitle: { ...TYPOGRAPHY.labelLg, color: WARM.ink, marginTop: SPACING.md },
+  certBody: { ...TYPOGRAPHY.bodySm, color: WARM.muted, marginTop: SPACING.xs },
+  certFee: { ...TYPOGRAPHY.bodySm, color: WARM.muted, fontWeight: '600', marginTop: SPACING.xs },
   sentBox: {
     flexDirection: 'row',
     alignItems: 'center',

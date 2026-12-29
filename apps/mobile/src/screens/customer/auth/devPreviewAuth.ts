@@ -3,8 +3,7 @@
 export const DEV_PREVIEW_PHONE = '+918320070695';
 export const DEV_PREVIEW_CODE = '000000';
 
-export const isDevPreviewPhone = (phone: string): boolean =>
-  __DEV__ && phone === DEV_PREVIEW_PHONE;
+export const isDevPreviewPhone = (phone: string): boolean => __DEV__ && phone === DEV_PREVIEW_PHONE;
 
 export const shouldSkipDevPreviewSms = (phone: string): boolean =>
   __DEV__ && phone === DEV_PREVIEW_PHONE;

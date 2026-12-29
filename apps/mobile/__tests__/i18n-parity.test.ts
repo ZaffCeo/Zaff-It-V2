@@ -90,6 +90,14 @@ test('the non-English locales are actually translated', async () => {
  * currency or a phone-number placeholder.
  */
 const LATN_MAY_STAY_ENGLISH = new Set<string>([
+  /* Loanwords a Hinglish speaker genuinely writes in Latin script (259
+   * laundry board + partner pill): 'Laundry Tasks' IS the Hinglish title, and
+   * accPartnerTagline's English value already contains Hinglish ('Aapki
+   * Kamai'), so identical hi-Latn is the translation, not a fallback. */
+  'rlnTitle',
+  'rlnEntryLabel',
+  'rlnItems',
+  'accPartnerTagline',
   /* Zaff Property: the nouns a Hinglish property conversation keeps in English.
    * "2 BHK", "deposit", "brokerage", "floor" — a Makrana broker says these in
    * Latin script; the Devanagari columns carry the transliteration (डिपॉज़िट,

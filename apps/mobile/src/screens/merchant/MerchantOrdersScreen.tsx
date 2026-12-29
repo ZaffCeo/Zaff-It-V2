@@ -6,7 +6,6 @@ import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   BRAND_COLORS,
-  ORDER_STATUS_TOKENS,
   RADII,
   SPACING,
   STATUS_COLORS,
@@ -20,6 +19,7 @@ import { ScreenBackChip } from '@/components/Chrome';
 import { ErrorRetryBanner } from '@/components/StateViews';
 import { useAppStore } from '@/store/useAppStore';
 import { useMerchantOrders } from '@/features/merchant/hooks/useMerchantOrders';
+import { MerchantOrderCard } from '@/features/merchant/components/MerchantOrderCard';
 
 // Shared with the data layer, which must not import from screens/ (that would
 // be a features -> screens cycle; the arch guard catches it).
@@ -30,7 +30,6 @@ export type {
   MerchantOrderRecord,
 } from '@/features/merchant/types';
 import type { MerchantOrderRecord, OrdersLoadState } from '@/features/merchant/types';
-import { formatPaise } from '@zaff-it/shared/money';
 import { InlineEmptyCard, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
 export interface MerchantOrdersScreenProps {
@@ -63,10 +62,6 @@ const REJECT_REASONS = [
   'High Rush / Cannot Meet Prep SLA',
   'Customer Unreachable / Address Issue',
 ];
-
-function formatPaiseToINR(paise: number): string {
-  return formatPaise(paise, { fixed: true });
-}
 
 /**
  * Presentational view. Kept exported (and prop-driven) so it stays testable and
@@ -246,96 +241,15 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
               tintColor={BRAND_COLORS.goldenYellow}
             />
           }
-          renderItem={({ item }) => {
-            const statusToken =
-              item.status === 'ready_for_pickup'
-                ? ORDER_STATUS_TOKENS.dispatched
-                : ORDER_STATUS_TOKENS[item.status];
-
-            return (
-              <View style={styles.orderCard}>
-                <View style={styles.orderHeaderRow}>
-                  <View>
-                    <Text style={styles.orderCode}>#{item.orderCode}</Text>
-                    <Text style={styles.orderLocality}>{item.customerLocality}</Text>
-                  </View>
-                  <View style={[styles.statusBadge, { backgroundColor: statusToken.bgDark }]}>
-                    <Text style={[styles.statusBadgeText, { color: statusToken.color }]}>
-                      {item.status.replace(/_/g, ' ').toUpperCase()}
-                    </Text>
-                  </View>
-                </View>
-
-                <View style={styles.itemsBox}>
-                  {item.items.map((line, idx) => (
-                    <Text key={`${item.id}-${idx}`} style={styles.itemLine}>
-                      {line.qty}× {line.name} ({line.unitLabel})
-                    </Text>
-                  ))}
-                </View>
-
-                <View style={styles.metaRow}>
-                  <Text style={styles.totalText}>{formatPaiseToINR(item.totalPaise)}</Text>
-                  <Text style={styles.paymentPill}>{item.paymentMode}</Text>
-                  {item.status !== 'cancelled' && item.status !== 'ready_for_pickup' && (
-                    <Text style={styles.slaText}>SLA {item.prepMinutesRemaining}m left</Text>
-                  )}
-                </View>
-
-                {item.rejectReason ? (
-                  <Text style={styles.rejectNote}>Rejected: {item.rejectReason}</Text>
-                ) : null}
-
-                {/* State Transition CTAs (>=44dp / 52dp) */}
-                {item.status === 'placed' && (
-                  <View style={styles.ctaRow}>
-                    <TouchableOpacity
-                      style={styles.rejectBtn}
-                      onPress={() => setRejectTargetId(item.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Reject order ${item.orderCode ?? ''}`.trim()}
-                    >
-                      <Text style={styles.rejectBtnText}>Reject</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={styles.acceptBtn}
-                      onPress={() => handleAccept(item.id)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${t.moAcceptOrder} ${item.orderCode ?? ''}`.trim()}
-                    >
-                      <Text style={styles.acceptBtnText}>{t.moAcceptOrder}</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-
-                {item.status === 'payment_pending' ? (
-                  <Text style={styles.slaText}>{t.moAwaitingPayment}</Text>
-                ) : null}
-
-                {item.status === 'accepted' && (
-                  <TouchableOpacity
-                    style={styles.primaryBtn}
-                    onPress={() => handleTransition(item.id, 'packing')}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t.moStartPacking} ${item.orderCode ?? ''}`.trim()}
-                  >
-                    <Text style={styles.primaryBtnText}>{t.moStartPacking}</Text>
-                  </TouchableOpacity>
-                )}
-
-                {item.status === 'packing' && (
-                  <TouchableOpacity
-                    style={styles.readyBtn}
-                    onPress={() => handleTransition(item.id, 'ready_for_pickup')}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t.moMarkReady} ${item.orderCode ?? ''}`.trim()}
-                  >
-                    <Text style={styles.readyBtnText}>{t.moMarkReady}</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            );
-          }}
+          renderItem={({ item }) => (
+            <MerchantOrderCard
+              item={item}
+              t={t}
+              onRejectRequest={setRejectTargetId}
+              onAccept={handleAccept}
+              onTransition={handleTransition}
+            />
+          )}
         />
       )}
 
@@ -424,96 +338,7 @@ const styles = StyleSheet.create({
   tabText: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.textSecondary },
   tabTextActive: { color: SURFACE_DARK.onPrimary },
   listContent: { padding: SPACING.screenPadding, gap: SPACING.md, paddingBottom: SPACING.xxl },
-  orderCard: {
-    backgroundColor: SURFACE_DARK.surface1,
-    borderRadius: RADII.lg,
-    padding: SPACING.cardPadding,
-    borderWidth: 1,
-    borderColor: SURFACE_DARK.border,
-    gap: SPACING.md,
-  },
-  orderHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  orderCode: {
-    ...TYPOGRAPHY.titleMd,
-    color: SURFACE_DARK.textPrimary,
-    fontVariant: ['tabular-nums'],
-  },
-  orderLocality: { ...TYPOGRAPHY.bodySm, color: SURFACE_DARK.textMuted },
-  statusBadge: {
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
-    borderRadius: RADII.sm,
-  },
-  statusBadgeText: { ...TYPOGRAPHY.captionMin },
-  itemsBox: {
-    backgroundColor: SURFACE_DARK.surface2,
-    borderRadius: RADII.md,
-    padding: SPACING.md,
-    gap: SPACING.xs,
-  },
-  itemLine: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textPrimary },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.md },
-  totalText: {
-    ...TYPOGRAPHY.titleMd,
-    color: SURFACE_DARK.brandOnDark,
-    fontVariant: ['tabular-nums'],
-  },
-  paymentPill: {
-    ...TYPOGRAPHY.captionMin,
-    color: SURFACE_DARK.textSecondary,
-    backgroundColor: SURFACE_DARK.surface3,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
-    borderRadius: RADII.sm,
-  },
-  slaText: {
-    ...TYPOGRAPHY.labelMd,
-    color: STATUS_COLORS.warningBright,
-    marginLeft: 'auto',
-    fontVariant: ['tabular-nums'],
-  },
-  rejectNote: { ...TYPOGRAPHY.bodySm, color: STATUS_COLORS.errorBright },
   ctaRow: { flexDirection: 'row', gap: SPACING.md },
-  rejectBtn: {
-    flex: 1,
-    minHeight: TOUCH_TARGETS.recommendedSize,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    borderColor: STATUS_COLORS.errorBright,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rejectBtnText: { ...TYPOGRAPHY.labelLg, color: STATUS_COLORS.errorBright },
-  acceptBtn: {
-    flex: 2,
-    minHeight: TOUCH_TARGETS.primaryCtaHeight,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.electricGreen,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  acceptBtnText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.onSuccess },
-  primaryBtn: {
-    minHeight: TOUCH_TARGETS.primaryCtaHeight,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: SPACING.lg,
-  },
-  primaryBtnText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.onPrimary },
-  readyBtn: {
-    minHeight: TOUCH_TARGETS.primaryCtaHeight,
-    borderRadius: RADII.md,
-    backgroundColor: BRAND_COLORS.electricGreen,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  readyBtnText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.onSuccess },
   stateContainer: {
     flex: 1,
     padding: SPACING.xl,

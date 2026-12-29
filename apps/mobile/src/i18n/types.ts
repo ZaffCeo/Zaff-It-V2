@@ -317,6 +317,29 @@ export interface TranslationDictionary {
   rzBackA11y: string;
   rzEntryLabel: string;
   rzEntryA11y: string;
+  a11yDismissSheet: string;
+  a11yPartnerRole: string;
+  a11yPartnerSubmit: string;
+  rlnEntryLabel: string;
+  rlnEntryA11y: string;
+  rlnTitle: string;
+  rlnMine: string;
+  rlnClaimable: string;
+  rlnEmpty: string;
+  rlnEmptyBody: string;
+  rlnClaim: string;
+  rlnPickedUp: string;
+  rlnDelivered: string;
+  rlnItems: string;
+  rlnSlotToday: string;
+  rlnSlotTomorrowMorning: string;
+  rlnSlotTomorrowEvening: string;
+  rlnError: string;
+  rlnClaimedByOther: string;
+  rlnStPendingPickup: string;
+  rlnStPickedUp: string;
+  rlnStInWash: string;
+  rlnStOutForDelivery: string;
   rzSuggestionTasks: string;
   rzSuggestionPayout: string;
   rzErrorNetwork: string;
@@ -864,8 +887,6 @@ export interface TranslationDictionary {
   guestCoinsTitle: string;
 
   // ── Home feed: section titles, badges, service cards ──
-  homeUsualsTitle: string;
-  homeUsualsBadge: string;
   homeZaffFreshTitle: string;
   homeZaffFreshSubtitle: string;
   /** Buy Again — the recency rail above the hero banner. */
@@ -893,7 +914,6 @@ export interface TranslationDictionary {
   /** Empty breakfast shelf: what it means, and the door to asking for the item. */
   homeBreakfastEmptyBody: string;
   homeBreakfastEmptyCta: string;
-  homeStealDealsTitle: string;
   homeStoresNearYou: string;
   /** The open/closed chip on a store card — a label, not a sentence. */
   homeStoreOpenNow: string;
@@ -999,6 +1019,18 @@ export interface TranslationDictionary {
   pdQualityAssured: string;
   /** '{amount} less than on {date}' — {amount} is formatINR's own output. */
   pdPriceDrop: string;
+  pdFoodSafety: string;
+  pdBoughtTogether: string;
+  subConsentTitle: string;
+  subOptionAsk: string;
+  subOptionAskHint: string;
+  subOptionAllow: string;
+  subOptionAllowHint: string;
+  subOptionNever: string;
+  subOptionNeverHint: string;
+  moConsentAsk: string;
+  moConsentAllow: string;
+  moConsentNever: string;
   pdReviewsTitle: string;
   /** Says why there is nothing, not just that there is nothing. */
   pdReviewsEmpty: string;
@@ -1878,7 +1910,9 @@ export interface TranslationDictionary {
   accPasskeysSub: string;
   accZaffIdSub: string;
   accPartnerTitle: string;
-  accPartnerCta: string;
+  accPartnerOpen: string;
+  accPartnerJoin: string;
+  accPartnerTagline: string;
   accPrivacyPill: string;
   accSwitchWorkspace: string;
   accProActive: string;
@@ -2019,7 +2053,6 @@ export interface TranslationDictionary {
   reuseCat_sports: string;
   reuseCat_other: string;
   reuseBannerLabel: string;
-  reuseBannerSub: string;
   reuseExplore: string;
   reuseChipForSale: string;
   reuseChipForRent: string;
@@ -2053,7 +2086,6 @@ export interface TranslationDictionary {
   reusePostedYesterday: string;
   reusePostedDaysAgo: string;
   reuseHandover: string;
-  reuseHomeNote: string;
   reuseEmptyFiltered: string;
   /** A listings request that never answered — not an empty hub. */
   reuseLoadFailed: string;
@@ -2206,7 +2238,6 @@ export interface TranslationDictionary {
   propertyComposeErrMoney: string;
   propertyComposeErrBhk: string;
   homeFoodTitle: string;
-  homeFoodNote: string;
   apFoodPick: string;
   /** Master-catalogue picker (the general shelf, not only food). */
   apMasterPick: string;
@@ -2531,13 +2562,8 @@ export interface TranslationDictionary {
   reuseCertFeeHigh: string;
   reuseCertApplyTitle: string;
   reuseCertApplyBody: string;
-  reuseCertApplyCta: string;
   reuseCertRequested: string;
   reuseCertFailed: string;
-  reuseCertInspector: string;
-  reuseCertValueForMoney: string;
-  reuseCertCondition: string;
-  reuseCertPartsOk: string;
   reuseCertTested: string;
   reuseCertViewAudit: string;
   reuseCertAuditTitle: string;

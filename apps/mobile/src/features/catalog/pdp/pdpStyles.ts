@@ -232,6 +232,12 @@ export const styles = StyleSheet.create({
     lineHeight: 16,
     fontWeight: '600',
   },
+  sellerFoodSafetyText: {
+    color: WARM.muted,
+    fontSize: 11.5,
+    lineHeight: 15,
+    fontWeight: '600',
+  },
   sellerCompareText: {
     color: BRAND_COLORS.goldenYellowPressed,
     fontSize: 12.5,

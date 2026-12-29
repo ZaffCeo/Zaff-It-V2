@@ -1,8 +1,8 @@
 # Photo checklist — 10 SKUs jinke paas photo nahi hai
 
-Ye 10 SKU abhi `image_url = null` par hain (`255_catalogue_image_fixes.sql`).
+Ye 10 SKU abhi `image_url = null` par hain (`260_catalogue_image_fixes.sql`).
 Inke liye licensed photo nahi mila. Round 59 me in par **own unbranded art**
-lag gayi hai (`256_catalogue_blank_image_art.sql`, `assets/catalogue`), taaki
+lag gayi hai (`261_catalogue_blank_image_art.sql`, `assets/catalogue`), taaki
 category plate ki jagah saaf product image dikhe. Ye art asli stock ki photo
 nahi hai — founder, ReSha ya Makrana Bakery jab **asli photo** de, tab usse
 is file ko replace kar denge (same file name, `CREDITS.json` update).

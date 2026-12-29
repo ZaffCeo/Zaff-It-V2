@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
     left: 26,
     right: 26,
     height: 1,
-    borderRadius: 1,
+    borderRadius: 0,
     opacity: 0.7,
   },
 });

@@ -18,6 +18,7 @@ import {
   classifyCheckoutFailure,
   readQuoteResult,
   type CheckoutPriceChange,
+  type SubstitutionConsent,
 } from '@/features/checkout/quote';
 
 /**
@@ -65,6 +66,7 @@ export interface PlaceOrderDeps {
   outsideZone: boolean;
   promoCode: string | null;
   useWallet: boolean;
+  substitutionConsent: SubstitutionConsent;
   paymentMethod: PaymentMethod;
   idempotencyKey: string;
   /** False in a build without Supabase env — the DEV-only mock path. */
@@ -96,6 +98,7 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
     outsideZone,
     promoCode,
     useWallet,
+    substitutionConsent,
     paymentMethod,
     idempotencyKey,
     supabaseConfigured,
@@ -187,6 +190,9 @@ export async function placeOrderFlow(deps: PlaceOrderDeps): Promise<void> {
         payment_method: paymentMethod,
         coupon_code: promoCode,
         use_wallet: useWallet,
+        /* The out-of-stock instruction (258). Older servers ignore the field;
+         * current ones validate it against ask|allow|never. */
+        substitution_consent: substitutionConsent,
         /* Omitted when the database has not been migrated yet (deploy skew):
          * checkout then behaves exactly as the previous release did. */
         ...(quote !== null ? { quote_id: quote.quoteId } : {}),

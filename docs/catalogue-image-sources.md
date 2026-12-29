@@ -112,7 +112,7 @@ repeat the Amul Gold defect, so each now ships **own unbranded art**
 (AI-generated, no third-party packaging, no readable label) — the same class
 as Colgate, Surf Excel, Lay's and the other own-art packs above. Recorded in
 `CREDITS.json` as `Own work`, wired in `packArt.ts` / `packArtIndex.ts`, and
-`art_source = 'cutout'` via `256_catalogue_blank_image_art.sql`.
+`art_source = 'cutout'` via `261_catalogue_blank_image_art.sql`.
 
 | SKU                        | Bundled file (640 px plate)                |
 | -------------------------- | ------------------------------------------ |
@@ -140,7 +140,7 @@ remote URL is needed: each row already has a 640 px bundled plate in
 product name to that plate (checked 2026-12-29). `thumbPlan()` therefore draws
 the bundled plate while `image_url` stays null.
 
-`255_catalogue_image_fixes.sql` sets `art_source = 'cutout'` for all eight (the
+`260_catalogue_image_fixes.sql` sets `art_source = 'cutout'` for all eight (the
 same marker it uses for the other bundled rows). That migration is still
 pending on production. No separate migration is needed for these rows.
 

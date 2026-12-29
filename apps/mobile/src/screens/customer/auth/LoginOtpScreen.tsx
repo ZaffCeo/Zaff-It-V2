@@ -18,14 +18,12 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { useKeyboardHeight } from '@/core/platform/useKeyboardHeight';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 
@@ -43,7 +41,7 @@ import {
   SMS_OTP_LENGTH,
 } from '@/core/auth/emailOtpErrors';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
-import { GOLD, GOLD_DEEP, INK, INK_SOFT } from './authPalette';
+import { GOLD_DEEP, INK, INK_SOFT } from './authPalette';
 import {
   PhoneIcon,
   MailIcon,
@@ -58,12 +56,12 @@ import {
   CheckCircleIcon,
 } from './loginIcons';
 import { LoginTrustFooter } from './LoginTrustFooter';
+import { LoginBottomWave, LoginSmsFallbackCard } from './LoginOtpFallbackExtras';
 import { friendlyPasskeyError } from '@/features/customer/hooks/passkeyErrors';
 import { styles } from './loginStyles';
 import { LoginHero } from './LoginHero';
 import { DEV_PREVIEW_CODE, isDevPreviewPhone, shouldSkipDevPreviewSms } from './devPreviewAuth';
 import { configErrorMessage, humanizeError } from '@/core/errors/userFacingErrors';
-import { brandAlpha } from '@zaff-it/shared/tokens';
 
 type Step = 'options' | 'phone' | 'otp';
 
@@ -100,7 +98,16 @@ export const LoginOtpScreen: React.FC = () => {
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [phoneFocused, setPhoneFocused] = useState(false);
-  const fixInput = useCallback((n: any) => { if (n && typeof n.setAttribute === 'function') try { n.style.minWidth = '0'; n.style.width = '100%'; n.setAttribute('size', '1'); } catch { /* native */ } }, []);
+  const fixInput = useCallback((n: any) => {
+    if (n && typeof n.setAttribute === 'function')
+      try {
+        n.style.minWidth = '0';
+        n.style.width = '100%';
+        n.setAttribute('size', '1');
+      } catch {
+        /* native */
+      }
+  }, []);
   // Email fallback. India's DLT registration gates SMS delivery by weeks, so a
   // launch that can ONLY do phone OTP has a hard dependency on paperwork
   // finishing. Supabase's email OTP is already enabled on the project and needs
@@ -213,7 +220,12 @@ export const LoginOtpScreen: React.FC = () => {
     }
 
     // Dev-only preview: skip SMS delivery for the founder test number.
-    if (shouldSkipDevPreviewSms(normalizedPhone)) { setOtpSlots(Array<string>(otpLen).fill('')); lastSubmittedRef.current = null; setStep('otp'); return; }
+    if (shouldSkipDevPreviewSms(normalizedPhone)) {
+      setOtpSlots(Array<string>(otpLen).fill(''));
+      lastSubmittedRef.current = null;
+      setStep('otp');
+      return;
+    }
 
     // One path: Supabase native SMS (the only auth provider).
     if (!isSupabaseConfigured()) {
@@ -255,7 +267,15 @@ export const LoginOtpScreen: React.FC = () => {
     }
 
     // Dev-only preview sign-in for the founder's test number.
-    if (__DEV__ && channel === 'phone' && isDevPreviewPhone(normalizedPhone) && code === DEV_PREVIEW_CODE) { completeSignIn('dev-preview-customer', normalizedPhone, 'customer'); return; }
+    if (
+      __DEV__ &&
+      channel === 'phone' &&
+      isDevPreviewPhone(normalizedPhone) &&
+      code === DEV_PREVIEW_CODE
+    ) {
+      completeSignIn('dev-preview-customer', normalizedPhone, 'customer');
+      return;
+    }
 
     // Real path: Supabase SMS verify.
     if (!isSupabaseConfigured()) {
@@ -584,8 +604,8 @@ export const LoginOtpScreen: React.FC = () => {
                     ? t.loginSignInMakrana
                     : step === 'otp'
                       ? isDevPreview
-                      ? 'Enter the test code to sign in'
-                      : `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
+                        ? 'Enter the test code to sign in'
+                        : `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
                       : channel === 'email'
                         ? t.loginEnterEmail
                         : t.loginHeroSubPhone}
@@ -791,7 +811,11 @@ export const LoginOtpScreen: React.FC = () => {
                           style={styles.input}
                           accessibilityLabel={t.phoneLabel}
                         />
-                        {phoneDigits.length === 10 ? <View style={{ width: 20, height: 20 }}><CheckCircleIcon /></View> : null}
+                        {phoneDigits.length === 10 ? (
+                          <View style={{ width: 20, height: 20 }}>
+                            <CheckCircleIcon />
+                          </View>
+                        ) : null}
                       </View>
                     )}
 
@@ -913,47 +937,14 @@ export const LoginOtpScreen: React.FC = () => {
                       </View>
                     ) : null}
 
-                    {/*
-                     * Honest fallback. Until an SMS provider is configured on the
-                     * project, signInWithOtp succeeds and no message ever arrives —
-                     * the screen would sit on an empty OTP box with a working
-                     * resend button and no explanation. Saying so, and naming the
-                     * one number that has a test code, costs nothing and stops a
-                     * new user from concluding the app is broken.
-                     */}
-                    {isDevPreview ? (
-                      <View style={styles.noSmsCard}>
-                        <Text style={styles.noSmsTitle}>DEV PREVIEW</Text>
-                        <Text style={styles.noSmsBody}>{'Test code: ' + DEV_PREVIEW_CODE}</Text>
-                      </View>
-                    ) : (
-                      <View style={styles.noSmsCard}>
-                        <Text style={styles.noSmsTitle}>SMS not received?</Text>
-                        <Text style={styles.noSmsBody}>
-                          SMS delivery is being switched on for launch. Until then the founder number
-                          has a test code — support can sign you in manually.
-                        </Text>
-                      </View>
-                    )}
+                    <LoginSmsFallbackCard isDevPreview={isDevPreview} />
                   </View>
                 ) : null}
 
                 <LoginTrustFooter />
               </View>
 
-              {/* ── Bottom gold wave ───────────────────────────────── */}
-              <View style={styles.bottomWaveWrap} pointerEvents="none">
-                <LinearGradient
-                  colors={[brandAlpha(0.1), brandAlpha(0.3)]}
-                  style={StyleSheet.absoluteFill}
-                />
-                <Svg width="100%" height={72} viewBox="0 0 375 72" preserveAspectRatio="none">
-                  <Path
-                    d="M0,30 C80,2 150,58 235,44 C300,33 340,10 375,22 L375,72 L0,72 Z"
-                    fill={GOLD}
-                  />
-                </Svg>
-              </View>
+              <LoginBottomWave />
 
               <Pressable
                 onPress={handleBack}
