@@ -99,13 +99,37 @@ shots, a wrong variant (Pepsi Max for Pepsi, Fortune Soya Life for Sunlite), or
 had no exact-pack record at all (Colgate Strong Teeth 200 g, Lay's 52 g). An
 unbranded pack shot is honest and clean; a wrong branded one is not.
 
-## What is deliberately blank
+## Formerly blank — ten own-art plates (migration 256, round 59)
 
-Seven ReSha own-brand SKUs (Emerald Abaya, Black Embroidered Burqa, Festive
-Ethnic Suit, Silk Naqab, two Handmade Soaps, NOOR cream), Makrana Bakery Milk
-Bread and Mouth Freshener — Saunf. No honest picture exists for these yet; a
-matched stock photo would repeat the Amul Gold defect. They draw a category
-plate until the founder photographs them.
+Seven ReSha SKUs (Emerald Abaya, Black Embroidered Burqa, Festive Ethnic Suit,
+Silk Naqab, two Handmade Soaps, NOOR cream), Dettol Original Soap 125 g,
+Makrana Bakery Milk Bread and Mouth Freshener — Saunf had no picture at all
+(`image_url = null`, category glyph). No exact-pack licensed photograph exists
+for any of them: ReSha is a Makrana merchant whose photos live only inside the
+store-pack mockups, Makrana Bakery is a local bakery, and Open Beauty Facts
+holds Dettol only in 75 g and 100 g. A borrowed or other-brand photo would
+repeat the Amul Gold defect, so each now ships **own unbranded art**
+(AI-generated, no third-party packaging, no readable label) — the same class
+as Colgate, Surf Excel, Lay's and the other own-art packs above. Recorded in
+`CREDITS.json` as `Own work`, wired in `packArt.ts` / `packArtIndex.ts`, and
+`art_source = 'cutout'` via `256_catalogue_blank_image_art.sql`.
+
+| SKU                        | Bundled file (640 px plate)                |
+| -------------------------- | ------------------------------------------ |
+| `GRO-CARE-002`             | `catalogue/dettol-original-soap-125g.webp` |
+| `ZAF-BREAD-001`            | `catalogue/makrana-bakery-milk-bread-400g.webp` |
+| `RSH-SAUF-010`             | `catalogue/resha-saunf-pack.webp`          |
+| `RSH-BURQA-001`            | `catalogue/resha-black-embroidered-burqa.webp` |
+| `RSH-ABAYA-001`            | `catalogue/resha-emerald-abaya.webp`       |
+| `RSH-NAQAB-001`            | `catalogue/resha-silk-naqab.webp`          |
+| `RSH-ETHNIC-001`           | `catalogue/resha-festive-ethnic-suit.webp` |
+| `RSH-NOOR-001`             | `catalogue/resha-noor-cream-30g.webp`      |
+| `RSH-SOAP-001`             | `catalogue/resha-handmade-soap-single.webp` |
+| `RSH-SOAP-004`             | `catalogue/resha-handmade-soap-4-pack.webp` |
+
+These are illustrations of the product, not photographs of the actual stock.
+When the founder or the merchant supplies a real photo, swap the file and
+update its `CREDITS.json` record; the SQL marker does not change.
 
 ## Campa — 13 SKUs, 150 ml → 2 L (round 57)
 

@@ -1,13 +1,17 @@
 # Photo checklist — 10 SKUs jinke paas photo nahi hai
 
 Ye 10 SKU abhi `image_url = null` par hain (`255_catalogue_image_fixes.sql`).
-Inke liye licensed photo nahi mila, isliye app category plate dikhata hai.
-Founder ya team inki **apni photo** khich ke de, tab in SKU par asli photo lag jayegi.
+Inke liye licensed photo nahi mila. Round 59 me in par **own unbranded art**
+lag gayi hai (`256_catalogue_blank_image_art.sql`, `assets/catalogue`), taaki
+category plate ki jagah saaf product image dikhe. Ye art asli stock ki photo
+nahi hai — founder, ReSha ya Makrana Bakery jab **asli photo** de, tab usse
+is file ko replace kar denge (same file name, `CREDITS.json` update).
 
 Photo kaise deni hai:
 
 1. Photo khud khinche. Internet se (Google, Amazon, Flipkart, Blinkit, brand
-   website) koi photo download na kare.
+   website) koi copyrighted photo download na kare. Free-licence (CC0 / CC-BY)
+   photo ho to credit ke saath chal sakti hai, par tabhi jab product match kare.
 2. Original photo ko `incoming/catalogue-photos/` folder me `SKU-front.jpg` naam
    se rakhe. Example: `GRO-CARE-002-front.jpg`.
 3. Bas ek saaf front photo chahiye. Back ya side photo optional hai
