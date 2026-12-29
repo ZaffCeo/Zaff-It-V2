@@ -27,15 +27,41 @@ export const RECOMMENDED_RAIL_LIMIT = 7;
 export const RECOMMENDED_FETCH_LIMIT = 16;
 
 /**
- * The store whose recommendations are most likely to be in the loaded catalogue:
- * the one that owns the most products on screen. Null when nothing is loaded.
+ * The store id the master-catalogue feed stamps on every row. It is not a row
+ * in `stores`, so no order can carry it and the RPC would always answer `[]`.
  */
-export function primaryStoreId(products: readonly CatalogueProduct[]): string | null {
+export const MASTER_CATALOGUE_STORE_ID = '00000000-0000-0000-0000-000000000001';
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * A store id the RPC may be asked about: a real UUID that is not the synthetic
+ * master-catalogue placeholder. Fallback data uses ids like
+ * `str_zaff_fresh_godown`, which Postgres rejects as a uuid argument.
+ */
+export function isRecommendationStoreId(value: unknown): value is string {
+  return (
+    typeof value === 'string' && UUID_RE.test(value) && value !== MASTER_CATALOGUE_STORE_ID
+  );
+}
+
+/**
+ * Which store to ask `get_recommended_products` about, or null when no real
+ * store is known (guest, fallback data, master-catalogue feed before the store
+ * list loads).
+ *
+ * First choice: the real store that owns most products on screen (store-driven
+ * feeds). Second: the first real store from the live store list, because the
+ * master-catalogue rows only carry the synthetic placeholder id.
+ */
+export function recommendationStoreId(
+  products: readonly CatalogueProduct[],
+  stores: readonly { id: string }[],
+): string | null {
   const counts = new Map<string, number>();
   for (const product of products) {
-    const id = product.store_id;
-    if (typeof id !== 'string' || id.length === 0) continue;
-    counts.set(id, (counts.get(id) ?? 0) + 1);
+    if (!isRecommendationStoreId(product.store_id)) continue;
+    counts.set(product.store_id, (counts.get(product.store_id) ?? 0) + 1);
   }
   let best: string | null = null;
   let bestCount = 0;
@@ -45,7 +71,19 @@ export function primaryStoreId(products: readonly CatalogueProduct[]): string | 
       bestCount = count;
     }
   }
-  return best;
+  if (best !== null) return best;
+  for (const store of stores) {
+    if (isRecommendationStoreId(store.id)) return store.id;
+  }
+  return null;
+}
+
+/** The rail asks the RPC only for a signed-in customer and a real store id. */
+export function shouldRequestRecommendations(
+  storeId: string | null,
+  userId: string | null,
+): boolean {
+  return userId !== null && isRecommendationStoreId(storeId);
 }
 
 /**

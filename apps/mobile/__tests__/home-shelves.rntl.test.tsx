@@ -87,7 +87,7 @@ test('no product appears in both a header shelf and the feed', async () => {
   const products = [milk, atta, apple, chips, biscuit, dal, soap, shampoo];
 
   const { result } = await renderHook(() =>
-    useHomeShelves(products, [milk], [atta], { items: [apple] }),
+    useHomeShelves(products, [milk], [atta], { items: [apple] }, []),
   );
 
   const shelves = result.current;
@@ -118,7 +118,9 @@ test('a catalogue whose every product is in a shelf still keeps a non-empty feed
   const biscuit = product({ product_id: 'biscuit', selling_price_paise: 3000 });
   const products = [chips, biscuit];
 
-  const { result } = await renderHook(() => useHomeShelves(products, [], [], { items: [] }));
+  const { result } = await renderHook(() =>
+    useHomeShelves(products, [], [], { items: [] }, []),
+  );
   const feed = feedAfterShelves(products, result.current.railIds);
 
   expect(feed.length).toBeGreaterThan(0);

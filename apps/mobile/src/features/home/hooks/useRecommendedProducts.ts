@@ -9,10 +9,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import { buildRecommendedRail, primaryStoreId, RECOMMENDED_FETCH_LIMIT } from '../recommended';
+import {
+  buildRecommendedRail,
+  recommendationStoreId,
+  shouldRequestRecommendations,
+  RECOMMENDED_FETCH_LIMIT,
+} from '../recommended';
 
 export function useRecommendedProducts(input: {
   products: readonly CatalogueProduct[];
+  /** Live store rows; a real UUID is picked from these for the master feed. */
+  stores: readonly { id: string }[];
   /** Null for a guest — the RPC is authenticated-only, so it is not called. */
   userId: string | null;
   /** Rails rendered above this one; their ids are excluded from the result. */
@@ -20,8 +27,8 @@ export function useRecommendedProducts(input: {
   buyAgainProducts: readonly CatalogueProduct[];
   freshRailItems: readonly CatalogueProduct[];
 }): CatalogueProduct[] {
-  const { products, userId, breakfastProducts, buyAgainProducts, freshRailItems } = input;
-  const storeId = useMemo(() => primaryStoreId(products), [products]);
+  const { products, stores, userId, breakfastProducts, buyAgainProducts, freshRailItems } = input;
+  const storeId = useMemo(() => recommendationStoreId(products, stores), [products, stores]);
   const [rows, setRows] = useState<unknown>([]);
   const excludeIds = useMemo(() => {
     const ids = new Set<string>();
@@ -31,7 +38,7 @@ export function useRecommendedProducts(input: {
     return ids;
   }, [breakfastProducts, buyAgainProducts, freshRailItems]);
 
-  const enabled = storeId !== null && userId !== null;
+  const enabled = shouldRequestRecommendations(storeId, userId);
 
   useEffect(() => {
     if (!enabled || storeId === null || !isSupabaseConfigured()) return;

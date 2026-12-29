@@ -243,7 +243,7 @@ export const CustomerHomeScreen: React.FC = () => {
   const freshRail = useMemo(() => buildFreshRail(products), [products]);
 
   /* Header shelves + the ids they show, so the feed below never repeats them. */
-  const shelves = useHomeShelves(products, breakfastProducts, buyAgainProducts, freshRail);
+  const shelves = useHomeShelves(products, breakfastProducts, buyAgainProducts, freshRail, nearbyStores);
   const { under99Products, essentialsProducts, recentlyViewedProducts, railIds } = shelves;
 
   // SearchBar dataset — pure builder in features/home/searchSuggestions.ts so the

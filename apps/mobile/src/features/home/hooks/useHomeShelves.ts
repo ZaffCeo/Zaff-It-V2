@@ -23,11 +23,13 @@ export function useHomeShelves(
   breakfastProducts: CatalogueProduct[],
   buyAgainProducts: CatalogueProduct[],
   freshRail: { items: CatalogueProduct[] },
+  stores: readonly { id: string }[],
 ): HomeShelvesWithRecommended {
   const recentlyViewed = useAppStore((s) => s.recentlyViewed);
   const userId = useAppStore((s) => s.userId);
   const recommendedProducts = useRecommendedProducts({
     products,
+    stores,
     userId,
     breakfastProducts,
     buyAgainProducts,
