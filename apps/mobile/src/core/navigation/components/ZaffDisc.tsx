@@ -162,7 +162,10 @@ export function ZaffDisc({
   const goldScale = hubProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.7] });
   const closedOpacity = hubProgress.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
   const closedScale = hubProgress.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
-  const closedRotate = hubProgress.interpolate({ inputRange: [0, 1], outputRange: ['-45deg', '0deg'] });
+  const closedRotate = hubProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['-45deg', '0deg'],
+  });
 
   /* The warm variant: dark gradient, gold ring and gold mark. */
   const gradient = tone === 'ink' ? INK_GRADIENT : DISC_GRADIENT;
@@ -187,15 +190,15 @@ export function ZaffDisc({
           hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
           style={[styles.disc, { borderColor: ringColor }]}
         >
-        <LinearGradient
-          colors={[...gradient]}
-          locations={[...DISC_GRADIENT_STOPS]}
-          start={{ x: 0.15, y: 0 }}
-          end={{ x: 0.9, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
+          <LinearGradient
+            colors={[...gradient]}
+            locations={[...DISC_GRADIENT_STOPS]}
+            start={{ x: 0.15, y: 0 }}
+            end={{ x: 0.9, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
 
-        {/*
+          {/*
           The specular highlight.
 
           A crisp band across the top third rather than a soft sweep: on a 62dp
@@ -203,31 +206,36 @@ export function ZaffDisc({
           catching light, which is what "3D sculpted" means here. The old sweep
           covered half the face at 0.42 and made the gold look foggy.
         */}
-        <LinearGradient
-          /*
-           * Specular band, per material — see `DISC_SPECULAR_*` in `dockTheme`.
-           * At the gold strength the ink button lifts to a mid green-grey and
-           * stops reading as the dark object the brief asks for.
-           */
-          colors={[...(tone === 'ink' ? DISC_SPECULAR_INK : DISC_SPECULAR_GOLD)]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 0.45 }}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
+          <LinearGradient
+            /*
+             * Specular band, per material — see `DISC_SPECULAR_*` in `dockTheme`.
+             * At the gold strength the ink button lifts to a mid green-grey and
+             * stops reading as the dark object the brief asks for.
+             */
+            colors={[...(tone === 'ink' ? DISC_SPECULAR_INK : DISC_SPECULAR_GOLD)]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 0.45 }}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
 
-        <View style={styles.content} pointerEvents="none">
-          <ZaffDiscMark size={24} color={markColor} />
-          <Text style={styles.wordmark} allowFontScaling={false}>
-            ZAFF
-          </Text>
-        </View>
-      </Pressable>
+          <View style={styles.content} pointerEvents="none">
+            <ZaffDiscMark size={24} color={markColor} />
+            <Text style={styles.wordmark} allowFontScaling={false}>
+              ZAFF
+            </Text>
+          </View>
+        </Pressable>
       </Animated.View>
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
-          { alignItems: 'center', justifyContent: 'center', opacity: closedOpacity, transform: [{ scale: closedScale }, { rotate: closedRotate }] },
+          {
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: closedOpacity,
+            transform: [{ scale: closedScale }, { rotate: closedRotate }],
+          },
         ]}
         pointerEvents={hubOpen ? 'auto' : 'none'}
       >

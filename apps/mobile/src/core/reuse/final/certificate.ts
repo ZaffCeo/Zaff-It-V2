@@ -16,13 +16,7 @@ export const CERT_VALUE_THRESHOLD_PAISE = 1000000; // ₹10,000
 
 export type CertTier = 'low' | 'high';
 
-export type CertStatus =
-  | 'requested'
-  | 'assigned'
-  | 'inspected'
-  | 'issued'
-  | 'rejected'
-  | 'expired';
+export type CertStatus = 'requested' | 'assigned' | 'inspected' | 'issued' | 'rejected' | 'expired';
 
 export const CERT_STATUSES: readonly CertStatus[] = [
   'requested',
@@ -52,12 +46,7 @@ export function isCertifiableCategory(slug: string | null | undefined): boolean 
 }
 
 export type CertEligibilityReason =
-  | 'sign_in'
-  | 'not_owner'
-  | 'not_electronics'
-  | 'already_certified'
-  | 'closed'
-  | null;
+  'sign_in' | 'not_owner' | 'not_electronics' | 'already_certified' | 'closed' | null;
 
 /** May this user apply for a certificate on this listing? */
 export function canApplyForCertificate(

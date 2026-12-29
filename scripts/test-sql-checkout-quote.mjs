@@ -838,7 +838,6 @@ check(
   JSON.stringify(drift.rows),
 );
 
-
 /* ------------------------------------------- 209 tiers + 227 zone (255) */
 /*
  * Executable guard for a real regression: 227 re-issued compute_checkout_pricing

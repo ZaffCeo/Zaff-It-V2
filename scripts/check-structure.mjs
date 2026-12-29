@@ -333,7 +333,7 @@ const HEX_BUDGET = {
    * `rgba()` of the shell's own ink. Budget 3 so a fourth colour has to be argued
    * for rather than typed.
    */
-  'core/cart/pill/pillTheme.ts': 2,
+  'core/cart/pill/pillTheme.ts': 1,
   /*
    * The smart search system's palette, in one file per surface.
    *

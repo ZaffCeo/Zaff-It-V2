@@ -284,8 +284,7 @@ async function assertLoginPhoneInput(page, failures) {
   if (!(await clickWhenReady('[aria-label^="Sign in or create account"]', 'sign-in button')))
     return;
   await sleep(1_500);
-  if (!(await clickWhenReady('[aria-label="Continue with OTP"]', 'Continue with OTP')))
-    return;
+  if (!(await clickWhenReady('[aria-label="Continue with OTP"]', 'Continue with OTP'))) return;
   await sleep(1_000);
 
   const input = await page
@@ -334,7 +333,13 @@ async function assertLoginPhoneInput(page, failures) {
       })
       .sort((a, b) => b.w - a.w);
     return {
-      row: { left: rr.left, right: rr.right, top: rr.top, bottom: rr.bottom, w: Math.round(rr.width) },
+      row: {
+        left: rr.left,
+        right: rr.right,
+        top: rr.top,
+        bottom: rr.bottom,
+        w: Math.round(rr.width),
+      },
       input: {
         left: ir.left,
         right: ir.right,
