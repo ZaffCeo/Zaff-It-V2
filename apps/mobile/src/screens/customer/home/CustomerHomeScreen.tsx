@@ -56,11 +56,9 @@ import {
 } from '@/features/home/catalogueLoader';
 import { shouldShowEmptyShelf } from '@/features/home/shelfState';
 import { styles } from '@/features/home/homeStyles';
-import { CartPreviewSheet } from './CartPreviewSheet';
+import { HomeOverlays } from './HomeOverlays';
 import { ParchiSheet } from './ParchiSheet';
 import { HomeHeader } from '@/features/home/components/HomeHeader';
-import { BackToTopButton } from '@/features/home/components/BackToTopButton';
-import { HomeToast } from '@/features/home/components/HomeToast';
 import { NATIVE_LIST_TUNING, WEB_LIST_TUNING } from '@/features/home/homeListTuning';
 import { useListScrollToTop } from '@/core/motion/useListScrollToTop';
 import { useScrollActivity } from '@/core/motion/useScrollActivity';
@@ -243,7 +241,13 @@ export const CustomerHomeScreen: React.FC = () => {
   const freshRail = useMemo(() => buildFreshRail(products), [products]);
 
   /* Header shelves + the ids they show, so the feed below never repeats them. */
-  const shelves = useHomeShelves(products, breakfastProducts, buyAgainProducts, freshRail);
+  const shelves = useHomeShelves(
+    products,
+    breakfastProducts,
+    buyAgainProducts,
+    freshRail,
+    nearbyStores,
+  );
   const { under99Products, essentialsProducts, recentlyViewedProducts, railIds } = shelves;
 
   // SearchBar dataset — pure builder in features/home/searchSuggestions.ts so the
@@ -742,30 +746,6 @@ export const CustomerHomeScreen: React.FC = () => {
         <FlashList {...listProps} ref={flashRef} />
       )}
 
-      {/*
-        Cart preview — a fast look, not the cart.
-
-        Tapping the compact pill used to jump straight to the CartTab, which is a
-        full page navigation for what is usually a glance ("what did I add? what
-        is it costing me?"). This sheet answers those two questions in place and
-        leaves the real cart one tap away at the bottom.
-      */}
-      {/*
-        The way back up. Above the dock, below the sheets: the sheets are modal and
-        take the whole screen when open, so a control that floated over them would be
-        a button on top of a dialog.
-      */}
-      <BackToTopButton
-        visible={scrollActivity.showBackToTop}
-        label={t.homeBackToTop}
-        bottomOffset={bottomBarHeight + (cartItems.length > 0 ? 72 : 0)}
-        onPress={scrollToTop}
-      />
-
-      {/* Home toast — real action feedback */}
-      <HomeToast message={homeToast} />
-
-      {/* Parchi / WhatsApp list modal — paste list, match catalogue, add to basket */}
       <ParchiSheet
         open={parchiOpen}
         onClose={closeParchi}
@@ -787,20 +767,27 @@ export const CustomerHomeScreen: React.FC = () => {
         t={t}
       />
 
-      <CartPreviewSheet
-        visible={cartPreviewOpen}
-        onClose={() => setCartPreviewOpen(false)}
-        onViewCart={() => {
-          setCartPreviewOpen(false);
-          navigation.navigate('CartTab');
+      <HomeOverlays
+        showBackToTop={scrollActivity.showBackToTop}
+        backToTopLabel={t.homeBackToTop}
+        backToTopBottomOffset={bottomBarHeight + (cartItems.length > 0 ? 72 : 0)}
+        onScrollToTop={scrollToTop}
+        toastMessage={homeToast}
+        cartPreview={{
+          visible: cartPreviewOpen,
+          onClose: () => setCartPreviewOpen(false),
+          onViewCart: () => {
+            setCartPreviewOpen(false);
+            navigation.navigate('CartTab');
+          },
+          items: cartItems,
+          totalCount,
+          grandTotalPaise: totals.grandTotalPaise,
+          remainingForFreePaise,
+          freeDeliveryProgress: cartGoal.progress,
+          labels: { itemsInCart: t.itemsInCart, viewCartBtn: t.viewCartBtn },
+          surface,
         }}
-        items={cartItems}
-        totalCount={totalCount}
-        grandTotalPaise={totals.grandTotalPaise}
-        remainingForFreePaise={remainingForFreePaise}
-        freeDeliveryProgress={cartGoal.progress}
-        labels={{ itemsInCart: t.itemsInCart, viewCartBtn: t.viewCartBtn }}
-        surface={surface}
       />
     </SafeAreaView>
   );

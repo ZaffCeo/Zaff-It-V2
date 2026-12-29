@@ -28,6 +28,7 @@
  */
 
 import { parseDietary, type CatalogueProduct } from '@zaff-it/shared/types';
+import { isRecommendationStoreId } from './recommended.ts';
 
 /** The slice of the Supabase client this module needs — keeps it mockable. */
 export interface CatalogueClient {
@@ -536,46 +537,59 @@ export function mapCatalogueRows(
 ): CatalogueProduct[] {
   const rows = Array.isArray(rpcData) ? (rpcData as Array<Record<string, unknown>>) : [];
 
-  return rows.map((row) => ({
-    product_id: String(row.product_id),
-    store_id: primaryStore.id,
-    store_name: primaryStore.name,
-    name: String(row.name),
+  return rows.map((row) => {
     /*
-     * Empty when the RPC could not resolve a category, NOT `'Groceries'`.
-     *
-     * The old default was a quiet lie with a visible consequence: a product whose
-     * `categories` row is missing was labelled `Groceries`, which is not produce,
-     * not dairy, not breakfast — so `buildFreshRail` skipped it and every
-     * category rail on Home silently lost rows. The founder saw an empty Zaff
-     * Fresh rail with thirteen photographs sitting unused in the bundle.
-     *
-     * The contract is now honest: `''` means "the catalogue does not say", and the
-     * rails fall back to the product *name* (which is what `isMorningProduct` and
-     * `freshMatch` already do) instead of trusting a category we invented.
+     * A row may name the store that sells it (get_master_catalogue returns the
+     * house store since 258). Use that real id; the synthetic master placeholder
+     * and non-UUID fallback ids must never reach cart-preview or checkout.
      */
-    category_name: typeof row.category_name === 'string' ? row.category_name : '',
-    mrp_paise: toPaise(row.mrp_paise),
-    selling_price_paise: toPaise(row.selling_price_paise),
-    available_to_sell: toCount(row.available_to_sell),
-    unit_label: String(row.unit_label ?? '1 unit'),
-    // Zaff Kwick promise (founder rule) — live stores carry prep time, not ETA
-    // columns; render the 25-30 window when the store has none.
-    eta_min_minutes: primaryStore.eta_min_minutes ?? prepEta(primaryStore).min,
-    eta_max_minutes: primaryStore.eta_max_minutes ?? prepEta(primaryStore).max,
-    image_url: typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
-    /*
-     * Both RPCs have returned `brand` since 007 (store shelf) and 173 (master
-     * shelf) — the client simply never read it, so thirty tiles of Tata, Amul and
-     * Britannia rendered without the word that tells them apart. Empty, padded or
-     * non-string values become `null`; the card draws nothing rather than a blank
-     * eyebrow.
-     */
-    brand: typeof row.brand === 'string' && row.brand.trim() ? row.brand.trim() : null,
-    /* The RPCs do not carry `dietary` yet (see `dietLookup.ts`): read it when a
-     * future revision adds the column, otherwise `null` means "no mark". */
-    dietary: parseDietary(row.dietary),
-  }));
+    const rowStoreId = isRecommendationStoreId(row.store_id) ? row.store_id : null;
+    const rowStoreName =
+      rowStoreId !== null && typeof row.store_name === 'string' && row.store_name.trim()
+        ? row.store_name.trim()
+        : primaryStore.name;
+    return {
+      product_id: String(row.product_id),
+      store_id: rowStoreId ?? primaryStore.id,
+      store_name: rowStoreName,
+      name: String(row.name),
+      /*
+       * Empty when the RPC could not resolve a category, NOT `'Groceries'`.
+       *
+       * The old default was a quiet lie with a visible consequence: a product whose
+       * `categories` row is missing was labelled `Groceries`, which is not produce,
+       * not dairy, not breakfast — so `buildFreshRail` skipped it and every
+       * category rail on Home silently lost rows. The founder saw an empty Zaff
+       * Fresh rail with thirteen photographs sitting unused in the bundle.
+       *
+       * The contract is now honest: `''` means "the catalogue does not say", and the
+       * rails fall back to the product *name* (which is what `isMorningProduct` and
+       * `freshMatch` already do) instead of trusting a category we invented.
+       */
+      category_name: typeof row.category_name === 'string' ? row.category_name : '',
+      mrp_paise: toPaise(row.mrp_paise),
+      selling_price_paise: toPaise(row.selling_price_paise),
+      available_to_sell: toCount(row.available_to_sell),
+      unit_label: String(row.unit_label ?? '1 unit'),
+      // Zaff Kwick promise (founder rule) — live stores carry prep time, not ETA
+      // columns; render the 25-30 window when the store has none.
+      eta_min_minutes: primaryStore.eta_min_minutes ?? prepEta(primaryStore).min,
+      eta_max_minutes: primaryStore.eta_max_minutes ?? prepEta(primaryStore).max,
+      image_url:
+        typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
+      /*
+       * Both RPCs have returned `brand` since 007 (store shelf) and 173 (master
+       * shelf) — the client simply never read it, so thirty tiles of Tata, Amul and
+       * Britannia rendered without the word that tells them apart. Empty, padded or
+       * non-string values become `null`; the card draws nothing rather than a blank
+       * eyebrow.
+       */
+      brand: typeof row.brand === 'string' && row.brand.trim() ? row.brand.trim() : null,
+      /* The RPCs do not carry `dietary` yet (see `dietLookup.ts`): read it when a
+       * future revision adds the column, otherwise `null` means "no mark". */
+      dietary: parseDietary(row.dietary),
+    };
+  });
 }
 
 /** `true` when the loader gave up because a newer load started. */

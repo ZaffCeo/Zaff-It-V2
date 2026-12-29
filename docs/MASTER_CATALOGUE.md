@@ -38,6 +38,21 @@ sellers list their own stock; the screen asks for `'master'` today.
 That switch is what makes 200 sellers possible in a month: they pick from the same
 rows, so a Britannia Good Day card shows one photograph for every seller.
 
+### The house store sells the master catalogue (263)
+
+The house shopfront (`stores.is_house`, slug `zaff-fresh-godown`) is ZAFF-IT's own
+seller of record. `263_master_catalogue_house_shelf.sql` lists every active master
+SKU in that store with stock from `stock_default` (the house shelf is uncapped
+since 194), and `get_master_catalogue()` now returns the house store's `store_id`
+and `store_name`. The app uses that real id on every card, so cart preview,
+checkout and `get_recommended_products` get a store that exists. Before 263 the
+app stamped `00000000-0000-0000-0000-000000000001` on master cards, which no
+store row carried: checkout refused the basket with 404 NOT_FOUND and the
+recommendation rail was always empty. A trigger keeps the house listing's price,
+stock and active flag in step with the master row. Seller stores are untouched:
+when a seller lists products, the store-driven feed shows each seller's own id,
+and no partner (ReSha included) is special-cased.
+
 ### Growing the catalogue from Open Food Facts
 
 `scripts/catalogue/ingest-catalog.mjs` takes a curated CSV. `_off_candidates`

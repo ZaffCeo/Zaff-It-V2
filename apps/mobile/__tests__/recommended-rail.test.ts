@@ -13,15 +13,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildRecommendedRail,
-  primaryStoreId,
+  isRecommendationStoreId,
+  MASTER_CATALOGUE_STORE_ID,
+  recommendationStoreId,
+  shouldRequestRecommendations,
   RECOMMENDED_RAIL_LIMIT,
 } from '../src/features/home/recommended.ts';
 import { buildHomeShelves } from '../src/features/home/homeShelves.ts';
 
+const STORE_A = '13000000-0000-4000-8000-000000000002';
+const STORE_B = 'c8c61c83-c84b-4522-a6e4-ddd8361b0137';
+const MASTER = MASTER_CATALOGUE_STORE_ID;
+
 const product = (id: string, over: Record<string, unknown> = {}) =>
   ({
     product_id: id,
-    store_id: 's1',
+    store_id: STORE_A,
     store_name: 'Store',
     name: `Product ${id}`,
     category_name: 'Groceries',
@@ -35,15 +42,51 @@ const product = (id: string, over: Record<string, unknown> = {}) =>
 
 const row = (id: string) => ({ product_id: id, score: 3, repeat_purchase: true });
 
-test('the rail is asked about the store that owns most of the loaded products', () => {
+test('the rail is asked about the real store that owns most of the loaded products', () => {
   const products = [
-    product('a', { store_id: 's1' }),
-    product('b', { store_id: 's2' }),
-    product('c', { store_id: 's2' }),
-    product('d', { store_id: 's2' }),
+    product('a', { store_id: STORE_A }),
+    product('b', { store_id: STORE_B }),
+    product('c', { store_id: STORE_B }),
+    product('d', { store_id: STORE_B }),
   ];
-  assert.equal(primaryStoreId(products), 's2');
-  assert.equal(primaryStoreId([]), null);
+  assert.equal(recommendationStoreId(products, []), STORE_B);
+  assert.equal(recommendationStoreId([], []), null);
+});
+
+test('the master-catalogue placeholder id and non-UUID fallback ids are never sent', () => {
+  assert.equal(isRecommendationStoreId(MASTER), false);
+  assert.equal(isRecommendationStoreId('str_zaff_fresh_godown'), false);
+  assert.equal(isRecommendationStoreId(''), false);
+  assert.equal(isRecommendationStoreId(STORE_A), true);
+
+  const masterFeed = [product('a', { store_id: MASTER }), product('b', { store_id: MASTER })];
+  assert.equal(recommendationStoreId(masterFeed, []), null, 'no live store yet: no call');
+  assert.equal(
+    recommendationStoreId(masterFeed, [{ id: 'str_zaff_fresh_godown' }, { id: STORE_A }]),
+    STORE_A,
+    'the first real store from the live list is used for the master feed',
+  );
+  assert.equal(
+    recommendationStoreId(masterFeed, [{ id: 'str_zaff_fresh_godown' }]),
+    null,
+    'fallback stores are non-UUID and never reach the RPC',
+  );
+  assert.equal(
+    recommendationStoreId(
+      [product('a', { store_id: MASTER }), product('b', { store_id: STORE_B })],
+      [{ id: STORE_A }],
+    ),
+    STORE_B,
+    'a real product store beats the store list',
+  );
+});
+
+test('the RPC is requested only for a signed-in customer and a real store', () => {
+  assert.equal(shouldRequestRecommendations(STORE_A, 'user-1'), true);
+  assert.equal(shouldRequestRecommendations(STORE_A, null), false, 'guest');
+  assert.equal(shouldRequestRecommendations(null, 'user-1'), false, 'no real store');
+  assert.equal(shouldRequestRecommendations('str_zaff_fresh_godown', 'user-1'), false);
+  assert.equal(shouldRequestRecommendations(MASTER, 'user-1'), false);
 });
 
 test('recommendations resolve against the live catalogue, in server order', () => {
