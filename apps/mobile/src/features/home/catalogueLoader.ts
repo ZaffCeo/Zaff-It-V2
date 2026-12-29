@@ -140,15 +140,20 @@ export interface LoadOptions {
    * Where the shelves come from.
    *
    *  - `'master'` — the catalogue ZAFF-IT sells itself (`get_master_catalogue`).
-   *    This is the pilot: there are no seller shelves yet, and a store-driven
-   *    feed is capped at 30 SKUs per shop, so the app could only ever show the
-   *    first ninety SKUs we wrote no matter how many hundred the catalogue holds.
-   *  - `'store'`  — the per-shop merge described below. Still the correct model
-   *    once sellers list their own stock, and the default so nothing that has
-   *    not been migrated to master changes behaviour.
+   *  - `'store'`  — the per-shop merge described below (no master catalogue).
+   *  - `'market'` — the home feed once sellers onboard: the master catalogue
+   *    (sold by the house store) plus every active seller store's listings,
+   *    merged so one product is one card carrying the best offer's real store
+   *    id. Home uses this via `HOME_FEED_SOURCE`.
    */
-  source?: 'master' | 'store';
+  source?: 'master' | 'store' | 'market';
 }
+
+/** What the home screen and its paging hook both ask for — keep them equal. */
+export const HOME_FEED_SOURCE = 'market' as const;
+
+/** How many seller stores the marketplace feed reads in one page. */
+export const MARKET_STORE_LIMIT = 50;
 
 /** What the feed says the shop is, when the shop is us. */
 const MASTER_STORE = {
@@ -204,11 +209,20 @@ export async function loadCatalogue(
 ): Promise<CatalogueResult | typeof ABORTED> {
   const {
     isCancelled = () => false,
-    storeLimit = 5,
+    storeLimit,
     limit = HOME_PAGE_SIZE,
     offset = 0,
     source = 'store',
   } = options;
+
+  if (source === 'market') {
+    return loadMarketCatalogue(client, {
+      isCancelled,
+      storeLimit: storeLimit ?? MARKET_STORE_LIMIT,
+      limit,
+      offset,
+    });
+  }
 
   /*
    * ── The master catalogue is the pilot's shelf ──────────────────────────────
@@ -247,7 +261,7 @@ export async function loadCatalogue(
     .from('stores')
     .select('id, name, is_open, prep_time_minutes, min_order_paise')
     .eq('is_active', true)
-    .limit(storeLimit);
+    .limit(storeLimit ?? 5);
 
   if (isCancelled()) return ABORTED;
   if (storesError) return { kind: 'error', ...describeFailure(storesError.message) };
@@ -362,6 +376,103 @@ export async function loadCatalogue(
      * already on screen (`useCataloguePaging` filters by loaded ids), so a repeat
      * costs a request, not a duplicate card.
      */
+    nextOffset: failures === 0 ? offset + limit : offset,
+  };
+}
+
+/**
+ * The marketplace home feed: master catalogue + active seller listings.
+ *
+ * `get_master_catalogue` is ZAFF-IT's own shelf (the house store sells it since
+ * 258). A seller's products live in that seller's `store_products` and are read
+ * with `get_store_catalogue(store.id)`, so every seller row carries the seller's
+ * real store id. The house store is skipped in the per-store loop — the master
+ * call already covers its shelf — and demo stores are skipped too.
+ *
+ * One product sold by two shops is one card: `beats` picks the offer, and the
+ * card carries the winner's store id, which is the store the cart and checkout
+ * then quote. Master rows carry the house store id from the RPC since 258; if a
+ * row has none yet the placeholder stays, and 258 must be applied before sellers
+ * go live.
+ */
+async function loadMarketCatalogue(
+  client: CatalogueClient,
+  opts: { isCancelled: () => boolean; storeLimit: number; limit: number; offset: number },
+): Promise<CatalogueResult | typeof ABORTED> {
+  const { isCancelled, storeLimit, limit, offset } = opts;
+  let failures = 0;
+  let lastErrorMessage: string | null = null;
+
+  const masterRes = await client.rpc('get_master_catalogue', {
+    p_category_id: null,
+    p_search: null,
+    p_limit: limit,
+    p_offset: offset,
+  });
+  if (isCancelled()) return ABORTED;
+  const masterRows = masterRes.error ? [] : mapCatalogueRows(masterRes.data, MASTER_STORE);
+  if (masterRes.error) {
+    failures += 1;
+    lastErrorMessage = masterRes.error.message;
+  }
+
+  type MarketStore = StoreRow & { is_house?: boolean; is_demo?: boolean };
+  const { data: storesData, error: storesError } = await client
+    .from('stores')
+    .select('id, name, is_open, prep_time_minutes, min_order_paise, is_house, is_demo')
+    .eq('is_active', true)
+    .order('id')
+    .limit(storeLimit);
+  if (isCancelled()) return ABORTED;
+  if (storesError) {
+    failures += 1;
+    lastErrorMessage = storesError.message;
+  }
+  const sellerStores = ((storesData ?? []) as MarketStore[]).filter(
+    (store) => store.is_house !== true && store.is_demo !== true,
+  );
+
+  const sellerRows: CatalogueProduct[] = [];
+  let sellerFullPage = false;
+  for (const store of sellerStores) {
+    const { data, error } = await client.rpc('get_store_catalogue', {
+      p_store_id: store.id,
+      p_category_id: null,
+      p_search: null,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (isCancelled()) return ABORTED;
+    if (error) {
+      failures += 1;
+      lastErrorMessage = error.message;
+      continue;
+    }
+    const rows = mapCatalogueRows(data, store);
+    if (rows.length >= limit) sellerFullPage = true;
+    sellerRows.push(...rows);
+  }
+
+  if (masterRows.length === 0 && sellerRows.length === 0 && failures > 0) {
+    return { kind: 'error', ...describeFailure(lastErrorMessage ?? 'all-sources-failed') };
+  }
+
+  const best = new Map<string, CatalogueProduct>();
+  for (const product of [...masterRows, ...sellerRows]) {
+    const existing = best.get(product.product_id);
+    if (!existing || beats(product, existing)) best.set(product.product_id, product);
+  }
+  const products = [...best.values()].sort(freshFirst);
+  if (products.length === 0 && offset === 0) return { kind: 'empty', reason: 'no-items' };
+
+  return {
+    kind: 'ready',
+    products,
+    storeName:
+      sellerStores.length === 0
+        ? MASTER_STORE.name
+        : `${sellerStores.length + 1} stores in Makrana`,
+    hasMore: failures > 0 || masterRows.length >= limit || sellerFullPage,
     nextOffset: failures === 0 ? offset + limit : offset,
   };
 }

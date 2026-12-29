@@ -27,7 +27,12 @@
 import { useCallback, useRef, useState } from 'react';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
-import { HOME_PAGE_SIZE, loadCatalogue, wasAborted } from '@/features/home/catalogueLoader';
+import {
+  HOME_FEED_SOURCE,
+  HOME_PAGE_SIZE,
+  loadCatalogue,
+  wasAborted,
+} from '@/features/home/catalogueLoader';
 
 export interface UseCataloguePagingArgs {
   /**
@@ -88,7 +93,7 @@ export function useCataloguePaging({
         /* Must match the first page, or page 2 would come from a different
          * shelf than page 1 — the cursor is an offset into one catalogue. Both
          * sides read `HOME_PAGE_SIZE` for the same reason. */
-        source: 'master',
+        source: HOME_FEED_SOURCE,
         limit: HOME_PAGE_SIZE,
       });
       if (wasAborted(result)) return;

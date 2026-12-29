@@ -33,7 +33,13 @@ so the home feed reads `catalogue_master` through `get_master_catalogue()` — o
 call, every active SKU, no per-store merge and no 30-SKU ceiling. The store-driven
 path (`get_store_catalogue()`, merged across shops, best offer per product) is
 still in the loader behind `source: 'store'`, because that is the model once
-sellers list their own stock; the screen asks for `'master'` today.
+sellers list their own stock. Home now asks for `source: 'market'`
+(`HOME_FEED_SOURCE`): the master catalogue plus every active non-house,
+non-demo seller store's listings, merged so one product is one card carrying
+the winning offer's real store id. A seller listing therefore reaches Home as
+soon as it is in `store_products`, and the cart and checkout quote that same
+store. The first-page load and the paging hook both use the same constant, so
+they cannot read different shelves.
 
 That switch is what makes 200 sellers possible in a month: they pick from the same
 rows, so a Britannia Good Day card shows one photograph for every seller.
