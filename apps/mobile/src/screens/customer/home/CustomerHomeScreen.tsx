@@ -50,6 +50,7 @@ import { useCataloguePaging } from '@/features/home/hooks/useCataloguePaging';
 import { useZaffAds } from '@/features/home/hooks/useZaffAds';
 import { FeedSlotView } from '@/features/home/components/FeedSlotView';
 import {
+  HOME_FEED_SOURCE,
   HOME_PAGE_SIZE,
   loadCatalogue as loadCatalogueFromClient,
   wasAborted,
@@ -241,13 +242,8 @@ export const CustomerHomeScreen: React.FC = () => {
   const freshRail = useMemo(() => buildFreshRail(products), [products]);
 
   /* Header shelves + the ids they show, so the feed below never repeats them. */
-  const shelves = useHomeShelves(
-    products,
-    breakfastProducts,
-    buyAgainProducts,
-    freshRail,
-    nearbyStores,
-  );
+  const stores = nearbyStores;
+  const shelves = useHomeShelves(products, breakfastProducts, buyAgainProducts, freshRail, stores);
   const { under99Products, essentialsProducts, recentlyViewedProducts, railIds } = shelves;
 
   // SearchBar dataset — pure builder in features/home/searchSuggestions.ts so the
@@ -326,12 +322,10 @@ export const CustomerHomeScreen: React.FC = () => {
     }, 12_000);
 
     try {
-      /* The pilot's shelf is the master catalogue: ZAFF-IT is the seller of
-       * record until sellers list their own stock, and a store-driven feed is
-       * capped at 30 SKUs per shop. */
+      /* Market feed: the master catalogue (house store) plus seller listings. */
       const result = await loadCatalogueFromClient(supabase, {
         isCancelled,
-        source: 'master',
+        source: HOME_FEED_SOURCE,
         limit: HOME_PAGE_SIZE,
       });
       if (wasAborted(result)) return;

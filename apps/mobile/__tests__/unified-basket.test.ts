@@ -105,3 +105,36 @@ test('one shop in the basket is one pack, not a special case', () => {
 test('an empty basket has no packs', () => {
   assert.deepEqual(groupCartByStore([]), []);
 });
+
+test('a seller product keeps its seller store from card to cart to checkout', () => {
+  const HOUSE = 'c8c61c83-c84b-4522-a6e4-ddd8361b0137';
+  const SELLER = '13000000-0000-4000-8000-000000000002';
+
+  /* The card hands the cart the catalogue row's own store_id and store_name. */
+  const home = read('screens/customer/home/CustomerHomeScreen.tsx');
+  const addItem = home.slice(home.indexOf('const handleAddItem'));
+  const addBody = addItem.slice(0, addItem.indexOf('const toggleWishlist'));
+  assert.ok(addBody.includes('storeId: item.store_id'), 'the cart line lost the card store id');
+  assert.ok(
+    addBody.includes('storeName: item.store_name'),
+    'the cart line lost the card store name',
+  );
+
+  /* The cart groups by that id and the checkout places each pack with its own store. */
+  const cart = read('screens/customer/cart/CartCheckoutScreen.tsx');
+  assert.ok(cart.includes('storeId: group.storeId'), 'checkout no longer places the pack store');
+  assert.ok(cart.includes('p_store_id: cartStoreId'), 'preview no longer quotes the cart store');
+  assert.ok(cart.includes('store_id: cartStoreId'), 'preview payload lost the cart store id');
+
+  /* Pure split: seller alone is one pack; seller + house is two packs, each its own store. */
+  const single = groupCartByStore([line(SELLER, 'abaya', 149000)]);
+  assert.deepEqual(
+    single.map((g) => g.storeId),
+    [SELLER],
+  );
+  const split = groupCartByStore([line(SELLER, 'abaya', 149000), line(HOUSE, 'atta', 4500)]);
+  assert.deepEqual(
+    split.map((g) => g.storeId),
+    [SELLER, HOUSE],
+  );
+});
