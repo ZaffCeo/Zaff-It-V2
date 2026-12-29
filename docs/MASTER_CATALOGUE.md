@@ -122,10 +122,12 @@ own unbranded art or Open Food Facts photos — no stock preview remains (replac
 plates are Commons, Free or Own; the ten old stock previews were replaced on
 2026-12-22 (see `docs/catalogue-image-sources.md`).
 
-The seven ReSha own-brand SKUs (abaya, burqa, ethnic suit, naqab, soaps, NOOR
-cream) and Makrana Bakery bread have no picture at all, by choice: a stock abaya
-under "Emerald Abaya" is the same defect as Amul Gold showing Amul Masti Dahi.
-They need the founder's own photographs.
+The seven ReSha SKUs (abaya, burqa, ethnic suit, naqab, soaps, NOOR cream),
+Dettol 125 g and Makrana Bakery bread had no picture at all, by choice: a stock
+abaya under "Emerald Abaya" is the same defect as Amul Gold showing Amul Masti
+Dahi. Since round 59 (migration 256) each carries an own unbranded art plate —
+the same class as Colgate and Surf Excel — and still waits for the merchant's
+own photograph; see docs/catalogue-image-sources.md.
 
 ## Regenerating the cutouts
 

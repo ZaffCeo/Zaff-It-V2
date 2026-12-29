@@ -82,6 +82,13 @@ const INTERNAL_ONLY = new Set([
   // anybody with the public key could read and write. It is deny-all now, kept
   // rather than dropped (dropping is irreversible and closes nothing further).
   '_img_probe2',
+  // 254/257: the ReUse certificate, inspector and revenue-ledger rows. Written
+  // and read only through the SECURITY DEFINER reuse_* RPCs; 257 (and the revoke
+  // lines now in 254) take the default client grants away, so deny-all is the
+  // whole lock. A client query against any of them must stay impossible.
+  'reuse_inspectors',
+  'reuse_certificates',
+  'reuse_revenue_ledger',
 ]);
 
 const files = readdirSync(DIR)
