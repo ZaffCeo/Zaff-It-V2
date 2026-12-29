@@ -82,7 +82,7 @@ Facts `.full.jpg` — **OFF** class, 30 SKUs.
 | Sprite 750 ml        | own unbranded pack art (AI-generated, no label) | Own   |
 | Fanta Orange 750 ml  | own unbranded pack art (AI-generated, no label) | Own   |
 | Maaza Mango 600 ml   | own unbranded pack art (AI-generated, no label) | Own   |
-| Sting Energy 250 ml  | Open Food Facts, barcode 8902080495023          | OFF   |
+| Sting Energy 250 ml  | own unbranded pack art (AI-generated, no label) | Own   |
 | Coca-Cola Can 330 ml | own unbranded pack art (AI-generated, no label) | Own   |
 | Pepsi Can 330 ml     | own unbranded pack art (AI-generated, no label) | Own   |
 | Sprite Can 330 ml    | own unbranded pack art (AI-generated, no label) | Own   |
@@ -93,7 +93,7 @@ Facts `.full.jpg` — **OFF** class, 30 SKUs.
 | Kinley 1 L           | own unbranded pack art (AI-generated, no label) | Own   |
 
 Open Food Facts photos are ODbL / CC BY-SA 3.0 and need attribution ("Open Food
-Facts contributors"), recorded per file in CREDITS.json. The reason only four of
+Facts contributors"), recorded per file in CREDITS.json. The reason only three of
 the 26 kept a real pack photo: the rest of the OFF hits were shelf or hand-held
 shots, a wrong variant (Pepsi Max for Pepsi, Fortune Soya Life for Sunlite), or
 had no exact-pack record at all (Colgate Strong Teeth 200 g, Lay's 52 g). An
@@ -130,6 +130,37 @@ as Colgate, Surf Excel, Lay's and the other own-art packs above. Recorded in
 These are illustrations of the product, not photographs of the actual stock.
 When the founder or the merchant supplies a real photo, swap the file and
 update its `CREDITS.json` record; the SQL marker does not change.
+
+## Eight drinks rows with no remote photo (round 60)
+
+Eight `catalogue_master` rows still carried `art_source = 'photo'` with
+`image_url = null` in December 2026. Migration 170 seeded them that way. No new
+remote URL is needed: each row already has a 640 px bundled plate in
+`assets/catalogue-drinks`, and `packMatch()` (`packArtIndex.ts`) matches the live
+product name to that plate (checked 2026-12-29). `thumbPlan()` therefore draws
+the bundled plate while `image_url` stays null.
+
+`255_catalogue_image_fixes.sql` sets `art_source = 'cutout'` for all eight (the
+same marker it uses for the other bundled rows). That migration is still
+pending on production. No separate migration is needed for these rows.
+
+| SKU              | Live name                    | Bundled file                                   | Art     |
+| ---------------- | ---------------------------- | ---------------------------------------------- | ------- |
+| `BEV-COKE-750`   | Coca-Cola 750 ml             | `catalogue-drinks/coca-cola-750ml.webp`        | Own     |
+| `BEV-PEPSI-750`  | Pepsi 750 ml                 | `catalogue-drinks/pepsi-750ml.webp`            | Own     |
+| `BEV-SPRITE-750` | Sprite 750 ml                | `catalogue-drinks/sprite-750ml.webp`           | Own     |
+| `BEV-FANTA-750`  | Fanta Orange 750 ml          | `catalogue-drinks/fanta-750ml.webp`            | Own     |
+| `BEV-MAAZA-600`  | Maaza Mango 600 ml           | `catalogue-drinks/maaza-600ml.webp`            | Own     |
+| `BEV-BISLERI-1L` | Bisleri Mineral Water 1 L    | `catalogue-drinks/bisleri-1l.webp`             | Own     |
+| `BEV-KINLEY-1L`  | Kinley Drinking Water 1 L    | `catalogue-drinks/kinley-1l.webp`              | Own     |
+| `BEV-STING-250`  | Sting Energy 250 ml          | `catalogue-drinks/sting-250ml.webp`            | Own     |
+
+Real Open Food Facts photos exist for seven of them (barcodes 8901764012273,
+8902080104055, 8901764032271, 8901764022272, 8901764092206, 8906017290040,
+8901764082405), but all are hand-held or shelf shots, so 255 does not use them.
+The exact-barcode OFF photo for Sting (8902080000227) is also a hand-held shot.
+The Sting plate was an OFF can photo from barcode 8902080495023 while the SKU is
+the 250 ml PET bottle, so it is now own unbranded bottle art (CREDITS.json).
 
 ## Campa — 13 SKUs, 150 ml → 2 L (round 57)
 

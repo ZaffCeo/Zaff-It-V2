@@ -30,11 +30,13 @@ pack for "Snacks & Namkeen", a Surf Excel pack for "Home & Cleaning", Pepsi and
 Tata Tea for "Drinks & Chai", and an unbranded-but-real JBL-style case for
 "Zaff Tech & Gadgets".
 
-**Resolved 2026-12-28:** all 26 images were replaced. 22 are now own unbranded
-pack art (no third-party packaging, no logos or text). 4 keep a real pack photo
-under an Open Food Facts licence (Toor Dal 8904043926216, Sting 250 ml
-8902080495023, Real Mixed Fruit 1 L 4796008920049, Tropicana Orange 1 L
-8902080013029) — ODbL / CC BY-SA 3.0, attributed to Open Food Facts contributors.
+**Resolved 2026-12-28:** all 26 images were replaced. 23 are now own unbranded
+pack art (no third-party packaging, no logos or text). 3 keep a real pack photo
+under an Open Food Facts licence (Toor Dal 8904043926216, Real Mixed Fruit 1 L
+4796008920049, Tropicana Orange 1 L 8902080013029) — ODbL / CC BY-SA 3.0,
+attributed to Open Food Facts contributors. The Sting plate was switched to own
+unbranded bottle art on 2026-12-29: the OFF photo was a 250 ml can from another
+barcode, while the SKU is the 250 ml PET bottle (8902080000227).
 Every entry is recorded in `apps/mobile/assets/catalogue/CREDITS.json`, and
 `apps/mobile/__tests__/pack-art-credits.test.ts` fails if a required pack image
 has no entry or a stock preview reappears. See `docs/catalogue-image-sources.md`.
