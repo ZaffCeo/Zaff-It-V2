@@ -363,8 +363,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                     accessibilityLabel={t.invoiceRetryShareA11y}
                     style={{
                       flex: 1,
+                      minHeight: 44,
                       alignItems: 'center',
-                      paddingVertical: 9,
+                      justifyContent: 'center',
                       borderRadius: RADII.full,
                       backgroundColor: brandAlpha(0.16),
                       borderWidth: 1,
@@ -381,8 +382,9 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                     accessibilityLabel={t.invoiceDismissShareA11y}
                     style={{
                       flex: 1,
+                      minHeight: 44,
                       alignItems: 'center',
-                      paddingVertical: 9,
+                      justifyContent: 'center',
                       borderRadius: RADII.full,
                       borderWidth: 1,
                       borderColor: surface.border,

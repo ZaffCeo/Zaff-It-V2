@@ -39,6 +39,9 @@ import type { RiderAssignment, RiderTasksLoadState } from '@/features/rider/type
 import { styles } from './riderTasksStyles';
 import { formatPaise } from '@zaff-it/shared/money';
 import { ConfirmSheet, InlineEmptyCard, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
+import { ErrorRetryBanner } from '@/components/StateViews';
+import { useRiderTaskAction } from '@/features/rider/hooks/useRiderTaskAction';
 
 export interface RiderTasksScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -59,6 +62,8 @@ export interface RiderTasksScreenProps {
    * or a cold fix draws the map exactly as before, just without the dot.
    */
   riderPosition?: LatLng | null;
+  actionError?: string | null;
+  onClearActionError?: () => void;
 }
 
 function formatPaiseToINR(paise: number): string {
@@ -82,8 +87,11 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
   onProceedToOtp,
   onOpenZaffy,
   onRefresh,
+  actionError = null,
+  onClearActionError,
 }) => {
   const navigation = useNavigation<any>();
+  const dockHeight = useBottomBarHeight();
   const [loadState, setLoadState] = useState<RiderTasksLoadState>(initialState);
   const [isOnline, setIsOnline] = useState(isSupabaseConfigured() ? false : initialOnline);
   const [dutyAlertOpen, setDutyAlertOpen] = useState(false);
@@ -188,17 +196,15 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
     [onToggleOnline],
   );
 
-  const handleAccept = useCallback(() => {
-    if (!assignment) return;
-    setAssignment({ ...assignment, phase: 'pickup_en_route' });
-    if (onAcceptOffer) void onAcceptOffer(assignment.taskId);
-  }, [assignment, onAcceptOffer]);
-
-  const handleDecline = useCallback(() => {
-    if (!assignment) return;
-    if (onDeclineOffer) void onDeclineOffer(assignment.taskId);
-    setAssignment(null);
-  }, [assignment, onDeclineOffer]);
+  const { actionBusy, handleAccept, handleDecline, handleConfirmPickup } = useRiderTaskAction({
+    assignment,
+    setAssignment,
+    actionError,
+    onClearActionError,
+    onAcceptOffer,
+    onDeclineOffer,
+    onConfirmPickup,
+  });
 
   const handleOpenOsmNavigation = useCallback(() => {
     if (!assignment) return;
@@ -209,11 +215,6 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
     void Linking.openURL(url);
   }, [assignment]);
 
-  const handleConfirmPickup = useCallback(() => {
-    if (!assignment) return;
-    setAssignment({ ...assignment, phase: 'picked_up' });
-    if (onConfirmPickup) void onConfirmPickup(assignment.taskId);
-  }, [assignment, onConfirmPickup]);
 
   const handleSos = () => {
     setSosResult(null);
@@ -323,7 +324,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       {/* Floating SOS — emergency alert to control room */}
       <TouchableOpacity
-        style={[styles.sosFab, sosSending && { opacity: 0.6 }]}
+        style={[styles.sosFab, { bottom: dockHeight + 16 }, sosSending && { opacity: 0.6 }]}
         onPress={handleSos}
         disabled={sosSending}
         accessibilityState={{ disabled: sosSending, busy: sosSending }}
@@ -332,6 +333,14 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
       >
         <Text style={styles.sosFabText}>SOS</Text>
       </TouchableOpacity>
+      {actionError ? (
+        <ErrorRetryBanner
+          mode="dark"
+          message={actionError}
+          retryLabel={t.closeLabel}
+          onRetry={() => onClearActionError?.()}
+        />
+      ) : null}
       <ScrollView
         contentContainerStyle={styles.container}
         refreshControl={
@@ -489,16 +498,20 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
             {assignment.phase === 'offer' ? (
               <View style={styles.offerCtaRow}>
                 <TouchableOpacity
-                  style={styles.declineBtn56}
+                  style={[styles.declineBtn56, actionBusy && { opacity: 0.55 }]}
                   onPress={handleDecline}
+                  disabled={actionBusy}
+                  accessibilityState={{ disabled: actionBusy, busy: actionBusy }}
                   accessibilityRole="button"
                   accessibilityLabel={t.rtDeclineOffer}
                 >
                   <Text style={styles.declineBtn56Text}>{t.rtDeclineOffer}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={styles.acceptBtn56}
+                  style={[styles.acceptBtn56, actionBusy && { opacity: 0.55 }]}
                   onPress={handleAccept}
+                  disabled={actionBusy}
+                  accessibilityState={{ disabled: actionBusy, busy: actionBusy }}
                   accessibilityRole="button"
                   accessibilityLabel={t.rtAcceptOffer}
                 >
@@ -523,8 +536,10 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
 
                 {assignment.phase === 'pickup_en_route' ? (
                   <TouchableOpacity
-                    style={styles.acceptBtn56}
+                    style={[styles.acceptBtn56, actionBusy && { opacity: 0.55 }]}
                     onPress={handleConfirmPickup}
+                    disabled={actionBusy}
+                    accessibilityState={{ disabled: actionBusy, busy: actionBusy }}
                     accessibilityRole="button"
                     accessibilityLabel={t.rtConfirmPickup}
                   >
@@ -597,6 +612,8 @@ export const RiderTasksScreen: React.FC<{
     <RiderTasksView
       t={t}
       riderPosition={riderPosition}
+      actionError={feed.actionError}
+      onClearActionError={feed.clearActionError}
       initialState={
         feed.loading
           ? 'loading'
@@ -626,12 +643,8 @@ export const RiderTasksScreen: React.FC<{
       onDeclineOffer={async (id) => {
         await feed.declineOffer(id);
       }}
-      onConfirmPickup={async (id) => {
-        await feed.confirmPickup(id);
-      }}
-      onRefresh={async () => {
-        await feed.reload();
-      }}
+      onConfirmPickup={(id) => feed.confirmPickup(id).then(() => undefined)}
+      onRefresh={feed.reload}
     />
   );
 };

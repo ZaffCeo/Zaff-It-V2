@@ -7,7 +7,7 @@
  * drift from the validation the hook enforces.
  */
 import React from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -81,7 +81,11 @@ export const SupportTicketModal: React.FC<SupportTicketModalProps> = ({ state })
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <View
             style={[
               styles.card,
@@ -166,6 +170,7 @@ export const SupportTicketModal: React.FC<SupportTicketModalProps> = ({ state })
             mode="light"
           />
         </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

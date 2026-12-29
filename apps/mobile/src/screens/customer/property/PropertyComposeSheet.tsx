@@ -19,8 +19,9 @@
  * that quietly lost its picture reads as an owner who did not bother.
  */
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { WARM } from '@zaff-it/shared/warm';
 
 import { Text } from '@/components/LocalizedText';
@@ -37,6 +38,7 @@ import { createPropertyListing } from '@/features/property/useProperties';
 import { pickAndUploadPropertyPhoto } from '@/features/property/usePropertyPhoto';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
+import { UgcGuidelinesNote } from '@/features/ugc/UgcSafetyControls';
 
 import { propertyStyles as styles } from './propertyStyles';
 
@@ -120,7 +122,10 @@ export const PropertyComposeSheet: React.FC<Props> = ({ visible, onClose, onPost
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={close}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.backdrop}
+      >
         <View style={styles.sheet}>
           <View style={styles.grabber} />
           <View style={styles.sheetTopRow}>
@@ -129,7 +134,7 @@ export const PropertyComposeSheet: React.FC<Props> = ({ visible, onClose, onPost
               onPress={close}
               accessibilityRole="button"
               accessibilityLabel={t.propertyClose}
-              hitSlop={12}
+              style={styles.sheetCloseBtn}
             >
               <Ionicons name="close" size={22} color={WARM.muted} />
             </Pressable>
@@ -323,9 +328,30 @@ export const PropertyComposeSheet: React.FC<Props> = ({ visible, onClose, onPost
                     : t.propertyComposePhoto}
                 </Text>
               </Pressable>
+              {photos.length > 0 ? (
+                <View style={styles.photoPreviewRow}>
+                  {photos.map((uri, idx) => (
+                    <View key={`${uri}-${idx}`} style={styles.photoThumbWrap}>
+                      <Image source={{ uri }} style={styles.photoThumb} contentFit="cover" />
+                      <Pressable
+                        onPress={() => setPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                        accessibilityRole="button"
+                        accessibilityLabel={t.propertyClose}
+                        hitSlop={10}
+                        style={styles.photoRemoveBtn}
+                      >
+                        <Ionicons name="close-circle" size={20} color={WARM.ink} />
+                      </Pressable>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+
               {photoState === 'failed' ? (
                 <Text style={styles.errorText}>{t.propertyComposePhotoFailed}</Text>
               ) : null}
+
+              <UgcGuidelinesNote />
 
               <Pressable
                 onPress={() => void submit()}
@@ -349,7 +375,7 @@ export const PropertyComposeSheet: React.FC<Props> = ({ visible, onClose, onPost
             </ScrollView>
           )}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

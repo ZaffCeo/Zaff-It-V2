@@ -32,8 +32,10 @@ import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation, LANGUAGE_LABELS } from '@/i18n';
-import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
+import { getPolicyCopy } from '@/i18n/policyCopy';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { registerPushToken, unregisterPushToken } from '@/integrations/notifications/push';
+import { useAccountDeletion } from '@/shared/hooks/useAccountDeletion';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
@@ -63,17 +65,16 @@ export const AccountComplianceScreen: React.FC = () => {
   const setActivePersona = useAppStore((s) => s.setActivePersona);
   const signOutReset = useAppStore((s) => s.signOutReset);
   const t = getTranslation(language);
+  const pCopy = getPolicyCopy(language);
   const mode: ChromeMode = 'light'; // W29: customer surfaces = light-cream
   const surface = SURFACE_CREAM;
   const flags = useFeatureFlags();
   const zaffyEnabled = flags.isEnabled(FLAGS.zaffyChat);
 
   const [legalModal, setLegalModal] = useState<LegalDoc | null>(null);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
 
-  const [deleting, setDeleting] = useState(false);
-  const [deleteDone, setDeleteDone] = useState(false);
+  const deletion = useAccountDeletion();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [myMerchantName, setMyMerchantName] = useState<string | null>(null);
@@ -240,55 +241,17 @@ export const AccountComplianceScreen: React.FC = () => {
 
   const handleLanguageChange = useLanguagePreference().change;
 
-  const handleDeleteAccount = async () => {
-    setErrorMsg(null);
-    if (!isSupabaseConfigured()) {
-      setDeleteDone(true);
-      setDeleteModalOpen(false);
-      return;
-    }
-
-    setDeleting(true);
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token ?? '';
-      const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/auth-delete-account`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      if (!response.ok) {
-        setErrorMsg(t.errorGeneric);
-        return;
-      }
-      setDeleteDone(true);
-      setDeleteModalOpen(false);
-    } catch {
-      setErrorMsg(t.errorGeneric);
-    } finally {
-      setDeleting(false);
-    }
-  };
-
   // CR fix: which operation the visible error belongs to ('profile' default).
   // Ref (not state/let) — survives the re-render the error triggers.
   const failedOpRef = useRef<'profile' | 'signout'>('profile');
 
   const handleSignOut = async () => {
     if (isSupabaseConfigured()) {
-      // Push token unlink happens while the session is still alive (RLS) —
-      // best-effort, never blocks sign-out itself.
       await unregisterPushToken().catch(() => null);
       const { error } = await supabase.auth.signOut();
-      // CR fix: if server sign-out fails (network), the refresh token is still
-      // valid — wiping local state would silently re-hydrate a half-signed-out
-      // device. Keep session + basket and surface the error instead.
       if (error) {
         failedOpRef.current = 'signout';
-        setErrorMsg('Sign out failed. Check your network and try again.');
-        // session is retained — restore push registration for it (CR r1)
+        setErrorMsg(pCopy.signOutNetworkError);
         registerPushToken().catch(() => null);
         return;
       }
@@ -320,14 +283,12 @@ export const AccountComplianceScreen: React.FC = () => {
         onScroll={onScrollChrome}
         scrollEventThrottle={16}
       >
-        {errorMsg !== null ? (
+        {errorMsg !== null || deletion.errorMsg !== null ? (
           <ErrorRetryBanner
-            message={errorMsg}
+            message={deletion.errorMsg ?? errorMsg ?? t.errorGeneric}
             retryLabel={t.retryBtn}
             onRetry={() => {
               setErrorMsg(null);
-              // CR fix: retry the operation that FAILED — a failed sign-out
-              // must re-attempt sign-out, not the profile loader.
               if (failedOpRef.current === 'signout') {
                 void handleSignOut();
               } else {
@@ -338,7 +299,7 @@ export const AccountComplianceScreen: React.FC = () => {
           />
         ) : null}
 
-        {deleteDone ? (
+        {deletion.deleteDone ? (
           <View style={[styles.successBanner, { backgroundColor: STATUS_COLORS.successBgLight }]}>
             <Text style={[styles.successBannerText, { color: STATUS_COLORS.successTextLight }]}>
               {t.deleteAccountSuccess}
@@ -691,12 +652,12 @@ export const AccountComplianceScreen: React.FC = () => {
               <PrimaryButton
                 label={t.deleteAccountTitle}
                 variant="danger"
-                onPress={() => setDeleteModalOpen(true)}
+                onPress={deletion.openModal}
                 mode="light"
                 icon="trash-outline"
               />
               <Text style={[styles.deleteFoot, { color: surface.textMuted }]}>
-                Deletion is immediate — wallet coins and your ZaffID are removed as well
+                {pCopy.deleteAccountDoneBody}
               </Text>
             </View>
           )}
@@ -738,10 +699,11 @@ export const AccountComplianceScreen: React.FC = () => {
         }}
       />
       <DeleteAccountModal
-        visible={deleteModalOpen}
-        deleting={deleting}
-        onCancel={() => setDeleteModalOpen(false)}
-        onConfirm={() => void handleDeleteAccount()}
+        visible={deletion.modalOpen}
+        deleting={deletion.deleting}
+        errorMsg={deletion.errorMsg}
+        onCancel={deletion.closeModal}
+        onConfirm={() => void deletion.confirmDelete()}
         labels={{
           deleteAccountTitle: t.deleteAccountTitle,
           cancelBtn: t.cancelBtn,

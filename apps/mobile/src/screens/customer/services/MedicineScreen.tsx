@@ -15,6 +15,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
+import { getPolicyCopy } from '@/i18n/policyCopy';
 import { translateTemplate } from '@/i18n/phrases';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
@@ -155,7 +156,8 @@ const emptyLine = (): MedicineLine => ({
 export const MedicineScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const navigation = useNavigation<any>();
-  const t = getTranslation(useAppStore((s) => s.language));
+  const t = getTranslation(language);
+  const pCopy = getPolicyCopy(language);
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
@@ -305,10 +307,15 @@ export const MedicineScreen: React.FC = () => {
         <LinearGradient colors={BRAND_GRADIENTS.goldWarm} style={styles.hero}>
           <View style={styles.heroTopRow}>
             <Pressable
-              onPress={() => navigation.goBack()}
+              onPress={() => {
+                if (navigation.canGoBack()) {
+                  navigation.goBack();
+                } else {
+                  navigation.navigate('CustomerTabs');
+                }
+              }}
               accessibilityRole="button"
               accessibilityLabel={t.a11yBack}
-              hitSlop={10}
               style={styles.backBtn}
             >
               <Ionicons name="arrow-back" size={20} color={BRAND_COLORS.charcoalBlack} />
@@ -511,9 +518,7 @@ export const MedicineScreen: React.FC = () => {
             t={t}
           />
           <Text style={[styles.helperText, { color: surface.textMuted }]}>
-            {needsPrescription
-              ? 'The pharmacy will ask for it on delivery or over a call. A photo can be handed to the rider — no upload needed now.'
-              : 'Not sure? Leave it off — the pharmacy will ask if a prescription is legally required.'}
+            {needsPrescription ? pCopy.medRxRequiredNote : pCopy.medDisclaimerBanner}
           </Text>
         </View>
 
@@ -573,6 +578,7 @@ export const MedicineScreen: React.FC = () => {
               onPress={() => void orders.reload()}
               accessibilityRole="button"
               accessibilityLabel={t.retryBtn}
+              style={styles.textActionBtn}
             >
               <Text style={styles.errorRetry}>{t.retryBtn}</Text>
             </Pressable>
@@ -653,6 +659,7 @@ export const MedicineScreen: React.FC = () => {
                           onPress={() => void cancelOrder(o.id)}
                           accessibilityRole="button"
                           accessibilityLabel={`${t.medCancelOrder} — ${o.items.map((i) => i.name).join(', ')}`}
+                          style={styles.textActionBtn}
                         >
                           <Text style={styles.cancelLink}>{t.medCancelOrder}</Text>
                         </Pressable>

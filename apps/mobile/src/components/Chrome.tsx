@@ -16,6 +16,7 @@ import {
   RADIUS_ROLE,
   SEMANTIC_RAMPS,
   SPACING,
+  SURFACE_CREAM,
   SURFACE_DARK,
   SURFACE_LIGHT,
   TYPOGRAPHY,
@@ -237,8 +238,9 @@ export const LinkRow: React.FC<{
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={badge ? `${title}, ${subtitle}, ${badge}` : `${title}, ${subtitle}`}
-      style={[
+      style={({ pressed }) => [
         styles.linkRow,
+        pressed ? { backgroundColor: surface.surface2, opacity: 0.84 } : null,
         !last
           ? {
               borderBottomWidth: StyleSheet.hairlineWidth,
@@ -575,8 +577,8 @@ const styles = StyleSheet.create({
 const backChipStyles = StyleSheet.create({
   row: { flexDirection: 'row', paddingHorizontal: 16, paddingTop: 6, paddingBottom: 2 },
   chip: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -591,10 +593,25 @@ const backChipStyles = StyleSheet.create({
         } as unknown as ViewStyle)
       : null),
   },
+  chipLight: {
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
+    borderColor: GLASS_SURFACE.light.border,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blur,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blur,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
+  },
 });
 
-export const ScreenBackChip: React.FC<{ fallback?: () => void }> = ({ fallback }) => {
+export const ScreenBackChip: React.FC<{ fallback?: () => void; tone?: 'dark' | 'light' }> = ({
+  fallback,
+  tone = 'dark',
+}) => {
   const navigation = useNavigation<{ canGoBack: () => boolean; goBack: () => void }>();
+  const light = tone === 'light';
   return (
     <View style={backChipStyles.row}>
       <Pressable
@@ -604,10 +621,17 @@ export const ScreenBackChip: React.FC<{ fallback?: () => void }> = ({ fallback }
         }}
         accessibilityRole="button"
         accessibilityLabel="Go back"
-        hitSlop={8}
-        style={backChipStyles.chip}
+        style={({ pressed }) => [
+          backChipStyles.chip,
+          light ? backChipStyles.chipLight : null,
+          pressed ? { opacity: 0.78 } : null,
+        ]}
       >
-        <Ionicons name="arrow-back" size={18} color={BRAND_COLORS.goldenYellow} />
+        <Ionicons
+          name="arrow-back"
+          size={18}
+          color={light ? SURFACE_CREAM.textPrimary : BRAND_COLORS.goldenYellow}
+        />
       </Pressable>
     </View>
   );

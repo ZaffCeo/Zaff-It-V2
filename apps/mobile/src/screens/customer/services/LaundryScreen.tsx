@@ -9,7 +9,15 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  View,
+} from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -311,7 +319,7 @@ export const LaundryScreen: React.FC = () => {
             <Text style={[styles.rateSub, { color: surface.textMuted }]}>{r.label_hi}</Text>
           ) : null}
         </View>
-        <Text style={[styles.ratePrice, { color: STATUS_COLORS.successBright }]}>
+        <Text style={[styles.ratePrice, { color: STATUS_COLORS.successTextLight }]}>
           {rupees(r.price_paise)}
         </Text>
         <View style={styles.stepperRow}>
@@ -346,59 +354,74 @@ export const LaundryScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: surface.canvasLowest }]} edges={['top']}>
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void fetchData()} />}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* Hero — golden brand band */}
-        <LinearGradient colors={[...BRAND_GRADIENTS.goldWarm]} style={styles.hero}>
-          <View style={styles.heroRow}>
-            <Pressable
-              onPress={() => navigation.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              style={styles.heroBack}
-              hitSlop={8}
-            >
-              <Ionicons name="arrow-back" size={22} color={BRAND_COLORS.charcoalBlack} />
-            </Pressable>
-            <Ionicons name="shirt-outline" size={34} color={BRAND_COLORS.charcoalBlack} />
-            <View style={{ flex: 1, marginLeft: SPACING.sm }}>
-              <Text style={styles.heroTitle}>Laundry — Wash + Press</Text>
-              <Text style={styles.heroSub}>Pair at ₹40 · ₹50 in the bazaar — you save ₹10</Text>
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void fetchData()} />}
+        >
+          {/* Hero — golden brand band */}
+          <LinearGradient colors={[...BRAND_GRADIENTS.goldWarm]} style={styles.hero}>
+            <View style={styles.heroRow}>
+              <Pressable
+                onPress={() => {
+                  if (navigation.canGoBack()) navigation.goBack();
+                  else navigation.navigate('CustomerTabs');
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="Go back"
+                style={styles.heroBack}
+              >
+                <Ionicons name="arrow-back" size={22} color={BRAND_COLORS.charcoalBlack} />
+              </Pressable>
+              <Ionicons name="shirt-outline" size={34} color={BRAND_COLORS.charcoalBlack} />
+              <View style={{ flex: 1, marginLeft: SPACING.sm }}>
+                <Text style={styles.heroTitle}>Laundry — Wash + Press</Text>
+                <Text style={styles.heroSub}>Pair at ₹40 · ₹50 in the bazaar — you save ₹10</Text>
+              </View>
             </View>
-          </View>
-          <View style={styles.heroPillRow}>
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>🚪 Free pickup + delivery</Text>
+            <View style={styles.heroPillRow}>
+              <View style={styles.heroPill}>
+                <Ionicons name="bicycle-outline" size={12} color={BRAND_COLORS.goldenYellow} />
+                <Text style={styles.heroPillText}>
+                  {translateTemplate('Free pickup + delivery', language, {})}
+                </Text>
+              </View>
+              <View style={styles.heroPill}>
+                <Ionicons name="receipt-outline" size={12} color={BRAND_COLORS.goldenYellow} />
+                <Text style={styles.heroPillText}>
+                  {translateTemplate('Piece-wise billing', language, {})}
+                </Text>
+              </View>
+              <View style={styles.heroPill}>
+                <Ionicons name="checkmark-done-outline" size={12} color={BRAND_COLORS.goldenYellow} />
+                <Text style={styles.heroPillText}>
+                  {translateTemplate('No minimum', language, {})}
+                </Text>
+              </View>
             </View>
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>🧾 Piece-wise billing</Text>
-            </View>
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>💯 No minimum</Text>
-            </View>
-          </View>
-        </LinearGradient>
+          </LinearGradient>
 
-        {demo && (
-          <View style={[styles.demoCard, { backgroundColor: surface.surface1 }]}>
-            <Ionicons name="information-circle-outline" size={18} color={surface.textMuted} />
-            <Text style={[styles.demoText, { color: surface.textMuted, flex: 1 }]}>
-              {t.ldRateGuideBadge} · {t.ldSignInToBook}
-            </Text>
-          </View>
-        )}
+          {demo && (
+            <View style={[styles.demoCard, { backgroundColor: surface.surface1 }]}>
+              <Ionicons name="information-circle-outline" size={18} color={surface.textMuted} />
+              <Text style={[styles.demoText, { color: surface.textMuted, flex: 1 }]}>
+                {t.ldRateGuideBadge} · {t.ldSignInToBook}
+              </Text>
+            </View>
+          )}
 
-        {/* Zone + address context */}
-        {!demo && (
-          <View style={[styles.ctxCard, { backgroundColor: surface.surface1 }]}>
-            <Ionicons name="location-outline" size={16} color={STATUS_COLORS.successBright} />
-            <Text style={[styles.ctxText, { color: surface.textPrimary }]} numberOfLines={1}>
-              {zone.name} · {selectedAddressLabel || 'Select an address (Profile)'}
-            </Text>
-          </View>
-        )}
+          {/* Zone + address context */}
+          {!demo && (
+            <View style={[styles.ctxCard, { backgroundColor: surface.surface1 }]}>
+              <Ionicons name="location-outline" size={16} color={STATUS_COLORS.successTextLight} />
+              <Text style={[styles.ctxText, { color: surface.textPrimary }]} numberOfLines={1}>
+                {zone.name} · {selectedAddressLabel || 'Select an address (Profile)'}
+              </Text>
+            </View>
+          )}
 
         {/* Rate card + steppers */}
         {(['regular', 'press', 'special'] as const).map((cat) =>
@@ -569,11 +592,12 @@ export const LaundryScreen: React.FC = () => {
 
         {toast && (
           <View style={[styles.toastCard, { backgroundColor: surface.surface1 }]}>
-            <Ionicons name="sparkles-outline" size={16} color={STATUS_COLORS.successBright} />
+            <Ionicons name="checkmark-circle" size={16} color={STATUS_COLORS.successTextLight} />
             <Text style={[styles.toastText, { color: surface.textPrimary }]}>{toast}</Text>
           </View>
         )}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };

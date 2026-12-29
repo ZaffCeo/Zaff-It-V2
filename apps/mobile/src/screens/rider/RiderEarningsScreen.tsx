@@ -29,7 +29,7 @@
  * exact amount, because that is what ops will ask for.
  */
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -43,7 +43,12 @@ import type { AppLanguage } from '@/i18n/types';
 import { translateTemplate } from '@/i18n/phrases';
 import { ScreenBackChip } from '@/components/Chrome';
 import { PremiumToast } from '@/components/PremiumToast';
-import { PrimaryButton } from '@/shared/ui';
+import {
+  InlineEmptyCard,
+  PrimaryButton,
+  ScreenErrorState,
+  ScreenSkeleton,
+} from '@/shared/ui';
 import { useAppStore } from '@/store/useAppStore';
 import {
   EMPTY_EARNINGS,
@@ -234,28 +239,17 @@ export const RiderEarningsView: React.FC<RiderEarningsScreenProps> = ({
   );
 
   if (state === 'loading') {
-    return (
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <View style={styles.container}>{header}</View>
-        <View style={styles.centered}>
-          <ActivityIndicator color={BRAND_COLORS.goldenYellow} />
-        </View>
-      </SafeAreaView>
-    );
+    return <ScreenSkeleton rows={3} rowHeight={140} />;
   }
 
   if (state === 'error') {
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.container}>
-          {header}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{t.reErrorTitle}</Text>
-            <Text style={styles.cardBody}>{t.reErrorBody}</Text>
-            <PrimaryButton label={t.reRetry} onPress={refresh} />
-          </View>
-        </ScrollView>
-      </SafeAreaView>
+      <ScreenErrorState
+        title={t.reErrorTitle}
+        body={t.reErrorBody}
+        retryLabel={t.reRetry}
+        onRetry={refresh}
+      />
     );
   }
 
@@ -421,10 +415,7 @@ export const RiderEarningsView: React.FC<RiderEarningsScreenProps> = ({
         </View>
 
         {showEmpty ? (
-          <View style={styles.emptyBox}>
-            <Text style={styles.emptyTitle}>{t.reEmptyTitle}</Text>
-            <Text style={styles.emptyBody}>{t.reEmptyBody}</Text>
-          </View>
+          <InlineEmptyCard icon="cash-outline" title={t.reEmptyTitle} body={t.reEmptyBody} />
         ) : null}
 
         <Text style={styles.footnote}>{t.rePayoutNote}</Text>

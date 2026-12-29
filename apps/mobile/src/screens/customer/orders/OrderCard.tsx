@@ -46,6 +46,8 @@ export interface OrderCardProps {
   onReorder: () => void;
   onSupport: () => void;
   onReturn: () => void;
+  /** Opens live order tracking for active orders. */
+  onTrack?: () => void;
   /** Opens the "rate what you got" sheet. Delivered orders only. */
   onRate: () => void;
 }
@@ -59,11 +61,17 @@ export const OrderCard: React.FC<OrderCardProps> = ({
   onReorder,
   onSupport,
   onReturn,
+  onTrack,
   onRate,
 }) => {
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);
   const pill = getStatusPillStyle(order.status, t);
+  const isTrackable =
+    onTrack !== undefined &&
+    order.status !== 'delivered' &&
+    order.status !== 'cancelled' &&
+    order.status !== 'refunded';
   return (
     <View
       key={order.id}
@@ -111,6 +119,28 @@ export const OrderCard: React.FC<OrderCardProps> = ({
       ) : null}
 
       <View style={styles.actionRow}>
+        {isTrackable ? (
+          <Pressable
+            onPress={onTrack}
+            accessibilityRole="button"
+            accessibilityLabel={translateTemplate('Track Live {x0}', language, {
+              x0: order.order_number,
+            })}
+            style={({ pressed }) => [
+              styles.secondaryBtn,
+              {
+                backgroundColor: BRAND_COLORS.charcoalBlack,
+                borderColor: BRAND_COLORS.charcoalBlack,
+                opacity: pressed ? 0.9 : 1,
+              },
+            ]}
+          >
+            <Ionicons name="navigate-outline" size={16} color={BRAND_COLORS.goldenYellow} />
+            <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.goldenYellow }]}>
+              {translateTemplate('Track Live', language, {})}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={onReorder}
           accessibilityRole="button"

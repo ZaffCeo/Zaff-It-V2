@@ -114,6 +114,8 @@ export const WARM = {
    */
   danger: SURFACE_CREAM.dangerText,
   gold: GOLD,
+  /** Deep amber ink with >=5.5:1 contrast on #FFFFFF, #FDFBF7, and #FFF6E0. */
+  goldInk: '#8F5700',
   goldStart: '#FFD600',
   brand: BRAND_FAMILY.brand,
   /** The one shadow colour: Obsidian warm ink. */

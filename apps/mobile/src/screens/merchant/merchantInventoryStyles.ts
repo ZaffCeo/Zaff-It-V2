@@ -252,8 +252,9 @@ export const styles = StyleSheet.create({
   },
   removePhotoBtn: {
     alignSelf: 'flex-start',
+    minHeight: TOUCH_TARGETS.minSize,
+    justifyContent: 'center',
     marginTop: 2,
-    paddingVertical: 2,
   },
   removePhotoText: {
     ...TYPOGRAPHY.captionMin,

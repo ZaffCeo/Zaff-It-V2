@@ -107,6 +107,7 @@ export const LoginOtpScreen: React.FC = () => {
   const [passkeyError, setPasskeyError] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [phoneFocused, setPhoneFocused] = useState(false);
+  const [emailFocused, setEmailFocused] = useState(false);
   // Email fallback. India's DLT registration gates SMS delivery by weeks, so a
   // launch that can ONLY do phone OTP has a hard dependency on paperwork
   // finishing. Supabase's email OTP is already enabled on the project and needs
@@ -681,13 +682,21 @@ export const LoginOtpScreen: React.FC = () => {
                       {channel === 'email' ? t.authEmailLabel : t.phoneLabel}
                     </Text>
                     {channel === 'email' ? (
-                      <View style={[styles.phoneRow, errorMsg !== null && styles.phoneRowError]}>
+                      <View
+                        style={[
+                          styles.phoneRow,
+                          emailFocused && styles.phoneRowFocused,
+                          errorMsg !== null && styles.phoneRowError,
+                        ]}
+                      >
                         <MailIcon size={18} color={INK_SOFT} />
                         <View style={styles.countryDivider} />
                         <TextInput
                           value={email}
                           onChangeText={setEmail}
-                          placeholder="you@example.com"
+                          onFocus={() => setEmailFocused(true)}
+                          onBlur={() => setEmailFocused(false)}
+                          placeholder="name@domain.com"
                           placeholderTextColor={INK_SOFT}
                           keyboardType="email-address"
                           autoCapitalize="none"
@@ -834,12 +843,12 @@ export const LoginOtpScreen: React.FC = () => {
                       </Pressable>
                     </View>
 
-                    {channel === 'phone' ? (
+                    {__DEV__ && channel === 'phone' ? (
                       <View style={styles.noSmsCard}>
                         <Text style={styles.noSmsTitle}>SMS not received?</Text>
                         <Text style={styles.noSmsBody}>
-                          SMS delivery is being switched on for launch. Until then the founder
-                          number has a test code — support can sign you in manually.
+                          SMS delivery is disabled in dev — test numbers verify locally or try email
+                          OTP.
                         </Text>
                       </View>
                     ) : null}

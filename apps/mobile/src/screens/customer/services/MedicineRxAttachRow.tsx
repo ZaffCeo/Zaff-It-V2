@@ -5,6 +5,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { useProductPhoto } from '@/features/zise/useProductPhoto';
 import { getTranslation } from '@/i18n';
+import { getPolicyCopy } from '@/i18n/policyCopy';
+import { useAppStore } from '@/store/useAppStore';
 import {
   BRAND_COLORS,
   RADII,
@@ -29,17 +31,18 @@ export const MedicineRxAttachRow: React.FC<MedicineRxAttachRowProps> = ({
   t,
 }) => {
   const rxPhoto = useProductPhoto();
+  const pCopy = getPolicyCopy(useAppStore((s) => s.language));
   const busy =
     rxPhoto.phase === 'preparing' ||
     rxPhoto.phase === 'uploading' ||
     rxPhoto.phase === 'confirming';
 
-  const handleAttach = async () => {
+  const handleAttach = async (capture: 'camera' | 'library') => {
     if (busy || !signedIn) return;
     const uploaded = await rxPhoto.pickAndUpload({
       purpose: 'customer_request_photo',
       entityType: 'medicine_rx',
-      capture: 'library',
+      capture,
     });
     if (uploaded) {
       onChangeUrl(`zise://${uploaded.assetId}`);
@@ -62,30 +65,50 @@ export const MedicineRxAttachRow: React.FC<MedicineRxAttachRowProps> = ({
             accessibilityRole="button"
             accessibilityLabel={t.medRxRemoveA11y}
             hitSlop={TOUCH_TARGETS.hitSlopDefault}
-            style={styles.clearBtn}
+            style={({ pressed }) => [styles.clearBtn, { opacity: pressed ? 0.6 : 1 }]}
           >
             <Ionicons name="close-circle-outline" size={18} color={SURFACE_CREAM.textSecondary} />
           </Pressable>
         </View>
       ) : (
-        <Pressable
-          onPress={() => void handleAttach()}
-          disabled={busy || !signedIn}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: busy || !signedIn }}
-          accessibilityLabel={t.medRxUploadBtn}
-          style={({ pressed }) => [
-            styles.uploadBtn,
-            { opacity: !signedIn ? 0.5 : pressed || busy ? 0.85 : 1 },
-          ]}
-        >
-          {busy ? (
-            <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
-          ) : (
-            <Ionicons name="camera-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
-          )}
-          <Text style={styles.uploadText}>{busy ? t.medRxUploading : t.medRxUploadBtn}</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: SPACING.xs }}>
+          <Pressable
+            onPress={() => void handleAttach('camera')}
+            disabled={busy || !signedIn}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy || !signedIn }}
+            accessibilityLabel={pCopy.medCameraBtn}
+            style={({ pressed }) => [
+              styles.uploadBtn,
+              { flex: 1, opacity: !signedIn ? 0.5 : pressed || busy ? 0.85 : 1 },
+            ]}
+          >
+            {busy ? (
+              <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+            ) : (
+              <Ionicons name="camera-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
+            )}
+            <Text style={styles.uploadText}>{busy ? t.medRxUploading : pCopy.medCameraBtn}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => void handleAttach('library')}
+            disabled={busy || !signedIn}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy || !signedIn }}
+            accessibilityLabel={pCopy.medGalleryBtn}
+            style={({ pressed }) => [
+              styles.uploadBtn,
+              {
+                flex: 1,
+                backgroundColor: SURFACE_CREAM.surface2,
+                opacity: !signedIn ? 0.5 : pressed || busy ? 0.85 : 1,
+              },
+            ]}
+          >
+            <Ionicons name="images-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
+            <Text style={styles.uploadText}>{pCopy.medGalleryBtn}</Text>
+          </Pressable>
+        </View>
       )}
       {!signedIn ? <Text style={styles.hintText}>{t.medRxSignInHint}</Text> : null}
       {rxPhoto.failure ? <Text style={styles.errorText}>{rxPhoto.failure}</Text> : null}

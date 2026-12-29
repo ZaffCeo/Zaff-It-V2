@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.electricGreen,
   },
   liveText: {
-    color: BRAND_COLORS.electricGreen,
+    color: BRAND_COLORS.electricGreenLight,
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -280,6 +280,7 @@ const styles = StyleSheet.create({
     color: SURFACE_DARK.textPrimary,
     fontSize: TYPOGRAPHY.headlineMd.fontSize,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
   statLabel: {
     color: SURFACE_DARK.textMuted,
@@ -312,8 +313,13 @@ const styles = StyleSheet.create({
     color: SURFACE_DARK.textPrimary,
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
   },
-  batchUtr: { color: SURFACE_DARK.textMuted, fontSize: 11 },
+  batchUtr: {
+    color: SURFACE_DARK.textMuted,
+    fontSize: 11,
+    fontVariant: ['tabular-nums'],
+  },
   monthBlock: {
     marginTop: SPACING.sm,
     paddingTop: SPACING.sm,

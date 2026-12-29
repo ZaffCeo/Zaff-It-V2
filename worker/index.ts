@@ -4,6 +4,8 @@
  * (wrangler.jsonc: not_found_handling = single-page-application) and the
  * security headers for the Cloudflare Workers deployment.
  */
+import { renderLegalHtmlPage } from './legalPages.ts';
+
 interface Env {
   ASSETS: Fetcher;
 }
@@ -102,12 +104,24 @@ export default {
     // Uptime probe. Answered before the asset lookup so a monitor gets a fast,
     // cacheless 200 even while a deploy is swapping assets, and so the body
     // carries no build hash or binding name an attacker could fingerprint.
-    if (new URL(request.url).pathname === '/healthz') {
+    const pathname = new URL(request.url).pathname;
+    if (pathname === '/healthz') {
       return new Response(JSON.stringify({ ok: true, service: 'zaff-it-web' }), {
         status: 200,
         headers: {
           'content-type': 'application/json; charset=utf-8',
           'cache-control': 'no-store',
+          ...SECURITY_HEADERS,
+        },
+      });
+    }
+    const legalHtml = renderLegalHtmlPage(pathname);
+    if (legalHtml !== null) {
+      return new Response(legalHtml, {
+        status: 200,
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-cache',
           ...SECURITY_HEADERS,
         },
       });

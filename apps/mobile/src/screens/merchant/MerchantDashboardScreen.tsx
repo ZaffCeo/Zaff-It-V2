@@ -16,6 +16,8 @@ import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { APP_VARIANT } from '@/core/config/variant';
+import { ScreenBackChip } from '@/components/Chrome';
 import { styles } from './merchantDashboardStyles';
 import { MerchantInsightsCard } from '@/features/merchant/components/MerchantInsightsCard';
 import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
@@ -52,6 +54,7 @@ export interface MerchantDashboardScreenProps {
   onOpenInventory?: () => void;
   onOpenStoreSetup?: () => void;
   onRefresh?: () => Promise<MerchantDashboardMetrics | void> | void;
+  onBackToShopping?: () => void;
 }
 
 const EMPTY_METRICS: MerchantDashboardMetrics = {
@@ -99,6 +102,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
   onOpenInventory,
   onOpenStoreSetup,
   onRefresh,
+  onBackToShopping,
 }) => {
   const language = useAppStore((s) => s.language);
   const [loadState, setLoadState] = useState<ScreenLoadState>(initialState);
@@ -217,6 +221,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
+      {onBackToShopping ? <ScreenBackChip tone="dark" fallback={onBackToShopping} /> : null}
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.container}
@@ -251,9 +256,8 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
               ) : null}
             </View>
             <Text style={styles.storeLocality} numberOfLines={1}>
-              {metrics.storeName} · {metrics.locality}
+              {metrics.locality}
             </Text>
-            <Text style={styles.storeLocality}>{metrics.locality}</Text>
           </View>
 
           <View style={styles.toggleWrapper}>
@@ -486,6 +490,15 @@ export const MerchantDashboardScreen: React.FC = () => {
       onRefresh={async () => {
         await Promise.all([feed.reload(), onboarding.reload()]);
       }}
+      onBackToShopping={
+        APP_VARIANT === 'seller'
+          ? undefined
+          : () => {
+              useAppStore.getState().setActivePersona('customer');
+              useAppStore.getState().setRole('customer');
+              navigation.getParent()?.navigate('HomeTab');
+            }
+      }
     />
   );
 };

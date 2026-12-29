@@ -9,7 +9,7 @@
  * keyboard cannot cover the message field.
  */
 import React from 'react';
-import { Modal, Pressable, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, TextInput, View } from 'react-native';
 
 import { Text } from '@/components/LocalizedText';
 import { SURFACE_CREAM } from '@zaff-it/shared/tokens';
@@ -44,7 +44,10 @@ export const CodAppealModal: React.FC<CodAppealModalProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.appealBackdrop}>
+      <KeyboardAvoidingView
+        style={styles.appealBackdrop}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <View style={[styles.appealCard, { backgroundColor: surface.surface1 }]}>
           <Text style={[styles.appealTitle, { color: surface.textPrimary }]}>
             {t.ccaModalTitle}
@@ -92,7 +95,7 @@ export const CodAppealModal: React.FC<CodAppealModalProps> = ({
             </Text>
           </Pressable>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

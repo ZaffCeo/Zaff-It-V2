@@ -188,7 +188,12 @@ export const AdminZoneEditorCard: React.FC<Props> = ({ mode, t, editing, onCance
         </Text>
       ) : null}
       <View style={styles.actions}>
-        <Pressable onPress={onCancel} accessibilityRole="button" style={styles.cancelBtn}>
+        <Pressable
+          onPress={onCancel}
+          accessibilityRole="button"
+          accessibilityLabel={t.cancelBtn}
+          style={styles.cancelBtn}
+        >
           <Text style={[styles.cancelText, { color: surface.textPrimary }]}>{t.cancelBtn}</Text>
         </Pressable>
         <Pressable
@@ -196,6 +201,7 @@ export const AdminZoneEditorCard: React.FC<Props> = ({ mode, t, editing, onCance
           disabled={busy}
           accessibilityState={{ disabled: busy, busy }}
           accessibilityRole="button"
+          accessibilityLabel={t.reuseSaveItem}
           style={styles.saveBtn}
         >
           <Text style={styles.saveText}>{t.reuseSaveItem}</Text>

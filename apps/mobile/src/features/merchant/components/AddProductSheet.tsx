@@ -23,7 +23,9 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   TouchableOpacity,
@@ -154,7 +156,10 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.backdrop}
+      >
         <ScrollView contentContainerStyle={styles.sheetScroll} keyboardShouldPersistTaps="handled">
           <View style={styles.sheet}>
             <View style={styles.grabber} />
@@ -162,6 +167,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
             <Text style={styles.hint}>
               {api.stores.length > 0 ? `${storeName} · ${t.apHint}` : t.apNoStore}
             </Text>
+            {api.loadError ? <Text style={styles.errorText}>{api.loadError}</Text> : null}
 
             {api.loading ? (
               <ActivityIndicator color={BRAND_COLORS.goldenYellow} />
@@ -340,7 +346,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
             )}
           </View>
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

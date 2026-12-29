@@ -175,7 +175,9 @@ export const CoinHeroCard: React.FC<CoinHeroCardProps> = ({
           style={({ pressed }) => [styles.heroBtnDark, { opacity: pressed ? 0.9 : 1 }]}
         >
           <Ionicons name="bag-handle" size={15} color={BRAND_COLORS.goldenYellow} />
-          <Text style={styles.heroBtnDarkText}>Redeem ({cashValueINR})</Text>
+          <Text style={styles.heroBtnDarkText}>
+            {cashValueINR ? `Redeem (${cashValueINR})` : 'Redeem'}
+          </Text>
         </Pressable>
         <Pressable
           onPress={onHowToEarn}
@@ -219,6 +221,7 @@ const styles = StyleSheet.create({
   heroBtnRow: { flexDirection: 'row', gap: 8, marginTop: 12 },
   heroBtnDark: {
     flex: 1,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -241,9 +244,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
     borderRadius: 24,
     padding: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 16,
     shadowColor: BRAND_COLORS.goldenYellow,
     shadowOpacity: 0.35,
     shadowRadius: 18,
@@ -251,8 +251,20 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
 
-  heroBalance: { fontSize: 44, fontWeight: '900', color: BRAND_COLORS.pureWhite, lineHeight: 52 },
-  heroSub: { fontSize: 12, color: SURFACE_CREAM.borderStrong, marginTop: 2 },
+  heroBalance: {
+    fontSize: 44,
+    fontWeight: '900',
+    color: BRAND_COLORS.charcoalBlack,
+    lineHeight: 52,
+    fontVariant: ['tabular-nums'],
+  },
+  heroSub: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: BRAND_COLORS.goldInkDeep,
+    marginTop: 2,
+    fontVariant: ['tabular-nums'],
+  },
   card: {
     marginHorizontal: 16,
     marginTop: 14,
@@ -276,6 +288,7 @@ const styles = StyleSheet.create({
   heroBtnDarkText: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.goldenYellow },
   heroBtnLight: {
     flex: 1,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -325,7 +338,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 1.2,
-    color: BRAND_COLORS.goldenYellow,
+    color: BRAND_COLORS.goldInkDeep,
   },
 
   heroRateText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.goldInkDeep },

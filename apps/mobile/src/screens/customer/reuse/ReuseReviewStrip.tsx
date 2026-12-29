@@ -34,6 +34,7 @@ import {
   type ReuseReviewTag,
   type ReviewProblem,
 } from '@/core/reuse/final/reuseFinal';
+import { UgcGuidelinesNote } from '@/features/ugc/UgcSafetyControls';
 import { sellerStyles as S } from './reuseSellerStyles';
 
 type SubmitResult = { ok?: boolean; reason?: string } | null;
@@ -170,6 +171,7 @@ export const ReuseReviewStrip: React.FC<{ dealId: string }> = ({ dealId }) => {
         accessibilityLabel={t.reuseReviewBodyPlaceholder}
       />
       {problem ? <Text style={S.reviewError}>{problemText(problem)}</Text> : null}
+      <UgcGuidelinesNote />
       <Pressable
         onPress={() => void submit()}
         disabled={sending || !validReviewInput(rating, tags, body)}

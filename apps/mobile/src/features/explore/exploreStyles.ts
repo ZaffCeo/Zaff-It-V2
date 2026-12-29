@@ -74,8 +74,8 @@ export const styles = StyleSheet.create({
   headTitle: { ...TYPOGRAPHY.headlineMd, color: ON_GOLD },
   headSub: { ...TYPOGRAPHY.bodySm, color: ON_GOLD, opacity: 0.75 },
   headIconBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -96,7 +96,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.xs,
     paddingHorizontal: SPACING.md,
-    minHeight: 32,
+    minHeight: 44,
     borderRadius: RADII.full,
     backgroundColor: ON_GOLD_CHIP,
     borderWidth: 1,
@@ -235,7 +235,7 @@ export const styles = StyleSheet.create({
 
   // ── chips ──────────────────────────────────────────────────────────────────
   chip: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: SPACING.lg,
     justifyContent: 'center',
     borderRadius: RADII.full,

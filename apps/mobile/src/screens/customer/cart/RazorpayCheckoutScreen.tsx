@@ -105,14 +105,19 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     };
   }, []);
 
+  const goBackSafely = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate('CustomerTabs');
+  };
+
   const finishToTracking = () => {
     if (kind === 'order') {
       clearCart();
       if (orderId) navigation.navigate('OrderTracking', { orderId });
-      else navigation.goBack();
+      else goBackSafely();
       return;
     }
-    navigation.goBack();
+    goBackSafely();
   };
 
   const onMessage = (event: WebViewMessageEvent) => {
@@ -139,7 +144,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     if (data.type === 'success') {
       setWebLoading(false);
       if (kind !== 'order') {
-        navigation.goBack();
+        goBackSafely();
         return;
       }
       setConfirmingPending(true);
@@ -212,7 +217,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
       <View style={styles.header}>
         <Pressable
           hitSlop={TOUCH_TARGETS.hitSlopDefault}
-          onPress={() => navigation.goBack()}
+          onPress={goBackSafely}
           style={({ pressed }) => [styles.headerBtn, pressed && styles.pressed]}
           accessibilityRole="button"
           accessibilityLabel={t.a11yBack}
@@ -497,8 +502,8 @@ const styles = StyleSheet.create({
     color: WARM.mintInk,
   },
   headerBtn: {
-    width: TOUCH_TARGETS.iconButtonSize,
-    height: TOUCH_TARGETS.iconButtonSize,
+    width: 44,
+    height: 44,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',

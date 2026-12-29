@@ -5,6 +5,8 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { getTranslation } from '@/i18n';
+import { confirmPermissionDisclosure } from '@/shared/utils/permissionDisclosure';
+import { useAppStore } from '@/store/useAppStore';
 import {
   BRAND_COLORS,
   RADII,
@@ -28,6 +30,13 @@ export const PackSpecsScannerCard: React.FC<Props> = ({ productId, productName, 
   const scanPack = async () => {
     if (busy || !isSupabaseConfigured()) return;
     setStatus(null);
+    const existing = await ImagePicker.getMediaLibraryPermissionsAsync();
+    if (!existing.granted) {
+      const ok = await confirmPermissionDisclosure('library', useAppStore.getState().language);
+      if (!ok) return;
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) return;
+    }
     const res = await ImagePicker.launchImageLibraryAsync({
       quality: 0.6,
       base64: true,
@@ -97,8 +106,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 6,
-    minHeight: 34,
-    paddingHorizontal: 10,
+    minHeight: 44,
+    paddingHorizontal: 12,
     borderRadius: RADII.full,
     backgroundColor: SURFACE_DARK.surface2,
     borderWidth: 1,

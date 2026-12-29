@@ -109,6 +109,7 @@ export const CatalogModerationPanels: React.FC<{ t: TranslationDictionary }> = (
                     disabled={busyId !== null || !skuVal.trim()}
                     accessibilityState={{ disabled: busyId !== null || !skuVal.trim() }}
                     accessibilityRole="button"
+                    accessibilityLabel={`${t.crApplyBarcodeBtn} — ${p.barcode}`}
                     style={styles.applyBtn}
                   >
                     <Text style={styles.applyText}>{t.crApplyBarcodeBtn}</Text>
@@ -118,6 +119,7 @@ export const CatalogModerationPanels: React.FC<{ t: TranslationDictionary }> = (
                     disabled={busyId !== null}
                     accessibilityState={{ disabled: busyId !== null }}
                     accessibilityRole="button"
+                    accessibilityLabel={`${t.crRejectBarcodeBtn} — ${p.barcode}`}
                     style={styles.rejectBtn}
                   >
                     <Text style={styles.rejectText}>{t.crRejectBarcodeBtn}</Text>

@@ -44,10 +44,10 @@ export type PaymentChoice =
   | { method: 'razorpay'; rail: 'netbanking' };
 
 export const WALLETS: ReadonlyArray<{ id: WalletId; brand: string }> = [
-  { id: 'amazonpay', brand: 'Zaff Quick Wallet' },
-  { id: 'mobikwik', brand: 'Prepaid Cash Wallet' },
-  { id: 'freecharge', brand: 'Rewards Balance' },
-  { id: 'airtelmoney', brand: 'Digital Account' },
+  { id: 'amazonpay', brand: 'Amazon Pay' },
+  { id: 'mobikwik', brand: 'MobiKwik' },
+  { id: 'freecharge', brand: 'Freecharge' },
+  { id: 'airtelmoney', brand: 'Airtel Money' },
 ];
 
 const INK = SURFACE_CREAM.textPrimary;
@@ -550,18 +550,6 @@ export function PaymentMethodsPage({
                   <Text style={styles.tileTitle}>{t.payCardEmi}</Text>
                   <Text style={styles.tileMeta}>{t.payCardsMeta}</Text>
                 </Pressable>
-
-                <View style={[styles.tile, styles.dim]}>
-                  <View style={styles.tileHeaderRow}>
-                    <Image
-                      source={require('../../../../assets/payment/ic-paylater.webp')}
-                      style={styles.tileIcon}
-                      accessibilityIgnoresInvertColors
-                    />
-                  </View>
-                  <Text style={styles.tileTitle}>{t.payLater}</Text>
-                  <Text style={styles.tileMeta}>{t.payLaterSoon}</Text>
-                </View>
 
                 <Pressable
                   disabled={busy}

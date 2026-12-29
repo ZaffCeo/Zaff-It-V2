@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -12,6 +19,7 @@ import { withTimeout } from '@/core/api/withTimeout';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import { styles } from './RatingTipScreenStyles';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RatingTip'>;
@@ -216,9 +224,12 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
     >
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <Pressable
-          hitSlop={4}
-          onPress={() => navigation.goBack()}
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else goHome();
+          }}
           style={styles.backBtn}
+          accessibilityRole="button"
           accessibilityLabel={t.a11yBack}
         >
           <Ionicons name="arrow-back" size={20} color={surface.textPrimary} />
@@ -255,7 +266,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
       ) : done !== null ? (
         <View style={styles.centerWrap}>
           <View style={styles.doneCoinBadge}>
-            <Ionicons name="sparkles" size={22} color={BRAND_COLORS.charcoalBlack} />
+            <ZaffyMark size={20} color={BRAND_COLORS.charcoalBlack} />
             <Text style={styles.doneCoinText}>+{done.coins} Z-Coins Unlocked!</Text>
           </View>
           <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>{t.rtThankYou}</Text>
@@ -291,7 +302,11 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           </Pressable>
         </View>
       ) : info !== null ? (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <KeyboardAvoidingView
+          style={styles.flex1}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           {/* Delivered banner + rider */}
           <View
             style={[
@@ -354,11 +369,13 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Pressable
                   key={n}
                   onPress={() => setStars(n)}
+                  accessibilityRole="button"
                   accessibilityLabel={translateTemplate('{x0} star', language, { x0: n })}
+                  style={styles.starBtn}
                 >
                   <Ionicons
                     name={n <= stars ? 'star' : 'star-outline'}
-                    size={36}
+                    size={34}
                     color={BRAND_COLORS.goldenYellow}
                   />
                 </Pressable>
@@ -514,6 +531,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           <View
             style={[
               styles.card,
+              styles.storeRowCard,
               { backgroundColor: surface.surface1, borderColor: surface.border },
             ]}
           >
@@ -527,9 +545,9 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               </Text>
             </View>
             <Pressable
-              hitSlop={3}
               onPress={() => setThumbsUp(true)}
               style={[styles.thumbBtn, thumbsUp === true && styles.thumbActive]}
+              accessibilityRole="button"
               accessibilityLabel={t.rtStoreLiked}
             >
               <Ionicons
@@ -539,9 +557,9 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               />
             </Pressable>
             <Pressable
-              hitSlop={3}
               onPress={() => setThumbsUp(false)}
               style={[styles.thumbBtn, thumbsUp === false && styles.thumbActive]}
+              accessibilityRole="button"
               accessibilityLabel={t.rtStoreDisliked}
             >
               <Ionicons
@@ -582,12 +600,18 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
               </>
             )}
           </Pressable>
-          <Pressable onPress={goHome} style={styles.skipBtn} accessibilityLabel="Skip">
+          <Pressable
+            onPress={goHome}
+            style={styles.skipBtn}
+            accessibilityRole="button"
+            accessibilityLabel={t.rtGoHome}
+          >
             <Text style={[styles.skipText, { color: surface.textMuted }]}>
               Maybe Later / Skip to Home
             </Text>
           </Pressable>
         </ScrollView>
+        </KeyboardAvoidingView>
       ) : null}
     </SafeAreaView>
   );

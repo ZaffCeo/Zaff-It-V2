@@ -8,7 +8,6 @@
 import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import {
   BRAND_COLORS,
-  BRAND_FAMILY,
   RADII,
   SPACING,
   SURFACE_CREAM as D,
@@ -43,8 +42,15 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderBottomWidth: 1,
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+        } as unknown as ViewStyle)
+      : null),
   },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { flex: 1, fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '900' },
   body: { padding: SPACING.lg, paddingBottom: SPACING.xxl },
   heroCard: {
@@ -109,10 +115,11 @@ export const styles = StyleSheet.create({
   miniSearchInput: { flex: 1, fontSize: TYPOGRAPHY.bodySm.fontSize },
   sortRow: { gap: SPACING.sm },
   sortChip: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
     borderRadius: RADII.full,
-    paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
   },
   sortChipText: { fontSize: TYPOGRAPHY.captionMin.fontSize, fontWeight: '800' },
   grid: {
@@ -128,13 +135,29 @@ export const styles = StyleSheet.create({
     paddingBottom: SPACING.sm,
     marginBottom: 2,
     overflow: 'hidden',
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   cardImage: {
     width: '100%',
     aspectRatio: 1.05,
     borderTopLeftRadius: RADII.md,
     borderTopRightRadius: RADII.md,
-    backgroundColor: D.cream,
+    backgroundColor: D.surface2,
+  },
+  cardGlyphStage: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardArtImage: {
+    width: '78%',
+    height: '78%',
+  },
+  cardGlyph: {
+    fontSize: 44,
+    lineHeight: 54,
   },
   offPill: {
     position: 'absolute',
@@ -145,7 +168,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  offText: { fontSize: 11, fontWeight: '900', color: BRAND_FAMILY.onBrand },
+  offText: { fontSize: 11, fontWeight: '900', color: BRAND_COLORS.pureWhite },
   lowStockPill: {
     position: 'absolute',
     bottom: 6,
@@ -167,14 +190,22 @@ export const styles = StyleSheet.create({
   cardName: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800', lineHeight: 17 },
   cardUnit: { fontSize: TYPOGRAPHY.captionMin.fontSize },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 3 },
-  cardPrice: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900' },
-  cardMrp: { fontSize: TYPOGRAPHY.captionMin.fontSize, textDecorationLine: 'line-through' },
+  cardPrice: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
+  },
+  cardMrp: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    textDecorationLine: 'line-through',
+    fontVariant: ['tabular-nums'],
+  },
   addBtn: {
     position: 'absolute',
     right: 8,
     bottom: 8,
-    width: 30,
-    height: 30,
+    width: 36,
+    height: 36,
     borderRadius: RADII.sm,
     alignItems: 'center',
     justifyContent: 'center',

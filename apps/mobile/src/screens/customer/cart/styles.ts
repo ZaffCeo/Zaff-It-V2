@@ -5,7 +5,7 @@
  * only way this can change behaviour is a token change — which is the point of
  * separating it.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 
 import {
   brandAlpha,
@@ -17,7 +17,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -428,8 +428,14 @@ export const styles = StyleSheet.create({
   },
   appealCard: {
     borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
     padding: SPACING.lg,
     gap: SPACING.sm,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   appealTitle: {
     fontSize: TYPOGRAPHY.headlineMd.fontSize,

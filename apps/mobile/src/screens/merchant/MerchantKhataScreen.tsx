@@ -12,26 +12,30 @@
  * tracks (payment-mode split + settlement ledger states).
  */
 import React, { useCallback } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useNavigation } from '@react-navigation/native';
 
 import {
   brandAlpha,
   BRAND_COLORS,
   RADII,
   SPACING,
+  STATUS_COLORS,
   SURFACE_DARK,
   SURFACE_LIGHT,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
+import { APP_VARIANT } from '@/core/config/variant';
+import { ScreenBackChip } from '@/components/Chrome';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
-import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
 import { MerchantSettlementCard } from '@/features/merchant/components/MerchantSettlementCard';
 import { SellerPayoutSection } from '@/features/merchant/components/SellerPayoutSection';
@@ -74,9 +78,6 @@ type KhataDetail = {
   }>;
 };
 
-/** Red for negative/reversed ledger entries (dark-surface readable). */
-const DANGER = '#F87171';
-
 const ENTRY_LABELS: Record<string, string> = {
   order_credit: 'Order credit',
   commission_debit: 'Commission',
@@ -97,9 +98,6 @@ const STATUS_LABELS: Record<string, string> = {
   payment_pending: 'Payment pending',
 };
 
-/* Behaviourally identical to formatPaise — which is the point: this was the
- * fourth copy of the same four lines, and the only one that got the
- * minimumFractionDigits rule right. The rule now lives in the shared helper. */
 const formatPaise = (paise: number): string => formatPaiseShared(paise);
 
 function formatDay(iso: string): string {
@@ -142,7 +140,7 @@ const SplitBars: React.FC<{
                   styles.bar,
                   {
                     height: Math.max(onlineH, d.online_paise > 0 ? 4 : 0),
-                    backgroundColor: BRAND_COLORS.charcoalBlack,
+                    backgroundColor: STATUS_COLORS.info,
                   },
                 ]}
               />
@@ -158,6 +156,7 @@ const SplitBars: React.FC<{
 };
 
 export const MerchantKhataScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
   const t = getTranslation(useAppStore((st) => st.language));
   // merchant surfaces are dark-themed (matches the dashboard cards)
   const isDark = true;
@@ -187,11 +186,36 @@ export const MerchantKhataScreen: React.FC = () => {
   const headerTitle = 'Khata Ledger';
   const todayTotal = detail ? detail.today_cash_paise + detail.today_online_paise : 0;
 
+  if (loading && !detail) {
+    return <ScreenSkeleton rows={4} rowHeight={140} />;
+  }
+
+  if (errorMsg && !detail) {
+    return (
+      <ScreenErrorState
+        title={t.khLedgerNotLinked}
+        body={errorMsg}
+        retryLabel={t.retryBtn}
+        onRetry={load}
+      />
+    );
+  }
+
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]} edges={['top']}>
+      {APP_VARIANT !== 'seller' ? (
+        <ScreenBackChip
+          tone="dark"
+          fallback={() => {
+            useAppStore.getState().setActivePersona('customer');
+            useAppStore.getState().setRole('customer');
+            navigation.getParent()?.navigate('HomeTab');
+          }}
+        />
+      ) : null}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <View style={styles.headerRow}>
-          <Ionicons name="book" size={18} color={BRAND_COLORS.goldenYellow} />
+          <Ionicons name="book" size={18} color={SURFACE_DARK.brandOnDark} />
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{headerTitle}</Text>
         </View>
         <Pressable
@@ -209,17 +233,18 @@ export const MerchantKhataScreen: React.FC = () => {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        {loading && !detail ? (
-          <LoadingSkeleton rows={5} mode={isDark ? 'dark' : 'light'} />
-        ) : errorMsg && !detail ? (
-          <ErrorRetryBanner
-            message={errorMsg}
-            onRetry={load}
-            retryLabel="Try again"
-            mode={isDark ? 'dark' : 'light'}
+      <ScrollView
+        contentContainerStyle={styles.body}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading}
+            onRefresh={load}
+            tintColor={SURFACE_DARK.brandOnDark}
           />
-        ) : !detail || !detail.bound ? (
+        }
+      >
+        {!detail || !detail.bound ? (
           <View
             style={[
               styles.emptyCard,
@@ -250,7 +275,7 @@ export const MerchantKhataScreen: React.FC = () => {
               ]}
             >
               <View style={styles.cardHead}>
-                <Ionicons name="stats-chart" size={15} color={BRAND_COLORS.goldenYellow} />
+                <Ionicons name="stats-chart" size={15} color={SURFACE_DARK.brandOnDark} />
                 <Text style={[styles.cardTitle, { color: surface.textPrimary }]}>
                   Today — cash vs online
                 </Text>
@@ -262,14 +287,14 @@ export const MerchantKhataScreen: React.FC = () => {
               </View>
               <View style={styles.splitRow}>
                 <View style={[styles.splitCell, { borderColor: surface.border }]}>
-                  <Ionicons name="cash-outline" size={16} color={BRAND_COLORS.goldenYellow} />
+                  <Ionicons name="cash-outline" size={16} color={SURFACE_DARK.brandOnDark} />
                   <Text style={[styles.splitValue, { color: surface.textPrimary }]}>
                     {formatPaise(detail.today_cash_paise)}
                   </Text>
                   <Text style={[styles.splitLabel, { color: surface.textMuted }]}>Cash (COD)</Text>
                 </View>
                 <View style={[styles.splitCell, { borderColor: surface.border }]}>
-                  <Ionicons name="card-outline" size={16} color={BRAND_COLORS.charcoalBlack} />
+                  <Ionicons name="card-outline" size={16} color={STATUS_COLORS.info} />
                   <Text style={[styles.splitValue, { color: surface.textPrimary }]}>
                     {formatPaise(detail.today_online_paise)}
                   </Text>
@@ -369,7 +394,7 @@ export const MerchantKhataScreen: React.FC = () => {
                                 color: settled
                                   ? BRAND_COLORS.electricGreen
                                   : s.status === 'reversed'
-                                    ? DANGER
+                                    ? STATUS_COLORS.errorBright
                                     : BRAND_COLORS.goldenYellow,
                               },
                             ]}
@@ -388,7 +413,7 @@ export const MerchantKhataScreen: React.FC = () => {
                         <Text
                           style={[
                             styles.ledgerAmount,
-                            { color: s.net_amount_paise < 0 ? DANGER : surface.textPrimary },
+                            { color: s.net_amount_paise < 0 ? STATUS_COLORS.errorBright : surface.textPrimary },
                           ]}
                         >
                           {formatPaise(s.net_amount_paise)}

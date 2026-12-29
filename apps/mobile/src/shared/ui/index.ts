@@ -86,3 +86,5 @@ export { ScreenEmptyState } from './ScreenState';
 export type { ScreenEmptyStateProps } from './ScreenState';
 export { InlineEmptyCard } from './ScreenState';
 export type { InlineEmptyCardProps } from './ScreenState';
+export { PartnerComplianceFooter } from './PartnerComplianceFooter';
+export type { PartnerComplianceFooterProps } from './PartnerComplianceFooter';

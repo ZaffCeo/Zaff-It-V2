@@ -9,6 +9,8 @@ import { useCallback, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import type { ZiseFailure } from '@zaff-it/shared/zise';
+import { useAppStore } from '@/store/useAppStore';
+import { confirmPermissionDisclosure } from '@/shared/utils/permissionDisclosure';
 
 import {
   abortUpload,
@@ -135,9 +137,21 @@ export function useProductPhoto(): UseProductPhoto {
       setPhase('preparing');
 
       const useCamera = options.capture === 'camera' && Platform.OS !== 'web';
-      const permission = useCamera
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const existing = useCamera
+        ? await ImagePicker.getCameraPermissionsAsync()
+        : await ImagePicker.getMediaLibraryPermissionsAsync();
+      let permission = existing;
+      if (!existing.granted) {
+        const lang = useAppStore.getState().language;
+        const ok = await confirmPermissionDisclosure(useCamera ? 'camera' : 'library', lang);
+        if (!ok) {
+          setPhase(photo ? 'done' : 'idle');
+          return null;
+        }
+        permission = useCamera
+          ? await ImagePicker.requestCameraPermissionsAsync()
+          : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      }
       if (!permission.granted) {
         setFailure(
           useCamera

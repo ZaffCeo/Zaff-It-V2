@@ -25,7 +25,15 @@
  */
 import React from 'react';
 import { Text, TextInput } from '@/components/LocalizedText';
-import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, STATUS_COLORS } from '@zaff-it/shared/tokens';
@@ -133,7 +141,11 @@ export const AddAddressModal: React.FC<Props> = ({
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ScrollView contentContainerStyle={styles.scrollContent}>
           {/* OSM Nominatim Search */}
           <View
             style={[
@@ -407,7 +419,8 @@ export const AddAddressModal: React.FC<Props> = ({
             icon="checkmark-circle-outline"
             mode="light"
           />
-        </ScrollView>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

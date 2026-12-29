@@ -16,7 +16,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Image } from 'expo-image';
 import { useWishlist } from '@/features/catalogue/wishlistStore';
 
-import { SPACING, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SPACING } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
 
 import { formatPaise, useAppStore } from '@/store/useAppStore';
@@ -471,7 +471,7 @@ export const ProductDetailScreen: React.FC = () => {
         supabase
           .from('store_products')
           .select(
-            'product_id, mrp_paise, selling_price_paise, is_available, stores:store_id ( city ), inventory ( available_to_sell )',
+            'product_id, store_id, mrp_paise, selling_price_paise, is_available, stores:store_id ( name, city ), inventory ( available_to_sell )',
           )
           .in(
             'product_id',
@@ -482,7 +482,7 @@ export const ProductDetailScreen: React.FC = () => {
 
       const bestByProduct = new Map<string, { offer: ShopOffer; product: SiblingProduct }>();
       ((priceRows ?? []) as Array<Record<string, unknown>>).forEach((row) => {
-        const store = row.stores as unknown as { city: string | null } | null;
+        const store = row.stores as unknown as { name?: string | null; city: string | null } | null;
         if (!shopServesCity(store?.city ?? null, customerCity)) return;
         const inv = Array.isArray(row.inventory)
           ? (row.inventory[0] as { available_to_sell?: number } | undefined)
@@ -491,9 +491,9 @@ export const ProductDetailScreen: React.FC = () => {
         const productRow = rows.find((p) => p.id === productId);
         if (!productRow) return;
         const candidate: ShopOffer = {
-          store_id: '',
-          store_name: '',
-          city: null,
+          store_id: String(row.store_id ?? ''),
+          store_name: String(store?.name ?? ''),
+          city: store?.city ?? null,
           mrp_paise: Math.trunc(Number(row.mrp_paise ?? 0)),
           selling_price_paise: Math.trunc(Number(row.selling_price_paise ?? 0)),
           is_available: Boolean(row.is_available),
@@ -534,6 +534,7 @@ export const ProductDetailScreen: React.FC = () => {
           imageUrl: row.image_url,
           availableToSell: hit.offer.available_to_sell,
           storeId: hit.offer.store_id,
+          storeName: hit.offer.store_name,
           mrpPaise: hit.offer.mrp_paise,
         });
       });
@@ -665,7 +666,7 @@ export const ProductDetailScreen: React.FC = () => {
       imageUrl: product.image_url ?? null,
     });
     if (pendingQty > 1) {
-      updateItemQuantity(product.product_id, pendingQty - 1);
+      updateItemQuantity(product.product_id, pendingQty - 1, product.store_id);
     }
   };
 
@@ -689,7 +690,7 @@ export const ProductDetailScreen: React.FC = () => {
     addToCart({
       productId: item.productId,
       storeId: item.storeId,
-      storeName: '',
+      storeName: item.storeName ?? '',
       name: item.name,
       unitLabel: item.unitLabel,
       unitPricePaise: item.sellingPricePaise,
@@ -833,8 +834,6 @@ export const ProductDetailScreen: React.FC = () => {
       style={[styles.safe, { backgroundColor: WARM.canvas }]}
       edges={['top', 'left', 'right', 'bottom']}
     >
-      {loading ? <LoadingSkeleton rows={2} mode="light" /> : null}
-
       <PdpHeader
         title={product.name}
         priceLabel={priceTag(product.selling_price_paise)}
@@ -857,6 +856,7 @@ export const ProductDetailScreen: React.FC = () => {
         scrollEventThrottle={32}
         contentContainerStyle={{ paddingBottom: SPACING.xxxl + SPACING.xl * 2 }}
       >
+        {loading ? <LoadingSkeleton rows={2} mode="light" /> : null}
         <PdpGallery
           name={product.name}
           images={images}
@@ -1083,7 +1083,7 @@ export const ProductDetailScreen: React.FC = () => {
             </Text>
           </View>
           <View style={styles.photoClose} pointerEvents="none">
-            <Ionicons name="close" size={22} color={D.onPrimary} />
+            <Ionicons name="close" size={22} color={BRAND_COLORS.pureWhite} />
           </View>
         </Pressable>
       </Modal>

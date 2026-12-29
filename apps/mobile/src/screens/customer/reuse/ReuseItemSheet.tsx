@@ -17,7 +17,7 @@
  * bottom says so in the customer's words rather than pretending a hold exists. When the
  * Safe Pay Hold lands, this is the sheet that grows the three modes and the handshake.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -44,6 +44,7 @@ import {
   startDateIso,
 } from '@/core/reuse/final/reuseFinal';
 import { ReuseSellerSheet } from './ReuseSellerSheet';
+import { UgcSafetyBar } from '@/features/ugc/UgcSafetyControls';
 import { sheetStyles as styles } from './reuseStyles';
 
 type Props = {
@@ -83,6 +84,16 @@ export const ReuseItemSheet: React.FC<Props> = ({
   const [rentDays, setRentDays] = useState<number>(3);
   const [rentStartOffset, setRentStartOffset] = useState<number>(0);
   const [sellerOpen, setSellerOpen] = useState(false);
+
+  useEffect(() => {
+    setBusy(false);
+    setSent(null);
+    setReportOpen(false);
+    setReportState('idle');
+    setRentDays(3);
+    setRentStartOffset(0);
+    setSellerOpen(false);
+  }, [listing?.id]);
 
   const rupees = (paise: number) => formatINR(paise, { trimZeros: true });
 
@@ -509,6 +520,16 @@ export const ReuseItemSheet: React.FC<Props> = ({
             ) : null}
             {reportState === 'failed' ? (
               <Text style={styles.reportError}>{t.reuseReportFailed}</Text>
+            ) : null}
+
+            {userId && listing.seller_id !== userId ? (
+              <UgcSafetyBar
+                surface="reuse_listing"
+                targetRefId={listing.id}
+                targetUserId={listing.seller_id}
+                compact
+                onBlocked={onClose}
+              />
             ) : null}
 
             <Text style={styles.note}>{t.reuseCashNote}</Text>

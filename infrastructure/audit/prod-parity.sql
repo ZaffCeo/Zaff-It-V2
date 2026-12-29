@@ -555,7 +555,9 @@ with expected(kind, name, introduced_by) as (
   ('table', 'property_reports', '242_saved_searches_and_reports.sql'),
   ('table', 'product_events', '249_product_events.sql'),
   ('table', 'reuse_reports', '252_reuse_reports.sql'),
-  ('table', 'reuse_reviews', '253_reuse_final.sql')
+  ('table', 'reuse_reviews', '253_reuse_final.sql'),
+  ('table', 'ugc_user_blocks', '255_ugc_user_blocks_and_reports.sql'),
+  ('table', 'ugc_content_reports', '255_ugc_user_blocks_and_reports.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

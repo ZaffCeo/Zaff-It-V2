@@ -1,5 +1,16 @@
 import React, { useCallback, useState } from 'react';
-import { Linking, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -11,9 +22,12 @@ import {
   BRAND_FAMILY,
   BRAND_COLORS,
   RADII,
+  STATUS_COLORS,
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { ErrorRetryBanner } from '@/components/StateViews';
+import { elevatedCardSurface } from '@/shared/ui';
 import { useAppStore } from '@/store/useAppStore';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { getTranslation } from '@/i18n';
@@ -182,6 +196,16 @@ export const InviteScreen: React.FC = () => {
     void Linking.openURL(url);
   }, [summary, shareMessage]);
 
+  const [refreshing, setRefreshing] = useState(false);
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await invite.reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [invite]);
+
   return (
     <SafeAreaView
       style={[styles.screen, { backgroundColor: surface.background }]}
@@ -190,8 +214,10 @@ export const InviteScreen: React.FC = () => {
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <Pressable
-          hitSlop={3}
-          onPress={() => navigation.goBack()}
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else navigation.navigate('CustomerTabs');
+          }}
           style={styles.backBtn}
           accessibilityRole="button"
           accessibilityLabel="Go back"
@@ -199,20 +225,32 @@ export const InviteScreen: React.FC = () => {
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.inviteTitle}</Text>
-        <View style={{ width: 38 }} />
+        <View style={{ width: 44 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {errorMsg !== null ? (
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Text style={[styles.bodyText, { color: surface.textSecondary }]}>{errorMsg}</Text>
-          </View>
-        ) : null}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => void handleRefresh()}
+              tintColor={BRAND_COLORS.goldInkDeep}
+            />
+          }
+        >
+          {errorMsg !== null ? (
+            <ErrorRetryBanner
+              message={errorMsg}
+              retryLabel={t.retryBtn}
+              onRetry={() => void invite.reload()}
+              mode="light"
+            />
+          ) : null}
 
         {/* Gold hero — Gift 50, Get 50 */}
         <LinearGradient
@@ -495,7 +533,8 @@ export const InviteScreen: React.FC = () => {
             ))}
           </View>
         ) : null}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
@@ -519,7 +558,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
-  backBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
   scroll: { padding: 16, paddingBottom: 40, gap: 14 },
   hero: {
@@ -558,6 +597,7 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.headlineMd.fontSize,
     fontWeight: '900',
     color: BRAND_COLORS.charcoalBlack,
+    fontVariant: ['tabular-nums'],
   },
   heroStatLabel: {
     fontSize: 11,
@@ -565,7 +605,12 @@ const styles = StyleSheet.create({
     color: BRAND_COLORS.charcoalBlack,
     marginTop: 2,
   },
-  card: { borderRadius: RADII.lg, borderWidth: 1, padding: 14 },
+  card: {
+    borderRadius: RADII.lg,
+    borderWidth: 1,
+    padding: 14,
+    ...elevatedCardSurface('card'),
+  },
   sectionTitle: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '900' },
   bodyText: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 2 },
   verifiedChip: {
@@ -577,9 +622,14 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: RADII.full,
   },
-  verifiedChipText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.electricGreen },
+  verifiedChipText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: STATUS_COLORS.successTextLight,
+  },
   codeText: { fontSize: 28, fontWeight: '900', letterSpacing: 2, marginTop: 8 },
   actionBtnSolid: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -596,6 +646,7 @@ const styles = StyleSheet.create({
     color: BRAND_FAMILY.onBrand,
   },
   waBtn: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -611,6 +662,7 @@ const styles = StyleSheet.create({
   },
   chipBtn: {
     flex: 1,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -640,5 +692,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rewardTitle: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '800' },
-  rewardCoins: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '900' },
+  rewardCoins: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '900',
+    fontVariant: ['tabular-nums'],
+  },
 });

@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { BRAND_COLORS, RADII, SPACING, STATUS_COLORS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { CARD_SHADOW } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   root: { flex: 1 },
@@ -13,8 +14,8 @@ export const styles = StyleSheet.create({
   },
   heroRow: { flexDirection: 'row', alignItems: 'center' },
   heroBack: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -25,6 +26,9 @@ export const styles = StyleSheet.create({
   heroSub: { ...TYPOGRAPHY.bodySm, color: BRAND_COLORS.charcoalBlack, opacity: 0.75, marginTop: 2 },
   heroPillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs },
   heroPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     backgroundColor: 'rgba(18, 20, 22, 0.85)',
     borderRadius: RADII.full,
     paddingHorizontal: SPACING.sm,
@@ -67,10 +71,11 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.md,
     padding: SPACING.cardPadding,
     gap: SPACING.sm,
+    ...CARD_SHADOW,
   },
   rateLabel: { ...TYPOGRAPHY.bodyMd, fontWeight: '600' },
   rateSub: { ...TYPOGRAPHY.bodySm, marginTop: 2 },
-  ratePrice: { ...TYPOGRAPHY.labelLg },
+  ratePrice: { ...TYPOGRAPHY.labelLg, fontVariant: ['tabular-nums'] },
   stepperRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
   stepBtn: {
     width: 28,
@@ -79,7 +84,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qtyText: { ...TYPOGRAPHY.labelLg, minWidth: 22, textAlign: 'center' },
+  qtyText: { ...TYPOGRAPHY.labelLg, minWidth: 22, textAlign: 'center', fontVariant: ['tabular-nums'] },
   slotRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -87,12 +92,13 @@ export const styles = StyleSheet.create({
     marginHorizontal: SPACING.screenPadding,
   },
   slotChip: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     borderRadius: RADII.full,
     borderWidth: 1,
-    paddingHorizontal: SPACING.sm,
+    paddingHorizontal: SPACING.sm + 2,
     paddingVertical: 8,
   },
   slotText: { ...TYPOGRAPHY.labelMd },
@@ -117,9 +123,10 @@ export const styles = StyleSheet.create({
     gap: SPACING.md,
   },
   totalLabel: { ...TYPOGRAPHY.captionMin },
-  totalValue: { ...TYPOGRAPHY.headlineMd, marginTop: 2 },
+  totalValue: { ...TYPOGRAPHY.headlineMd, marginTop: 2, fontVariant: ['tabular-nums'] },
   totalNote: { ...TYPOGRAPHY.captionMin, marginTop: 2, maxWidth: 170 },
   ctaBtn: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.xs,
@@ -150,6 +157,7 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.md,
     padding: SPACING.cardPadding,
     gap: SPACING.xs,
+    ...CARD_SHADOW,
   },
   orderTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   statusChip: {
@@ -161,7 +169,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   statusText: { ...TYPOGRAPHY.captionMin },
-  orderPrice: { ...TYPOGRAPHY.labelLg },
+  orderPrice: { ...TYPOGRAPHY.labelLg, fontVariant: ['tabular-nums'] },
   orderItems: { ...TYPOGRAPHY.bodySm, lineHeight: 18 },
   orderBottomRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   orderMeta: { ...TYPOGRAPHY.bodySm, flex: 1 },

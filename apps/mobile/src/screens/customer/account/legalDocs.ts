@@ -120,6 +120,18 @@ export const LEGAL_SUBTITLE_KEYS: Record<LegalDocId, TranslationKey> = {
   data: 'legalDataSubtitle',
 };
 
+const WEB_ORIGIN = 'https://zaff-it-v2.ripplebitceo.workers.dev';
+
+/** Public HTTPS pages hosted by the ZAFF-IT edge worker for Play Console & browsers. */
+export const LEGAL_WEB_URLS: Record<LegalDocId | 'accountDeletion' | 'support', string> = {
+  privacy: `${WEB_ORIGIN}/privacy-policy`,
+  terms: `${WEB_ORIGIN}/terms`,
+  data: `${WEB_ORIGIN}/account-deletion`,
+  accountDeletion: `${WEB_ORIGIN}/account-deletion`,
+  support: `${WEB_ORIGIN}/support`,
+};
+
+
 export interface LegalSection {
   key: LegalSectionKey;
   heading: string;

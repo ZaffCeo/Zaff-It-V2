@@ -251,7 +251,7 @@ export function TabBarItem({
    * label cannot grow to match and the icon carries the weight instead.
    */
   const iconSize = compact ? 20 : 22;
-  const labelSize = compact ? 10 : 11;
+  const labelSize = 11;
 
   /* The visible label follows the customer's language; English is the fallback. */
   const language = useAppStore((st) => st.language);

@@ -114,6 +114,7 @@ export const AdminAdsAndPlansPanel: React.FC<{ mode: ChromeMode; t: TranslationD
             disabled={busyId !== null}
             accessibilityState={{ disabled: busyId !== null }}
             accessibilityRole="button"
+            accessibilityLabel={`${t.amActivatePlanBtn} — ${r.plan_key.toUpperCase()}`}
             style={styles.goldBtn}
           >
             <Text style={styles.goldBtnText}>{t.amActivatePlanBtn}</Text>
@@ -123,12 +124,11 @@ export const AdminAdsAndPlansPanel: React.FC<{ mode: ChromeMode; t: TranslationD
 
       {campaigns.map((c) => {
         const canReview = c.status === 'pending_review' || c.status === 'approved';
+        const adTitle = c.headline || c.keyword || c.placement_type;
         return (
           <View key={c.id} style={styles.rowBlock}>
             <View style={styles.headRow}>
-              <Text style={[styles.itemTitle, { color: surface.textPrimary }]}>
-                {c.headline || c.keyword || c.placement_type}
-              </Text>
+              <Text style={[styles.itemTitle, { color: surface.textPrimary }]}>{adTitle}</Text>
               <StatusChip
                 mode={mode}
                 label={c.status.toUpperCase()}
@@ -159,6 +159,7 @@ export const AdminAdsAndPlansPanel: React.FC<{ mode: ChromeMode; t: TranslationD
                     disabled={busyId !== null}
                     accessibilityState={{ disabled: busyId !== null }}
                     accessibilityRole="button"
+                    accessibilityLabel={`${t.amApproveAdBtn} — ${adTitle}`}
                     style={styles.goldBtn}
                   >
                     <Text style={styles.goldBtnText}>{t.amApproveAdBtn}</Text>
@@ -176,6 +177,7 @@ export const AdminAdsAndPlansPanel: React.FC<{ mode: ChromeMode; t: TranslationD
                     disabled={busyId !== null}
                     accessibilityState={{ disabled: busyId !== null }}
                     accessibilityRole="button"
+                    accessibilityLabel={`${t.amRejectAdBtn} — ${adTitle}`}
                     style={styles.failBtn}
                   >
                     <Text style={styles.failText}>{t.amRejectAdBtn}</Text>
@@ -195,6 +197,7 @@ export const AdminAdsAndPlansPanel: React.FC<{ mode: ChromeMode; t: TranslationD
                   disabled={busyId !== null}
                   accessibilityState={{ disabled: busyId !== null }}
                   accessibilityRole="button"
+                  accessibilityLabel={`${c.status === 'paused' ? t.amApproveAdBtn : t.amPauseAdBtn} — ${adTitle}`}
                   style={styles.goldBtn}
                 >
                   <Text style={styles.goldBtnText}>
@@ -235,6 +238,7 @@ export const AdminAdsAndPlansPanel: React.FC<{ mode: ChromeMode; t: TranslationD
               disabled={busyId !== null}
               accessibilityState={{ disabled: busyId !== null }}
               accessibilityRole="button"
+              accessibilityLabel={`${t.amUpdatePriceBtn} — ${p.pricing_key}`}
               style={styles.goldBtn}
             >
               <Text style={styles.goldBtnText}>{t.amUpdatePriceBtn}</Text>

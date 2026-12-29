@@ -453,34 +453,34 @@ export const UniversalSearchScreen: React.FC = () => {
       {/* Search header */}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <Pressable
-          onPress={() => navigation.goBack()}
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else navigation.navigate('CustomerTabs' as never);
+          }}
           accessibilityRole="button"
           accessibilityLabel={t.a11yBack}
           style={styles.backBtn}
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
-        <View
-          style={[
-            styles.searchField,
-            { backgroundColor: surface.surface1, borderColor: surface.border },
-          ]}
-        >
-          <Ionicons name="search" size={18} color={BRAND_COLORS.goldenYellow} />
+        <View style={styles.searchField}>
+          <Ionicons name="search" size={18} color={surface.textSecondary} />
           <TextInput
             ref={inputRef}
             value={query}
             onChangeText={onChangeQuery}
             onSubmitEditing={() => rememberRecent(query)}
             autoFocus
-            selectionColor={BRAND_COLORS.goldenYellow}
+            selectionColor={BRAND_COLORS.goldInkDeep}
             placeholder={t.searchNeedIt}
-            placeholderTextColor={BRAND_COLORS.goldenYellow}
+            placeholderTextColor={surface.textMuted}
             returnKeyType="search"
-            style={[styles.searchInput, { color: BRAND_COLORS.goldenYellow }]}
+            style={[styles.searchInput, { color: surface.textPrimary }]}
+            accessibilityLabel={t.searchNeedIt}
           />
           {query.length > 0 && (
             <Pressable
+              hitSlop={10}
               onPress={() => {
                 setQuery('');
                 setRows([]);
@@ -489,7 +489,7 @@ export const UniversalSearchScreen: React.FC = () => {
               accessibilityRole="button"
               accessibilityLabel={t.exploreClearSearch}
             >
-              <Ionicons name="close-circle" size={18} color={BRAND_COLORS.goldenYellow} />
+              <Ionicons name="close-circle" size={18} color={surface.textMuted} />
             </Pressable>
           )}
           <Pressable
@@ -533,6 +533,7 @@ export const UniversalSearchScreen: React.FC = () => {
                     {t.searchRecent}
                   </Text>
                   <Pressable
+                    hitSlop={10}
                     onPress={() => {
                       setRecents([]);
                       AsyncStorage.removeItem(RECENTS_KEY).catch(() => undefined);
@@ -542,7 +543,7 @@ export const UniversalSearchScreen: React.FC = () => {
                        the history? */
                     accessibilityLabel={t.a11yClearRecents}
                   >
-                    <Text style={[styles.clearText, { color: BRAND_COLORS.goldenYellow }]}>
+                    <Text style={[styles.clearText, { color: BRAND_COLORS.goldInkDeep }]}>
                       {t.searchClearHistory}
                     </Text>
                   </Pressable>
@@ -606,7 +607,7 @@ export const UniversalSearchScreen: React.FC = () => {
               </Text>
               <Text style={[styles.mascotSub, { color: surface.textSecondary }]}>
                 Type karo — milk, atta, doodh, sab mil jayega.{'\n'}
-                Galat spelling bhi chal jayegi 😉
+                Galat spelling bhi chal jayegi.
               </Text>
             </View>
           </>

@@ -7,7 +7,7 @@
  */
 import { StyleSheet } from 'react-native';
 import { RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import { WARM, CARD_SHADOW } from '@zaff-it/shared/warm';
 
 export const propertyStyles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: WARM.canvas },
@@ -15,8 +15,8 @@ export const propertyStyles = StyleSheet.create({
 
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -59,7 +59,9 @@ export const propertyStyles = StyleSheet.create({
 
   chipRow: { gap: SPACING.xs, paddingVertical: SPACING.xs },
   chip: {
-    paddingHorizontal: SPACING.sm,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.sm + 2,
     paddingVertical: 7,
     borderRadius: RADII.full,
     backgroundColor: WARM.surface,
@@ -73,7 +75,9 @@ export const propertyStyles = StyleSheet.create({
   bhkRow: { flexDirection: 'row', gap: SPACING.xs },
   bhkChip: {
     minWidth: 44,
+    minHeight: 44,
     alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: 6,
     paddingHorizontal: SPACING.sm,
     borderRadius: RADII.sm,
@@ -92,6 +96,7 @@ export const propertyStyles = StyleSheet.create({
     borderColor: WARM.sandBorder,
     padding: SPACING.sm,
     marginTop: SPACING.xs,
+    ...CARD_SHADOW,
   },
   cardPhoto: {
     width: 92,
@@ -116,7 +121,7 @@ export const propertyStyles = StyleSheet.create({
   sampleTagText: { ...TYPOGRAPHY.captionMin, color: WARM.ink },
   cardBody: { flex: 1, gap: 2 },
   cardTopRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  cardPrice: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
+  cardPrice: { ...TYPOGRAPHY.titleMd, color: WARM.ink, fontVariant: ['tabular-nums'] },
   cardLocality: { ...TYPOGRAPHY.captionMin, color: WARM.muted, flexShrink: 1, marginLeft: 6 },
   cardTitle: { ...TYPOGRAPHY.bodySm, color: WARM.ink, fontWeight: '600' },
   cardSpec: { ...TYPOGRAPHY.captionMin, color: WARM.muted },
@@ -255,9 +260,9 @@ export const propertyStyles = StyleSheet.create({
     overflow: 'hidden',
   },
   photo: { width: '100%', height: '100%' },
-  price: { ...TYPOGRAPHY.headlineMd, color: WARM.ink, marginTop: 4 },
+  price: { ...TYPOGRAPHY.headlineMd, color: WARM.ink, marginTop: 4, fontVariant: ['tabular-nums'] },
   moneyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
-  moneyLine: { ...TYPOGRAPHY.labelMd, color: WARM.muted },
+  moneyLine: { ...TYPOGRAPHY.labelMd, color: WARM.muted, fontVariant: ['tabular-nums'] },
   meta: { ...TYPOGRAPHY.bodySm, color: WARM.muted },
   description: { ...TYPOGRAPHY.bodySm, color: WARM.ink, marginTop: SPACING.xs },
   amenityRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: SPACING.xs },
@@ -275,7 +280,7 @@ export const propertyStyles = StyleSheet.create({
     backgroundColor: WARM.ctaSoft,
     marginTop: SPACING.xs,
   },
-  reraNumber: { ...TYPOGRAPHY.labelMd, color: WARM.cta },
+  reraNumber: { ...TYPOGRAPHY.labelMd, color: WARM.cta, fontVariant: ['tabular-nums'] },
   reraNote: { ...TYPOGRAPHY.captionMin, color: WARM.muted },
   input: {
     ...TYPOGRAPHY.bodyMd,
@@ -288,6 +293,7 @@ export const propertyStyles = StyleSheet.create({
     paddingVertical: 9,
   },
   composeCta: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -302,6 +308,7 @@ export const propertyStyles = StyleSheet.create({
   composeBody: { gap: 4, paddingBottom: SPACING.md },
   label: { ...TYPOGRAPHY.labelMd, color: WARM.ink, marginTop: SPACING.sm },
   photoButton: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -314,7 +321,37 @@ export const propertyStyles = StyleSheet.create({
     backgroundColor: WARM.surface,
   },
   photoButtonText: { ...TYPOGRAPHY.labelMd, color: WARM.ink },
+  photoPreviewRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.xs,
+    marginTop: SPACING.xs,
+  },
+  photoThumbWrap: {
+    position: 'relative',
+    width: 64,
+    height: 64,
+    borderRadius: RADII.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: WARM.sandBorder,
+  },
+  photoThumb: { width: '100%', height: '100%' },
+  photoRemoveBtn: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    backgroundColor: WARM.surface,
+    borderRadius: RADII.full,
+  },
+  sheetCloseBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   primaryButton: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

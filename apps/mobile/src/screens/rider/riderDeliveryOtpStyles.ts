@@ -35,6 +35,7 @@ export const styles = StyleSheet.create({
     color: SURFACE_DARK.textPrimary,
     fontSize: 20,
     fontWeight: '800',
+    fontVariant: ['tabular-nums'],
     marginTop: 6,
     paddingHorizontal: SPACING.md,
     paddingVertical: 12,
@@ -56,7 +57,7 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: SPACING.sm,
-    minHeight: 40,
+    minHeight: TOUCH_TARGETS.minSize,
   },
   codReasonDot: {
     color: SURFACE_DARK.textMuted,
@@ -102,15 +103,6 @@ export const styles = StyleSheet.create({
     minHeight: 64,
     padding: SPACING.md,
     textAlignVertical: 'top',
-  },
-  backChip: {
-    width: 34,
-    height: 34,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(18,20,22,0.10)',
-    marginRight: 8,
   },
   headerCard: {
     backgroundColor: SURFACE_DARK.surface1,

@@ -97,6 +97,7 @@ export const SearchResultCard: React.FC<SearchResultCardProps> = React.memo(
           </View>
           <Pressable
             onPress={onOpenStore}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={`Browse ${row.store_name}`}
             style={styles.storeTap}

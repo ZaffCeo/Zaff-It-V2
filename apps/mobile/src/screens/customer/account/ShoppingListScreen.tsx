@@ -29,12 +29,22 @@ export const ShoppingListScreen: React.FC = () => {
   const [fill, setFill] = useState<FillResult | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => (await zaffyApi.getShoppingList()).items, []);
   const { data, loading, error, reload, setData } = useAsyncData<ZaffyListItem[]>({
     load,
     initial: [],
   });
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [reload]);
 
   const remaining = data.filter((item) => !item.checked).length;
 
@@ -125,6 +135,7 @@ export const ShoppingListScreen: React.FC = () => {
           accessibilityRole="checkbox"
           accessibilityState={{ checked: item.checked }}
           accessibilityLabel={item.name}
+          hitSlop={8}
           onPress={() => void toggle(item)}
           style={[s.check, item.checked ? s.checkOn : null]}
         >
@@ -158,7 +169,11 @@ export const ShoppingListScreen: React.FC = () => {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          onPress={() => navigation.goBack()}
+          style={s.backButton}
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else navigation.navigate('CustomerTabs' as never);
+          }}
         >
           <Ionicons name="chevron-back" size={24} color={BRAND_COLORS.charcoalBlack} />
         </Pressable>
@@ -259,8 +274,8 @@ export const ShoppingListScreen: React.FC = () => {
                 </View>
               ) : undefined
             }
-            onRefresh={() => void reload()}
-            refreshing={false}
+            onRefresh={() => void handleRefresh()}
+            refreshing={refreshing}
           />
         )}
       </KeyboardAvoidingView>

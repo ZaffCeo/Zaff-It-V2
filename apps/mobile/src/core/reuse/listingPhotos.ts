@@ -24,6 +24,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { assetUrl } from '@zaff-it/shared/media';
 
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { confirmPermissionDisclosure } from '@/shared/utils/permissionDisclosure';
+import { useAppStore } from '@/store/useAppStore';
 
 /* The cap and the three array helpers are pure, so they live in `reuseModel` beside
  * the rest of the listing rules and can be tested without an uploader. Re-exported
@@ -73,8 +75,13 @@ function decodeBase64(input: string): Uint8Array {
 export async function pickReusePhoto(): Promise<ReusePhotoOutcome> {
   if (!isSupabaseConfigured()) return { status: 'failed' };
 
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) return { status: 'cancelled' };
+  const existing = await ImagePicker.getMediaLibraryPermissionsAsync();
+  if (!existing.granted) {
+    const ok = await confirmPermissionDisclosure('library', useAppStore.getState().language);
+    if (!ok) return { status: 'cancelled' };
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) return { status: 'cancelled' };
+  }
 
   const picked = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],

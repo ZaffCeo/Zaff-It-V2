@@ -7,7 +7,6 @@
 import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import {
   BRAND_COLORS,
-  BRAND_FAMILY,
   NUMERIC,
   RADII,
   SPACING,
@@ -140,7 +139,7 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.sm,
   },
   metaOfferText: {
-    color: BRAND_FAMILY.onBrand,
+    color: BRAND_COLORS.pureWhite,
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '700',
@@ -472,7 +471,7 @@ export const styles = StyleSheet.create({
   },
   railAdd: {
     minWidth: TOUCH_TARGETS.minSize,
-    minHeight: 32,
+    minHeight: TOUCH_TARGETS.minSize,
     paddingHorizontal: SPACING.sm,
     borderRadius: PILL_RADIUS,
     borderWidth: 1.5,
@@ -510,12 +509,12 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: WARM.sandBorder,
     backgroundColor: WARM.canvas,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
     height: TOUCH_TARGETS.primaryCtaHeight,
   },
   barStepBtn: {
-    width: 32,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },

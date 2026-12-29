@@ -77,6 +77,7 @@ import { sellerStyles } from './reuseSellerStyles';
 import { ReuseDock, type ReuseDockSlot } from '@/features/reuse/components/ReuseDock';
 import { useReuseSaved } from '@/core/reuse/useReuseSaved';
 import { wishlistOf } from '@/core/reuse/wishlist';
+import { useUserBlocksStore } from '@/features/ugc/userBlocksStore';
 
 const COLUMNS =
   'id, seller_id, title, description, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, delivery_mode, latitude, longitude, created_at';
@@ -98,6 +99,7 @@ export const ReUseScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
+  const blockedUserIds = useUserBlocksStore((s) => s.blockedUserIds);
   const t = getTranslation(language);
   const origin = useNearbyOrigin();
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
@@ -200,6 +202,12 @@ export const ReUseScreen: React.FC = () => {
     void load();
   }, [load]);
 
+  const onRefreshList = useCallback(async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }, [load]);
+
   /*
    * Four passes, and the order is the whole design:
    *
@@ -216,7 +224,8 @@ export const ReUseScreen: React.FC = () => {
    *   4. `counts` — one number per stop for the sheet.
    */
   const pool = useMemo(() => {
-    const byTab = filterListings(listings, tab);
+    const visibleListings = listings.filter((l) => !blockedUserIds.includes(l.seller_id));
+    const byTab = filterListings(visibleListings, tab);
     const byChips = applyFilters(byTab, filters);
     const needle = search.trim().toLowerCase();
     const bySearch = needle
@@ -229,20 +238,19 @@ export const ReUseScreen: React.FC = () => {
       : byChips;
     const byCategory = category ? bySearch.filter((l) => l.category_slug === category) : bySearch;
     return sortByDistance(byCategory, origin);
-  }, [listings, tab, filters, search, category, origin]);
+  }, [listings, blockedUserIds, tab, filters, search, category, origin]);
 
   const scoped = useMemo(() => withinRadius(pool, radius), [pool, radius]);
   const shown = useMemo(() => sortListings(scoped, sort, tab), [scoped, sort, tab]);
   const counts = useMemo(() => radiusCounts(pool), [pool]);
 
-  /*
-   * The wishlist ignores the browse filters on purpose: a customer who narrowed the shelf
-   * to "verified, within 3 km" did not ask for a narrower wishlist. It reads every
-   * listing the hub loaded, ordered by when it was hearted.
-   */
   const wishRows = useMemo(
-    () => sortByDistance(wishlistOf(listings, wishlist.order), origin),
-    [listings, wishlist.order, origin],
+    () =>
+      sortByDistance(
+        wishlistOf(listings, wishlist.order).filter((l) => !blockedUserIds.includes(l.seller_id)),
+        origin,
+      ),
+    [listings, blockedUserIds, wishlist.order, origin],
   );
   const rowsToShow = mode === 'wishlist' ? wishRows : shown;
 
@@ -641,15 +649,7 @@ export const ReUseScreen: React.FC = () => {
         <ScrollView
           contentContainerStyle={styles.list}
           refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={async () => {
-                setRefreshing(true);
-                await load();
-                setRefreshing(false);
-              }}
-              tintColor={WARM.cta}
-            />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefreshList} tintColor={WARM.cta} />
           }
         >
           <View style={styles.empty}>
@@ -712,15 +712,7 @@ export const ReUseScreen: React.FC = () => {
           style={hubStyles.gridScroll}
           contentContainerStyle={hubStyles.grid}
           refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={async () => {
-                setRefreshing(true);
-                await load();
-                setRefreshing(false);
-              }}
-              tintColor={WARM.cta}
-            />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefreshList} tintColor={WARM.cta} />
           }
         >
           {savedSearches.rows.length > 0 && (

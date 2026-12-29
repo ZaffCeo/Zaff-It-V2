@@ -121,6 +121,10 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
   const handleBarcodeLookup = useCallback(async () => {
     const code = barcodeInput.trim();
     if (!code) return;
+    if (!/^\d{8,14}$/.test(code)) {
+      setBarcodeStatus('Enter a valid 8 to 14 digit EAN or UPC barcode.');
+      return;
+    }
     setBarcodeLoading(true);
     setBarcodeStatus(null);
     try {

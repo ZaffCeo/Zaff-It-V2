@@ -555,7 +555,7 @@ export const OrderTrackingScreen: React.FC = () => {
           <EmptyState
             icon="navigate-outline"
             title={t.trackingTitle}
-            subtitle={t.emptyCartSubtitle}
+            subtitle={translateTemplate('No active order to track right now.', language, {})}
             ctaLabel={t.browseStoresBtn}
             onCtaPress={() => navigation.navigate('HomeTab')}
             mode="light"

@@ -6,16 +6,12 @@ import { Text } from '@/components/LocalizedText';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAppStore } from '@/store/useAppStore';
 import type { TranslationDictionary } from '@/i18n';
-import {
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  TOUCH_TARGETS,
-  TYPOGRAPHY,
-  pickProductArt,
-} from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { formatPaise } from '@zaff-it/shared/money';
 import { CARD_RADIUS, CARD_SHADOW, TABULAR, WARM } from '@zaff-it/shared/warm';
+import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
+import { thumbPlan } from '@/features/catalogue/thumbPlan';
+import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import { mergeRecommendedCatalogue, type StoreCatalogItemLike } from './storeRecommendations';
 
 interface Props<T extends StoreCatalogItemLike> {
@@ -72,7 +68,7 @@ export function StoreRecommendedRail<T extends StoreCatalogItemLike>({
   return (
     <View style={styles.wrap}>
       <View style={styles.headRow}>
-        <Ionicons name="sparkles-outline" size={16} color={WARM.gold} />
+        <ZaffyMark size={15} color={WARM.goldInk} />
         <Text style={styles.title}>{t.sdRecommendedTitle}</Text>
       </View>
       <ScrollView
@@ -81,21 +77,31 @@ export function StoreRecommendedRail<T extends StoreCatalogItemLike>({
         contentContainerStyle={styles.rail}
         decelerationRate="fast"
       >
-        {picks.map(({ item, repeatPurchase }) => (
-          <View key={item.product_id} style={[styles.card, CARD_SHADOW]}>
-            <Pressable
-              onPress={() => onOpenProduct(item)}
-              accessibilityRole="button"
-              accessibilityLabel={item.name}
-            >
-              <ExpoImage
-                source={
-                  item.image_url ? { uri: item.image_url } : { uri: pickProductArt(item.name) }
-                }
-                style={styles.thumb}
-                contentFit="cover"
-                transition={100}
-              />
+        {picks.map(({ item, repeatPurchase }) => {
+          const plan = thumbPlan(item.name, item.image_url, catalogueArtFor);
+          return (
+            <View key={item.product_id} style={[styles.card, CARD_SHADOW]}>
+              <Pressable
+                onPress={() => onOpenProduct(item)}
+                accessibilityRole="button"
+                accessibilityLabel={item.name}
+              >
+                {plan.kind === 'photo' ? (
+                  <ExpoImage
+                    source={{ uri: plan.uri }}
+                    style={styles.thumb}
+                    contentFit="cover"
+                    transition={100}
+                  />
+                ) : plan.kind === 'art' ? (
+                  <View style={[styles.thumb, styles.thumbStage]}>
+                    <ExpoImage source={plan.asset} style={styles.thumbArt} contentFit="contain" />
+                  </View>
+                ) : (
+                  <View style={[styles.thumb, styles.thumbStage]}>
+                    <Text style={styles.thumbGlyph}>{plan.glyph}</Text>
+                  </View>
+                )}
               {repeatPurchase ? (
                 <View style={styles.repeatTag}>
                   <Text style={styles.repeatText} numberOfLines={1}>
@@ -124,7 +130,8 @@ export function StoreRecommendedRail<T extends StoreCatalogItemLike>({
               </Pressable>
             </View>
           </View>
-        ))}
+          );
+        })}
       </ScrollView>
     </View>
   );
@@ -149,7 +156,16 @@ const styles = StyleSheet.create({
     padding: SPACING.sm,
     gap: 4,
   },
-  thumb: { width: '100%', height: 78, borderRadius: RADII.md, marginBottom: 4 },
+  thumb: {
+    width: '100%',
+    height: 78,
+    borderRadius: RADII.md,
+    marginBottom: 4,
+    backgroundColor: WARM.canvas,
+  },
+  thumbStage: { alignItems: 'center', justifyContent: 'center' },
+  thumbArt: { width: '78%', height: '78%' },
+  thumbGlyph: { fontSize: 26, lineHeight: 34 },
   repeatTag: {
     alignSelf: 'flex-start',
     backgroundColor: WARM.mintBg,

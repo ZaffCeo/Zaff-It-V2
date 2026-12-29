@@ -21,11 +21,12 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useHeldRoles } from '@/features/persona/useHeldRoles';
 import { registerPushToken, unregisterPushToken } from '@/integrations/notifications/push';
 import { useRiderApplication, type SubmitError } from '@/features/rider/hooks/useRiderApplication';
+import { PartnerComplianceFooter } from '@/shared/ui';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 
 import { styles } from './RiderApplicationScreenStyles';
 
-const MAKRANA_ZONES = ['Makrana Central', 'Borawar', 'Makrana Industrial'] as const;
+const FALLBACK_ZONES = ['Makrana Central', 'Borawar', 'Makrana Industrial'] as const;
 
 function submitErrorText(reason: SubmitError, t: ReturnType<typeof getTranslation>): string {
   switch (reason) {
@@ -56,9 +57,10 @@ export const RiderApplicationScreen: React.FC = () => {
 
   const { status, load, reviewNote, submittedAt, submit, refresh } = useRiderApplication();
 
+  const [zones, setZones] = useState<readonly string[]>(FALLBACK_ZONES);
   const [fullName, setFullName] = useState('');
   const [vehicleType, setVehicleType] = useState<string>(t.raVehicleBike);
-  const [zone, setZone] = useState<string>(MAKRANA_ZONES[0]);
+  const [zone, setZone] = useState<string>(FALLBACK_ZONES[0]);
   const [vehicleNumber, setVehicleNumber] = useState('');
   const [dlLast4, setDlLast4] = useState('');
   const [aadhaarLast4, setAadhaarLast4] = useState('');
@@ -68,6 +70,33 @@ export const RiderApplicationScreen: React.FC = () => {
   const [checking, setChecking] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let active = true;
+    void (async () => {
+      try {
+        const { data } = await supabase
+          .from('service_zones')
+          .select('name')
+          .eq('is_active', true)
+          .order('name', { ascending: true });
+        if (!active || !Array.isArray(data)) return;
+        const names = data
+          .map((row) => (row as { name?: unknown }).name)
+          .filter((n): n is string => typeof n === 'string' && n.trim().length > 0);
+        if (names.length > 0) {
+          setZones(names);
+          setZone((prev) => (names.includes(prev) ? prev : names[0]));
+        }
+      } catch {
+        // Keep FALLBACK_ZONES offline
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (status === 'approved') {
@@ -237,7 +266,7 @@ export const RiderApplicationScreen: React.FC = () => {
 
             <Text style={styles.label}>{t.raZoneLabel}</Text>
             <View style={styles.chipRow}>
-              {MAKRANA_ZONES.map((z) => {
+              {zones.map((z) => {
                 const selected = zone === z;
                 return (
                   <Pressable
@@ -385,6 +414,8 @@ export const RiderApplicationScreen: React.FC = () => {
             <Text style={styles.secondaryText}>{t.raSignOut}</Text>
           </Pressable>
         </View>
+
+        <PartnerComplianceFooter mode="dark" />
       </ScrollView>
     </SafeAreaView>
   );

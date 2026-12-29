@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation, type TranslationDictionary } from '@/i18n';
@@ -550,7 +550,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       return (
         <View style={styles.zaffyRow}>
           <View style={styles.errorBubble}>
-            <Ionicons name="alert-circle" size={14} color={BRAND_COLORS.charcoalBlack} />
+            <Ionicons name="alert-circle" size={14} color={STATUS_COLORS.errorBright} />
             <Text style={styles.errorText}>{item.text}</Text>
             {isLatestError && (
               <Pressable
@@ -678,7 +678,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Ionicons
                     name={t.write ? 'construct' : 'search'}
                     size={10}
-                    color={BRAND_COLORS.charcoalBlack}
+                    color={BRAND_COLORS.goldSoftStrong}
                   />
                   <Text style={styles.toolChipText}>
                     {t.tool} {t.ok ? '✓' : '✗'}
@@ -714,7 +714,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 accessibilityLabel={tr.zaffyChatConfirmA11y}
               >
                 {confirmingId === p.id ? (
-                  <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+                  <ActivityIndicator size="small" color={BRAND_COLORS.goldenYellow} />
                 ) : (
                   <Text style={styles.proposalConfirmText}>{tr.zaffyConfirmBtn}</Text>
                 )}
@@ -748,7 +748,10 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
         body={tr.zaffyPausedBody}
         backLabel={tr.cancelBtn}
         backA11y={tr.a11yBack}
-        onBack={() => navigation.goBack()}
+        onBack={() => {
+          if (navigation.canGoBack()) navigation.goBack();
+          else navigation.navigate('CustomerTabs' as never);
+        }}
       />
     );
   }
@@ -767,8 +770,10 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style={styles.header}
         >
           <Pressable
-            hitSlop={4}
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (navigation.canGoBack()) navigation.goBack();
+              else navigation.navigate('CustomerTabs' as never);
+            }}
             style={styles.headerBtn}
             accessibilityRole="button"
             accessibilityLabel={tr.a11yBack}
@@ -779,7 +784,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <Text style={styles.headerTitle}>Zaffy AI</Text>
             <Text style={styles.headerSub}>
               <Ionicons
-                name={PERSONALITY_ICON[personality] ?? 'sparkles-outline'}
+                name={PERSONALITY_ICON[personality] ?? 'chatbubble-ellipses-outline'}
                 size={10}
                 color="rgba(14,42,22,0.75)"
               />{' '}
@@ -787,7 +792,6 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             </Text>
           </View>
           <Pressable
-            hitSlop={4}
             onPress={() => setHelpOpen(true)}
             style={styles.headerBtn}
             accessibilityRole="button"
@@ -796,17 +800,17 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <Ionicons name="help-circle-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <Pressable
-            hitSlop={4}
             onPress={() => void openHistory()}
             style={styles.headerBtn}
+            accessibilityRole="button"
             accessibilityLabel={tr.zaffyChatHistory}
           >
             <Ionicons name="time-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <Pressable
-            hitSlop={4}
             onPress={() => void openSettings()}
             style={styles.headerBtn}
+            accessibilityRole="button"
             accessibilityLabel={tr.zaffyChatSettings}
           >
             <Ionicons name="settings-outline" size={19} color={BRAND_COLORS.charcoalBlack} />
@@ -948,9 +952,10 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                           .catch(() => undefined);
                       }}
                       style={styles.historyDelete}
+                      accessibilityRole="button"
                       accessibilityLabel={tr.zaffyChatDeleteA11y}
                     >
-                      <Ionicons name="trash-outline" size={16} color={BRAND_COLORS.charcoalBlack} />
+                      <Ionicons name="trash-outline" size={16} color={SURFACE_DARK.textSecondary} />
                     </Pressable>
                   </View>
                 ))}
@@ -1074,7 +1079,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                     confirmClearMem ? tr.zaffyMemoryConfirmTap : tr.zaffyMemoryClearAll
                   }
                 >
-                  <Text style={styles.memoryBtnText}>
+                  <Text style={styles.memoryClearText}>
                     {confirmClearMem ? tr.zaffyMemoryConfirmTap : tr.zaffyMemoryClearAll}
                   </Text>
                 </Pressable>

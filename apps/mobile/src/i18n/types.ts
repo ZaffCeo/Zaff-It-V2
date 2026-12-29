@@ -2403,6 +2403,7 @@ export interface TranslationDictionary {
   rkSubmitKycBtn: string;
   rkKycUpdateSaved: string;
   rkKycUpdateErr: string;
+  rkErrUpi: string;
   rkPendingUpdateNote: string;
   rkLabelDl: string;
   rkLabelRc: string;

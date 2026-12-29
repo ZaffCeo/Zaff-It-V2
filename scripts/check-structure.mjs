@@ -177,7 +177,7 @@ const SCREEN_LINE_BUDGET = {
   'screens/customer/discovery/UniversalSearchScreen.tsx': 821, // 2026-11-26 +4: analytics import + trackSearch call, so a zero-result query is recorded instead of lost.
 
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
-  'screens/customer/orders/OrdersAndSupportScreen.tsx': 660, // paging to useOrderPaging/PagingFooter, card to OrderCard, order types to orderStatus
+  'screens/customer/orders/OrdersAndSupportScreen.tsx': 575, // query/mapper moved to ordersQuery.ts; paging/card extracted earlier
 
   // round 75: closed the ratchet gap. The 2026-12-07 audit found 13 screens over
   // 600 lines with no ceiling; these 11 are the ones still over. Budgeted at the
@@ -473,11 +473,9 @@ const HEX_BUDGET = {
   'screens/customer/support/zaffyChatStyles.ts': 1,
   'screens/merchant/MerchantAdsScreen.tsx': 14,
   'screens/merchant/merchantDashboardStyles.ts': 1,
-  'screens/merchant/MerchantKhataScreen.tsx': 1,
   'screens/merchant/MerchantStoreScreen.tsx': 7,
   'screens/merchant/merchantStoreStyles.ts': 1,
   'screens/rider/riderTasksStyles.ts': 3,
-  'shared/ui/CoreKit.tsx': 1,
   'shared/ui/PremiumKit.tsx': 5,
 };
 const HEX_RE = /#[0-9A-Fa-f]{6}\b/g;

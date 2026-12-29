@@ -6,12 +6,13 @@
  * as a rating. Reviews here only ever come from a delivered order (see
  * migration 182), so the block can say so and mean it.
  */
-import React from 'react';
-import { View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { CARD_RADIUS, PILL_RADIUS, WARM } from '@zaff-it/shared/warm';
+import { UgcSafetyBar } from '@/features/ugc/UgcSafetyControls';
 import type { RatingSummary, ReviewLine } from './productReviews';
 
 type Props = {
@@ -40,6 +41,7 @@ export const PdpReviews: React.FC<Props> = ({
   summary,
   reviews,
 }) => {
+  const [reportIdx, setReportIdx] = useState<number | null>(null);
   const hasRatings = summary !== null && summary.reviewCount > 0;
 
   return (
@@ -63,8 +65,6 @@ export const PdpReviews: React.FC<Props> = ({
                 <View key={bar.stars} style={styles.barRow}>
                   <Text style={styles.barStars}>{bar.stars}</Text>
                   <View style={styles.track}>
-                    {/* A zero-width fill still antialiases into a dot at the track's
-                     * left edge, which reads as "some". Draw nothing instead. */}
                     {bar.count > 0 ? (
                       <View
                         style={[
@@ -86,12 +86,23 @@ export const PdpReviews: React.FC<Props> = ({
                 <Stars stars={line.stars} />
                 <Text style={styles.author}>{line.author}</Text>
                 {line.date ? <Text style={styles.date}>{line.date}</Text> : null}
+                <Pressable
+                  onPress={() => setReportIdx((cur) => (cur === index ? null : index))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${title}: ${line.author}`}
+                  style={styles.reportIconBtn}
+                >
+                  <Ionicons name="flag-outline" size={14} color={WARM.muted} />
+                </Pressable>
               </View>
               <Text style={styles.comment}>{line.comment}</Text>
               <View style={styles.verifiedRow}>
                 <Ionicons name="checkmark-circle" size={12} color={WARM.cta} />
                 <Text style={styles.verified}>{verifiedLabel}</Text>
               </View>
+              {reportIdx === index ? (
+                <UgcSafetyBar surface="product_review" targetRefId={`${index}:${line.author}`} compact />
+              ) : null}
             </View>
           ))}
         </>
@@ -115,11 +126,16 @@ const styles = {
   empty: { ...TYPOGRAPHY.bodySm, color: WARM.muted },
   summaryRow: { flexDirection: 'row' as const, gap: SPACING.lg, alignItems: 'center' as const },
   averageBlock: { alignItems: 'center' as const, gap: 2, minWidth: 84 },
-  average: { ...TYPOGRAPHY.displayLg, color: WARM.ink },
+  average: { ...TYPOGRAPHY.displayLg, color: WARM.ink, fontVariant: ['tabular-nums'] as const },
   count: { ...TYPOGRAPHY.captionMin, color: WARM.muted, textAlign: 'center' as const },
   bars: { flex: 1, gap: 3 },
   barRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6 },
-  barStars: { ...TYPOGRAPHY.captionMin, color: WARM.muted, width: 10 },
+  barStars: {
+    ...TYPOGRAPHY.captionMin,
+    color: WARM.muted,
+    width: 10,
+    fontVariant: ['tabular-nums'] as const,
+  },
   track: {
     flex: 1,
     height: 6,
@@ -128,7 +144,13 @@ const styles = {
     overflow: 'hidden' as const,
   },
   fill: { height: 6, borderRadius: PILL_RADIUS, backgroundColor: WARM.cta },
-  barCount: { ...TYPOGRAPHY.captionMin, color: WARM.muted, width: 18, textAlign: 'right' as const },
+  barCount: {
+    ...TYPOGRAPHY.captionMin,
+    color: WARM.muted,
+    width: 18,
+    textAlign: 'right' as const,
+    fontVariant: ['tabular-nums'] as const,
+  },
   review: {
     paddingTop: SPACING.sm,
     borderTopWidth: 1,
@@ -138,6 +160,13 @@ const styles = {
   reviewHead: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: SPACING.sm },
   author: { ...TYPOGRAPHY.labelMd, color: WARM.ink },
   date: { ...TYPOGRAPHY.captionMin, color: WARM.muted, marginLeft: 'auto' as const },
+  reportIconBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    marginRight: -SPACING.sm,
+  },
   comment: { ...TYPOGRAPHY.bodySm, color: WARM.ink },
   verifiedRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4 },
   verified: { ...TYPOGRAPHY.captionMin, color: WARM.cta },

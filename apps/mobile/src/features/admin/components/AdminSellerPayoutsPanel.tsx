@@ -144,6 +144,7 @@ export const AdminSellerPayoutsPanel: React.FC<{ mode: ChromeMode; t: Translatio
             disabled={busyId !== null}
             accessibilityState={{ disabled: busyId !== null, busy: busyId === acc.store_id }}
             accessibilityRole="button"
+            accessibilityLabel={`${t.vaultVerifyAcctBtn} — ${acc.beneficiary_name}`}
             style={styles.goldBtn}
           >
             <Text style={styles.goldBtnText}>{t.vaultVerifyAcctBtn}</Text>
@@ -180,6 +181,7 @@ export const AdminSellerPayoutsPanel: React.FC<{ mode: ChromeMode; t: Translatio
                   disabled={busyId !== null}
                   accessibilityState={{ disabled: busyId !== null, busy: busyId === q.payout_id }}
                   accessibilityRole="button"
+                  accessibilityLabel={`${t.vaultApproveBtn} — ${q.store_name}`}
                   style={styles.goldBtn}
                 >
                   <Text style={styles.goldBtnText}>{t.vaultApproveBtn}</Text>
@@ -211,6 +213,7 @@ export const AdminSellerPayoutsPanel: React.FC<{ mode: ChromeMode; t: Translatio
                     disabled={busyId !== null || utr.trim().length < 6}
                     accessibilityState={{ disabled: busyId !== null || utr.trim().length < 6 }}
                     accessibilityRole="button"
+                    accessibilityLabel={`${t.vaultMarkPaidBtn} — ${q.store_name}`}
                     style={styles.goldBtnSm}
                   >
                     <Text style={styles.goldBtnText}>{t.vaultMarkPaidBtn}</Text>
@@ -227,6 +230,7 @@ export const AdminSellerPayoutsPanel: React.FC<{ mode: ChromeMode; t: Translatio
                     disabled={busyId !== null}
                     accessibilityState={{ disabled: busyId !== null }}
                     accessibilityRole="button"
+                    accessibilityLabel={`${t.vaultFailBtn} — ${q.store_name}`}
                     style={styles.failBtn}
                   >
                     <Text style={styles.failText}>{t.vaultFailBtn}</Text>

@@ -431,7 +431,9 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
                     ? t.rkOnlineReady
                     : canGoOnline
                       ? t.rkGoOnlineShift
-                      : t.rkLockedSelfie}
+                      : !allDocsVerified
+                        ? t.rkBadgeActionNeeded
+                        : t.rkLockedSelfie}
                 </Text>
               </>
             )}

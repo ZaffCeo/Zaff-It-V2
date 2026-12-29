@@ -1,7 +1,15 @@
 import React, { useCallback, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import { useNavigation } from '@react-navigation/native';
-import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  View,
+} from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -362,7 +370,17 @@ export const MerchantAdsScreen: React.FC = () => {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading}
+            onRefresh={() => void load()}
+            tintColor={SURFACE_DARK.brandOnDark}
+          />
+        }
+      >
         {payNotice !== null ? (
           <View
             style={[
@@ -425,7 +443,7 @@ export const MerchantAdsScreen: React.FC = () => {
             </View>
           </View>
           <Text style={[styles.bodyText, { color: surface.textMuted }]}>
-            Spend ₹0 — CPC and CPM pricing is set before launch; the budget is only a prepaid cap.
+            Your campaign budget acts as a prepaid spending cap at the daily rates shown below.
           </Text>
         </View>
 
@@ -643,8 +661,14 @@ export const MerchantAdsScreen: React.FC = () => {
         transparent
         onRequestClose={() => setBookOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <ScrollView contentContainerStyle={styles.modalSheetScroll}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalBackdrop}
+        >
+          <ScrollView
+            contentContainerStyle={styles.modalSheetScroll}
+            keyboardShouldPersistTaps="handled"
+          >
             <View
               style={[
                 styles.modalSheet,
@@ -861,7 +885,7 @@ export const MerchantAdsScreen: React.FC = () => {
               </View>
             </View>
           </ScrollView>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );

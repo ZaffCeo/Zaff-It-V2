@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -368,7 +368,16 @@ export const AddressBookScreen: React.FC = () => {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading && addresses.length > 0}
+            onRefresh={() => void loadAddresses()}
+            tintColor={BRAND_COLORS.goldInkDeep}
+          />
+        }
+      >
         {errorMsg !== null ? (
           <ErrorRetryBanner
             message={errorMsg}

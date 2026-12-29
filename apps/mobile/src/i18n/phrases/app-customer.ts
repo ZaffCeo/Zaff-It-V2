@@ -338,20 +338,20 @@ export const UI_TEXT_APP_CUSTOMER: Record<string, UiTranslation> = {
   },
   'Satisfy ✓': { hi: 'Satisfy ✓', 'hi-Latn': 'Satisfy ✓', mwr: 'Satisfy ✓' },
   '⭐ BEST PRICE': { hi: '⭐ बेस्ट भाव', 'hi-Latn': '⭐ Best price', mwr: '⭐ बेस्ट भाव' },
-  '💯 No minimum': {
-    hi: '💯 कोई न्यूनतम नहीं',
-    'hi-Latn': '💯 No minimum',
-    mwr: '💯 कोई घट सूं घट कोनी',
+  'No minimum': {
+    hi: 'कोई न्यूनतम नहीं',
+    'hi-Latn': 'Koi minimum nahi',
+    mwr: 'कोई घट सूं घट कोनी',
   },
-  '🚪 Free pickup + delivery': {
-    hi: '🚪 मुफ़्त पिकअप + डिलीवरी',
-    'hi-Latn': '🚪 Free pickup + delivery',
-    mwr: '🚪 फ्री पिकअप + डिलीवरी',
+  'Free pickup + delivery': {
+    hi: 'मुफ़्त पिकअप + डिलीवरी',
+    'hi-Latn': 'Free pickup + delivery',
+    mwr: 'फ्री पिकअप + डिलीवरी',
   },
-  '🧾 Piece-wise billing': {
-    hi: '🧾 पीस के हिसाब से बिल',
-    'hi-Latn': '🧾 Piece-wise billing',
-    mwr: '🧾 पीस रे हिसाब सूं बिल',
+  'Piece-wise billing': {
+    hi: 'पीस के हिसाब से बिल',
+    'hi-Latn': 'Piece-wise billing',
+    mwr: 'पीस रे हिसाब सूं बिल',
   },
   '💳 Payment:': { hi: '💳 भुगतान:', 'hi-Latn': '💳 Payment:', mwr: '💳 भुगतान:' },
   '(aapke zone se)': { hi: '(आपके ज़ोन से)', 'hi-Latn': '(aapke zone se)', mwr: '(थारे ज़ोन सूं)' },

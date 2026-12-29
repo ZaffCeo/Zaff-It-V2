@@ -8,12 +8,21 @@
  * `get_product_reviews` returns.
  */
 import React from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { PILL_RADIUS, WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_SHADOW, PILL_RADIUS, WARM } from '@zaff-it/shared/warm';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import type { ItemReviewState } from '@/features/customer/hooks/useItemReviews';
@@ -34,7 +43,7 @@ const Stars: React.FC<{ value: number; onPick: (n: number) => void; label: strin
         accessibilityRole="button"
         accessibilityLabel={`${label} ${n}`}
         onPress={() => onPick(n)}
-        hitSlop={6}
+        style={reviewStyles.starBtn}
       >
         <Ionicons name={n <= value ? 'star' : 'star-outline'} size={26} color={WARM.cta} />
       </Pressable>
@@ -52,13 +61,17 @@ export const RateItemsModal: React.FC<Props> = ({ state }) => {
   return (
     <Modal visible={state.modalOpen} animationType="slide" onRequestClose={state.close}>
       <SafeAreaView style={[reviewStyles.safe, { backgroundColor: SURFACE_CREAM.background }]}>
+        <KeyboardAvoidingView
+          style={reviewStyles.safe}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
         <View style={reviewStyles.header}>
           <Text style={reviewStyles.title}>{t.rvTitle}</Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Close"
+            accessibilityLabel={t.a11yCloseSheet}
             onPress={state.close}
-            hitSlop={8}
+            style={reviewStyles.closeBtn}
           >
             <Ionicons name="close" size={24} color={WARM.ink} />
           </Pressable>
@@ -131,6 +144,7 @@ export const RateItemsModal: React.FC<Props> = ({ state }) => {
             )}
           </Pressable>
         </View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );
@@ -145,6 +159,12 @@ const reviewStyles = {
     paddingHorizontal: SPACING.screenPadding,
     paddingVertical: SPACING.md,
   },
+  closeBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
   title: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
   body: { paddingHorizontal: SPACING.screenPadding, paddingBottom: SPACING.xxl, gap: SPACING.md },
   subtitle: { ...TYPOGRAPHY.bodySm, color: WARM.muted },
@@ -155,6 +175,10 @@ const reviewStyles = {
     borderColor: WARM.sandBorder,
     padding: SPACING.md,
     gap: SPACING.sm,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   lineHead: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: SPACING.sm },
   lineName: { ...TYPOGRAPHY.labelMd, color: WARM.ink, flex: 1 },
@@ -168,7 +192,13 @@ const reviewStyles = {
     backgroundColor: WARM.ctaSoft,
   },
   ratedText: { ...TYPOGRAPHY.captionMin, color: WARM.cta },
-  starsRow: { flexDirection: 'row' as const, gap: SPACING.sm },
+  starsRow: { flexDirection: 'row' as const, gap: SPACING.xs },
+  starBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
   note: {
     ...TYPOGRAPHY.bodySm,
     color: WARM.ink,
@@ -190,7 +220,8 @@ const reviewStyles = {
   submit: {
     backgroundColor: WARM.cta,
     borderRadius: RADII.md,
-    paddingVertical: SPACING.md,
+    minHeight: 48,
+    justifyContent: 'center' as const,
     alignItems: 'center' as const,
   },
   submitBusy: { opacity: 0.7 },

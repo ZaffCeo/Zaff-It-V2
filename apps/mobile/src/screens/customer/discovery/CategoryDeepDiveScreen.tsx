@@ -92,10 +92,10 @@ export const CategoryDeepDiveScreen: React.FC = () => {
   const [activeAisle, setActiveAisle] = useState<string>(arrivalCategory || ALL_AISLES);
   const [localQuery, setLocalQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [vegOnly, setVegOnly] = useState(true);
+  const [vegOnly, setVegOnly] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>('featured');
-  const [under250, setUnder250] = useState(true);
-  const [fast25, setFast25] = useState(true);
+  const [under250, setUnder250] = useState(false);
+  const [fast25, setFast25] = useState(false);
   const [offersOnly, setOffersOnly] = useState(false);
   const [topRatedOnly, setTopRatedOnly] = useState(false);
   const { wishlistIds, toggleWishlist } = useWishlist();
@@ -242,6 +242,9 @@ export const CategoryDeepDiveScreen: React.FC = () => {
         return db - da;
       });
     }
+    if (topRatedOnly) {
+      return [...base].sort((a, b) => b.available_to_sell - a.available_to_sell);
+    }
     return base;
   }, [aisles, fast25, offersOnly, sortMode, topRatedOnly, under250, vegOnly]);
 
@@ -351,19 +354,18 @@ export const CategoryDeepDiveScreen: React.FC = () => {
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]}>
       {/* ── Top Bar: Back + Bold Title + Search Icon + Veg Only Mint Pill ──── */}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
-        {navigation.canGoBack() ? (
-          <Pressable
-            onPress={() => {
-              if (navigation.canGoBack()) navigation.goBack();
-            }}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
-            accessibilityRole="button"
-            accessibilityLabel={t.a11yBack}
-            style={styles.iconAction}
-          >
-            <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
-          </Pressable>
-        ) : null}
+        <Pressable
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else navigation.navigate('CustomerTabs' as never);
+          }}
+          hitSlop={TOUCH_TARGETS.hitSlopDefault}
+          accessibilityRole="button"
+          accessibilityLabel={t.a11yBack}
+          style={styles.iconAction}
+        >
+          <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
+        </Pressable>
 
         <Text style={[styles.headerTitle, { color: surface.textPrimary }]} numberOfLines={1}>
           {titleLabel}
@@ -573,6 +575,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                 <Pressable
                   key={chip.id}
                   onPress={() => {
+                    if (localQuery.length > 0) setLocalQuery('');
                     setActiveAisle(chip.id);
                     scrollRef.current?.scrollTo({ y: 0, animated: false });
                   }}
@@ -588,7 +591,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                     numberOfLines={1}
                     style={[
                       styles.indexChipText,
-                      { color: active ? BRAND_COLORS.goldenYellow : surface.textPrimary },
+                      { color: active ? BRAND_COLORS.pureWhite : surface.textPrimary },
                     ]}
                   >
                     {chip.label}
