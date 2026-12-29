@@ -615,6 +615,33 @@ test('master source: one RPC, every card sold by ZAFF-IT itself', async () => {
   assert.equal(result.nextOffset, 1);
 });
 
+test('master source: cards carry the real store that sells them, never the placeholder', async () => {
+  const HOUSE = 'c8c61c83-c84b-4522-a6e4-ddd8361b0137';
+  const c: CatalogueClient = {
+    from: () => {
+      throw new Error('unused');
+    },
+    rpc: async () => ({
+      data: [{ ...ROW, store_id: HOUSE, store_name: 'ZAFF-IT Fresh' }],
+      error: null,
+    }),
+  };
+  const result = await loadCatalogue(c, { source: 'master' });
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.products[0].store_id, HOUSE);
+  assert.equal(result.products[0].store_name, 'ZAFF-IT Fresh');
+
+  for (const bad of ['00000000-0000-0000-0000-000000000001', 'str_zaff_fresh_godown']) {
+    const [product] = mapCatalogueRows([{ ...ROW, store_id: bad, store_name: 'Fake' }], {
+      id: 'fallback-store',
+      name: 'ZAFF-IT',
+    });
+    assert.equal(product.store_id, 'fallback-store', `${bad} must never reach checkout`);
+    assert.equal(product.store_name, 'ZAFF-IT');
+  }
+});
+
 test('master source: a full page keeps the feed paging from the same cursor', async () => {
   let seen: Record<string, unknown> = {};
   const rows = Array.from({ length: 30 }, (_, i) => ({ ...ROW, product_id: `p${i}` }));
