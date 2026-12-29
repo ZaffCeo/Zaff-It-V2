@@ -182,7 +182,7 @@ export interface TrackingRiderCardProps {
   rating: string | null;
   language: AppLanguage;
   onCall: () => void;
-  onChat: () => void;
+  onChat?: () => void;
 }
 
 export const TrackingRiderCard: React.FC<TrackingRiderCardProps> = ({
@@ -213,7 +213,6 @@ export const TrackingRiderCard: React.FC<TrackingRiderCardProps> = ({
           {subline}
         </Text>
       </View>
-
       <Pressable
         onPress={onCall}
         accessibilityRole="button"
@@ -223,16 +222,17 @@ export const TrackingRiderCard: React.FC<TrackingRiderCardProps> = ({
       >
         <Ionicons name="call-outline" size={20} color={WARM.ink} />
       </Pressable>
-
-      <Pressable
-        onPress={onChat}
-        accessibilityRole="button"
-        accessibilityLabel={t.otChatRiderA11y}
-        hitSlop={TOUCH_TARGETS.hitSlopDefault}
-        style={({ pressed }) => [styles.chatBtn, pressed ? styles.pressed : null]}
-      >
-        <Ionicons name="chatbubble-ellipses-outline" size={20} color={WARM.gold} />
-      </Pressable>
+      {onChat ? (
+        <Pressable
+          onPress={onChat}
+          accessibilityRole="button"
+          accessibilityLabel={t.otChatRiderA11y}
+          hitSlop={TOUCH_TARGETS.hitSlopDefault}
+          style={({ pressed }) => [styles.chatBtn, pressed ? styles.pressed : null]}
+        >
+          <Ionicons name="chatbubble-ellipses-outline" size={20} color={WARM.gold} />
+        </Pressable>
+      ) : null}
     </View>
   );
 };

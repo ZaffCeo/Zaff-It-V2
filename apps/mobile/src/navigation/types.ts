@@ -14,6 +14,19 @@
 import type { ZaffyScreen } from '@/integrations/ai/zaffy';
 import type { ProductDetailInput } from '@zaff-it/shared/types';
 
+export type RazorpayCheckoutParams =
+  | {
+      razorpayOrderId: string;
+      amountPaise: number;
+      currency: string;
+      orderNumber: string;
+      orderId: string;
+      kind?: 'order' | 'pro' | 'ad';
+      /** Tab to open on + any handle to fill (paymentPrefill.ts). */
+      prefill?: import('@/integrations/razorpay/checkout').RazorpayPrefill;
+    }
+  | undefined;
+
 export type CustomerStackParamList = {
   /**
    * Onboarding is a route in the customer stack, not a separate root navigator.
@@ -51,17 +64,7 @@ export type CustomerStackParamList = {
    */
   ZaffyChat: { initialQuery?: string; fromScreen?: ZaffyScreen } | undefined;
   ShoppingList: undefined;
-  RazorpayCheckout:
-    | {
-        razorpayOrderId: string;
-        amountPaise: number;
-        currency: string;
-        orderNumber: string;
-        orderId: string;
-        /** Tab to open on + any handle to fill (paymentPrefill.ts). */
-        prefill?: import('@/integrations/razorpay/checkout').RazorpayPrefill;
-      }
-    | undefined;
+  RazorpayCheckout: RazorpayCheckoutParams;
   RatingTip: { orderId: string } | undefined;
   Invite: undefined;
   Pro: undefined;
@@ -134,6 +137,7 @@ export type MerchantStackParamList = {
   LinkShop: undefined;
   MerchantRegister: undefined;
   SellerTabs: undefined;
+  RazorpayCheckout: RazorpayCheckoutParams;
 };
 
 export type RiderStackParamList = {

@@ -10,6 +10,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { styles } from './riderDeliveryOtpStyles';
 import { useRiderHandover } from '@/features/rider/hooks/useRiderHandover';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
+import { useRiderEarnings } from '@/features/rider/hooks/useRiderEarnings';
 import { formatPaise } from '@zaff-it/shared/money';
 import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
@@ -559,22 +560,12 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
   );
 };
 
-/**
- * The screen the navigator mounts.
- *
- * `RiderDeliveryOtpView` renders the handover for whatever order it is handed.
- * Nothing handed it one, so it used `DEFAULT_ORDER` — order MKR-1042, ₹342 COD,
- * "Jain Nagar, Ward 14" — and accepted ANY four digits as a completed handover,
- * because `onVerifyOtp` was undefined and the view treats that as success.
- *
- * The server was never the problem: `order-lifecycle` verifies the OTP against
- * `delivery_handover_otps` (deny-all RLS), counts failed attempts and locks the
- * task. This wrapper is the call that was missing.
- */
+/** Verified server-side via order-lifecycle against delivery_handover_otps. */
 export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }> = ({
   onFinishHandover,
 }) => {
   const task = useRiderTask();
+  const earnings = useRiderEarnings();
   const t = getTranslation(useAppStore((st) => st.language));
   const handover = useRiderHandover();
 
@@ -586,16 +577,15 @@ export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }>
           orderId: assignment.orderId,
           orderCode: assignment.orderCode,
           customerLocality: assignment.customerLocality,
+          handoverPreference: assignment.handoverPreference,
+          deliveryNote: assignment.deliveryNote,
           paymentMode: assignment.paymentMode,
           codAmountPaise: assignment.codAmountPaise,
-          // The payout is split for display only; the server records the real
-          // amount with the payout ledger. Showing a made-up split would be the
-          // same lie this screen is being fixed for.
           baseFeePaise: assignment.payoutPaise,
           distanceBonusPaise: 0,
           tipPaise: 0,
-          shiftCodCashInHandPaise: assignment.codAmountPaise,
-          shiftTotalEarningsPaise: assignment.payoutPaise,
+          shiftCodCashInHandPaise: earnings.earnings.pendingCodPaise,
+          shiftTotalEarningsPaise: earnings.earnings.todayPayoutPaise,
         };
 
   return (
@@ -613,7 +603,6 @@ export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }>
       order={context}
       onVerifyOtp={async (orderId, otp, collectedPaise, shortfallReason) => {
         const result = await handover.verify(orderId, otp, collectedPaise, shortfallReason);
-        // Pass the server's own message through: `ok` first, then the reason.
         return result.ok ? true : (result.message ?? false);
       }}
       onReportFailure={async (orderId, reason, detail) => {
@@ -622,7 +611,7 @@ export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }>
       }}
       onFinishHandover={onFinishHandover}
       onRetryLoad={async () => {
-        await task.reload();
+        await Promise.all([task.reload(), earnings.reload()]);
       }}
     />
   );

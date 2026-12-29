@@ -127,6 +127,57 @@ const CATEGORY_LABELS: Record<RateItem['category'], string> = {
   special: 'Large items — home linen',
 };
 
+const buildPublicLaundryRates = (t: ReturnType<typeof getTranslation>): RateItem[] => [
+  {
+    item_key: 'pair',
+    label: t.ldRatePair,
+    label_hi: '',
+    category: 'regular',
+    price_paise: 4000,
+    sort_order: 10,
+  },
+  {
+    item_key: 'single',
+    label: t.ldRateSingle,
+    label_hi: '',
+    category: 'regular',
+    price_paise: 2000,
+    sort_order: 20,
+  },
+  {
+    item_key: 'press',
+    label: t.ldRatePress,
+    label_hi: '',
+    category: 'press',
+    price_paise: 1000,
+    sort_order: 30,
+  },
+  {
+    item_key: 'saree',
+    label: t.ldRateSaree,
+    label_hi: '',
+    category: 'special',
+    price_paise: 4000,
+    sort_order: 40,
+  },
+  {
+    item_key: 'bedsheet',
+    label: t.ldRateBedsheet,
+    label_hi: '',
+    category: 'special',
+    price_paise: 4000,
+    sort_order: 50,
+  },
+  {
+    item_key: 'blanket',
+    label: t.ldRateBlanket,
+    label_hi: '',
+    category: 'special',
+    price_paise: 8000,
+    sort_order: 60,
+  },
+];
+
 const rupees = (paise: number) => formatPaise(paise);
 
 export const LaundryScreen: React.FC = () => {
@@ -148,20 +199,22 @@ export const LaundryScreen: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
 
   const demo = !isSupabaseConfigured() || !userId;
+  const defaultRates = useMemo(() => buildPublicLaundryRates(t), [t]);
 
-  /**
-   * Rates and past orders arrive from two reads but render as one screen, so
-   * they load as one payload. Note the pre-refactor behaviour this keeps: a
-   * failed read was swallowed (`finally` only), so the screen showed its normal
-   * empty state rather than an error. Both results are optional here for the
-   * same reason — `?? []` matches the old `if (res.data)` guard.
-   */
   type LaundryData = { rates: RateItem[]; orders: LaundryOrder[] };
 
   const laundry = useAsyncData<LaundryData>({
-    initial: { rates: [], orders: [] },
+    initial: { rates: defaultRates, orders: [] },
     load: useCallback(async () => {
-      if (demo) return { rates: [], orders: [] };
+      if (!isSupabaseConfigured()) return { rates: defaultRates, orders: [] };
+      if (!userId) {
+        const { data: pubRates, error: pubErr } = await supabase.rpc('public_laundry_rates');
+        const list =
+          !pubErr && Array.isArray(pubRates) && pubRates.length > 0
+            ? (pubRates as RateItem[])
+            : defaultRates;
+        return { rates: list, orders: [] };
+      }
       const [ratesRes, ordersRes] = await Promise.all([
         supabase
           .from('laundry_item_rates')
@@ -170,11 +223,15 @@ export const LaundryScreen: React.FC = () => {
           .order('sort_order'),
         supabase.rpc('my_laundry_orders'),
       ]);
+      const ratesList =
+        !ratesRes.error && Array.isArray(ratesRes.data) && ratesRes.data.length > 0
+          ? (ratesRes.data as RateItem[])
+          : defaultRates;
       return {
-        rates: (ratesRes.data ?? []) as RateItem[],
+        rates: ratesList,
         orders: (ordersRes.data ?? []) as LaundryOrder[],
       };
-    }, [demo]),
+    }, [defaultRates, userId]),
   });
   const rates = laundry.data.rates;
   const orders = laundry.data.orders;
@@ -250,7 +307,9 @@ export const LaundryScreen: React.FC = () => {
       <View key={r.item_key} style={[styles.rateRow, { backgroundColor: surface.surface1 }]}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.rateLabel, { color: surface.textPrimary }]}>{r.label}</Text>
-          <Text style={[styles.rateSub, { color: surface.textMuted }]}>{r.label_hi}</Text>
+          {r.label_hi ? (
+            <Text style={[styles.rateSub, { color: surface.textMuted }]}>{r.label_hi}</Text>
+          ) : null}
         </View>
         <Text style={[styles.ratePrice, { color: STATUS_COLORS.successBright }]}>
           {rupees(r.price_paise)}
@@ -325,7 +384,9 @@ export const LaundryScreen: React.FC = () => {
         {demo && (
           <View style={[styles.demoCard, { backgroundColor: surface.surface1 }]}>
             <Ionicons name="information-circle-outline" size={18} color={surface.textMuted} />
-            <Text style={[styles.demoText, { color: surface.textMuted }]}>{t.ldSignInToBook}</Text>
+            <Text style={[styles.demoText, { color: surface.textMuted, flex: 1 }]}>
+              {t.ldRateGuideBadge} · {t.ldSignInToBook}
+            </Text>
           </View>
         )}
 

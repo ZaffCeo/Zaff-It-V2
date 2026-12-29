@@ -42,6 +42,7 @@ const checkoutSchema = z.object({
   payment_method: z.enum(['razorpay', 'cod']),
   coupon_code: z.string().trim().min(1).max(32).toUpperCase().optional().nullable(),
   use_wallet: z.boolean().optional().default(false),
+  allow_substitutions: z.boolean().optional().default(true),
   /*
    * No `delivery_instructions` here: the note and the handover choice live on the
    * ADDRESS (`addresses.handover_preference` / `delivery_instructions`, migration
@@ -553,6 +554,16 @@ Deno.serve(
     }
 
     const orderId = rpcOrder.order_id as string;
+
+    if (payload.allow_substitutions === false) {
+      const { error: subErr } = await adminClient
+        .from('orders')
+        .update({ allow_substitutions: false })
+        .eq('id', orderId);
+      if (subErr && subErr.code !== '42703') {
+        log.warn('allow_substitutions update skipped', { orderId, message: subErr.message });
+      }
+    }
 
     /*
      * Burn the welcome offer, if this order used one.

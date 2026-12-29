@@ -49,7 +49,11 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({ navigation }) => {
             onPress={() => {
               if (app.route) navigation.navigate(app.route);
             }}
-            style={[styles.pill, active && styles.pillActive]}
+            style={({ pressed }) => [
+              styles.pill,
+              active && styles.pillActive,
+              pressed && styles.pillPressed,
+            ]}
             accessibilityRole="button"
             accessibilityLabel={app.label}
             accessibilityState={{ selected: active }}

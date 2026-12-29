@@ -38,6 +38,8 @@ import { useItemReviews } from '@/features/customer/hooks/useItemReviews';
 import type { OrderItemSummary, OrderRecord } from './orderStatus';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { ScreenState } from '@/components/EdgeStates';
+import { FLAGS } from '@/core/flags/flagNames';
+import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 
 /**
  * The columns this screen reads from `orders`.
@@ -475,19 +477,21 @@ export const OrdersAndSupportScreen: React.FC = () => {
     [addToCart],
   );
 
+  const flags = useFeatureFlags();
+  const zaffyEnabled = flags.isEnabled(FLAGS.zaffyChat);
   const openReturnForOrder = (order: OrderRecord) => orderReturn.openFor(order);
   const navigator = navigation as { navigate?: (n: string) => void };
   const emptyOrderActions = ordersEmptyActions(
     {
       stores: t.browseStoresBtn,
       categories: t.browseCategoriesBtn,
-      askZaffy: t.askZaffyTitle,
+      askZaffy: zaffyEnabled ? t.askZaffyTitle : undefined,
       support: t.ordCreateTicketA11y,
     },
     {
       stores: () => navigator.navigate?.('HomeTab'),
       categories: () => navigator.navigate?.('CategoryDeepDive'),
-      askZaffy: () => navigator.navigate?.('ZaffyChat'),
+      askZaffy: zaffyEnabled ? () => navigator.navigate?.('ZaffyChat') : undefined,
       support: () => openSupportForOrder(null),
     },
   );

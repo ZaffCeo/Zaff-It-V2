@@ -34,6 +34,7 @@ import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
 import { MerchantSettlementCard } from '@/features/merchant/components/MerchantSettlementCard';
+import { SellerPayoutSection } from '@/features/merchant/components/SellerPayoutSection';
 import { formatPaise as formatPaiseShared } from '@zaff-it/shared/money';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
@@ -203,7 +204,7 @@ export const MerchantKhataScreen: React.FC = () => {
         >
           <Ionicons name="refresh" size={14} color={surface.textSecondary} />
           <Text style={[styles.refreshText, { color: surface.textSecondary }]}>
-            {loading ? 'Sync…' : 'Refresh'}
+            {loading ? 'Loading…' : 'Refresh'}
           </Text>
         </Pressable>
       </View>
@@ -239,6 +240,7 @@ export const MerchantKhataScreen: React.FC = () => {
             {/* Live summary cards (existing components, same data source) */}
             <MerchantKhataCard />
             <MerchantSettlementCard />
+            <SellerPayoutSection />
 
             {/* Cash vs Online — today's order-mode split */}
             <View

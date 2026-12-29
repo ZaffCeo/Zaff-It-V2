@@ -42,6 +42,14 @@ import {
   EMAIL_OTP_LENGTH,
   SMS_OTP_LENGTH,
 } from '@/core/auth/emailOtpErrors';
+import {
+  applyOtpBackspace,
+  applyOtpBoxInput,
+  computeOtpBoxLayout,
+  createOtpSlots,
+  joinedOtpCode,
+  otpLengthForChannel,
+} from '@/core/auth/otpSlots';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { GOLD, GOLD_DEEP, INK, INK_SOFT } from './authPalette';
 import {
@@ -106,27 +114,27 @@ export const LoginOtpScreen: React.FC = () => {
   const [channel, setChannel] = useState<'phone' | 'email'>('phone');
   const [email, setEmail] = useState('');
 
-  // 6-box OTP: per-box focus tracking. Slots keep POSITIONAL gaps — joining
-  // away empties made box-3 delete shift digits 4-6 left (CR major fix).
+  // 6-box SMS / 8-box Email OTP: per-box focus tracking with positional gaps.
   const otpRefs = useRef<Array<TextInput | null>>([]);
   const [otpBoxFocus, setOtpBoxFocus] = useState<number>(-1);
   // 6 digits for SMS, 8 for Supabase's default email template.
-  const otpLen = channel === 'email' ? EMAIL_OTP_LENGTH : SMS_OTP_LENGTH;
-  const [otpSlots, setOtpSlots] = useState<string[]>(() => Array<string>(6).fill(''));
+  const otpLen = otpLengthForChannel(channel);
+  const [otpSlots, setOtpSlots] = useState<string[]>(() =>
+    createOtpSlots(otpLengthForChannel('phone')),
+  );
   // Last code auto-submitted — a rejected wrong code stays remembered, so
   // correcting any digit (without deleting) re-arms auto-verify (CR minor fix).
   const lastSubmittedRef = useRef<string | null>(null);
   // Last physical digit keypress ({ch, t}) — distinguishes an in-place
   // correction ("9" typed over "3" arrives as "39") from a PASTE, whose input
-  // event has NO preceding digit keydown. Prefix-matching alone misclassified
-  // a "23" paste into a "2…" slot (CR round-4).
+  // event has NO preceding digit keydown.
   const lastDigitKeyRef = useRef<{ ch: string; t: number } | null>(null);
 
-  const otpJoined = otpSlots.every(Boolean) ? otpSlots.join('') : '';
+  const otpJoined = joinedOtpCode(otpSlots);
   const isOtpValid = otpJoined.length === otpLen;
 
   const tryAutoSubmit = (slots: string[]) => {
-    const code = slots.every(Boolean) ? slots.join('') : '';
+    const code = joinedOtpCode(slots);
     if (code.length === otpLen && code !== lastSubmittedRef.current && !loading) {
       lastSubmittedRef.current = code;
       handleVerifyOtp(code);
@@ -160,7 +168,7 @@ export const LoginOtpScreen: React.FC = () => {
     setErrorMsg(null);
     const addr = email.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(addr)) {
-      setErrorMsg('Enter a valid email address.');
+      setErrorMsg(t.authOtpErrBadAddress);
       return;
     }
     if (!isSupabaseConfigured()) {
@@ -170,25 +178,16 @@ export const LoginOtpScreen: React.FC = () => {
     setResendIn(60);
     setLoading(true);
     try {
-      /* Bounded: the send button shows `loading` until this resolves, so a host
-         that never answers used to leave it spinning with no way to try again. The
-         `catch` below already turns a failed send into a message. */
       const { error } = await withTimeout(supabase.auth.signInWithOtp({ email: addr }));
       if (error) {
-        /* Raw Supabase strings ("Email address not authorized") read as the
-         * customer's fault — map to actionable copy first (emailOtpErrors.ts). */
         const copy = describeEmailOtpError(error);
-        /* The classifier says *what* went wrong; the dictionary says it in the
-         * customer's language. This screen is the last thing a locked-out customer
-         * reads, and it used to be the one screen that always answered in English. */
         setErrorMsg(otpErrorCopy(copy.reason, t));
         if (copy.retryable) log.warn('[email-otp]', error.code ?? '', error.message);
-        /* A failure that retrying cannot fix must not start the 60s cooldown. */
         if (!copy.retryable) setResendIn(0);
         return;
       }
       lastSubmittedRef.current = null;
-      setOtpSlots(Array<string>(EMAIL_OTP_LENGTH).fill(''));
+      setOtpSlots(createOtpSlots(EMAIL_OTP_LENGTH));
       setStep('otp');
     } catch {
       setErrorMsg(t.errorGeneric);
@@ -208,12 +207,11 @@ export const LoginOtpScreen: React.FC = () => {
       return;
     }
 
-    // One path: Supabase native SMS (the only auth provider).
     if (!isSupabaseConfigured()) {
       setErrorMsg(configErrorMessage('Sign-in', 'EXPO_PUBLIC_SUPABASE_URL'));
       return;
     }
-    setResendIn(60); // server-side OTP resend windows (Supabase) + client spam guard
+    setResendIn(60);
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithOtp({
@@ -223,7 +221,7 @@ export const LoginOtpScreen: React.FC = () => {
         setErrorMsg(humanizeError(error, t.errorGeneric));
         return;
       }
-      setOtpSlots(Array<string>(otpLen).fill(''));
+      setOtpSlots(createOtpSlots(SMS_OTP_LENGTH));
       lastSubmittedRef.current = null;
       setStep('otp');
     } catch {
@@ -236,13 +234,12 @@ export const LoginOtpScreen: React.FC = () => {
   const handleVerifyOtp = async (overrideOtp?: unknown) => {
     setErrorMsg(null);
     const code = (typeof overrideOtp === 'string' ? overrideOtp : otpJoined).trim();
-    const expectedLen = channel === 'email' ? 8 : 6;
-    if (code.length !== expectedLen) {
+    if (code.length !== otpLen) {
       setErrorMsg(t.invalidOtpError);
       return;
     }
     if (channel === 'email' && !email.trim()) {
-      setErrorMsg('Enter your email address again.');
+      setErrorMsg(t.authEnterEmailAgainErr);
       setStep('phone');
       return;
     }
@@ -331,59 +328,19 @@ export const LoginOtpScreen: React.FC = () => {
     }
   };
 
-  /**
-   * Per-box OTP change handler.
-   * - single digit: set slot `index`, focus next
-   * - multi-char (paste / SMS autofill — allowed on ANY box via maxLength 6):
-   *   distribute from that box, focus the last filled box
-   * - auto-submit once all six slots are in AND the code differs from the
-   *   last submitted one (rejected wrong code → correction re-arms verify)
-   */
   const handleBoxChange = (index: number, raw: string) => {
-    const digits = raw.replace(/\D/g, '');
-    const next = [...otpSlots];
-    if (digits.length === 0) {
-      // deletion inside a filled box — keep later slots in place
-      next[index] = '';
-      setOtpSlots(next);
-      return;
-    }
-    if (digits.length === 1) {
-      next[index] = digits;
-      setOtpSlots(next);
-      if (index < 5) otpRefs.current[index + 1]?.focus();
-      tryAutoSubmit(next);
-      return;
-    }
-    // In-place correction: RN onChangeText returns the RESULTING text, so
-    // typing 9 over slot value 3 arrives as "39". Classify as correction ONLY
-    // when a matching digit KEYDOWN just preceded the input event — soft
-    // keyboards (the login use case) always emit it; a paste never does.
-    const lastKey = lastDigitKeyRef.current;
+    const result = applyOtpBoxInput({
+      slots: otpSlots,
+      index,
+      raw,
+      lastKey: lastDigitKeyRef.current,
+      nowMs: Date.now(),
+    });
     lastDigitKeyRef.current = null;
-    if (
-      digits.length === 2 &&
-      lastKey !== null &&
-      lastKey.ch === digits[1] &&
-      Date.now() - lastKey.t < 120
-    ) {
-      next[index] = digits[1];
-      setOtpSlots(next);
-      tryAutoSubmit(next);
-      return;
-    }
-    // paste / autofill: distribute from the current box
-    const chars = digits.slice(0, 6 - index).split('');
-    for (let k = 0; k < chars.length; k++) next[index + k] = chars[k];
-    // Ambiguous event (multi-char over filled content with NO keydown —
-    // Android hardware keyboards skip onKeyPress) can render a shifted code;
-    // NEVER auto-submit that. Empty-region pastes / SMS autofill stay
-    // auto-verify.
-    const overwritesFilled = digits.length > 1 && otpSlots.slice(index + 1).some(Boolean);
-    setOtpSlots(next);
-    const lastFilled = Math.min(index + chars.length - 1, 5);
-    otpRefs.current[lastFilled]?.blur();
-    if (!overwritesFilled) tryAutoSubmit(next);
+    setOtpSlots(result.nextSlots);
+    if (result.focusIndex !== null) otpRefs.current[result.focusIndex]?.focus();
+    if (result.blurIndex !== null) otpRefs.current[result.blurIndex]?.blur();
+    if (result.allowAutoSubmit) tryAutoSubmit(result.nextSlots);
   };
 
   const handleBoxKey = (index: number, key: string) => {
@@ -392,22 +349,15 @@ export const LoginOtpScreen: React.FC = () => {
       return;
     }
     if (key !== 'Backspace') return;
-    const next = [...otpSlots];
-    if (next[index]) {
-      next[index] = '';
-      setOtpSlots(next);
-      return;
-    }
-    if (index > 0) {
-      next[index - 1] = '';
-      setOtpSlots(next);
-      otpRefs.current[index - 1]?.focus();
-    }
+    const result = applyOtpBackspace(otpSlots, index);
+    if (!result) return;
+    setOtpSlots(result.nextSlots);
+    if (result.focusIndex !== null) otpRefs.current[result.focusIndex]?.focus();
   };
 
   const goToOptions = () => {
     setStep('options');
-    setOtpSlots(Array<string>(6).fill(''));
+    setOtpSlots(createOtpSlots(otpLen));
     lastSubmittedRef.current = null;
     setErrorMsg(null);
     setPasskeyNote(false);
@@ -476,12 +426,8 @@ export const LoginOtpScreen: React.FC = () => {
   // and the verify button both land above the fold.
   const shellPad = isVeryShort ? 8 : isShort ? 12 : 18;
 
-  // OTP box height. 6 boxes + 5 gaps of 7dp must fit inside the card, so the
-  // available width per box is (contentWidth - 35) / 6, capped at the shell's
-  // 470dp max and padded 2×24dp for the card. Clamped to 46–62dp: below 46 the
-  // tap target gets uncomfortable, above 62 it is just a tall empty box.
-  const otpRowWidth = Math.min(width, 470) - 48;
-  const otpBoxHeight = Math.max(46, Math.min(62, Math.round((otpRowWidth - 35) / 6 / 0.82)));
+  // Fit all 6 (SMS) or 8 (Email) boxes cleanly inside the card on any phone width.
+  const otpLayout = computeOtpBoxLayout(width, otpLen);
 
   const currentLangLabel = LANGUAGE_LABELS[language]?.native ?? 'English';
 
@@ -709,6 +655,8 @@ export const LoginOtpScreen: React.FC = () => {
                             key={opt.key}
                             onPress={() => {
                               setChannel(opt.key);
+                              setOtpSlots(createOtpSlots(otpLengthForChannel(opt.key)));
+                              lastSubmittedRef.current = null;
                               setErrorMsg(null);
                             }}
                             accessibilityRole="tab"
@@ -783,20 +731,15 @@ export const LoginOtpScreen: React.FC = () => {
                     )}
 
                     <PrimaryButton
-                      label={channel === 'email' ? 'Email me a code' : t.sendOtpBtn}
+                      label={channel === 'email' ? t.authEmailSendBtn : t.sendOtpBtn}
                       onPress={handleSendOtp}
                       loading={loading}
-                      // Was `!isPhoneValid`, which disabled the button on the email
-                      // path unless a phone number was also typed — the one field
-                      // that path does not use.
                       disabled={channel === 'email' ? email.trim().length === 0 : !isPhoneValid}
                       mode="light"
                       icon="chatbubble-ellipses-outline"
                     />
                     <Text style={styles.hint}>
-                      {channel === 'email'
-                        ? 'The code arrives by email. Never share it.'
-                        : t.loginHintPrivacy}
+                      {channel === 'email' ? t.authEmailHint : t.loginHintPrivacy}
                     </Text>
                   </View>
                 ) : null}
@@ -812,19 +755,19 @@ export const LoginOtpScreen: React.FC = () => {
                         onPress={() => setStep('phone')}
                         accessibilityRole="button"
                         accessibilityLabel={
-                          channel === 'email' ? 'Change email address' : 'Change phone number'
+                          channel === 'email' ? t.authChangeEmailA11y : t.authChangePhoneA11y
                         }
                         style={styles.textLinkBtn}
                         hitSlop={8}
                       >
                         <Text style={styles.textLinkLabel}>
-                          {channel === 'email' ? 'Change email' : t.changePhoneBtn}
+                          {channel === 'email' ? t.authChangeEmailBtn : t.changePhoneBtn}
                         </Text>
                       </Pressable>
                     </View>
 
-                    <View style={styles.otpRow}>
-                      {Array.from({ length: 6 }).map((_, i) => {
+                    <View style={[styles.otpRow, { gap: otpLayout.gap }]}>
+                      {Array.from({ length: otpLen }).map((_, i) => {
                         const digit = otpSlots[i];
                         const isActive = otpBoxFocus === i;
                         return (
@@ -839,19 +782,12 @@ export const LoginOtpScreen: React.FC = () => {
                             onFocus={() => setOtpBoxFocus(i)}
                             onBlur={() => setOtpBoxFocus((cur) => (cur === i ? -1 : cur))}
                             keyboardType="number-pad"
-                            // maxLength 6 on EVERY box so mid-code paste (23456
-                            // into box 2) reaches the distribute branch intact.
-                            maxLength={6}
+                            maxLength={otpLen}
                             textContentType={i === 0 ? 'oneTimeCode' : 'none'}
                             autoComplete={i === 0 ? 'sms-otp' : 'off'}
                             style={[
                               styles.otpBox,
-                              // height is derived in JS rather than by aspectRatio:
-                              // six boxes across a 320dp screen give ~48dp each, and
-                              // aspectRatio 0.82 would make them 58dp tall — fine —
-                              // but on a very short screen that is 20% of the
-                              // viewport. Clamp to a 46–62dp band.
-                              { height: otpBoxHeight, fontSize: Math.min(22, otpBoxHeight * 0.42) },
+                              { height: otpLayout.boxHeight, fontSize: otpLayout.fontSize },
                               isActive && styles.otpBoxActive,
                               digit ? styles.otpBoxFilled : null,
                             ]}
@@ -898,21 +834,15 @@ export const LoginOtpScreen: React.FC = () => {
                       </Pressable>
                     </View>
 
-                    {/*
-                     * Honest fallback. Until an SMS provider is configured on the
-                     * project, signInWithOtp succeeds and no message ever arrives —
-                     * the screen would sit on an empty OTP box with a working
-                     * resend button and no explanation. Saying so, and naming the
-                     * one number that has a test code, costs nothing and stops a
-                     * new user from concluding the app is broken.
-                     */}
-                    <View style={styles.noSmsCard}>
-                      <Text style={styles.noSmsTitle}>SMS not received?</Text>
-                      <Text style={styles.noSmsBody}>
-                        SMS delivery is being switched on for launch. Until then the founder number
-                        has a test code — support can sign you in manually.
-                      </Text>
-                    </View>
+                    {channel === 'phone' ? (
+                      <View style={styles.noSmsCard}>
+                        <Text style={styles.noSmsTitle}>SMS not received?</Text>
+                        <Text style={styles.noSmsBody}>
+                          SMS delivery is being switched on for launch. Until then the founder
+                          number has a test code — support can sign you in manually.
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
                 ) : null}
 

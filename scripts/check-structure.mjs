@@ -355,7 +355,7 @@ const HEX_BUDGET = {
   // 11 → 8: the three gold rim stops left with the rim itself (2026-12-09). What
   // remains is one shadow tint, the ink trio, two pill stops, their glow, and the
   // badge ink.
-  'features/search/searchTheme.ts': 2,
+  'features/search/searchTheme.ts': 1,
   /*
    * 9 → 13 (2026-11-26): the founder's multi-language banner reference replaced the
    * charcoal card, and its palette is three gradient stops (lavender → mint → cream)
@@ -395,15 +395,15 @@ const HEX_BUDGET = {
   'features/search/components/ZaffyMark.tsx': 2,
   'features/search/components/FilterPill.tsx': 3,
   /*
-   * The home header's two palettes. Eleven literals per scheme, and every one is
+   * The home header's two palettes. Ten literals remain after glass moved to rgba, and every one is
    * either a *wash* or a surface the app has no token for yet: the champagne
-   * ambient ramp, the warm glow, the frost, the hairline, the two speed-badge inks,
+   * ambient ramp, the warm glow, the hairline, the two speed-badge inks,
    * the amber warning ink and the two dropdown cards (`#FFFFFF` / `#1E1A14` — solid,
    * because there is no blur engine to frost them with). A gradient stop is a
    * position on a ramp, not a brand token: the champagne only works because it cools
    * toward the page. Same reasoning as the aurora above.
    */
-  'features/home/components/header/headerTheme.ts': 11,
+  'features/home/components/header/headerTheme.ts': 10,
   'core/navigation/components/TabBarItem.tsx': 0, // round 64: ditto
   'core/navigation/components/ZaffDisc.tsx': 0, // round 64: ditto
   /*

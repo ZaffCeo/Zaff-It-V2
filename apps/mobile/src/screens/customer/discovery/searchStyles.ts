@@ -4,10 +4,10 @@
  * The sheet reads four tokens and no component state, so this is a pure move:
  * every value is identical to the block it came from.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 
 import { BRAND_COLORS, BRAND_FAMILY, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_SHADOW, GLASS_SURFACE, WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -66,9 +66,16 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
     borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.pureWhite, // white bar, golden border, yellow text
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
     borderWidth: 2,
     borderColor: BRAND_COLORS.goldenYellow,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blur,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blur,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   searchInput: {
     flex: 1,
@@ -158,6 +165,10 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.lg,
     borderWidth: 1,
     marginBottom: SPACING.sm,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   resultBody: { flex: 1, gap: 3 },
   resultName: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '700', lineHeight: 19 },

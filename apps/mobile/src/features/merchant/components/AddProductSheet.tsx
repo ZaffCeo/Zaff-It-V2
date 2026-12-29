@@ -38,6 +38,7 @@ import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
 import { FoodDishPicker } from './FoodDishPicker';
 import { MasterCataloguePicker } from './MasterCataloguePicker';
+import { CatalogLookupButton } from './CatalogLookupButton';
 import { withBusy } from '@/shared/utils/withBusy';
 import { styles } from './addProductSheetStyles';
 
@@ -211,6 +212,16 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
                   placeholder={t.apNamePlaceholder}
                   autoCapitalize="words"
                   accessibilityLabel={t.apName}
+                />
+                <CatalogLookupButton
+                  query={name}
+                  disabled={saving}
+                  label={t.apCatalogLookup}
+                  emptyLabel={t.apCatalogNoHit}
+                  onSelect={(picked) => {
+                    setName(picked.name);
+                    if (picked.unit) setUnit(picked.unit);
+                  }}
                 />
 
                 <View style={styles.row}>

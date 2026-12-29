@@ -4,14 +4,13 @@
  * Every component is mode-aware (dark/light) and uses the shared token system.
  */
 import React from 'react';
-import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   brandAlpha,
   BRAND_COLORS,
   BRAND_FAMILY,
-  CARD,
   DEPTH,
   RADII,
   RADIUS_ROLE,
@@ -21,7 +20,7 @@ import {
   SURFACE_LIGHT,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_SHADOW, GLASS_SURFACE, WARM } from '@zaff-it/shared/warm';
 import { useNavigation } from '@react-navigation/native';
 
 export type ChromeMode = 'dark' | 'light';
@@ -431,6 +430,10 @@ const styles = StyleSheet.create({
     borderRadius: RADII.lg,
     borderWidth: 1,
     padding: SPACING.cardPadding,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   statTile: {
     flex: 1,
@@ -440,7 +443,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.sm,
     alignItems: 'center',
     gap: 4,
-    ...CARD.flat.layers.ambient,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   statIconDisc: {
     width: 28,
@@ -499,11 +505,14 @@ const styles = StyleSheet.create({
    */
   comingCard: {
     borderRadius: RADIUS_ROLE.card,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     padding: 14,
     gap: 4,
     minHeight: 162,
-    ...CARD.flat.layers.ambient,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   comingTopRow: {
     flexDirection: 'row',
@@ -571,9 +580,16 @@ const backChipStyles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(18,20,22,0.72)',
+    backgroundColor: GLASS_SURFACE.dark.fill,
     borderWidth: 1,
-    borderColor: 'rgba(255,214,0,0.35)',
+    borderColor: GLASS_SURFACE.dark.goldBorder,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.dark.blur,
+          WebkitBackdropFilter: GLASS_SURFACE.dark.blur,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
 });
 

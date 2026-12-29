@@ -55,6 +55,7 @@ import Mic from 'lucide-react-native/icons/mic';
 import ScanText from 'lucide-react-native/icons/scan-text';
 import X from 'lucide-react-native/icons/x';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+import { CARD_EDGE_TOKENS, GLASS_SURFACE } from '@zaff-it/shared/warm';
 import { TextInput } from '@/components/LocalizedText';
 import { indicFontFamilyFor } from '@/i18n/fonts';
 import { ZaffyMark } from './ZaffyMark';
@@ -399,6 +400,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: GLASS_EDGE,
     justifyContent: 'center',
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blur,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blur,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   wash: {
     ...StyleSheet.absoluteFill,

@@ -14,7 +14,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Image } from 'expo-image';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useWishlist } from '@/features/catalogue/wishlistStore';
 
 import { SPACING, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
@@ -99,8 +99,6 @@ const FALLBACK_PRODUCT: ProductDetailInput = {
   image_url: null,
   dietary: 'veg',
 };
-
-const WISHLIST_KEY = 'zaff.wishlist.v1';
 
 /** The category's mark, used only when there is neither a photograph nor
  * bundled art. Never a wireframe cube: a cube says "image missing", this says
@@ -241,7 +239,12 @@ export const ProductDetailScreen: React.FC = () => {
    * raw offset in state re-renders the whole page sixty times a second.
    */
   const [headerCompact, setHeaderCompact] = useState(false);
-  const [wishlisted, setWishlisted] = useState(false);
+  const { wishlistIds, toggleWishlist: toggleWishlistItem } = useWishlist();
+  const wishlisted = Boolean(wishlistIds[product.product_id]);
+  const toggleWishlist = useCallback(
+    () => toggleWishlistItem(product.product_id),
+    [toggleWishlistItem, product.product_id],
+  );
   const [alerted, setAlerted] = useState(false);
   const [backInStock, setBackInStock] = useState(false);
   const [socialProof, setSocialProof] = useState<{
@@ -562,17 +565,6 @@ export const ProductDetailScreen: React.FC = () => {
     };
   }, [product.product_id]);
 
-  // wishlist persistence — read this product's saved state
-  useEffect(() => {
-    AsyncStorage.getItem(WISHLIST_KEY)
-      .then((raw) => {
-        if (!raw) return;
-        const list = JSON.parse(raw) as string[];
-        setWishlisted(list.includes(product.product_id));
-      })
-      .catch(() => undefined);
-  }, [product.product_id]);
-
   /*
    * The restock alert is device-local by design (see `restockAlert.ts`). Opening
    * the page again is the moment it can be honoured: if the shelf is stocked now,
@@ -593,22 +585,6 @@ export const ProductDetailScreen: React.FC = () => {
       cancelled = true;
     };
   }, [product.product_id, product.available_to_sell]);
-
-  const toggleWishlist = useCallback(() => {
-    setWishlisted((w) => {
-      const next = !w;
-      AsyncStorage.getItem(WISHLIST_KEY)
-        .then((raw) => {
-          const list = (raw ? (JSON.parse(raw) as string[]) : []).filter(
-            (id) => id !== product.product_id,
-          );
-          if (next) list.push(product.product_id);
-          return AsyncStorage.setItem(WISHLIST_KEY, JSON.stringify(list));
-        })
-        .catch(() => undefined);
-      return next;
-    });
-  }, [product.product_id]);
 
   const toggleAlert = useCallback(async () => {
     if (alerted) {

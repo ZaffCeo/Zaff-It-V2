@@ -50,11 +50,11 @@
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
-import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_RADIUS, GLASS_SURFACE, WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
@@ -158,7 +158,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       })}
       style={({ pressed }) => [
         styles.card,
-        { backgroundColor: surface.surface1, borderColor: surface.border },
+        { backgroundColor: surface.surface1, borderColor: surface.borderStrong },
         pressed && styles.cardPressed,
       ]}
     >
@@ -358,13 +358,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: 'visible',
     shadowColor: WARM.shadow,
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.095,
     shadowRadius: 16,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 4,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadowStrong } as unknown as ViewStyle)
+      : null),
   },
   cardPressed: {
-    opacity: 0.85,
+    opacity: 0.94,
+    transform: [{ scale: 0.978 }],
   },
   visualWrap: {
     position: 'relative',
@@ -401,12 +405,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heartDisc: {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
+    borderWidth: 1,
+    borderColor: GLASS_SURFACE.light.border,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   name: {
     fontSize: 13.5,

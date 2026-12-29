@@ -58,12 +58,22 @@ export { ScreenShell } from './ScreenShell';
 export type { ScreenShellProps } from './ScreenShell';
 export { BottomSheetModal } from './BottomSheetModal';
 export type { BottomSheetModalProps } from './BottomSheetModal';
+export { ConfirmSheet } from './ConfirmSheet';
+export type { ConfirmSheetProps } from './ConfirmSheet';
 
-// ── Motion primitives ───────────────────────────────────────────────────────
+// ── Motion & Glass primitives ───────────────────────────────────────────────
 // Entrance / press animations that are not tied to a visual style. Kept in their
 // own file because screens use them without wanting the kit's look and feel.
 export { PopInView, BouncePress } from './HomeMotion';
 export { SectionReveal } from './SectionReveal';
+export {
+  webGlassStyle,
+  elevatedCardSurface,
+  frostedChromeStyle,
+  FrostedSurface,
+  SubtleEntrance,
+  usePressSpring,
+} from './GlassEffects';
 
 // ── Screen states ───────────────────────────────────────────────────────────
 // One failure screen for the dark app surfaces. Seven screens had drawn this by

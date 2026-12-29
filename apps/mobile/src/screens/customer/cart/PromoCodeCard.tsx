@@ -18,10 +18,10 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Text, TextInput } from '@/components/LocalizedText';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, SPACING, STATUS_COLORS, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { styles } from './styles';
@@ -192,20 +192,28 @@ const localStyles = StyleSheet.create({
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: CARD_EDGE_TOKENS.border,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
     ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   expandedCard: {
     borderRadius: CARD_RADIUS,
+    borderColor: CARD_EDGE_TOKENS.border,
     ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   pressed: {
-    opacity: 0.85,
+    opacity: 0.92,
+    transform: [{ scale: 0.985 }],
   },
   ticketBadge: {
     width: 32,

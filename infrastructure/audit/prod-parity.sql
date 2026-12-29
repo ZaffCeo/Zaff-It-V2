@@ -372,6 +372,8 @@ with expected(kind, name, introduced_by) as (
   ('function', 'admin_resolve_reuse_report', '252_reuse_reports.sql'),
   ('function', 'reuse_submit_review', '253_reuse_final.sql'),
   ('function', 'reuse_seller_profile', '253_reuse_final.sql'),
+  ('function', 'admin_decide_barcode_proposal', '254_launch_parity_rpcs.sql'),
+  ('function', 'public_laundry_rates', '254_launch_parity_rpcs.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),

@@ -27,6 +27,7 @@ import {
   type ChromeMode,
 } from '@/components/Chrome';
 import { getTranslation } from '@/i18n';
+import { AdminAdsAndPlansPanel } from '@/features/admin/components/AdminAdsAndPlansPanel';
 
 type MerchantRow = {
   id: string;
@@ -225,6 +226,7 @@ export const AdminMerchantsScreen: React.FC = () => {
             </SectionCard>
           );
         })}
+        <AdminAdsAndPlansPanel mode={mode} t={t} />
       </ScrollView>
     </SafeAreaView>
   );

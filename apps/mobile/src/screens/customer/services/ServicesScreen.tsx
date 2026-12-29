@@ -19,6 +19,7 @@ import {
   brandAlpha,
   BRAND_COLORS,
   BRAND_GRADIENTS,
+  SEMANTIC_RAMPS,
   SPACING,
   STATUS_COLORS,
   SURFACE_CREAM,
@@ -468,9 +469,7 @@ export const ServicesScreen: React.FC = () => {
               style={[
                 styles.pendingChip,
                 {
-                  backgroundColor: dark
-                    ? 'rgba(245,158,11,0.15)'
-                    : 'SEMANTIC_RAMPS.warning.surface',
+                  backgroundColor: dark ? 'rgba(245,158,11,0.15)' : SEMANTIC_RAMPS.warning.surface,
                 },
               ]}
             >

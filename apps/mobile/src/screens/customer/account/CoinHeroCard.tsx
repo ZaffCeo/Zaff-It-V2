@@ -48,6 +48,8 @@ export interface CoinHeroCardProps {
     howToEarn: string;
     redeemA11y: string;
     howToEarnA11y: string;
+    checkoutRuleTitle?: string;
+    checkoutRuleSub?: string;
   };
 }
 
@@ -146,11 +148,15 @@ export const CoinHeroCard: React.FC<CoinHeroCardProps> = ({
         </View>
       ) : null}
 
-      {/* Auto-apply at checkout */}
+      {/* Per-order coin reminder — checkout keeps coins OFF until tapped each order */}
       <View style={styles.autoApplyRow}>
         <View style={styles.autoApplyTextWrap}>
-          <Text style={styles.autoApplyTitle}>Auto-Apply at Checkout</Text>
-          <Text style={styles.autoApplySub}>Saves maximum ₹ on every order</Text>
+          <Text style={styles.autoApplyTitle}>
+            {labels.checkoutRuleTitle ?? 'Use Z-Coins at Checkout'}
+          </Text>
+          <Text style={styles.autoApplySub}>
+            {labels.checkoutRuleSub ?? 'Stays off until you turn it on per order'}
+          </Text>
         </View>
         <Switch
           value={autoApply}

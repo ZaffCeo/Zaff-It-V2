@@ -139,19 +139,9 @@ export const CartCheckoutScreen: React.FC = () => {
   /** store-level blocker (closed / out-of-zone) — friendly card, not an error dump */
   const [storeIssue, setStoreIssue] = useState<{ code: string; message: string } | null>(null);
   const [serverTotals, setServerTotals] = useState<CartTotalsPaise | null>(null);
-  /*
-   * What moved between the basket's remembered prices and the server's live quote.
-   * `null` means "not compared yet", which is deliberately distinct from a drift
-   * with `hasChanges: false` — the banner stays hidden in both, but only the
-   * latter lets us stop worrying about it.
-   */
+  /* Null = uncompared yet, distinct from zero drift. */
   const [priceDrift, setPriceDrift] = useState<PriceDrift | null>(null);
-  /*
-   * Zaff Coins stay OFF until the customer turns them on, **every order**. This is a
-   * deliberate refusal to remember the choice: redeeming coins is spending balance, and
-   * a switch that stays on spends it again next time without being asked. Local state is
-   * what makes that guarantee — never lift this into the persisted store.
-   */
+  /* Zaff Coins stay OFF until toggled on per order (never persist applyWallet). */
   const [applyWallet, setApplyWallet] = useState(false);
   const [walletInfo, setWalletInfo] = useState<{
     balanceCoins: number;
@@ -480,6 +470,7 @@ export const CartCheckoutScreen: React.FC = () => {
       outsideZone,
       promoCode,
       useWallet: applyWallet,
+      allowSubstitutions: flags.isEnabled(FLAGS.substitutions) ? sendSimilar : false,
       razorpayPrefill: paySheet.pendingPrefillRef.current,
       paymentMethod: paySheet.pendingMethodRef.current ?? effectivePaymentMethod,
       idempotencyKey: keyForStore(group.storeId),
@@ -651,6 +642,7 @@ export const CartCheckoutScreen: React.FC = () => {
                     onUpdateQty={updateItemQuantity}
                     sendSimilar={sendSimilar}
                     onToggleSendSimilar={setSendSimilar}
+                    showSubstitutionToggle={flags.isEnabled(FLAGS.substitutions)}
                     formatPaise={formatPaise}
                     t={t}
                     surface={surface}

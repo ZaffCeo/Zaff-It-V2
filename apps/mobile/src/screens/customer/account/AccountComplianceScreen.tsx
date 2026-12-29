@@ -13,7 +13,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
-import { ScreenShell } from '@/shared/ui';
+import { ConfirmSheet, ScreenShell } from '@/shared/ui';
+import { FLAGS } from '@/core/flags/flagNames';
+import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 
 import { styles } from './styles';
 import { AccountHeader } from './AccountHeader';
@@ -63,6 +65,8 @@ export const AccountComplianceScreen: React.FC = () => {
   const t = getTranslation(language);
   const mode: ChromeMode = 'light'; // W29: customer surfaces = light-cream
   const surface = SURFACE_CREAM;
+  const flags = useFeatureFlags();
+  const zaffyEnabled = flags.isEnabled(FLAGS.zaffyChat);
 
   const [legalModal, setLegalModal] = useState<LegalDoc | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -112,6 +116,9 @@ export const AccountComplianceScreen: React.FC = () => {
   const passkeyDeletingId = passkeysHook.deletingId;
   const handleRegisterPasskey = passkeysHook.register;
   const handleDeletePasskey = passkeysHook.remove;
+  const pendingPasskeyDeleteId = passkeysHook.pendingDeleteId;
+  const cancelDeletePasskey = passkeysHook.cancelRemove;
+  const confirmDeletePasskey = passkeysHook.confirmRemove;
 
   const loadProfileData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -415,16 +422,19 @@ export const AccountComplianceScreen: React.FC = () => {
             subtitle={t.accAddressSub}
             tint={BRAND_COLORS.goldenYellow}
             onPress={() => navigation.navigate('AddressBook')}
+            last={!zaffyEnabled}
           />
-          <LinkRow
-            mode={mode}
-            icon="chatbubble-ellipses-outline"
-            title={t.accHelpTitle}
-            subtitle={t.accHelpSub}
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => navigation.navigate('ZaffyChat')}
-            last
-          />
+          {zaffyEnabled ? (
+            <LinkRow
+              mode={mode}
+              icon="chatbubble-ellipses-outline"
+              title={t.accHelpTitle}
+              subtitle={t.accHelpSub}
+              tint={BRAND_COLORS.goldenYellow}
+              onPress={() => navigation.navigate('ZaffyChat')}
+              last
+            />
+          ) : null}
         </SectionCard>
 
         {/* ── Account & essentials ─────────────────────────────────── */}
@@ -433,13 +443,6 @@ export const AccountComplianceScreen: React.FC = () => {
             {t.accGroupAccount.toUpperCase()}
           </Text>
 
-          {/*
-            ZaffID as one row, not a card (round 43). It used to be ~150px of
-            brand chip + explainer + status pill, fifth from the top, for a
-            product nobody can claim yet. The honesty rules are unchanged and
-            still pinned by zaffid-coming-soon.test.ts: a real ID shows as the
-            ID, no claim CTA, no placeholder.
-          */}
           <ZaffIdRow
             zaffPublicId={zaffPublicId}
             zaffStatus={zaffStatus}
@@ -450,13 +453,6 @@ export const AccountComplianceScreen: React.FC = () => {
             }
           />
 
-          {/*
-            Round 43 — passkeys in guest mode were three lines of noise ("Add a
-            passkey for faster sign-in", "No passkeys registered yet.", and a
-            register handler that could only fail: `usePasskeys.register` returns
-            early when userId is null). A guest gets one row that goes where the
-            action actually is.
-          */}
           {isGuest ? (
             <LinkRow
               mode={mode}
@@ -754,6 +750,19 @@ export const AccountComplianceScreen: React.FC = () => {
           a11yCancel: t.a11yCancelDeleteAccount,
           a11yConfirm: t.a11yConfirmDeleteAccount,
         }}
+      />
+      <ConfirmSheet
+        visible={pendingPasskeyDeleteId !== null}
+        mode={mode}
+        tone="danger"
+        title={t.accPasskeyRemoveTitle}
+        body={t.accPasskeyRemoveBody}
+        confirmLabel={t.accPasskeyRemoveBtn}
+        cancelLabel={t.cancelBtn}
+        closeLabel={t.a11yCloseSheet}
+        loading={passkeyDeletingId !== null}
+        onConfirm={() => void confirmDeletePasskey()}
+        onCancel={cancelDeletePasskey}
       />
     </ScreenShell>
   );

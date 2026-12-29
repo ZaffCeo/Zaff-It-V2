@@ -67,7 +67,10 @@ export const OrderCard: React.FC<OrderCardProps> = ({
   return (
     <View
       key={order.id}
-      style={[styles.card, { backgroundColor: surface.surface1, borderColor: surface.border }]}
+      style={[
+        styles.card,
+        { backgroundColor: surface.surface1, borderColor: surface.borderStrong },
+      ]}
     >
       <View style={styles.orderTopRow}>
         <View style={styles.orderTitleWrap}>

@@ -11,7 +11,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { buildExceptions, type OpsOrderRow } from '../src/features/admin/opsBoardExceptions.ts';
+import {
+  buildExceptions,
+  extractOrderIdFromException,
+  type OpsOrderRow,
+} from '../src/features/admin/opsBoardExceptions.ts';
 
 function placedAgoMinutesAgo(minutes: number): string {
   return new Date(Date.now() - minutes * 60_000).toISOString();
@@ -80,4 +84,16 @@ test('row 35: ready_for_pickup with no tasks at all raises RIDER_UNASSIGNED', ()
     out.map((e) => e.type),
     ['RIDER_UNASSIGNED'],
   );
+});
+
+test('extractOrderIdFromException parses sla_, rider_, and cod_ UUIDs and rejects invalid IDs', () => {
+  const uuid1 = '11111111-2222-3333-4444-555555555555';
+  const uuid2 = 'abcdefab-1234-5678-90ab-cdefabcdef12';
+  assert.equal(extractOrderIdFromException(`sla_${uuid1}`), uuid1);
+  assert.equal(extractOrderIdFromException(`rider_${uuid2}`), uuid2);
+  assert.equal(extractOrderIdFromException(`cod_${uuid1}`), uuid1);
+  assert.equal(extractOrderIdFromException('sla_ord-123'), null);
+  assert.equal(extractOrderIdFromException(`unknown_${uuid1}`), null);
+  assert.equal(extractOrderIdFromException('sla_'), null);
+  assert.equal(extractOrderIdFromException(''), null);
 });

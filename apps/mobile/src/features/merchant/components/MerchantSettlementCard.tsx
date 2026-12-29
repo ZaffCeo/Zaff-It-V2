@@ -117,7 +117,7 @@ export const MerchantSettlementCard: React.FC = () => {
         </View>
         <View style={styles.livePill}>
           <View style={styles.liveDot} />
-          <Text style={styles.liveText}>{refreshing ? 'SYNC…' : 'LIVE'}</Text>
+          <Text style={styles.liveText}>{refreshing ? 'UPDATING…' : 'LIVE'}</Text>
         </View>
       </View>
 

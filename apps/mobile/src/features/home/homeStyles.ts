@@ -12,9 +12,9 @@
  * comes from `@zaff-it/shared/tokens` except the handful of literal
  * `rgba(...)` overlays, which have no token yet.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { BRAND_FAMILY } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, WARM } from '@zaff-it/shared/warm';
 
 /** The measured ink for a brand fill (white on the leaf, 4.80:1). */
 const ON_BRAND = BRAND_FAMILY.onBrand;
@@ -249,8 +249,12 @@ export const styles = StyleSheet.create({
    */
   rowCard: {
     borderRadius: RADII.lg,
+    borderWidth: 1,
     padding: 8,
-    ...CARD.flat.layers.ambient,
+    ...CARD.raised.layers.ambient,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadowStrong } as unknown as ViewStyle)
+      : null),
   },
   rowCardVisual: {
     height: 112,
@@ -379,6 +383,10 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.md,
     borderWidth: 1,
     padding: SPACING.sm,
+    ...CARD.raised.layers.ambient,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   storeCardTop: {
     flexDirection: 'row',

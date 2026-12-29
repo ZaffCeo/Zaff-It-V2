@@ -27,6 +27,7 @@ import { useCodShortfalls } from '@/features/admin/hooks/useCodShortfalls';
 import { useCodBlocks } from '@/features/admin/hooks/useCodBlocks';
 import { useShieldReviews } from '@/features/admin/hooks/useShieldReviews';
 import { CodShieldPanels } from '@/features/admin/components/CodShieldPanels';
+import { AdminSellerPayoutsPanel } from '@/features/admin/components/AdminSellerPayoutsPanel';
 
 type DepositRow = {
   id: string;
@@ -187,6 +188,8 @@ export const AdminVaultScreen: React.FC = () => {
           blocks={blocks}
           reviews={reviews}
         />
+
+        <AdminSellerPayoutsPanel mode={mode} t={t} />
 
         {actionNote !== null ? (
           <View

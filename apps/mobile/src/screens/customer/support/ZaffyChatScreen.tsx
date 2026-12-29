@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -20,6 +19,8 @@ import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation, type TranslationDictionary } from '@/i18n';
+import { FLAGS } from '@/core/flags/flagNames';
+import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 import {
   zaffyApi,
   ZaffyApiError,
@@ -31,22 +32,13 @@ import {
 } from '@/integrations/ai/zaffy';
 import { ZaffyThinkingBubble } from '@/components/ZaffyThinkingBubble';
 import { ZaffyMark } from '@/features/search/components/ZaffyMark';
+import { ZaffyPausedView } from './ZaffyPausedView';
 import { styles } from './zaffyChatStyles';
 import { formatPaise } from '@zaff-it/shared/money';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'ZaffyChat'>;
 
-/**
- * Zaffy's screen vocabulary → real routes (charter §3).
- *
- * A closed map, not a template string: only these screens can ever be opened
- * from a chat reply, so a model that hallucinates a route name cannot push the
- * user somewhere arbitrary. `RequestIt` takes `initialRequest`, which is how the
- * prefill reaches the screen — the same param VIP Concierge quick-runs use.
- */
 const NAVIGABLE: Record<string, { screen: keyof CustomerStackParamList; label: string }> = {
-  /* `label` is the English name only for logging/debug; what the user reads is
-   * translated at the call site (see `zaffyOpeningScreen`). */
   home: { screen: 'CustomerTabs', label: 'Home' },
   search: { screen: 'UniversalSearch', label: 'Search' },
   basket: { screen: 'CustomerTabs', label: 'Basket' },
@@ -63,17 +55,11 @@ interface ChatBubble {
   text: string;
   tools?: Array<{ tool: string; ok: boolean; write: boolean }>;
   proposals?: ZaffyProposal[];
-  /** Sab AI providers down the — honest "busy" reply (edge v17 ai_degraded). */
   degraded?: boolean;
-  /** New preference saved this turn, shown with approve/delete where it was created. */
   memory?: ZaffyPendingMemory;
   memoryResolved?: 'approved' | 'deleted';
 }
 
-/**
- * The pill's glyph. An icon, not an emoji: emoji are banned in source, and a
- * font glyph renders identically on every platform the app ships to.
- */
 const PERSONALITY_ICON: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
   merchant: 'storefront-outline',
   complaints: 'heart-outline',
@@ -82,11 +68,6 @@ const PERSONALITY_ICON: Record<string, React.ComponentProps<typeof Ionicons>['na
   professional: 'bag-handle-outline',
 };
 
-/**
- * Turn the server's detected tone into the header pill. A switch, not a lookup
- * table keyed by raw strings: an unknown mode falls back to Chat instead of
- * rendering `undefined` next to the Zaffy name.
- */
 function personalityLabel(personality: string, t: TranslationDictionary): string {
   switch (personality) {
     case 'merchant':
@@ -107,14 +88,6 @@ function uid(): string {
   return `b-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 }
 
-/**
- * The confirmation card's headline, in the customer's language.
- *
- * Takes the dictionary rather than importing `getTranslation` and reading the store:
- * this is a formatting function, and a formatter that reaches into global state is a
- * formatter that renders in the wrong language for one frame after a switch. The one
- * call site already has `tr` in scope.
- */
 function proposalTitle(p: ZaffyProposal, t: TranslationDictionary): string {
   switch (p.action_type) {
     case 'place_order': {
@@ -191,8 +164,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [waitlistBusy, setWaitlistBusy] = useState(false);
   // Tone the server detected for the latest reply. Starts at Shopping because
   // that is what a new chat almost always is; every reply updates it.
+  const flags = useFeatureFlags();
+  const zaffyEnabled = flags.isEnabled(FLAGS.zaffyChat);
   const [personality, setPersonality] = useState<string>('professional');
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [confirmClearMem, setConfirmClearMem] = useState(false);
   const listRef = useRef<FlatList<ChatBubble>>(null);
   const autoSent = useRef(false);
 
@@ -765,6 +741,18 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   };
 
+  if (!zaffyEnabled) {
+    return (
+      <ZaffyPausedView
+        title={tr.zaffyPausedTitle}
+        body={tr.zaffyPausedBody}
+        backLabel={tr.cancelBtn}
+        backA11y={tr.a11yBack}
+        onBack={() => navigation.goBack()}
+      />
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <KeyboardAvoidingView
@@ -1066,25 +1054,29 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Switch value={memoryEnabled} onValueChange={(v) => void toggleMemory(v)} />
               </View>
               <Text style={styles.memoryNote}>
-                Zaffy remembers only the preferences you approve, and you can delete them anytime.
+                {confirmClearMem
+                  ? tr.zaffyMemoryClearAllConfirm
+                  : 'Zaffy remembers only the preferences you approve, and you can delete them anytime.'}
               </Text>
               {memories.length > 0 ? (
                 <Pressable
                   onPress={() => {
-                    Alert.alert(tr.zaffyMemoryClearAll, tr.zaffyMemoryClearAllConfirm, [
-                      { text: tr.cancelBtn, style: 'cancel' },
-                      {
-                        text: tr.zaffyMemoryClearAll,
-                        style: 'destructive',
-                        onPress: () => void clearAllMemories(),
-                      },
-                    ]);
+                    if (!confirmClearMem) {
+                      setConfirmClearMem(true);
+                      return;
+                    }
+                    setConfirmClearMem(false);
+                    void clearAllMemories();
                   }}
                   style={styles.memoryClearBtn}
                   accessibilityRole="button"
-                  accessibilityLabel={tr.zaffyMemoryClearAll}
+                  accessibilityLabel={
+                    confirmClearMem ? tr.zaffyMemoryConfirmTap : tr.zaffyMemoryClearAll
+                  }
                 >
-                  <Text style={styles.memoryBtnText}>{tr.zaffyMemoryClearAll}</Text>
+                  <Text style={styles.memoryBtnText}>
+                    {confirmClearMem ? tr.zaffyMemoryConfirmTap : tr.zaffyMemoryClearAll}
+                  </Text>
                 </Pressable>
               ) : null}
               {memories.map((m) => (

@@ -40,6 +40,9 @@ export interface AisleRow {
   selling_price_paise: number;
   available_to_sell: number;
   dietary?: 'veg' | 'non_veg' | 'egg' | null;
+  eta_min_minutes?: number;
+  eta_max_minutes?: number;
+  shop_count?: number;
 }
 
 /** One band of the Explore street. */
@@ -202,3 +205,40 @@ export function buildAisleIndex<T extends AisleRow>(
 
 /** The id `buildAisleIndex` gives the "show everything" chip. */
 export const ALL_AISLES = ALL;
+
+/**
+ * Merge multi-store listings for the same product into a single card per SKU:
+ * in-stock beats sold-out, lower selling price beats higher, faster ETA breaks
+ * ties, and `shop_count` carries the exact count of distinct stores offering it.
+ */
+export function mergeStoreOffers<T extends AisleRow>(rows: readonly T[]): T[] {
+  const bestById = new Map<string, T>();
+  const shopsById = new Map<string, Set<string>>();
+
+  for (const row of rows) {
+    const shops = shopsById.get(row.product_id) ?? new Set<string>();
+    shops.add(row.store_id);
+    shopsById.set(row.product_id, shops);
+
+    const prev = bestById.get(row.product_id);
+    if (!prev) {
+      bestById.set(row.product_id, row);
+      continue;
+    }
+    const rowInStock = row.available_to_sell > 0;
+    const prevInStock = prev.available_to_sell > 0;
+    const rowEta = row.eta_min_minutes ?? 25;
+    const prevEta = prev.eta_min_minutes ?? 25;
+    const wins =
+      (rowInStock && !prevInStock) ||
+      (rowInStock === prevInStock &&
+        (row.selling_price_paise < prev.selling_price_paise ||
+          (row.selling_price_paise === prev.selling_price_paise && rowEta < prevEta)));
+    if (wins) bestById.set(row.product_id, row);
+  }
+
+  return Array.from(bestById.values()).map((row) => ({
+    ...row,
+    shop_count: shopsById.get(row.product_id)?.size ?? 1,
+  }));
+}

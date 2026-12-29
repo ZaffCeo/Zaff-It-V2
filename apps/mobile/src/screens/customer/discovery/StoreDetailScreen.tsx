@@ -32,6 +32,8 @@ import { PremiumEmptyState } from '@/components/EdgeStates';
 import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { formatPaise } from '@zaff-it/shared/money';
+import { StoreRecommendedRail } from './StoreRecommendedRail';
+import { styles } from './storeDetailStyles';
 
 type CatalogueRow = {
   product_id: string;
@@ -479,6 +481,15 @@ export const StoreDetailScreen: React.FC = () => {
         </View>
       ) : null}
 
+      <StoreRecommendedRail
+        storeId={storeId}
+        catalogRows={rows}
+        isOwnStore={isOwnStore}
+        onQuickAdd={quickAdd}
+        onOpenProduct={openProduct}
+        t={t}
+      />
+
       {/* search + sort */}
       <View style={styles.filterBar}>
         <View style={[styles.miniSearch, { backgroundColor: D.surface1, borderColor: D.border }]}>
@@ -586,24 +597,7 @@ export const StoreDetailScreen: React.FC = () => {
         </Text>
       </View>
 
-      {/*
-        The catalogue is a list, not a ScrollView.
-
-        A full store returns up to 60 products (`get_store_catalogue`, p_limit
-        60). Rendered with `.map()` inside a ScrollView that is 60 cards mounted
-        at once — 60 `expo-image` decoders and 120 Pressables before the customer
-        has scrolled past the third row. On the ₹8,000 Android phones this app is
-        built for that is the difference between a scroll and a slideshow.
-
-        FlashList on native, FlatList on web (react-native-web has no native
-        FlashList), which is the same split `CustomerHomeScreen` already uses.
-        Both take the same props here, so there is one shape to reason about.
-
-        Rows are chunked into pairs by `rowPairs` above rather than using
-        `numColumns`: FlashList v2 removed `columnWrapperStyle`, and without it
-        there is no way to keep the 48.5%-per-card + gap spacing this design
-        relies on.
-      */}
+      {/* FlashList on native, FlatList on web; pairs keep 48.5% / gap layout without numColumns. */}
       {Platform.OS === 'web' ? (
         <FlatList
           data={rowPairs}
@@ -628,4 +622,3 @@ export const StoreDetailScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-import { styles } from './storeDetailStyles';

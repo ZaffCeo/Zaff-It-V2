@@ -31,6 +31,8 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { RADII, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { RHYTHM, brandAlpha } from '@zaff-it/shared/premium';
+import { GLASS_SURFACE } from '@zaff-it/shared/warm';
+import { SubtleEntrance, frostedChromeStyle } from '@/shared/ui';
 import type { TranslationDictionary } from '@/i18n';
 import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 
@@ -57,40 +59,42 @@ export const ZaffyPromptRail: React.FC<ZaffyPromptRailProps> = ({
   ];
 
   return (
-    <View style={styles.wrap}>
-      <View style={[styles.mark, { backgroundColor: brandAlpha(0.12) }]}>
-        <ZaffyMark size={16} color={surface.textPrimary} />
+    <SubtleEntrance delayMs={40} offsetY={4}>
+      <View style={styles.wrap}>
+        <View style={[styles.mark, { backgroundColor: brandAlpha(0.12) }]}>
+          <ZaffyMark size={16} color={surface.textPrimary} />
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.rail}
+          /* No snap: the chips are different widths, and a rail that snaps to a
+           * width it does not have looks broken rather than tidy. */
+          keyboardShouldPersistTaps="handled"
+        >
+          {suggestions.map((label) => (
+            <Pressable
+              key={label}
+              onPress={() => onAsk(label)}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              hitSlop={TOUCH_TARGETS.hitSlopDefault}
+              style={({ pressed }) => [
+                styles.chip,
+                pressed && {
+                  backgroundColor: GLASS_SURFACE.light.fillWarmTint,
+                  transform: [{ scale: 0.96 }],
+                },
+              ]}
+            >
+              <Text numberOfLines={1} style={[styles.chipText, { color: surface.textPrimary }]}>
+                {label}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
       </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.rail}
-        /* No snap: the chips are different widths, and a rail that snaps to a
-         * width it does not have looks broken rather than tidy. */
-        keyboardShouldPersistTaps="handled"
-      >
-        {suggestions.map((label) => (
-          <Pressable
-            key={label}
-            onPress={() => onAsk(label)}
-            accessibilityRole="button"
-            accessibilityLabel={label}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
-            style={({ pressed }) => [
-              styles.chip,
-              {
-                backgroundColor: pressed ? surface.surface2 : surface.surface1,
-                borderColor: surface.border,
-              },
-            ]}
-          >
-            <Text numberOfLines={1} style={[styles.chipText, { color: surface.textPrimary }]}>
-              {label}
-            </Text>
-          </Pressable>
-        ))}
-      </ScrollView>
-    </View>
+    </SubtleEntrance>
   );
 };
 
@@ -117,8 +121,9 @@ const styles = StyleSheet.create({
     maxWidth: 240,
     paddingHorizontal: 12,
     borderRadius: RADII.full,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     justifyContent: 'center',
+    ...frostedChromeStyle('pill'),
   },
   /* 12.5/700: a chip is a label, and the name inside it is long enough that 13
    * pushed the third chip off a 360dp screen before the customer saw a reason

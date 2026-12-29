@@ -33,6 +33,7 @@ import {
 } from '@/features/home/homeData';
 import { buildFreshRail } from '@/features/fresh/freshRail';
 import { useCatalogueDiet } from '@/features/home/useCatalogueDiet';
+import { useWishlist } from '@/features/catalogue/wishlistStore';
 import { useHomeRails } from '@/features/home/hooks/useHomeRails';
 import { HomeEmptyShelf } from '@/features/home/components/HomeEmptyShelf';
 import { buildSearchSuggestions } from '@/features/home/searchSuggestions';
@@ -69,6 +70,8 @@ import { useCartFlight } from '@/core/cart/useCartFlight';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import type { CustomerTabParamList } from '@/navigation/types';
+import { FLAGS } from '@/core/flags/flagNames';
+import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 
 export const CustomerHomeScreen: React.FC = () => {
   const navigation = useNavigation<
@@ -87,20 +90,12 @@ export const CustomerHomeScreen: React.FC = () => {
   const addToCart = useAppStore((s) => s.addToCart);
   const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
   const t = getTranslation(language);
-  // W29 P4: customer home is a cream surface (founder reference language)
   const surface = SURFACE_CREAM;
-
+  const flags = useFeatureFlags();
+  const zaffyEnabled = flags.isEnabled(FLAGS.zaffyChat);
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
-  // ZaffCoin balance: live from wallet_ledger when a real session exists;
-  // demo builds keep the established 425 display value.
-  // Stitch home additions: launch coupon, Parchi/WhatsApp list matcher,
-  // nearby stores, and a lightweight toast.
   const [homeToast, setHomeToast] = useState<string | null>(null);
-  // AUDIT H5: derived from the store's promoCode — a cleared coupon can never
-  // still show APPLIED (the old local flag survived external clears).
   const [cartPreviewOpen, setCartPreviewOpen] = useState(false);
-  // Parchi lives in its own hook — see features/home/hooks/useParchi.ts.
-  // W4c/Zaff Ads Phase 1: admin-approved, paid-or-free sponsored placements (always labelled).
   const [searchQuery, setSearchQuery] = useState<string>('');
   /**
    * Which welcome offer the customer has picked, if any.
@@ -261,7 +256,7 @@ export const CustomerHomeScreen: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
 
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [wishlistIds, setWishlistIds] = useState<Record<string, boolean>>({});
+  const { wishlistIds, toggleWishlist } = useWishlist();
 
   // Ask Zaffy AI modal state
 
@@ -405,19 +400,13 @@ export const CustomerHomeScreen: React.FC = () => {
     [products, selectedCategory, searchQuery],
   );
 
-  /*
-   * The feed's schedule — where the commercial and editorial breaks go.
-   *
-   * Replaces the old header-only placement: everything used to fire before the
-   * first product, so the rhythm stopped after the fold. See `feedPlan.ts` for
-   * the rules and `useHomeFeedPlan` for the densities.
-   */
   const { slots: feedPlan, categoryChips } = useHomeFeedPlan({
     products: filteredProducts,
     banners: adBanners.length,
     sponsored: sponsoredStores.length,
     hasMore,
     isUnfiltered: selectedCategory === 'All' && searchQuery.trim() === '',
+    includeAskZaffy: zaffyEnabled,
     t,
   });
 
@@ -473,13 +462,6 @@ export const CustomerHomeScreen: React.FC = () => {
       productId: item.product_id,
       glyph: pickProductArt(item.name),
     });
-  };
-
-  const toggleWishlist = (productId: string) => {
-    setWishlistIds((prev) => ({
-      ...prev,
-      [productId]: !prev[productId],
-    }));
   };
 
   /*
@@ -690,6 +672,7 @@ export const CustomerHomeScreen: React.FC = () => {
       startVoice={startVoice}
       setParchiTab={setParchiTab}
       setParchiOpen={setParchiOpen}
+      zaffyEnabled={zaffyEnabled}
     />
   );
 

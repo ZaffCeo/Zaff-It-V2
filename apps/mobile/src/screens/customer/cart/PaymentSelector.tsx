@@ -15,11 +15,11 @@
  * UPI_LITE_LIMIT_PAISE so it can be tested and changed once.
  */
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 import { styles } from './styles';
 import { getTranslation } from '@/i18n';
 
@@ -184,9 +184,12 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
 const localStyles = StyleSheet.create({
   card: {
     backgroundColor: WARM.surface,
-    borderColor: WARM.sandBorder,
+    borderColor: CARD_EDGE_TOKENS.border,
     borderRadius: CARD_RADIUS,
     ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   optionRow: {
     minHeight: TOUCH_TARGETS.recommendedSize + 10,

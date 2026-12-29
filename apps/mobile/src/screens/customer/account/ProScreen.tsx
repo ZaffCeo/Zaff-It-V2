@@ -112,14 +112,20 @@ export const ProScreen: React.FC = () => {
     );
   }, []);
 
+  const pendingNativePayRef = React.useRef(false);
+
+  React.useEffect(() => {
+    const unsub = navigation.addListener?.('focus', () => {
+      if (!pendingNativePayRef.current) return;
+      pendingNativePayRef.current = false;
+      setNotice(t.proSuccessNotice);
+      void pollActivation();
+    });
+    return unsub;
+  }, [navigation, pollActivation, t.proSuccessNotice]);
+
   const handleBuyCustomerPro = useCallback(async () => {
     if (buying || !isSupabaseConfigured()) return;
-    if (Platform.OS !== 'web') {
-      setNotice(
-        'In-app purchase is not available on this device yet. Please buy Zaff Pro on the website for now.',
-      );
-      return;
-    }
     setBuying(true);
     setNotice(null);
     setErrorMsg(null);
@@ -142,6 +148,19 @@ export const ProScreen: React.FC = () => {
         return;
       }
 
+      if (Platform.OS !== 'web') {
+        pendingNativePayRef.current = true;
+        navigation.navigate('RazorpayCheckout', {
+          razorpayOrderId: json.razorpay_order_id,
+          amountPaise: json.amount_paise ?? 0,
+          currency: 'INR',
+          orderNumber: 'Zaff Pro',
+          orderId: '',
+          kind: 'pro',
+        });
+        return;
+      }
+
       const result = await openRazorpayCheckout({
         razorpayOrderId: json.razorpay_order_id,
         amountPaise: json.amount_paise ?? 0,
@@ -149,7 +168,7 @@ export const ProScreen: React.FC = () => {
       });
 
       if (result.outcome === 'success') {
-        setNotice('Payment done. Pro activates after server-side verification…');
+        setNotice(t.proSuccessNotice);
         void pollActivation();
       } else if (result.outcome === 'failed') {
         setErrorMsg(result.description ?? 'Payment failed');
@@ -161,7 +180,7 @@ export const ProScreen: React.FC = () => {
     } finally {
       setBuying(false);
     }
-  }, [buying, pollActivation, t.errorGeneric]);
+  }, [buying, navigation, pollActivation, t.errorGeneric, t.proSuccessNotice]);
 
   // Role-scoped plans (founder spec): sirf apne persona ka plan dikhta hai
   const plans =

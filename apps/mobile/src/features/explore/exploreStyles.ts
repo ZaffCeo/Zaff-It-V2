@@ -11,7 +11,7 @@
  * drift, and the drift is what makes an app feel assembled rather than designed.
  */
 
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
@@ -24,7 +24,13 @@ import {
   SURFACE_DARK,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import {
+  CARD_EDGE_TOKENS,
+  CARD_SHADOW,
+  GLASS_SURFACE,
+  PILL_SHADOW,
+  WARM,
+} from '@zaff-it/shared/warm';
 
 export const surface = SURFACE_CREAM;
 
@@ -37,8 +43,8 @@ export const ON_GOLD = WARM.ink;
 /** Ink that sits *on* a photograph — the one colour a token cannot choose. */
 export const ON_PHOTO = BRAND_COLORS.pureWhite;
 
-/** Pure white pill chip with hairline separation on warm aurora headers. */
-export const ON_GOLD_CHIP = BRAND_COLORS.pureWhite;
+/** Frosted warm translucent chip surface on aurora headers. */
+export const ON_GOLD_CHIP = GLASS_SURFACE.light.fillStrong;
 
 export const styles = StyleSheet.create({
   // ── page ───────────────────────────────────────────────────────────────────
@@ -74,6 +80,16 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: ON_GOLD_CHIP,
+    borderWidth: 1,
+    borderColor: GLASS_SURFACE.light.border,
+    ...PILL_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   zonePill: {
     flexDirection: 'row',
@@ -83,6 +99,16 @@ export const styles = StyleSheet.create({
     minHeight: 32,
     borderRadius: RADII.full,
     backgroundColor: ON_GOLD_CHIP,
+    borderWidth: 1,
+    borderColor: GLASS_SURFACE.light.border,
+    ...PILL_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   zonePillText: { ...TYPOGRAPHY.labelMd, color: ON_GOLD },
 
@@ -102,9 +128,16 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     borderRadius: RADIUS_ROLE.field,
     borderWidth: 1,
-    borderColor: surface.border,
-    backgroundColor: surface.surface1,
+    borderColor: GLASS_SURFACE.light.border,
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
     ...CARD.raised.layers.ambient,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blur,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blur,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   searchInput: {
     ...TYPOGRAPHY.bodyMd,
@@ -129,11 +162,14 @@ export const styles = StyleSheet.create({
   card: {
     backgroundColor: surface.surface1,
     borderRadius: RADIUS_ROLE.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: surface.border,
+    borderWidth: 1,
+    borderColor: surface.borderStrong,
     padding: SPACING.cardPadding,
     gap: SPACING.sm,
-    ...CARD.flat.layers.ambient,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   cardRow: {
     flexDirection: 'row',
@@ -141,11 +177,14 @@ export const styles = StyleSheet.create({
     gap: SPACING.md,
     backgroundColor: surface.surface1,
     borderRadius: RADIUS_ROLE.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: surface.border,
+    borderWidth: 1,
+    borderColor: surface.borderStrong,
     padding: SPACING.cardPadding,
     minHeight: 56,
-    ...CARD.flat.layers.ambient,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   rowBody: { flex: 1, gap: 2, minWidth: 0 },
 
@@ -165,10 +204,13 @@ export const styles = StyleSheet.create({
     paddingVertical: SPACING.sm,
     paddingHorizontal: SPACING.md,
     borderRadius: RADIUS_ROLE.card,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: surface.border,
+    borderWidth: 1,
+    borderColor: surface.borderStrong,
     backgroundColor: surface.surface1,
-    ...CARD.flat.layers.ambient,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   doorIcon: {
     width: 42,

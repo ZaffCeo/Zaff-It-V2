@@ -27,12 +27,18 @@ import { ScreenHeader, SectionCard, StatusChip, type ChromeMode } from '@/compon
 import { formatPaise } from '@zaff-it/shared/money';
 import { getTranslation } from '@/i18n';
 import { KillSwitchPanel } from '@/features/admin/components/KillSwitchPanel';
+import {
+  AdminZoneEditorCard,
+  type EditableZoneValues,
+} from '@/features/admin/components/AdminZoneEditorCard';
 
 type ZoneRow = {
   id: string;
   code: string;
   name: string | null;
   city: string | null;
+  center_lat: number | null;
+  center_lng: number | null;
   radius_meters: number | null;
   base_delivery_fee_paise: number | null;
   free_delivery_threshold_paise: number | null;
@@ -58,6 +64,7 @@ export const AdminZonesScreen: React.FC = () => {
 
   const [load, setLoad] = useState<'idle' | 'loading' | 'error'>('idle');
   const [zones, setZones] = useState<ZoneRow[]>([]);
+  const [editingZone, setEditingZone] = useState<EditableZoneValues | null>(null);
 
   const loadData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -66,7 +73,7 @@ export const AdminZonesScreen: React.FC = () => {
       const { data, error } = await supabase
         .from('service_zones')
         .select(
-          'id, code, name, city, radius_meters, base_delivery_fee_paise, free_delivery_threshold_paise, launch_free_delivery, service_open_time, service_close_time, night_close_time, is_active',
+          'id, code, name, city, center_lat, center_lng, radius_meters, base_delivery_fee_paise, free_delivery_threshold_paise, launch_free_delivery, service_open_time, service_close_time, night_close_time, is_active',
         )
         .order('code');
       if (error !== null) {
@@ -94,8 +101,55 @@ export const AdminZonesScreen: React.FC = () => {
         title="Geofence Zones"
         subtitle={`${zones.length} service zones · Makrana & expansion`}
         onBack={() => navigation.goBack()}
+        right={
+          <Pressable
+            onPress={() =>
+              setEditingZone({
+                code: '',
+                name: '',
+                city: 'Makrana',
+                centerLat: '27.0418',
+                centerLng: '74.7186',
+                radiusMeters: '5000',
+                baseFeePaise: '1500',
+                freeThresholdPaise: '29900',
+                isActive: true,
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={t.opsZoneAddBtn}
+            style={{
+              paddingHorizontal: 10,
+              minHeight: 36,
+              borderRadius: RADII.md,
+              backgroundColor: BRAND_COLORS.goldenYellow,
+              justifyContent: 'center',
+            }}
+            hitSlop={8}
+          >
+            <Text
+              style={{
+                ...TYPOGRAPHY.captionMin,
+                color: BRAND_COLORS.charcoalBlack,
+                fontWeight: '900',
+              }}
+            >
+              + {t.opsZoneAddBtn}
+            </Text>
+          </Pressable>
+        }
       />
       <ScrollView contentContainerStyle={styles.scroll}>
+        <AdminZoneEditorCard
+          mode={mode}
+          t={t}
+          editing={editingZone}
+          onCancel={() => setEditingZone(null)}
+          onSaved={() => {
+            setEditingZone(null);
+            void loadData();
+          }}
+        />
         {load === 'error' ? (
           <Pressable
             onPress={() => void loadData()}
@@ -132,6 +186,40 @@ export const AdminZonesScreen: React.FC = () => {
                   label={z.is_active === false ? 'DARK' : 'LIVE'}
                   tone={z.is_active === false ? 'warning' : 'success'}
                 />
+                <Pressable
+                  onPress={() =>
+                    setEditingZone({
+                      code: z.code,
+                      name: z.name ?? '',
+                      city: z.city ?? 'Makrana',
+                      centerLat: String(z.center_lat ?? '27.0418'),
+                      centerLng: String(z.center_lng ?? '74.7186'),
+                      radiusMeters: String(z.radius_meters ?? 5000),
+                      baseFeePaise: String(z.base_delivery_fee_paise ?? 1500),
+                      freeThresholdPaise: String(z.free_delivery_threshold_paise ?? 29900),
+                      isActive: z.is_active !== false,
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.opsZoneEditBtn} ${z.code}`}
+                  hitSlop={8}
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 4,
+                    borderRadius: RADII.sm,
+                    backgroundColor: surface.surface2,
+                  }}
+                >
+                  <Text
+                    style={{
+                      ...TYPOGRAPHY.captionMin,
+                      color: surface.textPrimary,
+                      fontWeight: '700',
+                    }}
+                  >
+                    {t.opsZoneEditBtn}
+                  </Text>
+                </Pressable>
               </View>
             </View>
             <Text style={[styles.zoneName, { color: surface.textPrimary }]}>

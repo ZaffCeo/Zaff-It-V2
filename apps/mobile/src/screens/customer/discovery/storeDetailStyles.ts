@@ -5,7 +5,7 @@
  * own-store note was added. Nothing here is new: it is the same stylesheet,
  * moved, so the screen file now reads as behaviour and this file as surface.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
@@ -14,7 +14,7 @@ import {
   SURFACE_CREAM as D,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_SHADOW, GLASS_SURFACE, WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   ownStoreNote: {
@@ -55,6 +55,10 @@ export const styles = StyleSheet.create({
     padding: SPACING.md,
     gap: 12,
     marginBottom: SPACING.md,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   heroIcon: {
     width: 52,
@@ -94,6 +98,13 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.full,
     paddingHorizontal: SPACING.md,
     height: 44,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   miniSearchInput: { flex: 1, fontSize: TYPOGRAPHY.bodySm.fontSize },
   sortRow: { gap: SPACING.sm },

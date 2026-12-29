@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -7,6 +7,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { Text } from '@/components/LocalizedText';
+import { ConfirmSheet } from '@/shared/ui';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { isSupabaseConfigured, SUPABASE_FUNCTIONS_URL, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
@@ -19,8 +20,16 @@ import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/
 import { formatPaise, useAppStore, type OrderStatus } from '@/store/useAppStore';
 import { TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
+import { FLAGS } from '@/core/flags/flagNames';
+import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 
-import type { BillCustomer, InvoiceOrder } from './invoiceBill';
+import type { BillCustomer } from './invoiceBill';
+import {
+  formatDeliveryAddress,
+  mapLiveOrderStatus,
+  stageIndexForOrder,
+  toInvoiceOrder,
+} from './orderTrackingHelpers';
 import {
   TrackingHeader,
   TrackingHeroCard,
@@ -76,81 +85,6 @@ const InvoiceModal = React.lazy(() =>
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function mapLiveOrderStatus(raw: string): OrderStatus {
-  switch (raw) {
-    case 'created':
-    case 'payment_pending':
-    case 'placed':
-      return 'pending';
-    case 'accepted':
-      return 'accepted';
-    case 'preparing':
-    case 'ready_for_pickup':
-      return 'packing';
-    case 'rider_assigned':
-    case 'picked_up':
-    case 'out_for_delivery':
-    case 'dispatched':
-      return 'dispatched';
-    case 'delivered':
-      return 'delivered';
-    case 'cancelled':
-    case 'refund_pending':
-    case 'refunded':
-      return 'cancelled';
-    default:
-      return 'pending';
-  }
-}
-
-function stageIndexForOrder(order: TrackedOrder): number {
-  if (order.status === 'delivered') return 4;
-  if (order.status === 'dispatched') {
-    const isNear =
-      (order.distance_km !== null && order.distance_km <= 0.35) || order.eta_min_minutes <= 3;
-    return isNear ? 3 : 2;
-  }
-  if (order.status === 'packing') return 1;
-  return 0;
-}
-
-function formatDeliveryAddress(
-  raw: unknown,
-  fallbackSelected: string,
-  storeAddress: string | null,
-): string {
-  if (raw && typeof raw === 'object') {
-    const addr = raw as { label?: string | null; line1?: string | null; city?: string | null };
-    const street = [addr.line1, addr.city]
-      .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
-      .join(', ');
-    if (street.length > 0) {
-      return addr.label ? `${addr.label} • ${street}` : street;
-    }
-  }
-  if (fallbackSelected.trim().length > 0) return fallbackSelected;
-  if (storeAddress && storeAddress.trim().length > 0) return storeAddress;
-  return 'Home • Near Marble Mandi Road, Makrana';
-}
-
-function toInvoiceOrder(order: TrackedOrder): InvoiceOrder {
-  return {
-    order_number: order.order_number,
-    store_name: order.store_name,
-    store_address: order.store_address,
-    payment_method: order.payment_method,
-    subtotal_paise: order.subtotal_paise,
-    delivery_fee_paise: order.delivery_fee_paise,
-    handling_fee_paise: order.handling_fee_paise,
-    discount_paise: order.discount_paise,
-    tax_paise: order.tax_paise,
-    total_paise: order.total_paise,
-    created_at: order.created_at,
-    delivered_at: order.delivered_at,
-    items: order.items,
-  };
-}
-
 export const OrderTrackingScreen: React.FC = () => {
   const navigation = useNavigation<
     BottomTabNavigationProp<CustomerTabParamList> &
@@ -163,6 +97,8 @@ export const OrderTrackingScreen: React.FC = () => {
   const userPhone = useAppStore((s) => s.phone);
   const selectedAddressLabel = useAppStore((s) => s.selectedAddressLabel);
   const t = getTranslation(language);
+  const flags = useFeatureFlags();
+  const zaffyEnabled = flags.isEnabled(FLAGS.zaffyChat);
 
   const route = useRoute();
   const routeOrderId = (route.params as { orderId?: string } | undefined)?.orderId;
@@ -186,6 +122,7 @@ export const OrderTrackingScreen: React.FC = () => {
   } | null>(null);
   const [escalationBusy, setEscalationBusy] = useState(false);
   const [escalationNotice, setEscalationNotice] = useState<string | null>(null);
+  const [cancelSheetOpen, setCancelSheetOpen] = useState(false);
 
   const supportTicket = useSupportTicket({
     userId,
@@ -498,74 +435,54 @@ export const OrderTrackingScreen: React.FC = () => {
     ],
   );
 
+  const confirmFreeCancel = useCallback(async () => {
+    if (effectiveOrderId === null || order === null || escalationBusy) return;
+    setCancelSheetOpen(false);
+    setEscalationBusy(true);
+    setEscalationNotice(null);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token ?? '';
+      const res = await fetch(`${SUPABASE_FUNCTIONS_URL}/order-lifecycle`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          order_id: effectiveOrderId,
+          action: 'cancel',
+          reason: 'escalation_no_rider_free_cancel',
+        }),
+      });
+      const json = (await res.json()) as { error?: { message?: string } };
+      if (!res.ok) {
+        setEscalationNotice(humanizeError(json.error?.message ?? null, t.errorGeneric));
+      } else {
+        setEscalationNotice(t.statusCancelled);
+      }
+    } catch {
+      setEscalationNotice(t.errorGeneric);
+    } finally {
+      setEscalationBusy(false);
+      fetchOrder();
+    }
+  }, [effectiveOrderId, order, escalationBusy, fetchOrder, t.errorGeneric, t.statusCancelled]);
+
   const handleEscalationFreeCancel = useCallback(() => {
     if (effectiveOrderId === null || order === null || escalationBusy) return;
-    Alert.alert(
-      translateTemplate('Free cancel', language, {}),
-      translateTemplate(
-        'No rider was assigned. The order will be cancelled and the full amount refunded to your wallet.',
-        language,
-        {},
-      ),
-      [
-        { text: t.cancelBtn, style: 'cancel' },
-        {
-          text: t.trackFreeCancel,
-          style: 'destructive',
-          onPress: async () => {
-            setEscalationBusy(true);
-            setEscalationNotice(null);
-            try {
-              const { data: sessionData } = await supabase.auth.getSession();
-              const token = sessionData.session?.access_token ?? '';
-              const res = await fetch(`${SUPABASE_FUNCTIONS_URL}/order-lifecycle`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  Authorization: `Bearer ${token}`,
-                },
-                body: JSON.stringify({
-                  order_id: effectiveOrderId,
-                  action: 'cancel',
-                  reason: 'escalation_no_rider_free_cancel',
-                }),
-              });
-              const json = (await res.json()) as { error?: { message?: string } };
-              if (!res.ok) {
-                setEscalationNotice(humanizeError(json.error?.message ?? null, t.errorGeneric));
-              } else {
-                setEscalationNotice(t.statusCancelled);
-              }
-            } catch {
-              setEscalationNotice(t.errorGeneric);
-            } finally {
-              setEscalationBusy(false);
-              fetchOrder();
-            }
-          },
-        },
-      ],
-    );
-  }, [
-    effectiveOrderId,
-    order,
-    escalationBusy,
-    fetchOrder,
-    t.cancelBtn,
-    t.errorGeneric,
-    t.statusCancelled,
-    t.trackFreeCancel,
-    language,
-  ]);
+    setCancelSheetOpen(true);
+  }, [effectiveOrderId, order, escalationBusy]);
 
   const handleCallRider = useCallback(() => {
+    const unavailableText = `${order?.rider_name ?? t.otDefaultRider}: ${t.otCallUnavailableMsg}`;
     if (order?.rider_phone) {
       Linking.openURL(`tel:${order.rider_phone}`).catch(() => {
-        Alert.alert(order.rider_name ?? t.otDefaultRider, t.otCallUnavailableMsg);
+        setSupportError(unavailableText);
       });
       return;
     }
-    Alert.alert(order?.rider_name ?? t.otDefaultRider, t.otCallUnavailableMsg);
+    setSupportError(unavailableText);
   }, [order, t.otCallUnavailableMsg, t.otDefaultRider]);
 
   const handleBack = useCallback(() => {
@@ -659,7 +576,6 @@ export const OrderTrackingScreen: React.FC = () => {
               </Pressable>
             </View>
           ) : null}
-
           {supportError !== null ? (
             <View style={styles.errorStrip}>
               <Text style={[styles.noticeText, { color: WARM.ink }]}>{supportError}</Text>
@@ -732,7 +648,11 @@ export const OrderTrackingScreen: React.FC = () => {
               rating={order.rider_rating}
               language={language}
               onCall={handleCallRider}
-              onChat={() => navigation.navigate('ZaffyChat', { fromScreen: 'orders' })}
+              onChat={
+                zaffyEnabled
+                  ? () => navigation.navigate('ZaffyChat', { fromScreen: 'orders' })
+                  : undefined
+              }
             />
           ) : null}
 
@@ -831,6 +751,19 @@ export const OrderTrackingScreen: React.FC = () => {
           />
         </Suspense>
       ) : null}
+      <ConfirmSheet
+        visible={cancelSheetOpen}
+        mode="light"
+        tone="danger"
+        title={t.trackFreeCancelTitle}
+        body={t.trackFreeCancelBody}
+        confirmLabel={t.trackFreeCancel}
+        cancelLabel={t.cancelBtn}
+        closeLabel={t.a11yCloseSheet}
+        loading={escalationBusy}
+        onConfirm={() => void confirmFreeCancel()}
+        onCancel={() => setCancelSheetOpen(false)}
+      />
     </SafeAreaView>
   );
 };

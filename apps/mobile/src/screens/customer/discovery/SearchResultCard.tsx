@@ -68,8 +68,9 @@ export const SearchResultCard: React.FC<SearchResultCardProps> = React.memo(
           styles.resultCard,
           {
             backgroundColor: surface.surface1,
-            borderColor: surface.border,
-            opacity: pressed ? 0.92 : 1,
+            borderColor: surface.borderStrong,
+            opacity: pressed ? 0.94 : 1,
+            transform: [{ scale: pressed ? 0.985 : 1 }],
           },
         ]}
       >

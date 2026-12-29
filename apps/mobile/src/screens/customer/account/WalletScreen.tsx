@@ -151,7 +151,7 @@ export const WalletScreen: React.FC = () => {
   const [dukanCount, setDukanCount] = useState(0);
   const [passbookFilter, setPassbookFilter] = useState<'all' | 'earn' | 'spent'>('all');
   const [bazaarFilter, setBazaarFilter] = useState<'all' | 'flat' | 'free' | 'vip'>('all');
-  const [autoApply, setAutoApply] = useState(true);
+  const [autoApply, setAutoApply] = useState(false);
   const [first500Claiming, setFirst500Claiming] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const bazaarYRef = useRef(0);
@@ -606,11 +606,7 @@ export const WalletScreen: React.FC = () => {
             autoApply={autoApply}
             onToggleAutoApply={(v) => {
               setAutoApply(v);
-              setToast(
-                v
-                  ? 'Auto-apply on — the maximum discount applies automatically at checkout'
-                  : 'Auto-apply OFF',
-              );
+              setToast(v ? t.wlApplyHintOn : t.wlApplyHintOff);
             }}
             onRedeem={() => scrollRef.current?.scrollTo({ y: bazaarYRef.current, animated: true })}
             onHowToEarn={() => {
@@ -622,6 +618,8 @@ export const WalletScreen: React.FC = () => {
               howToEarn: t.wlHowToEarn,
               redeemA11y: t.wlRedeemCoins,
               howToEarnA11y: t.wlHowToEarnCoins,
+              checkoutRuleTitle: t.wlCheckoutRuleTitle,
+              checkoutRuleSub: t.wlCheckoutRuleSub,
             }}
           />
         )}

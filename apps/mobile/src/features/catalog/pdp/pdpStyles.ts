@@ -4,7 +4,7 @@
  * Every colour is a token (`WARM` for the warm-minimalist roles, `SURFACE_CREAM`
  * for the ramp, `BRAND_COLORS` for gold highlights) and every radius is a named one.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
@@ -15,7 +15,17 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, PILL_RADIUS, SHEET_RADIUS, WARM } from '@zaff-it/shared/warm';
+import {
+  CARD_EDGE_TOKENS,
+  CARD_ELEVATION_STRONG,
+  CARD_RADIUS,
+  CARD_SHADOW,
+  GLASS_SURFACE,
+  PILL_RADIUS,
+  PILL_SHADOW,
+  SHEET_RADIUS,
+  WARM,
+} from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   /* ── header ─────────────────────────────────────────────────────────── */
@@ -34,9 +44,17 @@ export const styles = StyleSheet.create({
     borderRadius: PILL_RADIUS,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: WARM.surface,
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: GLASS_SURFACE.light.border,
+    ...PILL_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blur,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blur,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   wordmark: {
     ...TYPOGRAPHY.headlineMd,
@@ -64,8 +82,12 @@ export const styles = StyleSheet.create({
     backgroundColor: WARM.surface,
     borderRadius: SHEET_RADIUS,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: CARD_EDGE_TOKENS.border,
     overflow: 'hidden',
+    ...CARD_ELEVATION_STRONG,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadowStrong } as unknown as ViewStyle)
+      : null),
   },
   heroPage: { alignItems: 'center', justifyContent: 'center' },
   heroArt: { width: '100%', height: '100%' },
@@ -195,10 +217,14 @@ export const styles = StyleSheet.create({
     borderRadius: CARD_RADIUS,
     backgroundColor: WARM.surface,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: CARD_EDGE_TOKENS.border,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   sellerIconBox: {
     width: 40,
@@ -285,8 +311,12 @@ export const styles = StyleSheet.create({
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: CARD_EDGE_TOKENS.border,
     padding: SPACING.lg,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cardTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
@@ -384,9 +414,17 @@ export const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 8,
     borderRadius: 12,
-    backgroundColor: SURFACE_CREAM.heroTop,
+    backgroundColor: GLASS_SURFACE.light.fillWarmTint,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: GLASS_SURFACE.light.border,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   trustTileLabel: {
     fontSize: 11.5,
@@ -403,9 +441,13 @@ export const styles = StyleSheet.create({
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: CARD_EDGE_TOKENS.border,
     padding: SPACING.sm,
     gap: SPACING.xs,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   railArt: {
     width: '100%',
@@ -449,9 +491,17 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screenPadding,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.md,
-    backgroundColor: WARM.surface,
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
     borderTopWidth: 1,
-    borderTopColor: WARM.sandBorder,
+    borderTopColor: GLASS_SURFACE.light.border,
+    ...PILL_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blur,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blur,
+          boxShadow: '0 -8px 26px rgba(24, 26, 32, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.96)',
+        } as unknown as ViewStyle)
+      : null),
   },
   barStepper: {
     flexDirection: 'row',

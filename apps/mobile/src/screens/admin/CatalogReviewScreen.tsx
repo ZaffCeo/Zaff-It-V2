@@ -4,7 +4,6 @@ import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   Pressable,
-  Alert,
   Image,
   RefreshControl,
   ScrollView,
@@ -27,6 +26,8 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import { ConfirmSheet } from '@/shared/ui';
+import { CatalogModerationPanels } from '@/features/admin/components/CatalogModerationPanels';
 
 /**
  * Admin Catalog Review — closes the catalog autonomy loop.
@@ -63,6 +64,12 @@ export const CatalogReviewScreen: React.FC = () => {
   const [rows, setRows] = useState<ReviewRow[]>([]);
   const [state, setState] = useState<LoadState>('loading');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [pendingDecision, setPendingDecision] = useState<{
+    row: ReviewRow;
+    decision: 'approve' | 'reject';
+  } | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'danger'; text: string } | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!isSupabaseConfigured()) {
@@ -90,43 +97,62 @@ export const CatalogReviewScreen: React.FC = () => {
     void load();
   }, [load]);
 
-  const decide = useCallback((row: ReviewRow, decision: 'approve' | 'reject') => {
-    Alert.alert(
-      decision === 'approve' ? 'Approve product?' : 'Reject product?',
-      `${row.name}\n\n${
+  const confirmDecision = useCallback(async () => {
+    if (!pendingDecision) return;
+    const { row, decision } = pendingDecision;
+    setBusyId(row.id);
+    setNotice(null);
+    const { error } = await supabase.rpc('approve_catalog_product', {
+      p_product_id: row.id,
+      p_decision: decision,
+      p_note:
         decision === 'approve'
-          ? 'Goes live with a permanent Zaff product ID.'
-          : 'Will not be published to the catalogue.'
-      }`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: decision === 'approve' ? 'Approve' : 'Reject',
-          style: decision === 'approve' ? 'default' : 'destructive',
-          onPress: async () => {
-            setBusyId(row.id);
-            const { error } = await supabase.rpc('approve_catalog_product', {
-              p_product_id: row.id,
-              p_decision: decision,
-              p_note:
-                decision === 'approve'
-                  ? 'admin approved via catalog review'
-                  : 'admin rejected via catalog review',
-            });
-            setBusyId(null);
-            if (error) {
-              Alert.alert('Action failed', error.message);
-              return;
-            }
-            setRows((prev) => prev.filter((r) => r.id !== row.id));
-            if (decision === 'approve') {
-              Alert.alert('Live', `${row.name} is now published with a permanent Zaff product ID.`);
-            }
-          },
-        },
-      ],
-    );
-  }, []);
+          ? 'admin approved via catalog review'
+          : 'admin rejected via catalog review',
+    });
+    setBusyId(null);
+    setPendingDecision(null);
+    if (error) {
+      setNotice({ tone: 'danger', text: error.message || t.adminCatActionFailed });
+      return;
+    }
+    setRows((prev) => {
+      const next = prev.filter((r) => r.id !== row.id);
+      if (next.length === 0) setState('empty');
+      return next;
+    });
+    if (decision === 'approve') {
+      setNotice({ tone: 'success', text: `${row.name} · ${t.adminCatLiveNotice}` });
+    }
+  }, [pendingDecision, t.adminCatActionFailed, t.adminCatLiveNotice]);
+
+  const handleBulkApprove = useCallback(async () => {
+    if (rows.length === 0 || bulkBusy || busyId !== null) return;
+    if (!isSupabaseConfigured()) {
+      const count = rows.length;
+      setRows([]);
+      setNotice({ tone: 'success', text: `${count} · ${t.adminCatLiveNotice}` });
+      return;
+    }
+    setBulkBusy(true);
+    setNotice(null);
+    const { data, error } = await supabase.rpc('approve_catalog_products', {
+      p_ids: rows.map((r) => r.id),
+      p_decision: 'approve',
+      p_note: 'catalog_review_bulk_approved',
+    });
+    setBulkBusy(false);
+    if (error) {
+      setNotice({ tone: 'danger', text: error.message || t.adminCatActionFailed });
+      return;
+    }
+    const summaryRow = Array.isArray(data)
+      ? (data[0] as { decided?: number; failed?: number } | undefined)
+      : (data as { decided?: number; failed?: number } | null);
+    const decidedCount = Number(summaryRow?.decided ?? rows.length);
+    setNotice({ tone: 'success', text: `${decidedCount} · ${t.adminCatLiveNotice}` });
+    await load();
+  }, [bulkBusy, busyId, load, rows, t.adminCatActionFailed, t.adminCatLiveNotice]);
 
   const renderRow = (row: ReviewRow) => {
     const busy = busyId === row.id;
@@ -169,24 +195,24 @@ export const CatalogReviewScreen: React.FC = () => {
             style={[styles.btn, styles.btnApprove, busy && styles.btnBusy]}
             disabled={busy}
             accessibilityState={{ disabled: busy, busy: busy }}
-            onPress={() => decide(row, 'approve')}
+            onPress={() => setPendingDecision({ row, decision: 'approve' })}
             accessibilityRole="button"
             accessibilityLabel={translateTemplate('Approve {x0}', language, { x0: row.name })}
           >
             <Ionicons name="checkmark-circle" size={18} color={BRAND_COLORS.charcoalBlack} />
-            <Text style={styles.btnApproveText}>Approve</Text>
+            <Text style={styles.btnApproveText}>{t.adminCatApproveBtn}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             activeOpacity={0.85}
             style={[styles.btn, styles.btnReject, busy && styles.btnBusy]}
             disabled={busy}
             accessibilityState={{ disabled: busy, busy: busy }}
-            onPress={() => decide(row, 'reject')}
+            onPress={() => setPendingDecision({ row, decision: 'reject' })}
             accessibilityRole="button"
             accessibilityLabel={translateTemplate('Reject {x0}', language, { x0: row.name })}
           >
             <Ionicons name="close-circle" size={18} color="#FCA5A5" />
-            <Text style={styles.btnRejectText}>Reject</Text>
+            <Text style={styles.btnRejectText}>{t.adminCatRejectBtn}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -200,7 +226,7 @@ export const CatalogReviewScreen: React.FC = () => {
           hitSlop={2}
           onPress={() => navigation.goBack()}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t.a11yBack}
           style={styles.backBtn}
         >
           <Ionicons name="arrow-back" size={20} color={BRAND_COLORS.goldenYellow} />
@@ -215,6 +241,29 @@ export const CatalogReviewScreen: React.FC = () => {
           </Text>
         </View>
       </View>
+
+      {notice ? (
+        <View
+          style={{
+            marginHorizontal: SPACING.md,
+            marginTop: SPACING.sm,
+            padding: SPACING.sm,
+            borderRadius: RADII.md,
+            backgroundColor:
+              notice.tone === 'success' ? STATUS_COLORS.successBgDark : STATUS_COLORS.errorBgDark,
+          }}
+        >
+          <Text
+            style={{
+              ...TYPOGRAPHY.bodySm,
+              color:
+                notice.tone === 'success' ? STATUS_COLORS.successBright : STATUS_COLORS.errorBright,
+            }}
+          >
+            {notice.text}
+          </Text>
+        </View>
+      ) : null}
 
       <ScrollView
         contentContainerStyle={styles.list}
@@ -242,8 +291,49 @@ export const CatalogReviewScreen: React.FC = () => {
             <Text style={styles.stateText}>Queue clear — no products pending review.</Text>
           </View>
         ) : null}
+        {state !== 'error' && state !== 'empty' && rows.length > 1 ? (
+          <TouchableOpacity
+            onPress={() => void handleBulkApprove()}
+            disabled={bulkBusy || busyId !== null}
+            accessibilityRole="button"
+            accessibilityLabel={t.crBulkApproveBtn.replace('{n}', String(rows.length))}
+            accessibilityState={{ disabled: bulkBusy || busyId !== null, busy: bulkBusy }}
+            style={[styles.btn, styles.btnApprove, (bulkBusy || busyId !== null) && styles.btnBusy]}
+          >
+            <Text style={styles.btnApproveText}>
+              {t.crBulkApproveBtn.replace('{n}', String(rows.length))}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
         {state !== 'error' && state !== 'empty' ? rows.map(renderRow) : null}
+        <CatalogModerationPanels t={t} />
       </ScrollView>
+
+      <ConfirmSheet
+        visible={pendingDecision !== null}
+        mode="dark"
+        tone={pendingDecision?.decision === 'approve' ? 'success' : 'danger'}
+        title={
+          pendingDecision?.decision === 'approve' ? t.adminCatApproveTitle : t.adminCatRejectTitle
+        }
+        body={
+          pendingDecision
+            ? `${pendingDecision.row.name}\n\n${
+                pendingDecision.decision === 'approve'
+                  ? t.adminCatApproveBody
+                  : t.adminCatRejectBody
+              }`
+            : undefined
+        }
+        confirmLabel={
+          pendingDecision?.decision === 'approve' ? t.adminCatApproveBtn : t.adminCatRejectBtn
+        }
+        cancelLabel={t.cancelBtn}
+        closeLabel={t.a11yCloseSheet}
+        loading={busyId !== null}
+        onConfirm={() => void confirmDecision()}
+        onCancel={() => setPendingDecision(null)}
+      />
     </SafeAreaView>
   );
 };

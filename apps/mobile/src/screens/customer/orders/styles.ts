@@ -5,18 +5,18 @@
  * reads component state, so this is a pure move: the only way it can change
  * behaviour is if a token changes, which is the point of keeping it separate.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
-  CARD,
   RADII,
   RADIUS_ROLE,
   SPACING,
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { CARD_EDGE_TOKENS, CARD_SHADOW } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -105,7 +105,10 @@ export const styles = StyleSheet.create({
     borderRadius: RADIUS_ROLE.card,
     borderWidth: 1,
     gap: SPACING.sm,
-    ...CARD.flat.layers.ambient,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   orderTopRow: {
     flexDirection: 'row',
