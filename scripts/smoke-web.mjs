@@ -985,8 +985,13 @@ const EXPECT = {
    * vanishing rail (~290 px) still trips it, which is the whole job this floor has
    * — ROUND 163 already handed the tight guard to `offset`, and that still reads
    * 489 against a 464–534 window.
+   * ROUND 166 — `ccdfc3a4` regrouped the home shelves and removed the duplicate
+   * Steal Deals, Your Usuals and mid-feed category strip, bringing CI's
+   * measured `scrollHeight` from 7020 to 4905 (with `offset` 326 anchored on
+   * "Shop By Category"). Set the floor to 4600 so a missing section still trips
+   * it while matching the deduplicated shelf layout.
    */
-  scrollHeightMin: 6800,
+  scrollHeightMin: 4600,
   scrollHeightMax: 10600,
   minTabsSwitched: 4,
 };

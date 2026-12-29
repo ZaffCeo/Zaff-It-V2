@@ -19,7 +19,6 @@ import { WARM } from '@zaff-it/shared/warm';
 /** The measured ink for a brand fill (white on the leaf, 4.80:1). */
 const ON_BRAND = BRAND_FAMILY.onBrand;
 import {
-  brandAlpha,
   BRAND_COLORS,
   CARD,
   RADII,
@@ -228,7 +227,7 @@ export const styles = StyleSheet.create({
   rowSection: { marginTop: SPACING.lg },
   rowBadge: {
     flexShrink: 0,
-    backgroundColor: brandAlpha(0.2),
+    backgroundColor: BRAND_FAMILY.brandSoft,
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -236,7 +235,7 @@ export const styles = StyleSheet.create({
   rowBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: BRAND_COLORS.goldenYellowPressed,
+    color: BRAND_FAMILY.brandInkOnSoft,
     letterSpacing: 0.3,
   },
   /* One source for the rail's geometry: the container has to snap by exactly the
@@ -594,7 +593,7 @@ export const styles = StyleSheet.create({
   parchiParseText: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.goldenYellowPressed,
+    color: BRAND_FAMILY.brandText,
   },
   parchiAddAllBtn: {
     flex: 1,
