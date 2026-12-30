@@ -11,6 +11,9 @@
  * - **Never invent a saving.** A row without a positive drop or with a change
  *   older than `PRICE_DROP_MAX_AGE_DAYS` is dropped, using the same
  *   `describePriceDrop` rule as the product page.
+ * - **Never show another store's saving.** The RPC returns one row per
+ *   store_product, but a card shows one live catalogue row. The row is kept
+ *   only when its `current_paise` equals that card's `selling_price_paise`.
  * - **Never show a dead or repeated card.** The product must exist in today's
  *   catalogue and be in stock; ids already shown above the rail are excluded.
  * - **Never render an empty rail.** An empty list returns `[]`; Home hides the
@@ -61,13 +64,11 @@ export function buildPriceDropRail(
     const product = byId.get(id);
     if (!product || product.available_to_sell <= 0) continue;
 
+    const currentPaise = toNumber(r.current_paise);
+    if (currentPaise === null || currentPaise !== product.selling_price_paise) continue;
+
     const changedAt = typeof r.changed_at === 'string' ? r.changed_at : null;
-    const drop = describePriceDrop(
-      toNumber(r.previous_paise),
-      toNumber(r.current_paise),
-      changedAt,
-      now,
-    );
+    const drop = describePriceDrop(toNumber(r.previous_paise), currentPaise, changedAt, now);
     if (!drop || drop.dropRupees < 1) continue;
 
     seen.add(id);

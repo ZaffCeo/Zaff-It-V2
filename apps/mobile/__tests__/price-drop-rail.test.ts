@@ -36,8 +36,8 @@ const row = (id: string, over: Record<string, unknown> = {}) => ({
   image_url: null,
   store_id: 's1',
   store_name: 'Store',
-  previous_paise: 5000,
-  current_paise: 4500,
+  previous_paise: 4500,
+  current_paise: 4000,
   drop_paise: 500,
   changed_at: '2026-11-22T09:00:00Z',
   ...over,
@@ -54,7 +54,12 @@ test('a real recent drop becomes a card with whole rupees off', () => {
 });
 
 test('a rise, a missing row, a stale change and a sub-rupee drop are not shown', () => {
-  const products = [product('up'), product('old'), product('tiny'), product('nodate')];
+  const products = [
+    product('up', { selling_price_paise: 5000 }),
+    product('old'),
+    product('tiny', { selling_price_paise: 4500 }),
+    product('nodate'),
+  ];
   const old = new Date(NOW.getTime() - 200 * 86_400_000).toISOString();
   const rows = [
     row('up', { previous_paise: 4500, current_paise: 5000, drop_paise: -500 }),
@@ -63,6 +68,23 @@ test('a rise, a missing row, a stale change and a sub-rupee drop are not shown',
     row('nodate', { changed_at: null }),
   ];
   assert.deepEqual(buildPriceDropRail(rows, products, none, 7, NOW), []);
+});
+
+test('a drop priced for another store is not shown on this card', () => {
+  const products = [
+    product('other', { selling_price_paise: 4200 }),
+    product('same', { selling_price_paise: 4000 }),
+  ];
+  const rows = [
+    row('other', { previous_paise: 4500, current_paise: 4000, drop_paise: 500 }),
+    row('same'),
+  ];
+  const rail = buildPriceDropRail(rows, products, none, 7, NOW);
+  assert.deepEqual(
+    rail.map((c) => c.product.product_id),
+    ['same'],
+  );
+  assert.equal(rail[0].lessRupees, 5);
 });
 
 test('a sold-out or missing product is dropped, and an excluded id never returns', () => {
