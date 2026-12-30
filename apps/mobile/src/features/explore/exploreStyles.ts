@@ -161,7 +161,6 @@ export const styles = StyleSheet.create({
    * every screen that has a rail.
    */
   sectionLink: { ...TYPOGRAPHY.labelMd, color: BRAND_FAMILY.brandText },
-  sectionSub: { ...TYPOGRAPHY.bodySm, color: surface.textMuted, marginTop: -SPACING.xs },
 
   // ── cards ──────────────────────────────────────────────────────────────────
   card: {
@@ -192,49 +191,6 @@ export const styles = StyleSheet.create({
       : null),
   },
   rowBody: { flex: 1, gap: 2, minWidth: 0 },
-
-  /**
-   * The three ecosystem "doors" — full-width rows, not three cramped columns.
-   *
-   * Three tiles across a 390dp phone left 108dp each, which truncated every
-   * subtitle to "Rides and c…" and wrapped the state line mid-phrase. A row gives
-   * the title its own line and the subtitle 200dp, and still shows all three
-   * without scrolling.
-   */
-  door: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-    minHeight: 62,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    borderRadius: RADIUS_ROLE.card,
-    borderWidth: 1,
-    borderColor: surface.borderStrong,
-    backgroundColor: surface.surface1,
-    ...CARD_SHADOW,
-    ...(Platform.OS === 'web'
-      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
-      : null),
-  },
-  doorIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: RADII.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: surface.creamDeep,
-  },
-  doorTitle: { ...TYPOGRAPHY.titleMd, fontSize: 15, color: surface.textPrimary },
-  doorMeta: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minWidth: 0 },
-  doorState: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
-  stateDot: {
-    width: 6,
-    height: 6,
-    borderRadius: RADII.full,
-    backgroundColor: surface.greenChipText,
-  },
-  doorStateText: { ...TYPOGRAPHY.labelMd, fontSize: 11, color: surface.greenChipText },
   rowTitle: { ...TYPOGRAPHY.titleMd, fontSize: 15, color: surface.textPrimary },
   rowSub: { ...TYPOGRAPHY.bodySm, color: surface.textMuted, flexShrink: 1, minWidth: 0 },
 
@@ -308,14 +264,6 @@ export const styles = StyleSheet.create({
   price: { ...TYPOGRAPHY.titleMd, color: surface.textPrimary, fontVariant: ['tabular-nums'] },
 
   empty: { ...TYPOGRAPHY.bodyMd, color: surface.textMuted, paddingVertical: SPACING.xl },
-  emptyState: {
-    alignItems: 'center',
-    gap: SPACING.sm,
-    paddingVertical: SPACING.lg,
-    borderRadius: RADII.lg,
-    backgroundColor: surface.surface1,
-    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
-  },
 
   /** The seal every seed-data surface carries. */
   sampleNote: {

@@ -35,7 +35,6 @@ import type {
   KarigarProfile,
   LocalBusinessCard,
   PharmacyProfile,
-  QuickUtility,
   ServiceCategory,
   VehicleOption,
   ZoneSpec,
@@ -426,29 +425,6 @@ export function ecosystem(t: ExploreCopy): EcosystemCard[] {
       route: 'ZaffMeds',
       glyph: 'meds',
       stateLabel: t.explore2EcoMedsState,
-    },
-  ];
-}
-
-export function quickUtilities(t: ExploreCopy): QuickUtility[] {
-  return [
-    {
-      id: 'send_parcel',
-      title: t.explore2UtilParcel,
-      subtitle: t.explore2UtilParcelSub,
-      route: 'ZaffMove',
-    },
-    {
-      id: 'print_xerox',
-      title: t.explore2UtilPrint,
-      subtitle: t.explore2UtilPrintSub,
-      route: 'RequestIt',
-    },
-    {
-      id: 'request_parchi',
-      title: t.explore2UtilRequest,
-      subtitle: t.explore2UtilRequestSub,
-      route: 'RequestIt',
     },
   ];
 }
