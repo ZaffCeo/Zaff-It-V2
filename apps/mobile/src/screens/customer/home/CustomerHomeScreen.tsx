@@ -679,6 +679,7 @@ export const CustomerHomeScreen: React.FC = () => {
       essentialsProducts={essentialsProducts}
       buyAgainProducts={buyAgainProducts}
       recommendedProducts={shelves.recommendedProducts}
+      priceDropCards={shelves.priceDropCards}
       breakfastProducts={breakfastProducts}
       railState={railState}
       cartLine={cartLine}

@@ -52,6 +52,8 @@ export interface CompactProductCardProps {
   onAdd: (item: CatalogueProduct) => void;
   onChangeQuantity: (productId: string, delta: number, storeId?: string | null) => void;
   onOpenDetail: (item: CatalogueProduct) => void;
+  /** Whole rupees off since the last price, shown as a "₹X less" chip. */
+  priceDropRupees?: number;
   surface?: typeof SURFACE_CREAM;
 }
 
@@ -61,6 +63,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
   onAdd,
   onChangeQuantity,
   onOpenDetail,
+  priceDropRupees,
   surface = SURFACE_CREAM,
 }) => {
   const language = useAppStore((s) => s.language);
@@ -153,6 +156,13 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
           </Text>
         ) : null}
       </View>
+      {priceDropRupees !== undefined && priceDropRupees >= 1 ? (
+        <View style={styles.rowCardDropChip}>
+          <Text style={styles.rowCardDropText}>
+            {copy.homePriceDropLess.replace('{amount}', String(priceDropRupees))}
+          </Text>
+        </View>
+      ) : null}
       <View style={styles.rowCardPriceRow}>
         <View style={styles.rowCardPrices}>
           <Text style={[styles.rowCardPrice, { color: surface.textPrimary }]}>

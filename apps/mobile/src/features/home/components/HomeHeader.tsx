@@ -30,6 +30,8 @@ import { styles } from '@/features/home/homeStyles';
 import { HomeHeaderTop } from './header/HomeHeaderTop';
 import { AppSwitcher } from './header/AppSwitcher';
 import { BuyAgainRail } from './BuyAgainRail';
+import { PriceDropRail } from './PriceDropRail';
+import type { PriceDropCard } from '../priceDrops';
 import { ShopByCategorySection } from './ShopByCategorySection';
 import { StoresNearbySection } from './StoresNearbySection';
 import { MorningEssentialsRail } from './MorningEssentialsRail';
@@ -95,6 +97,11 @@ type Props = {
    */
   recommendedProducts: CatalogueProduct[];
   /**
+   * "Price drops" — get_price_drops() rows resolved against the live catalogue
+   * and free of ids shown above it.
+   */
+  priceDropCards: PriceDropCard[];
+  /**
    * The breakfast rail — same items all day, only the header changes.
    *
    * It used to be `morningProducts: [] | null` because the row vanished at 11:00.
@@ -159,6 +166,7 @@ type Props = {
   essentialsProducts,
   buyAgainProducts,
   recommendedProducts,
+  priceDropCards,
   breakfastProducts,
   railState,
   cartLine,
@@ -445,6 +453,24 @@ type Props = {
             subtitle: t.homeForYouSubtitle,
           })
         : null}
+
+      {/*
+        ── Price drops ─────────────────────────────────────────────────
+
+        get_price_drops() (migration 181): genuine, recent drops only, resolved
+        live by the hook. Each card carries its own "₹X less" chip. Hidden when
+        the list is empty — two cards is not a rail.
+      */}
+      <PriceDropRail
+        items={priceDropCards}
+        cartLine={cartLine}
+        onAdd={onAddToBasket}
+        onChangeQuantity={onChangeQuantity}
+        onOpenDetail={onOpenProduct}
+        title={t.homePriceDropsTitle}
+        subtitle={t.homePriceDropsSubtitle}
+        surface={surface}
+      />
 
       {/*
         ── Under ₹99 · Daily Essentials · Recently viewed ───────────────
