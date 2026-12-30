@@ -685,10 +685,7 @@ export const WalletScreen: React.FC = () => {
                 style={[
                   styles.tierLegendText,
                   {
-                    color:
-                      (lifetime ?? -1) >= t.min
-                        ? BRAND_COLORS.goldInkDeep
-                        : surface.textMuted,
+                    color: (lifetime ?? -1) >= t.min ? BRAND_COLORS.goldInkDeep : surface.textMuted,
                   },
                 ]}
               >
@@ -784,8 +781,7 @@ export const WalletScreen: React.FC = () => {
                     style={[
                       styles.rewardTagText,
                       {
-                        color:
-                          r.cat === 'vip' ? BRAND_COLORS.goldInkDeep : surface.textMuted,
+                        color: r.cat === 'vip' ? BRAND_COLORS.goldInkDeep : surface.textMuted,
                       },
                     ]}
                   >

@@ -68,5 +68,5 @@ test('LoginOtpScreen gates noSmsCard strictly to phone channel', () => {
     join(process.cwd(), 'apps/mobile/src/screens/customer/auth/LoginOtpScreen.tsx'),
     'utf8',
   );
-  assert.match(src, /channel === 'phone' \?[\s\S]*noSmsCard/);
+  assert.match(src, /channel === 'phone' \?[\s\S]*(?:noSmsCard|LoginSmsFallbackCard)/);
 });

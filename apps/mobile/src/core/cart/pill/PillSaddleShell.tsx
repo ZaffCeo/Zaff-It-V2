@@ -34,7 +34,8 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
 import { buildSaddlePath, saddleGeometry } from '@/core/navigation/docks/saddleGeometry';
-import { PILL_HEIGHT, PILL_PAD_X, PILL_RIM_STOPS, PILL_SHELL, PILL_SHELL_TOP } from './pillTheme';
+import { GLASS_PALETTE, glassPathBlurStyle } from '@/shared/ui';
+import { PILL_HEIGHT, PILL_PAD_X } from './pillTheme';
 
 export interface PillSaddleShellProps {
   /** Width of the capsule in dp — the window minus the dock's gutters. */
@@ -68,30 +69,36 @@ export function PillSaddleShell({
   const path = useMemo(() => buildSaddlePath(geo), [geo]);
   const bandHeight = Math.max(0, height - geo.dip);
 
+  const glass = GLASS_PALETTE.dark;
+
   return (
     <View style={[styles.shell, { width, height }]}>
+      {/*
+        The GlassPanel blur, clipped to the saddle path. It sits under the
+        translucent fill, so the capsule reads as dark frosted glass over the
+        page instead of a solid black slab. Native keeps the fill and rim.
+      */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, glassPathBlurStyle(path, 18)]} />
       <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
-        {/* A shallow vertical fall: enough to read as a solid object. */}
         <SvgLinearGradient id="pillShellFill" x1="0" y1="0" x2="0" y2="1">
-          <SvgStop offset="0" stopColor={PILL_SHELL_TOP} stopOpacity={1} />
-          <SvgStop offset="0.6" stopColor={PILL_SHELL} stopOpacity={1} />
-          <SvgStop offset="1" stopColor={PILL_SHELL} stopOpacity={1} />
+          <SvgStop offset="0" stopColor={glass.fill} stopOpacity={1} />
+          <SvgStop offset="1" stopColor={glass.fill} stopOpacity={1} />
         </SvgLinearGradient>
-        {/* The metal, left → right — the dock's own rim stops, unchanged. */}
         <SvgLinearGradient id="pillShellRim" x1="0" y1="0" x2="1" y2="0">
-          {PILL_RIM_STOPS.map((color, index) => (
-            <SvgStop key={color} offset={index / (PILL_RIM_STOPS.length - 1)} stopColor={color} />
-          ))}
+          <SvgStop offset="0" stopColor={glass.rim} stopOpacity={1} />
+          <SvgStop offset="1" stopColor={glass.rim} stopOpacity={1} />
         </SvgLinearGradient>
         <Path d={path} fill="url(#pillShellFill)" />
         <Path
           d={path}
           fill="none"
           stroke="url(#pillShellRim)"
-          strokeWidth={1.5}
+          strokeWidth={1}
           strokeLinejoin="round"
         />
       </Svg>
+      {/* The same one-pixel top sheen GlassPanel draws. */}
+      <View pointerEvents="none" style={[styles.sheen, { backgroundColor: glass.sheen }]} />
 
       <View style={[styles.band, { height: bandHeight }, contentStyle]}>{children}</View>
     </View>
@@ -114,5 +121,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: PILL_PAD_X,
+  },
+  sheen: {
+    position: 'absolute',
+    top: 1,
+    left: 26,
+    right: 26,
+    height: 1,
+    borderRadius: 0,
+    opacity: 0.7,
   },
 });

@@ -61,8 +61,7 @@ export const styles = StyleSheet.create({
     paddingTop: SPACING.md,
     paddingBottom: SPACING.lg,
     gap: SPACING.md,
-    borderBottomWidth: 1,
-    borderBottomColor: WARM.sandBorder,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   headRow: {
     flexDirection: 'row',
@@ -155,7 +154,13 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   sectionTitle: { ...TYPOGRAPHY.headlineMd, color: surface.textPrimary },
-  sectionLink: { ...TYPOGRAPHY.labelMd, color: BRAND_COLORS.goldDeep },
+  /*
+   * `brandText`, not `goldDeep`: this is 12dp text on cream, and goldDeep
+   * measured 3.32:1 there — it is a shadow and gradient stop, not an ink. It is
+   * the "See all" door on Explore, Basket and Orders, so the failure was on
+   * every screen that has a rail.
+   */
+  sectionLink: { ...TYPOGRAPHY.labelMd, color: BRAND_FAMILY.brandText },
   sectionSub: { ...TYPOGRAPHY.bodySm, color: surface.textMuted, marginTop: -SPACING.xs },
 
   // ── cards ──────────────────────────────────────────────────────────────────
@@ -239,13 +244,12 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     justifyContent: 'center',
     borderRadius: RADII.full,
-    borderWidth: 1,
-    borderColor: surface.borderStrong,
     backgroundColor: surface.surface1,
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   chipOn: {
     backgroundColor: surface.textPrimary,
-    borderColor: surface.textPrimary,
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   chipText: { ...TYPOGRAPHY.labelMd, color: surface.textSecondary },
   chipTextOn: { color: surface.surface1 },
@@ -260,6 +264,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: SPACING.sm,
     paddingHorizontal: SPACING.lg,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   ctaText: { ...TYPOGRAPHY.titleMd, color: BRAND_FAMILY.onBrand },
   ctaDark: {
@@ -271,6 +276,7 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: SPACING.xs,
     paddingHorizontal: SPACING.lg,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   ctaDarkText: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.textPrimary },
   btnPressed: { opacity: 0.9, transform: [{ scale: 0.985 }] },
@@ -307,9 +313,8 @@ export const styles = StyleSheet.create({
     gap: SPACING.sm,
     paddingVertical: SPACING.lg,
     borderRadius: RADII.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: surface.border,
     backgroundColor: surface.surface1,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
 
   /** The seal every seed-data surface carries. */

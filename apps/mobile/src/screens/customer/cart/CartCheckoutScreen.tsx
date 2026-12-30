@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import { ScrollView, View } from 'react-native';
-import { Text } from '@/components/LocalizedText';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
 
 import { TabHeader } from '@/components/customer/TabHeader';
 import { styles } from './styles';
@@ -19,7 +16,10 @@ import { CartItemsCard } from './CartItemsCard';
 import { computePriceDrift, type PriceDrift } from './priceDrift';
 import { trackCheckoutStarted, trackOrderPlaced } from '@/core/analytics';
 import { PromoCodeCard } from './PromoCodeCard';
+import { checkoutBarCopy } from '@/core/cart/copy/checkoutBarCopy';
 import { PaymentSelector, type PaymentMethod, type CodAvailability } from './PaymentSelector';
+import { SubstitutionConsentCard } from './SubstitutionConsentCard';
+import type { SubstitutionConsent } from '@/features/checkout/quote';
 import { PaymentMethodsPage } from './PaymentMethodsPage';
 import { usePaymentSheetChoice } from './usePaymentSheetChoice';
 import { codAvailabilityFor } from '@/features/checkout/codAvailability';
@@ -102,6 +102,7 @@ export const CartCheckoutScreen: React.FC = () => {
   const outsideZone = !zone.serviceable;
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('razorpay');
+  const [substitutionConsent, setSubstitutionConsent] = useState<SubstitutionConsent>('ask');
   /* The kill switch (`payments.cod`), read above the order-intent effect because
    * the method is part of the intent. See docs/FEATURE_FLAGS.md. */
   const flags = useFeatureFlags();
@@ -470,7 +471,7 @@ export const CartCheckoutScreen: React.FC = () => {
       outsideZone,
       promoCode,
       useWallet: applyWallet,
-      allowSubstitutions: flags.isEnabled(FLAGS.substitutions) ? sendSimilar : false,
+      substitutionConsent,
       razorpayPrefill: paySheet.pendingPrefillRef.current,
       paymentMethod: paySheet.pendingMethodRef.current ?? effectivePaymentMethod,
       idempotencyKey: keyForStore(group.storeId),
@@ -548,6 +549,12 @@ export const CartCheckoutScreen: React.FC = () => {
   const hasSelectedAddress = selectedAddressId !== null && selectedAddressLabel.trim().length > 0;
   const isGuest = userId === null;
 
+  const { ctaLabel, subLabel: ctaSubLabel } = checkoutBarCopy({
+    isGuest,
+    method: effectivePaymentMethod,
+    t,
+  });
+
   return (
     <ScreenShell>
       {cartItems.length === 0 ? (
@@ -566,6 +573,7 @@ export const CartCheckoutScreen: React.FC = () => {
           <CartHeader
             title={t.cartTitle}
             etaChipLabel={translateTemplate(t.cartItemsEtaChip, language, { n: String(itemCount) })}
+            itemsChipLabel={translateTemplate(t.cartItemsChip, language, { n: String(itemCount) })}
             backLabel={t.cartBackA11y}
             onBack={() =>
               navigation.canGoBack() ? navigation.goBack() : navigation.navigate('HomeTab')
@@ -708,6 +716,12 @@ export const CartCheckoutScreen: React.FC = () => {
                     <SplitPayNote note={t.cartSplitPayNote} color={surface.textMuted} />
                   ) : null}
 
+                  <SubstitutionConsentCard
+                    value={substitutionConsent}
+                    onChange={setSubstitutionConsent}
+                    t={t}
+                  />
+
                   <PaymentSelector
                     selected={effectivePaymentMethod}
                     onSelect={(method) => {
@@ -720,29 +734,12 @@ export const CartCheckoutScreen: React.FC = () => {
                     onAppealCod={appeal.open}
                     onMoreOptions={paySheet.openSheet}
                   />
-
-                  <View style={styles.safeGuaranteeRow}>
-                    <Ionicons name="shield-checkmark-outline" size={16} color={WARM.mintInk} />
-                    <Text style={styles.safeGuaranteeText}>{t.cartSafeGuarantee}</Text>
-                  </View>
                 </ScrollView>
 
                 <CheckoutFooter
                   amountLabel={formatPaise(payableTotalPaise)}
-                  ctaLabel={
-                    isGuest
-                      ? t.guestSignInCta
-                      : effectivePaymentMethod === 'cod'
-                        ? t.payPlaceCodCta
-                        : t.payProceedCta
-                  }
-                  subLabel={
-                    isGuest
-                      ? t.guestSignInTitle
-                      : effectivePaymentMethod === 'cod'
-                        ? t.codTitle
-                        : t.razorpayTitle
-                  }
+                  ctaLabel={ctaLabel}
+                  subLabel={ctaSubLabel}
                   waitingLabel={t.payProcessingCta}
                   mode={isGuest ? 'guest' : effectivePaymentMethod === 'cod' ? 'cod' : 'online'}
                   confirmedLabel={t.swipeToPayConfirmed}

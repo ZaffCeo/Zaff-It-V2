@@ -7,9 +7,10 @@
  * `rejectText` stayed behind — the screen still uses them on its own rows.
  */
 import { StyleSheet } from 'react-native';
-import { RADII, SEMANTIC_RAMPS, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { RADII, SEMANTIC_RAMPS, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
+  keyboardWrap: { flex: 1 },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(10,11,12,0.55)', justifyContent: 'flex-end' },
   modalCard: {
     borderTopLeftRadius: RADII.xl,
@@ -19,6 +20,12 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  closeBtn: {
+    minWidth: TOUCH_TARGETS.minSize,
+    minHeight: TOUCH_TARGETS.minSize,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   modalTitle: { ...TYPOGRAPHY.titleMd, fontWeight: '800' },
   modalSub: { fontSize: 12 },
   /* The scrim is a dim, not a colour — it is the one literal this file keeps. */

@@ -3,7 +3,7 @@
  * 254 — launch parity RPCs and orders.allow_substitutions verified against PGlite.
  *
  * Tests:
- *   1. 254_launch_parity_rpcs.sql applies cleanly.
+ *   1. 264_launch_parity_rpcs.sql applies cleanly.
  *   2. public.orders has allow_substitutions boolean not null default true.
  *   3. anon cannot call admin_decide_barcode_proposal; non-admin fails closed.
  *   4. anon can read active rates via public_laundry_rates() and inactive rows stay hidden.
@@ -41,12 +41,12 @@ for (const f of failed) {
   if (!f.file.startsWith('010')) console.log(`  migration failed: ${f.file} — ${f.message}`);
 }
 
-const applied254 = applied.includes('254_launch_parity_rpcs.sql');
+const applied254 = applied.includes('264_launch_parity_rpcs.sql');
 check(
-  '254_launch_parity_rpcs applies',
+  '264_launch_parity_rpcs applies',
   applied254,
   failed
-    .filter((f) => f.file.startsWith('254'))
+    .filter((f) => f.file.startsWith('264'))
     .map((f) => f.message)
     .join('; '),
 );

@@ -420,4 +420,91 @@ export const UI_TEXT_APP_CUSTOMER: Record<string, UiTranslation> = {
     mwr: '₹69 दिन · ₹99 रात (10PM–6AM)',
   },
   '⚠️ No-show x': { hi: '⚠️ नो-शो x', 'hi-Latn': '⚠️ No-show x', mwr: '⚠️ नो-शो x' },
+
+  // ── Zaff Hub, Partner Onboarding, Dev Preview ──────────────────────────────
+  '0% COMMISSION · 2 MIN SETUP': {
+    hi: '0% कमीशन · 2 मिनट सेटअप',
+    'hi-Latn': '0% Commission · 2 Min Setup',
+    mwr: '0% कमीशन · 2 मिनट सेटअप',
+  },
+  '10-digit number': {
+    hi: '10 अंकों का नंबर',
+    'hi-Latn': '10-digit number',
+    mwr: '10 आंख्यां रो नंबर',
+  },
+  'ASK ZAFFY': {
+    hi: 'ZAFFY से पूछें',
+    'hi-Latn': 'Ask Zaffy',
+    mwr: 'ZAFFY सूं पूछो',
+  },
+  'Bolo ya likho: 2 kg aloo, doodh...': {
+    hi: 'बोलें या लिखें: 2 kg आलू, दूध...',
+    'hi-Latn': 'Bolo ya likho: 2 kg aloo, doodh...',
+    mwr: 'बोलो या लिखो: 2 kg आलू, दूध...',
+  },
+  'DEV PREVIEW': {
+    hi: 'डेव प्रीव्यू',
+    'hi-Latn': 'Dev Preview',
+    mwr: 'डेव प्रीव्यू',
+  },
+  'Dost ko bhi ₹50 off · Pehle order pe': {
+    hi: 'दोस्त को भी ₹50 छूट · पहले ऑर्डर पर',
+    'hi-Latn': 'Dost ko bhi ₹50 off · Pehle order pe',
+    mwr: 'मीत नै ई ₹50 छूट · पैला ऑर्डर माथै',
+  },
+  'Invite & Earn ₹50': {
+    hi: 'रेफ़र करें और ₹50 कमाएँ',
+    'hi-Latn': 'Invite karein aur ₹50 kamaayein',
+    mwr: 'रेफ़र करो अर ₹50 कमाओ',
+  },
+  'Invite →': {
+    hi: 'रेफ़र करें →',
+    'hi-Latn': 'Invite karein →',
+    mwr: 'रेफ़र करो →',
+  },
+  'Koi joining fee nahi · Documents baad me': {
+    hi: 'कोई जॉइनिंग शुल्क नहीं · दस्तावेज़ बाद में',
+    'hi-Latn': 'Koi joining fee nahi · Documents baad me',
+    mwr: 'कोई जॉइनिंग फीस कोनी · कागज पछै',
+  },
+  'Sirf 3 details daalein — team WhatsApp par baat karegi': {
+    hi: 'बस 3 जानकारी भरें — टीम WhatsApp पर बात करेगी',
+    'hi-Latn': 'Sirf 3 details daalein — team WhatsApp par baat karegi',
+    mwr: 'बस 3 जानकारी भरो — टीम WhatsApp माथै बात करसी',
+  },
+  'Submit Karein →': {
+    hi: 'सबमिट करें →',
+    'hi-Latn': 'Submit karein →',
+    mwr: 'जमा करो →',
+  },
+  'WhatsApp / Mobile Number': {
+    hi: 'WhatsApp / मोबाइल नंबर',
+    'hi-Latn': 'WhatsApp / Mobile Number',
+    mwr: 'WhatsApp / मोबाइल नंबर',
+  },
+  'Zaff Hub': {
+    hi: 'Zaff हब',
+    'hi-Latn': 'Zaff Hub',
+    mwr: 'Zaff हब',
+  },
+  'Zaff-It Partner Banein': {
+    hi: 'Zaff-It पार्टनर बनें',
+    'hi-Latn': 'Zaff-It Partner banein',
+    mwr: 'Zaff-It पार्टनर बणो',
+  },
+  'Galat spelling bhi chal jayegi.': {
+    hi: 'गलत स्पेलिंग भी चल जाएगी।',
+    'hi-Latn': 'Galat spelling bhi chal jayegi.',
+    mwr: 'गलत स्पेलिंग भी चाल जासी।',
+  },
+  'Zaff VIP — Local priority support, waived handling fees & direct request desk': {
+    hi: 'Zaff VIP — लोकल प्रायोरिटी सपोर्ट, ज़ीरो हैंडलिंग फ़ीस और सीधा रिक्वेस्ट डेस्क',
+    'hi-Latn': 'Zaff VIP — Local priority support, zero handling fee aur seedha request desk',
+    mwr: 'Zaff VIP — खास लोकल मदद, बिना हैंडलिंग फ़ीस अर सीधो रिक्वेस्ट डेस्क',
+  },
+  'name@domain.com': {
+    hi: 'name@domain.com',
+    'hi-Latn': 'name@domain.com',
+    mwr: 'name@domain.com',
+  },
 };

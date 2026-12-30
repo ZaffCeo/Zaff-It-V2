@@ -86,7 +86,10 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
             <Text
               style={[
                 styles.legalText,
-                { color: isDark ? STATUS_COLORS.errorBright : STATUS_COLORS.error, fontWeight: '700' },
+                {
+                  color: isDark ? STATUS_COLORS.errorBright : STATUS_COLORS.error,
+                  fontWeight: '700',
+                },
               ]}
             >
               {errorMsg}

@@ -133,19 +133,19 @@ const en: LegalCopy = {
   legalDataPromise: 'Encrypted in transit · zero ad SDKs · in-app deletion across all variants.',
   legalData1Head: 'Data encryption',
   legalData1Body:
-    'All traffic uses HTTPS/TLS. Auth tokens live in encrypted secure device storage. Card and UPI credentials are processed directly by Razorpay inside its PCI-compliant flow and never reach Zaff-It servers.',
+    'All traffic uses HTTPS/TLS. Auth sign-in details stay in encrypted secure device storage. Card and UPI credentials are handled inside our certified payment gateway partner flow and never touch Zaff-It storage.',
   legalData2Head: 'Permission boundaries',
   legalData2Body:
     'Camera, gallery, and foreground location are requested only after clear in-app disclosure when you tap scan, photo attach, delivery availability, or rider shift tracking. No contacts or SMS inbox are read, and no background location runs on Customer/Seller apps.',
   legalData3Head: 'Service processors',
   legalData3Body:
-    'Core infrastructure providers process account auth/storage (Supabase), payments (Razorpay), media CDN/web edge (Cloudflare), and optional crash diagnostics under strict confidentiality. Updated disclosures are published at https://zaff-it-v2.ripplebitceo.workers.dev/privacy-policy.',
+    'Contracted service providers handle account authentication and storage, UPI and card clearing, media delivery, and optional crash diagnostics under strict confidentiality. Updated disclosures are published at https://zaff-it-v2.ripplebitceo.workers.dev/privacy-policy.',
   legalData4Head: 'Security & Isolation Controls',
   legalData4Body:
-    'Row-level database policies ensure each account reads only its own records. Partner payouts, admin moderation, and KYC reviews are audit-logged.',
+    'Strict database access policies ensure each account reads only its own records. Partner payouts, admin moderation, and KYC reviews are audit-logged.',
   legalData5Head: 'Deleting your data',
   legalData5Body:
-    'Confirming Delete Account signs you out, clears local data, deletes addresses, closes owned stores, and either removes your auth user or permanently anonymizes tax-mandated transaction references. Also available online at https://zaff-it-v2.ripplebitceo.workers.dev/account-deletion.',
+    'Confirming Delete Account signs you out, clears local data, deletes addresses, closes owned stores, and either removes your account or permanently anonymizes tax-mandated transaction references. Also available online at https://zaff-it-v2.ripplebitceo.workers.dev/account-deletion.',
   legalData6Head: 'Product & Label Information',
   legalData6Body:
     'Selected pack nutrition/metadata references Open Food Facts (ODbL, images CC BY-SA) alongside merchant catalog submissions. Report any label discrepancy to care@zafftechnology.in.',
@@ -198,13 +198,13 @@ const hi: LegalCopy = {
   legalDataPromise: 'ट्रांज़िट में एन्क्रिप्टेड · कोई विज्ञापन SDK नहीं · हर ऐप में खाता हटाने की सुविधा।',
   legalData1Head: 'डेटा एन्क्रिप्शन',
   legalData1Body:
-    'सारा ट्रैफ़िक HTTPS/TLS से जाता है। लॉगिन टोकन सुरक्षित डिवाइस स्टोरेज में रहते हैं। कार्ड व UPI विवरण सीधे Razorpay के सुरक्षित फ़्लो में जाते हैं और हमारे सर्वर पर नहीं आते।',
+    'सारा ट्रैफ़िक HTTPS/TLS से जाता है। लॉगिन विवरण सुरक्षित डिवाइस स्टोरेज में रहते हैं। कार्ड व UPI जानकारी सीधे प्रमाणित भुगतान पार्टनर के सुरक्षित फ़्लो में जाती है और हमारे स्टोरेज पर नहीं आती।',
   legalData2Head: 'अनुमति सीमाएँ',
   legalData2Body:
     'कैमरा, गैलरी और फोरग्राउंड लोकेशन केवल आपकी स्पष्ट सहमति के बाद माँगते हैं जब आप स्कैन, फ़ोटो अटैच, डिलीवरी जांच या शिफ्ट ट्रैकिंग चुनते हैं। कॉन्टैक्ट्स या SMS कभी नहीं पढ़े जाते।',
   legalData3Head: 'सेवा प्रोसेसर',
   legalData3Body:
-    'अनुबंधित प्रोसेसर में Supabase (खाता/डेटाबेस), Razorpay (भुगतान), Cloudflare (मीडिया/वेब) और वैकल्पिक क्रैश लॉगिंग शामिल हैं। पूरी सूची https://zaff-it-v2.ripplebitceo.workers.dev/privacy-policy पर उपलब्ध है।',
+    'अनुबंधित सेवा प्रदाता खाता सत्यापन/डेटाबेस, UPI व कार्ड भुगतान, मीडिया डिलीवरी और वैकल्पिक क्रैश लॉगिंग सख्त गोपनीयता में संभालते हैं। पूरी सूची https://zaff-it-v2.ripplebitceo.workers.dev/privacy-policy पर उपलब्ध है।',
   legalData4Head: 'सुरक्षा नियंत्रण',
   legalData4Body:
     'डेटाबेस नीतियाँ सुनिश्चित करती हैं कि हर खाता केवल अपना डेटा पढ़े। एडमिन मॉडरेशन और भुगतान क्रियाएँ ऑडिट-लॉग होती हैं।',
@@ -220,11 +220,12 @@ const hi: LegalCopy = {
    HINGLISH (Latin script)
    ══════════════════════════════════════════════════════════════════════════ */
 const hiLatn: LegalCopy = {
-  legalLastUpdated: 'Last updated 29 December 2026',
+  legalLastUpdated: 'Aakhri update 29 December 2026',
   legalContactFootnote:
     'Zaff-It ko ZaffmIND Technology, Marble Mandi Road, Makrana 341505 chalati hai. Grievance & Privacy Desk: care@zafftechnology.in (48h paavti, 30 din me samadhan) ya Zaffy AI Help.',
 
-  legalPrivacyPromise: 'Aapka data aapka hi rehta hai — kabhi becha ya ad tracking me use nahi hota.',
+  legalPrivacyPromise:
+    'Aapka data aapka hi rehta hai — kabhi becha ya ad tracking me use nahi hota.',
   legalPriv1Head: 'Hum kya collect karte hain',
   legalPriv1Body:
     'Aapka phone ya email (OTP login), optional naam, saved addresses, order history aur sirf wo photos jo aap khud attach karte ho (parchi, prescription, ReUse/Property ya KYC docs). Foreground location sirf aapki permission ke baad delivery check ya active rider shift me li jaati hai.',
@@ -241,8 +242,7 @@ const hiLatn: LegalCopy = {
   legalPriv5Body:
     'DPDP Act 2023 ke tahat aap Customer, Seller aur Rider apps ke andar apna data dekh, sudhaar ya delete kar sakte ho, ya online Account Deletion page use kar sakte ho.',
 
-  legalTermsPromise:
-    'Buyer, dukaandaar, service partner aur rider ke liye saaf aur barabar niyam.',
+  legalTermsPromise: 'Buyer, dukaandaar, service partner aur rider ke liye saaf aur barabar niyam.',
   legalTerms1Head: 'Zaff-It kya hai',
   legalTerms1Body:
     'Zaff-It, ZaffmIND Technology ka hyperlocal marketplace hai. Local dukaanein apni rates, stock aur license ke liye zimmedaar hain. ZAFF-IT medical emergency service nahi hai; prescription dawaiyon ke liye valid doctor parcha zaroori hai.',
@@ -255,24 +255,24 @@ const hiLatn: LegalCopy = {
   legalTerms4Head: 'Z-Coins ke niyam',
   legalTerms4Body:
     'Z-Coins loyalty rewards hain (10 coins = ₹1), fees chhodkar order value ke 10% tak valid. Earned/bonus coins 90 din me aur refund coins 180 din me expire hote hain; cash withdraw nahi hote.',
-  legalTerms5Head: 'Acceptable & Community Use',
+  legalTerms5Head: 'Sahi aur surakshit upyog',
   legalTerms5Body:
     'Fake orders, partner abuse, counterfeit/prohibited items ya galat post mana hain. ReUse, Property, Services aur Reviews me kisi bhi galat listing ya user ko report aur block kar sakte ho.',
 
-  legalDataSafetyTitle: 'Data Safety & Account Deletion',
+  legalDataSafetyTitle: 'Data suraksha aur account hatana',
   legalDataPromise: 'Encrypted in transit · zero ads SDK · sabhi apps me in-app deletion.',
-  legalData1Head: 'Data encryption',
+  legalData1Head: 'Data suraksha aur encryption',
   legalData1Body:
-    'Saari requests HTTPS/TLS se jaati hain. Login tokens device ki surakshit storage me rehte hain. Card aur UPI details seedhe Razorpay ke secure flow me jaati hain.',
-  legalData2Head: 'Permission boundaries',
+    'Saari requests HTTPS/TLS se jaati hain. Login jaankari device ki surakshit storage me rehti hai. Card aur UPI details seedhe certified payment partner ke secure flow me jaati hain.',
+  legalData2Head: 'Permissions ki seema',
   legalData2Body:
     'Camera, gallery aur foreground location sirf aapki confirm ke baad maangi jaati hai jab aap scan, photo attach, zone check ya rider shift chalu karte ho. Contacts ya SMS kabhi nahi padhe jaate.',
-  legalData3Head: 'Service processors',
+  legalData3Head: 'Seva sahayogi',
   legalData3Body:
-    'Contracted processors me Supabase (account/database), Razorpay (payments), Cloudflare (media/web) aur optional crash logs shamil hain. Details https://zaff-it-v2.ripplebitceo.workers.dev/privacy-policy par hain.',
+    'Contracted service partners account verification aur database, UPI/card payments, media delivery aur optional crash logs strict privacy me handle karte hain. Details https://zaff-it-v2.ripplebitceo.workers.dev/privacy-policy par hain.',
   legalData4Head: 'Security controls',
   legalData4Body:
-    'Row-level security ensure karti hai ki har user sirf apna data dekhe. Payouts, moderation aur KYC actions audit-logged rehte hain.',
+    'Database access niyam ensure karte hain ki har user sirf apna data dekhe. Payouts, moderation aur KYC actions audit-logged rehte hain.',
   legalData5Head: 'Apna data delete karna',
   legalData5Body:
     'Delete Account dabane par aap sign out hote ho, addresses hat jaate hain, stores band hote hain aur zaroori tax ledger records anonymize hote hain. Online guide: https://zaff-it-v2.ripplebitceo.workers.dev/account-deletion.',
@@ -289,8 +289,7 @@ const mwr: LegalCopy = {
   legalContactFootnote:
     'Zaff-It नै ZaffmIND Technology, मार्बल मंडी रोड, मकराना 341505 चलावै। शिकायत अर निजता डेस्क: care@zafftechnology.in (48 घंटा में पावती, 30 दिन में समाधान) या Zaffy AI Help।',
 
-  legalPrivacyPromise:
-    'थारो डेटा थारो ही रहवै — कदै बेच्यो, किराये पे नीं दियो अर विज्ञापन ट्रैकिंग कोनी।',
+  legalPrivacyPromise: 'थारो डेटा थारो ही रहवै — कदै बेच्यो, किराये पे नीं दियो अर विज्ञापन ट्रैकिंग कोनी।',
   legalPriv1Head: 'हम कांई जमा कराँ',
   legalPriv1Body:
     'थारो फ़ोन या ईमेल (OTP लॉगिन), वैकल्पिक नाम, सेव कर्या पता, ऑर्डर हिस्ट्री अर सिरफ वे फ़ोटो जिणने थां खुद अपलोड करो (पर्ची, दवाई पर्चो, ReUse/प्रॉपर्टी या KYC दस्तावेज़)। फोरग्राउंड लोकेशन थारी मंजूरी सूं डिलीवरी जांच या राइडर शिफ्ट में काम आवै।',
@@ -328,13 +327,13 @@ const mwr: LegalCopy = {
   legalDataPromise: 'एन्क्रिप्टेड ट्रांसफर · कोई विज्ञापन SDK कोनी · हर ऐप में खातो हटावण री सुविधा।',
   legalData1Head: 'एन्क्रिप्शन',
   legalData1Body:
-    'सगळो डेटा HTTPS/TLS सूं जावै। लॉगिन टोकन सुरक्षित डिवाइस स्टोरेज में रहवै। कार्ड अर UPI जानकारी सीधी Razorpay रै सुरक्षित फ्लो में जावै।',
+    'सगळो डेटा HTTPS/TLS सूं जावै। लॉगिन जानकारी सुरक्षित डिवाइस स्टोरेज में रहवै। कार्ड अर UPI जानकारी सीधी प्रमाणित भुगतान पार्टनर रै सुरक्षित फ्लो में जावै।',
   legalData2Head: 'अनुमति सीमा',
   legalData2Body:
     'कैमरा, गैलरी अर फोरग्राउंड लोकेशन सिरफ थारी मंजूरी सूं पूछी जावै जद थां स्कैन, फ़ोटो, जोन जांच या शिफ्ट चलावो। कॉन्टैक्ट या SMS कदै नीं पढ़्या जावै।',
   legalData3Head: 'सेवा प्रोसेसर',
   legalData3Body:
-    'अनुबंधित प्रोसेसर में Supabase (खातो/डेटा), Razorpay (पेमेंट), Cloudflare (मीडिया/वेब) अर वैकल्पिक क्रैश लॉग शामिल हैं। पूरी सूची https://zaff-it-v2.ripplebitceo.workers.dev/privacy-policy पे है।',
+    'अनुबंधित सेवा प्रदाता खातो जांच/डेटाबेस, UPI/कार्ड पेमेंट, मीडिया डिलीवरी अर वैकल्पिक क्रैश लॉग गोपनीयता सूं संभालै। पूरी सूची https://zaff-it-v2.ripplebitceo.workers.dev/privacy-policy पे है।',
   legalData4Head: 'सुरक्षा नियंत्रण',
   legalData4Body:
     'डेटाबेस नियम पक्को करै कि हर खातो सिरफ आपरो डेटा देखै। पेआउट, मॉडरेशन अर KYC जांच ऑडिट-लॉग होवै।',

@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native';
  * owns the write, and every flip lands in `audit_logs` with its reason.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -19,11 +19,15 @@ import {
   SPACING,
   SURFACE_DARK,
   SURFACE_LIGHT,
+  TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { TABULAR } from '@zaff-it/shared/warm';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { ScreenHeader, SectionCard, StatusChip, type ChromeMode } from '@/components/Chrome';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 import { formatPaise } from '@zaff-it/shared/money';
 import { getTranslation } from '@/i18n';
 import { KillSwitchPanel } from '@/features/admin/components/KillSwitchPanel';
@@ -91,6 +95,8 @@ export const AdminZonesScreen: React.FC = () => {
     void loadData();
   }, [loadData]);
 
+  const bottomBarHeight = useBottomBarHeight();
+
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: surface.background }]}
@@ -119,8 +125,8 @@ export const AdminZonesScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel={t.opsZoneAddBtn}
             style={{
-              paddingHorizontal: 10,
-              minHeight: 36,
+              paddingHorizontal: 12,
+              minHeight: TOUCH_TARGETS.minSize,
               borderRadius: RADII.md,
               backgroundColor: BRAND_COLORS.goldenYellow,
               justifyContent: 'center',
@@ -139,7 +145,16 @@ export const AdminZonesScreen: React.FC = () => {
           </Pressable>
         }
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomBarHeight }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={load === 'loading'}
+            onRefresh={() => void loadData()}
+            tintColor={BRAND_COLORS.goldenYellow}
+          />
+        }
+      >
         <AdminZoneEditorCard
           mode={mode}
           t={t}
@@ -151,24 +166,15 @@ export const AdminZonesScreen: React.FC = () => {
           }}
         />
         {load === 'error' ? (
-          <Pressable
-            onPress={() => void loadData()}
-            accessibilityRole="button"
-            accessibilityLabel={t.a11yRetryZones}
-            style={[
-              styles.retryBox,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Ionicons name="refresh" size={18} color={BRAND_COLORS.goldenYellow} />
-            <Text style={[styles.retryText, { color: surface.textPrimary }]}>
-              Load failed — tap to retry
-            </Text>
-          </Pressable>
+          <ScreenErrorState
+            title={t.errorGeneric}
+            body={t.a11yRetryZones}
+            retryLabel={t.retryBtn}
+            onRetry={() => void loadData()}
+            mode={mode}
+          />
         ) : null}
-        {load === 'loading' ? (
-          <Text style={[styles.loadingText, { color: surface.textMuted }]}>Loading zones…</Text>
-        ) : null}
+        {load === 'loading' ? <ScreenSkeleton rows={3} rowHeight={110} /> : null}
         <KillSwitchPanel mode={mode} zones={zones.map((z) => ({ id: z.id, code: z.code }))} t={t} />
         {zones.map((z) => (
           <SectionCard mode={mode} key={z.id} style={styles.zoneCard}>
@@ -272,21 +278,6 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingBottom: SPACING.xxxl,
   },
-  retryBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    padding: SPACING.md,
-  },
-  retryText: {
-    ...TYPOGRAPHY.bodyMd,
-    fontWeight: '600',
-  },
-  loadingText: {
-    ...TYPOGRAPHY.bodySm,
-  },
   zoneCard: {
     gap: SPACING.sm,
   },
@@ -333,6 +324,7 @@ const styles = StyleSheet.create({
   },
   zoneStatValue: {
     ...TYPOGRAPHY.labelMd,
+    ...TABULAR,
   },
   zoneStatLabel: {
     ...TYPOGRAPHY.captionMin,

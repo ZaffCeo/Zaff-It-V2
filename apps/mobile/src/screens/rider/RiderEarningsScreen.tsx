@@ -43,12 +43,7 @@ import type { AppLanguage } from '@/i18n/types';
 import { translateTemplate } from '@/i18n/phrases';
 import { ScreenBackChip } from '@/components/Chrome';
 import { PremiumToast } from '@/components/PremiumToast';
-import {
-  InlineEmptyCard,
-  PrimaryButton,
-  ScreenErrorState,
-  ScreenSkeleton,
-} from '@/shared/ui';
+import { InlineEmptyCard, PrimaryButton, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 import { useAppStore } from '@/store/useAppStore';
 import {
   EMPTY_EARNINGS,
@@ -213,16 +208,16 @@ export const RiderEarningsView: React.FC<RiderEarningsScreenProps> = ({
 
   const header = (
     <View style={styles.headerRow}>
-      <ScreenBackChip
-        fallback={() => {
-          if (APP_VARIANT === 'rider') {
-            navigation.navigate('RiderDuty');
-          } else {
-            useAppStore.getState().setRole('customer');
-          }
-        }}
-      />
       <View style={styles.headerText}>
+        <ScreenBackChip
+          fallback={() => {
+            if (APP_VARIANT === 'rider') {
+              navigation.navigate('RiderDuty');
+            } else {
+              useAppStore.getState().setRole('customer');
+            }
+          }}
+        />
         <Text style={styles.title}>{t.reTitle}</Text>
         <Text style={styles.subtitle}>{t.reSubtitle}</Text>
       </View>

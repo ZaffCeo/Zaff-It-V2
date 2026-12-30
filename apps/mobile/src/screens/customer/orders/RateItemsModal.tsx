@@ -65,85 +65,85 @@ export const RateItemsModal: React.FC<Props> = ({ state }) => {
           style={reviewStyles.safe}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-        <View style={reviewStyles.header}>
-          <Text style={reviewStyles.title}>{t.rvTitle}</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.a11yCloseSheet}
-            onPress={state.close}
-            style={reviewStyles.closeBtn}
-          >
-            <Ionicons name="close" size={24} color={WARM.ink} />
-          </Pressable>
-        </View>
+          <View style={reviewStyles.header}>
+            <Text style={reviewStyles.title}>{t.rvTitle}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.a11yCloseSheet}
+              onPress={state.close}
+              style={reviewStyles.closeBtn}
+            >
+              <Ionicons name="close" size={24} color={WARM.ink} />
+            </Pressable>
+          </View>
 
-        <ScrollView contentContainerStyle={reviewStyles.body} keyboardShouldPersistTaps="handled">
-          <Text style={reviewStyles.subtitle}>{t.rvSubtitle}</Text>
+          <ScrollView contentContainerStyle={reviewStyles.body} keyboardShouldPersistTaps="handled">
+            <Text style={reviewStyles.subtitle}>{t.rvSubtitle}</Text>
 
-          {(order?.lines ?? []).map((line) => {
-            const key = lineKey(line.storeProductId);
-            const rated = state.reviewed.has(key);
-            const note = state.draft.notes[key] ?? '';
-            return (
-              <View key={key} style={reviewStyles.line}>
-                <View style={reviewStyles.lineHead}>
-                  <Text style={reviewStyles.lineName} numberOfLines={2}>
-                    {line.productName}
-                    {line.unitLabel ? ` · ${line.unitLabel}` : ''}
-                  </Text>
-                  {rated ? (
-                    <View style={reviewStyles.ratedPill}>
-                      <Ionicons name="checkmark-circle" size={12} color={WARM.cta} />
-                      <Text style={reviewStyles.ratedText}>{t.rvAlready}</Text>
-                    </View>
-                  ) : null}
+            {(order?.lines ?? []).map((line) => {
+              const key = lineKey(line.storeProductId);
+              const rated = state.reviewed.has(key);
+              const note = state.draft.notes[key] ?? '';
+              return (
+                <View key={key} style={reviewStyles.line}>
+                  <View style={reviewStyles.lineHead}>
+                    <Text style={reviewStyles.lineName} numberOfLines={2}>
+                      {line.productName}
+                      {line.unitLabel ? ` · ${line.unitLabel}` : ''}
+                    </Text>
+                    {rated ? (
+                      <View style={reviewStyles.ratedPill}>
+                        <Ionicons name="checkmark-circle" size={12} color={WARM.cta} />
+                        <Text style={reviewStyles.ratedText}>{t.rvAlready}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <Stars
+                    value={state.draft.ratings[key] ?? 0}
+                    onPick={(n) => state.setRating(line.storeProductId, n)}
+                    label={line.productName}
+                  />
+                  <TextInput
+                    style={reviewStyles.note}
+                    value={note}
+                    onChangeText={(text) =>
+                      state.setNote(line.storeProductId, text.slice(0, REVIEW_COMMENT_MAX))
+                    }
+                    placeholder={t.rvNotePlaceholder}
+                    placeholderTextColor={WARM.faint}
+                    multiline
+                    maxLength={REVIEW_COMMENT_MAX}
+                  />
                 </View>
-                <Stars
-                  value={state.draft.ratings[key] ?? 0}
-                  onPick={(n) => state.setRating(line.storeProductId, n)}
-                  label={line.productName}
-                />
-                <TextInput
-                  style={reviewStyles.note}
-                  value={note}
-                  onChangeText={(text) =>
-                    state.setNote(line.storeProductId, text.slice(0, REVIEW_COMMENT_MAX))
-                  }
-                  placeholder={t.rvNotePlaceholder}
-                  placeholderTextColor={WARM.faint}
-                  multiline
-                  maxLength={REVIEW_COMMENT_MAX}
-                />
+              );
+            })}
+
+            {state.saved ? (
+              <View style={reviewStyles.savedRow}>
+                <Ionicons name="checkmark-circle" size={16} color={WARM.cta} />
+                <Text style={reviewStyles.savedText}>{t.rvSaved}</Text>
               </View>
-            );
-          })}
+            ) : null}
 
-          {state.saved ? (
-            <View style={reviewStyles.savedRow}>
-              <Ionicons name="checkmark-circle" size={16} color={WARM.cta} />
-              <Text style={reviewStyles.savedText}>{t.rvSaved}</Text>
-            </View>
-          ) : null}
+            {errorLine ? <Text style={reviewStyles.error}>{errorLine}</Text> : null}
+          </ScrollView>
 
-          {errorLine ? <Text style={reviewStyles.error}>{errorLine}</Text> : null}
-        </ScrollView>
-
-        <View style={reviewStyles.footer}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t.rvSubmit}
-            disabled={state.submitting}
-            accessibilityState={{ disabled: state.submitting, busy: state.submitting }}
-            onPress={() => void state.submit()}
-            style={[reviewStyles.submit, state.submitting && reviewStyles.submitBusy]}
-          >
-            {state.submitting ? (
-              <ActivityIndicator color={SURFACE_CREAM.surface1} />
-            ) : (
-              <Text style={reviewStyles.submitText}>{t.rvSubmit}</Text>
-            )}
-          </Pressable>
-        </View>
+          <View style={reviewStyles.footer}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.rvSubmit}
+              disabled={state.submitting}
+              accessibilityState={{ disabled: state.submitting, busy: state.submitting }}
+              onPress={() => void state.submit()}
+              style={[reviewStyles.submit, state.submitting && reviewStyles.submitBusy]}
+            >
+              {state.submitting ? (
+                <ActivityIndicator color={SURFACE_CREAM.surface1} />
+              ) : (
+                <Text style={reviewStyles.submitText}>{t.rvSubmit}</Text>
+              )}
+            </Pressable>
+          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>

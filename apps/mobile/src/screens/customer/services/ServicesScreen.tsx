@@ -10,7 +10,14 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  View,
+} from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -154,6 +161,27 @@ export const ServicesScreen: React.FC = () => {
   const [postDesc, setPostDesc] = useState('');
   const [posting, setPosting] = useState(false);
   const [postErr, setPostErr] = useState<string | null>(null);
+
+  const handleClosePostModal = useCallback(() => {
+    const dirty = postTitle.trim() !== '' || postDesc.trim() !== '';
+    if (dirty) {
+      Alert.alert(t.apUnsavedTitle, t.apUnsavedBody, [
+        { text: t.cancelBtn, style: 'cancel' },
+        {
+          text: t.apDiscard,
+          style: 'destructive',
+          onPress: () => {
+            setPostOpen(false);
+            setPostTitle('');
+            setPostDesc('');
+            setPostErr(null);
+          },
+        },
+      ]);
+      return;
+    }
+    setPostOpen(false);
+  }, [postTitle, postDesc, t]);
 
   // Accept-in-flight quote id (prevents double taps)
   const [busyQuoteId, setBusyQuoteId] = useState<string | null>(null);
@@ -779,7 +807,7 @@ export const ServicesScreen: React.FC = () => {
       {/* Post-job modal */}
       <PostJobModal
         visible={postOpen}
-        onClose={() => setPostOpen(false)}
+        onClose={handleClosePostModal}
         categories={categories(t)}
         category={postCat}
         onCategory={setPostCat}

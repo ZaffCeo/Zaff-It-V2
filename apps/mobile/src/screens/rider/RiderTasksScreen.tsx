@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, RefreshControl, ScrollView, Switch, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from '@/components/LocalizedText';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { APP_VARIANT } from '@/core/config/variant';
@@ -37,6 +36,7 @@ import { useAppStore } from '@/store/useAppStore';
 export type { RiderTasksLoadState, TaskPhase, RiderAssignment } from '@/features/rider/types';
 import type { RiderAssignment, RiderTasksLoadState } from '@/features/rider/types';
 import { styles } from './riderTasksStyles';
+import { RiderQuickEntries } from '@/features/rider/components/RiderQuickEntries';
 import { formatPaise } from '@zaff-it/shared/money';
 import { ConfirmSheet, InlineEmptyCard, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
@@ -56,6 +56,8 @@ export interface RiderTasksScreenProps {
   onProceedToOtp?: (assignment: RiderAssignment) => void;
   /** Opens the rider-only Zaffy chat (tasks and payout questions). */
   onOpenZaffy?: () => void;
+  /** Opens the laundry board (259): claimable pickups + my legs. */
+  onOpenLaundry?: () => void;
   onRefresh?: () => Promise<RiderAssignment | null | void> | void;
   /**
    * The rider's own GPS fix, when the app has one. Optional: a denied permission
@@ -86,6 +88,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
   onConfirmPickup,
   onProceedToOtp,
   onOpenZaffy,
+  onOpenLaundry,
   onRefresh,
   actionError = null,
   onClearActionError,
@@ -214,7 +217,6 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
     const url = `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${destLat}%2C${destLng}`;
     void Linking.openURL(url);
   }, [assignment]);
-
 
   const handleSos = () => {
     setSosResult(null);
@@ -354,17 +356,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         {APP_VARIANT !== 'rider' || navigation.canGoBack?.() ? (
           <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         ) : null}
-        {onOpenZaffy ? (
-          <TouchableOpacity
-            style={styles.zaffyEntry}
-            onPress={onOpenZaffy}
-            accessibilityRole="button"
-            accessibilityLabel={t.rzEntryA11y}
-          >
-            <Ionicons name="sparkles-outline" size={16} color={BRAND_COLORS.goldenYellow} />
-            <Text style={styles.zaffyEntryText}>{t.rzEntryLabel}</Text>
-          </TouchableOpacity>
-        ) : null}
+        <RiderQuickEntries onOpenZaffy={onOpenZaffy} onOpenLaundry={onOpenLaundry} />
         {/* Online / Offline Duty Toggle Bar */}
         <View style={styles.dutyBar}>
           <View style={styles.dutyTextCol}>
@@ -593,7 +585,8 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
 export const RiderTasksScreen: React.FC<{
   onProceedToOtp?: (a: RiderAssignment) => void;
   onOpenZaffy?: () => void;
-}> = ({ onProceedToOtp, onOpenZaffy }) => {
+  onOpenLaundry?: () => void;
+}> = ({ onProceedToOtp, onOpenZaffy, onOpenLaundry }) => {
   const t = getTranslation(useAppStore((st) => st.language));
   const feed = useRiderTask();
   /* One fix per mount — see the hook for why this is not a watcher. */
@@ -626,6 +619,7 @@ export const RiderTasksScreen: React.FC<{
       initialAssignment={feed.assignment}
       onProceedToOtp={onProceedToOtp}
       onOpenZaffy={onOpenZaffy}
+      onOpenLaundry={onOpenLaundry}
       onAcceptOffer={async (id) => {
         await feed.acceptOffer(id);
       }}

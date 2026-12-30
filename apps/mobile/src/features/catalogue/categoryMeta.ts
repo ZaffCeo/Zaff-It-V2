@@ -81,7 +81,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Grocery\n& Atta',
     icon: 'bag-handle',
     backdrop: 'sun',
-    catalogueCategories: ['Atta, Rice & Dal', 'Edible Oils & Masala'],
+    catalogueCategories: ['Atta, Rice & Dal', 'Edible Oils & Masala', 'Poha, Sooji & Rava'],
   },
   {
     id: 'fruits-veg',
@@ -105,7 +105,16 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Drinks &\nChai',
     icon: 'cafe',
     backdrop: 'sun',
-    catalogueCategories: ['Dairy & Breakfast'],
+    /* The drinks shelves exist now (cold-drinks, beverage-cans, juices,
+     * packaged-water, tea-coffee). It used to point at Dairy & Breakfast, so the
+     * tile opened the milk-and-bread grid for a customer who wanted a cold drink. */
+    catalogueCategories: [
+      'Cold Drinks',
+      'Cans & Energy',
+      'Juices',
+      'Packaged Water',
+      'Tea & Coffee',
+    ],
   },
   {
     id: 'snacks-namkeen',
@@ -113,7 +122,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Snacks &\nNamkeen',
     icon: 'fast-food',
     backdrop: 'sun',
-    catalogueCategories: ['Snacks & Biscuits'],
+    catalogueCategories: ['Snacks & Biscuits', 'Chocolates'],
   },
   {
     id: 'zaff-pharmacy',
@@ -129,7 +138,7 @@ export const KWICK_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Beauty &\nCare',
     icon: 'sparkles',
     backdrop: 'blush',
-    catalogueCategories: [],
+    catalogueCategories: ['Personal Care', 'Skincare & Home'],
   },
   {
     id: 'home-cleaning',
@@ -148,7 +157,10 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'ReSha Modest\nWear',
     icon: 'shirt',
     backdrop: 'blush',
-    catalogueCategories: ['Modest Wear'],
+    /* ReSha's own four seed categories, not one umbrella: `Modest Wear` never
+     * existed in `public.categories`, so this tile opened an empty grid while the
+     * abaya, burqa, naqab and suit rows were live under these four. */
+    catalogueCategories: ['Burqa', 'Abayas', 'Naqab', 'Ethnic Wear'],
   },
   {
     id: 'zaff-tech',
@@ -156,7 +168,10 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Zaff Tech\n& Gadgets',
     icon: 'phone-portrait',
     backdrop: 'sky',
-    catalogueCategories: ['Tech & Gadgets'],
+    // Not in `public.categories` yet. An empty list is what gives the tile its
+    // clock badge and search fallback; naming a category that does not exist
+    // made the tile look live and open an empty grid.
+    catalogueCategories: [],
   },
   {
     id: 'zaff-hardware',
@@ -164,7 +179,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Zaff\nHardware',
     icon: 'construct',
     backdrop: 'sun',
-    catalogueCategories: ['Hardware'],
+    catalogueCategories: [],
   },
   {
     id: 'zaff-gifts',
@@ -172,7 +187,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Zaff Gifts',
     icon: 'gift',
     backdrop: 'sun',
-    catalogueCategories: ['Gifts'],
+    catalogueCategories: [],
   },
   {
     id: 'mens-fashion',
@@ -180,7 +195,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: "Men's\nFashion",
     icon: 'shirt-outline',
     backdrop: 'sun',
-    catalogueCategories: ["Men's Fashion"],
+    catalogueCategories: [],
   },
   {
     id: 'kitchen-cookware',
@@ -188,7 +203,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Kitchen &\nCookware',
     icon: 'restaurant',
     backdrop: 'sun',
-    catalogueCategories: ['Kitchen & Cookware'],
+    catalogueCategories: [],
   },
   {
     id: 'zaff-study',
@@ -196,7 +211,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Zaff Study\n& Books',
     icon: 'pencil',
     backdrop: 'sun',
-    catalogueCategories: ['Study & Books'],
+    catalogueCategories: [],
   },
   {
     id: 'toys-games',
@@ -204,7 +219,7 @@ export const SAME_DAY_CATEGORY_META: CategoryTileMeta[] = [
     title: 'Toys &\nGames',
     icon: 'game-controller',
     backdrop: 'sun',
-    catalogueCategories: ['Toys & Games'],
+    catalogueCategories: [],
   },
 ];
 

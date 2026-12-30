@@ -15,9 +15,9 @@ import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
-import { APP_VARIANT } from '@/core/config/variant';
 import { ScreenBackChip } from '@/components/Chrome';
+import { APP_VARIANT } from '@/core/config/variant';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { styles } from './merchantDashboardStyles';
 import { MerchantInsightsCard } from '@/features/merchant/components/MerchantInsightsCard';
 import { MerchantKhataCard } from '@/features/merchant/components/MerchantKhataCard';
@@ -105,6 +105,7 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
   onBackToShopping,
 }) => {
   const language = useAppStore((s) => s.language);
+  const navigation = useNavigation<any>();
   const [loadState, setLoadState] = useState<ScreenLoadState>(initialState);
   const [metrics, setMetrics] = useState<MerchantDashboardMetrics>(initialMetrics);
   const [refreshing, setRefreshing] = useState(false);
@@ -235,6 +236,17 @@ export const MerchantDashboardView: React.FC<MerchantDashboardScreenProps> = ({
       >
         {/* Store Header + Open/Close Toggle */}
         <View style={styles.headerCard}>
+          <ScreenBackChip
+            fallback={() => {
+              if (APP_VARIANT === 'seller') {
+                navigation.navigate('MerchantDashboard');
+              } else {
+                useAppStore.getState().setActivePersona('customer');
+                useAppStore.getState().setRole('customer');
+                navigation.getParent()?.navigate('HomeTab');
+              }
+            }}
+          />
           <View style={styles.headerLogoTile}>
             <Image
               source={require('../../../assets/zaff-logo-mark.webp')}

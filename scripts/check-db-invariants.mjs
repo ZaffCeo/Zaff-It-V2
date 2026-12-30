@@ -42,6 +42,11 @@ const INTERNAL_ONLY = new Set([
   // function calls with the service role. A cached answer must never be exposed
   // without the role check that produced it (070_zaffy_answer_cache.sql).
   'zaffy_answer_cache',
+  // 254: ReUse certification — inspectors, certificates and the revenue
+  // ledger are written/read only by definer RPCs (issue/request/revoke).
+  'reuse_inspectors',
+  'reuse_certificates',
+  'reuse_revenue_ledger',
   'product_provenance',
   'rate_limit_events',
   // Send SMS hook attempt ledger: written and read only by the edge function
@@ -82,6 +87,13 @@ const INTERNAL_ONLY = new Set([
   // anybody with the public key could read and write. It is deny-all now, kept
   // rather than dropped (dropping is irreversible and closes nothing further).
   '_img_probe2',
+  // 254/262: the ReUse certificate, inspector and revenue-ledger rows. Written
+  // and read only through the SECURITY DEFINER reuse_* RPCs; 262 (and the revoke
+  // lines now in 254) take the default client grants away, so deny-all is the
+  // whole lock. A client query against any of them must stay impossible.
+  'reuse_inspectors',
+  'reuse_certificates',
+  'reuse_revenue_ledger',
 ]);
 
 const files = readdirSync(DIR)

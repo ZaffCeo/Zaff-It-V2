@@ -26,7 +26,8 @@ import {
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
-import { ConfirmSheet } from '@/shared/ui';
+import { ConfirmSheet, ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { CatalogModerationPanels } from '@/features/admin/components/CatalogModerationPanels';
 
 /**
@@ -211,13 +212,15 @@ export const CatalogReviewScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel={translateTemplate('Reject {x0}', language, { x0: row.name })}
           >
-            <Ionicons name="close-circle" size={18} color="#FCA5A5" />
+            <Ionicons name="close-circle" size={18} color={STATUS_COLORS.errorBright} />
             <Text style={styles.btnRejectText}>{t.adminCatRejectBtn}</Text>
           </TouchableOpacity>
         </View>
       </View>
     );
   };
+
+  const bottomBarHeight = useBottomBarHeight();
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -266,7 +269,7 @@ export const CatalogReviewScreen: React.FC = () => {
       ) : null}
 
       <ScrollView
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingBottom: bottomBarHeight }]}
         refreshControl={
           <RefreshControl
             refreshing={state === 'loading'}
@@ -275,21 +278,23 @@ export const CatalogReviewScreen: React.FC = () => {
           />
         }
       >
+        {state === 'loading' ? <ScreenSkeleton rows={3} rowHeight={112} /> : null}
         {state === 'error' ? (
-          <View style={styles.stateBox}>
-            <Ionicons name="cloud-offline-outline" size={28} color={STATUS_COLORS.warning} />
-            <Text style={styles.stateText}>{t.crLoadFailed}</Text>
-          </View>
+          <ScreenErrorState
+            title={t.crLoadFailed}
+            body={t.crLoadFailed}
+            retryLabel={t.retryBtn}
+            onRetry={() => void load()}
+            mode="dark"
+          />
         ) : null}
         {state === 'empty' ? (
-          <View style={styles.stateBox}>
-            <Ionicons
-              name="checkmark-done-circle-outline"
-              size={28}
-              color={STATUS_COLORS.success}
-            />
-            <Text style={styles.stateText}>Queue clear — no products pending review.</Text>
-          </View>
+          <ScreenEmptyState
+            icon="checkmark-done-circle-outline"
+            title={t.crTitle}
+            body="Queue clear — no products pending review."
+            mode="dark"
+          />
         ) : null}
         {state !== 'error' && state !== 'empty' && rows.length > 1 ? (
           <TouchableOpacity
@@ -419,11 +424,5 @@ const styles = StyleSheet.create({
   },
   btnBusy: { opacity: 0.5 },
   btnApproveText: { ...TYPOGRAPHY.labelMd, color: BRAND_COLORS.charcoalBlack },
-  btnRejectText: { ...TYPOGRAPHY.labelMd, color: '#FCA5A5' },
-  stateBox: {
-    alignItems: 'center',
-    gap: SPACING.sm,
-    paddingVertical: SPACING.xl * 1.5,
-  },
-  stateText: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textMuted, textAlign: 'center' },
+  btnRejectText: { ...TYPOGRAPHY.labelMd, color: STATUS_COLORS.errorBright },
 });

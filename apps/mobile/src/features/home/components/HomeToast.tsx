@@ -11,7 +11,8 @@ import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/LocalizedText';
-import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII } from '@zaff-it/shared/tokens';
+import { GlassPanel } from '@/shared/ui';
 import { styles } from '@/features/home/homeStyles';
 
 export interface HomeToastProps {
@@ -24,12 +25,14 @@ export const HomeToast: React.FC<HomeToastProps> = ({ message }) => {
     /* `pointerEvents="none"` on the wrapper, not the pill: the whole floating layer
        must let taps through to the feed below it. */
     <View style={styles.homeToastWrap} pointerEvents="none">
-      <View style={styles.homeToastPill}>
+      {/* Dark frosted glass: the toast floats over product cards, so it must read
+          as a separate pane of glass rather than a painted black pill. */}
+      <GlassPanel tone="dark" radius={RADII.full} blur={20} style={styles.homeToastPill}>
         <Ionicons name="checkmark-circle" size={16} color={BRAND_COLORS.electricGreen} />
         <Text style={styles.homeToastText} numberOfLines={2}>
           {message}
         </Text>
-      </View>
+      </GlassPanel>
     </View>
   );
 };

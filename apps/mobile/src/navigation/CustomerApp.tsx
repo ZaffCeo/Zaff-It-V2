@@ -22,6 +22,8 @@ import { useNavigationState } from '@react-navigation/native';
 
 import { useAppStore } from '@/store/useAppStore';
 import { CustomerDock } from '@/core/navigation/docks/CustomerDock';
+import { ZaffHubSheet } from '@/components/zaff/ZaffHubSheet';
+import { PartnerOnboardingSheet } from '@/components/zaff/PartnerOnboardingSheet';
 import { useCartPillModel } from '@/core/cart/pill/useCartPillModel';
 import {
   deepestFocusedRouteName,
@@ -341,6 +343,8 @@ export const CustomerTabs: React.FC = () => {
    * perceived event rather than two.
    */
   const [cartPulseKey, setCartPulseKey] = React.useState(0);
+  const [hubOpen, setHubOpen] = React.useState(false);
+  const [partnerSheetOpen, setPartnerSheetOpen] = React.useState(false);
   const lastCartSignature = React.useRef<string>('');
 
   React.useEffect(() => {
@@ -383,86 +387,89 @@ export const CustomerTabs: React.FC = () => {
   });
 
   return (
-    <CustomerTab.Navigator
-      tabBar={(props) => {
-        navigationForCart.current = props.navigation as unknown as {
-          navigate: (name: 'CartTab') => void;
-        };
-        const activeRoute = props.state.routes[props.state.index]?.name ?? '';
-        if (activeRoute === 'BusinessTab' || (activeRoute === 'CartTab' && cartCount > 0)) {
-          return null;
-        }
-        return (
-          <CustomerDock
-            {...props}
-            variant="saddle"
-            cartPulseKey={cartPulseKey}
-            tone={DARK_TABS.has(activeRoute) ? 'dark' : 'cream'}
-            cart={cartPill.props}
-          />
-        );
-      }}
-      /*
-       * No `tabBarStyle` here: react-navigation only applies it to its own
-       * `BottomTabBar`, and this navigator passes a custom `tabBar`. The dock
-       * positions itself (see `CustomerDock`'s `wrap` style), and each screen pads
-       * its content by `useBottomBarHeight()`.
-       */
-      screenOptions={{
-        headerShown: false,
-      }}
-    >
-      <CustomerTab.Screen
-        name="HomeTab"
-        component={CustomerHomeScreen}
-        options={{
-          title: 'Home',
+    <>
+      <CustomerTab.Navigator
+        tabBar={(props) => {
+          navigationForCart.current = props.navigation as unknown as {
+            navigate: (name: 'CartTab') => void;
+          };
+          const activeRoute = props.state.routes[props.state.index]?.name ?? '';
+          if (activeRoute === 'BusinessTab' || (activeRoute === 'CartTab' && cartCount > 0)) {
+            return null;
+          }
+          return (
+            <CustomerDock
+              {...props}
+              variant="saddle"
+              cartPulseKey={cartPulseKey}
+              tone={DARK_TABS.has(activeRoute) ? 'dark' : 'cream'}
+              cart={hubOpen ? null : cartPill.props}
+              onZaffHubToggle={() => setHubOpen((v) => !v)}
+              zaffHubOpen={hubOpen}
+            />
+          );
         }}
-      />
-      {/*
+        /*
+         * No `tabBarStyle` here: react-navigation only applies it to its own
+         * `BottomTabBar`, and this navigator passes a custom `tabBar`. The dock
+         * positions itself (see `CustomerDock`'s `wrap` style), and each screen pads
+         * its content by `useBottomBarHeight()`.
+         */
+        screenOptions={{
+          headerShown: false,
+        }}
+      >
+        <CustomerTab.Screen
+          name="HomeTab"
+          component={CustomerHomeScreen}
+          options={{
+            title: 'Home',
+          }}
+        />
+        {/*
         Explore is the town, not the shelf (founder split, 2026-11-26):
         products, categories and offers all live on Home, so a tab that listed
         them again was a second Home. `CategoryDeepDiveScreen` still exists and
         is still where a category tile lands — it just is not a destination of
         its own any more. See `ExploreScreen`'s header for the reasoning.
       */}
-      <CustomerTab.Screen
-        name="ExploreTab"
-        component={LazyExploreTab}
-        options={{
-          title: 'Explore',
-        }}
-      />
-      {/*
+        <CustomerTab.Screen
+          name="ExploreTab"
+          component={LazyExploreTab}
+          options={{
+            title: 'Explore',
+          }}
+        />
+        {/*
         The ZAFF/account tab is the raised centre disc (founder reference,
         2026-12-03). Order matters: the bar renders routes in declaration
         order and the disc lands in the middle slot, so AccountTab must sit
         between Explore and Basket for the layout to read
         Home · Explore · [ZAFF] · Basket · Orders.
       */}
-      <CustomerTab.Screen
-        name="AccountTab"
-        component={AccountComplianceScreen}
-        options={{
-          title: 'ZAFF',
-        }}
-      />
-      <CustomerTab.Screen
-        name="CartTab"
-        component={CartCheckoutScreen}
-        options={{
-          title: 'Basket',
-          tabBarBadge: cartCount > 0 ? cartCount : undefined,
-        }}
-      />
-      <CustomerTab.Screen
-        name="TrackingTab"
-        component={OrdersAndSupportScreen}
-        options={{
-          title: 'Orders',
-        }}
-      />
-      {/*
+        <CustomerTab.Screen
+          name="AccountTab"
+          component={AccountComplianceScreen}
+          options={{
+            title: 'ZAFF',
+          }}
+        />
+        <CustomerTab.Screen
+          name="CartTab"
+          component={CartCheckoutScreen}
+          options={{
+            title: 'Basket',
+            tabBarBadge: cartCount > 0 ? cartCount : undefined,
+          }}
+        />
+        <CustomerTab.Screen
+          name="TrackingTab"
+          component={OrdersAndSupportScreen}
+          options={{
+            title: 'Orders',
+          }}
+        />
+        {/*
         ── BUSINESS ──────────────────────────────────────────────────────────
         The merchant console, appended as a sixth tab and registered **only**
         when this person actually holds the merchant role.
@@ -482,17 +489,31 @@ export const CustomerTabs: React.FC = () => {
         The five shopping tabs above are unchanged and always present. That is
         the whole point of the design: a seller keeps shopping.
       */}
-      {holdsMerchantRole ? (
-        <CustomerTab.Screen
-          name="BusinessTab"
-          component={LazyBusinessTabs}
-          options={{
-            title: 'Business',
-            tabBarBadge: pendingMerchantOrders > 0 ? pendingMerchantOrders : undefined,
-          }}
-        />
-      ) : null}
-    </CustomerTab.Navigator>
+        {holdsMerchantRole ? (
+          <CustomerTab.Screen
+            name="BusinessTab"
+            component={LazyBusinessTabs}
+            options={{
+              title: 'Business',
+              tabBarBadge: pendingMerchantOrders > 0 ? pendingMerchantOrders : undefined,
+            }}
+          />
+        ) : null}
+      </CustomerTab.Navigator>
+      <ZaffHubSheet
+        visible={hubOpen}
+        onClose={() => setHubOpen(false)}
+        onOpenPartner={() => {
+          setHubOpen(false);
+          setPartnerSheetOpen(true);
+        }}
+      />
+      <PartnerOnboardingSheet
+        visible={partnerSheetOpen}
+        source="zaff_hub"
+        onClose={() => setPartnerSheetOpen(false)}
+      />
+    </>
   );
 };
 

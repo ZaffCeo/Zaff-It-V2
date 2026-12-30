@@ -340,18 +340,18 @@ export const MerchantAdsScreen: React.FC = () => {
       style={[styles.screen, { backgroundColor: surface.background }]}
       edges={['top', 'left', 'right']}
     >
-      <ScreenBackChip
-        fallback={() => {
-          if (APP_VARIANT === 'seller') {
-            navigation.navigate('MerchantDashboard');
-          } else {
-            useAppStore.getState().setActivePersona('customer');
-            useAppStore.getState().setRole('customer');
-            navigation.getParent()?.navigate('HomeTab');
-          }
-        }}
-      />
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
+        <ScreenBackChip
+          fallback={() => {
+            if (APP_VARIANT === 'seller') {
+              navigation.navigate('MerchantDashboard');
+            } else {
+              useAppStore.getState().setActivePersona('customer');
+              useAppStore.getState().setRole('customer');
+              navigation.getParent()?.navigate('HomeTab');
+            }
+          }}
+        />
         <View style={{ flex: 1 }}>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>
             Zaff Ads

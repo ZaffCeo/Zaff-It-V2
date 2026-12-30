@@ -164,6 +164,13 @@ export const PaymentSelector: React.FC<PaymentSelectorProps> = ({
         </Pressable>
       ) : null}
 
+      {/* Payment trust line (moved from the screen so it travels with the
+          payment card instead of floating under it). */}
+      <View style={styles.safeGuaranteeRow}>
+        <Ionicons name="shield-checkmark-outline" size={16} color={WARM.mintInk} />
+        <Text style={styles.safeGuaranteeText}>{t.cartSafeGuarantee}</Text>
+      </View>
+
       {!codAvailable && onAppealCod ? (
         <Pressable
           onPress={onAppealCod}

@@ -35,6 +35,8 @@ import { buildFreshRail } from '@/features/fresh/freshRail';
 import { useCatalogueDiet } from '@/features/home/useCatalogueDiet';
 import { useWishlist } from '@/features/catalogue/wishlistStore';
 import { useHomeRails } from '@/features/home/hooks/useHomeRails';
+import { useHomeShelves } from '@/features/home/hooks/useHomeShelves';
+import { feedAfterShelves } from '@/features/home/homeShelves';
 import { HomeEmptyShelf } from '@/features/home/components/HomeEmptyShelf';
 import { buildSearchSuggestions } from '@/features/home/searchSuggestions';
 /*
@@ -49,17 +51,16 @@ import { useCataloguePaging } from '@/features/home/hooks/useCataloguePaging';
 import { useZaffAds } from '@/features/home/hooks/useZaffAds';
 import { FeedSlotView } from '@/features/home/components/FeedSlotView';
 import {
+  HOME_FEED_SOURCE,
   HOME_PAGE_SIZE,
   loadCatalogue as loadCatalogueFromClient,
   wasAborted,
 } from '@/features/home/catalogueLoader';
 import { shouldShowEmptyShelf } from '@/features/home/shelfState';
 import { styles } from '@/features/home/homeStyles';
-import { CartPreviewSheet } from './CartPreviewSheet';
+import { HomeOverlays } from './HomeOverlays';
 import { ParchiSheet } from './ParchiSheet';
 import { HomeHeader } from '@/features/home/components/HomeHeader';
-import { BackToTopButton } from '@/features/home/components/BackToTopButton';
-import { HomeToast } from '@/features/home/components/HomeToast';
 import { NATIVE_LIST_TUNING, WEB_LIST_TUNING } from '@/features/home/homeListTuning';
 import { useListScrollToTop } from '@/core/motion/useListScrollToTop';
 import { useScrollActivity } from '@/core/motion/useScrollActivity';
@@ -215,17 +216,6 @@ export const CustomerHomeScreen: React.FC = () => {
    */
   const nearbyStores = liveNearbyStores.length > 0 ? liveNearbyStores : FALLBACK_STORES;
 
-  // Ids ko live catalogue se match karo — discontinued/out-of-stock items
-  // chupchaap chhod diye jaate hain, koi placeholder nahi.
-  const regularProducts = useMemo<CatalogueProduct[]>(() => {
-    if (regularProductIds.length === 0) return [];
-    const byId = new Map(products.map((p) => [p.product_id, p]));
-    return regularProductIds
-      .map((productId) => byId.get(productId))
-      .filter((p): p is CatalogueProduct => p !== undefined && p.available_to_sell > 0)
-      .slice(0, 8);
-  }, [regularProductIds, products]);
-
   /*
    * `deliveryClosed` is computed inside the hook from the same store list the
    * header already renders — see `useHomeRails`. The screen passes the data, not
@@ -245,6 +235,11 @@ export const CustomerHomeScreen: React.FC = () => {
    * header. `useMemo` keyed on `products` alone because that is its only input.
    */
   const freshRail = useMemo(() => buildFreshRail(products), [products]);
+
+  /* Header shelves + the ids they show, so the feed below never repeats them. */
+  const stores = nearbyStores;
+  const shelves = useHomeShelves(products, breakfastProducts, buyAgainProducts, freshRail, stores);
+  const { under99Products, essentialsProducts, recentlyViewedProducts, railIds } = shelves;
 
   // SearchBar dataset — pure builder in features/home/searchSuggestions.ts so the
   // category list cannot drift from the grid again.
@@ -322,12 +317,10 @@ export const CustomerHomeScreen: React.FC = () => {
     }, 12_000);
 
     try {
-      /* The pilot's shelf is the master catalogue: ZAFF-IT is the seller of
-       * record until sellers list their own stock, and a store-driven feed is
-       * capped at 30 SKUs per shop. */
+      /* Market feed: the master catalogue (house store) plus seller listings. */
       const result = await loadCatalogueFromClient(supabase, {
         isCancelled,
-        source: 'master',
+        source: HOME_FEED_SOURCE,
         limit: HOME_PAGE_SIZE,
       });
       if (wasAborted(result)) return;
@@ -399,9 +392,14 @@ export const CustomerHomeScreen: React.FC = () => {
     () => filterCatalogue(products, selectedCategory, searchQuery),
     [products, selectedCategory, searchQuery],
   );
+  /* Remove shelf duplicates from the feed, unless that would empty it. */
+  const feedProducts = useMemo(
+    () => feedAfterShelves(filteredProducts, railIds),
+    [filteredProducts, railIds],
+  );
 
   const { slots: feedPlan, categoryChips } = useHomeFeedPlan({
-    products: filteredProducts,
+    products: feedProducts,
     banners: adBanners.length,
     sponsored: sponsoredStores.length,
     hasMore,
@@ -658,8 +656,11 @@ export const CustomerHomeScreen: React.FC = () => {
       loadCatalogue={loadCatalogue}
       selectedCategory={selectedCategory}
       selectedWelcomeCode={selectedWelcomeCode}
-      regularProducts={regularProducts}
+      recentlyViewedProducts={recentlyViewedProducts}
+      under99Products={under99Products}
+      essentialsProducts={essentialsProducts}
       buyAgainProducts={buyAgainProducts}
+      recommendedProducts={shelves.recommendedProducts}
       breakfastProducts={breakfastProducts}
       railState={railState}
       cartLine={cartLine}
@@ -713,7 +714,7 @@ export const CustomerHomeScreen: React.FC = () => {
 
   return (
     <SafeAreaView
-      style={[styles.safe, { backgroundColor: surface.canvasLowest }]}
+      style={[styles.safe, { backgroundColor: surface.background }]}
       edges={['top', 'left', 'right']}
     >
       {Platform.OS === 'web' ? (
@@ -722,30 +723,6 @@ export const CustomerHomeScreen: React.FC = () => {
         <FlashList {...listProps} ref={flashRef} />
       )}
 
-      {/*
-        Cart preview — a fast look, not the cart.
-
-        Tapping the compact pill used to jump straight to the CartTab, which is a
-        full page navigation for what is usually a glance ("what did I add? what
-        is it costing me?"). This sheet answers those two questions in place and
-        leaves the real cart one tap away at the bottom.
-      */}
-      {/*
-        The way back up. Above the dock, below the sheets: the sheets are modal and
-        take the whole screen when open, so a control that floated over them would be
-        a button on top of a dialog.
-      */}
-      <BackToTopButton
-        visible={scrollActivity.showBackToTop}
-        label={t.homeBackToTop}
-        bottomOffset={bottomBarHeight + (cartItems.length > 0 ? 72 : 0)}
-        onPress={scrollToTop}
-      />
-
-      {/* Home toast — real action feedback */}
-      <HomeToast message={homeToast} />
-
-      {/* Parchi / WhatsApp list modal — paste list, match catalogue, add to basket */}
       <ParchiSheet
         open={parchiOpen}
         onClose={closeParchi}
@@ -767,20 +744,27 @@ export const CustomerHomeScreen: React.FC = () => {
         t={t}
       />
 
-      <CartPreviewSheet
-        visible={cartPreviewOpen}
-        onClose={() => setCartPreviewOpen(false)}
-        onViewCart={() => {
-          setCartPreviewOpen(false);
-          navigation.navigate('CartTab');
+      <HomeOverlays
+        showBackToTop={scrollActivity.showBackToTop}
+        backToTopLabel={t.homeBackToTop}
+        backToTopBottomOffset={bottomBarHeight + (cartItems.length > 0 ? 72 : 0)}
+        onScrollToTop={scrollToTop}
+        toastMessage={homeToast}
+        cartPreview={{
+          visible: cartPreviewOpen,
+          onClose: () => setCartPreviewOpen(false),
+          onViewCart: () => {
+            setCartPreviewOpen(false);
+            navigation.navigate('CartTab');
+          },
+          items: cartItems,
+          totalCount,
+          grandTotalPaise: totals.grandTotalPaise,
+          remainingForFreePaise,
+          freeDeliveryProgress: cartGoal.progress,
+          labels: { itemsInCart: t.itemsInCart, viewCartBtn: t.viewCartBtn },
+          surface,
         }}
-        items={cartItems}
-        totalCount={totalCount}
-        grandTotalPaise={totals.grandTotalPaise}
-        remainingForFreePaise={remainingForFreePaise}
-        freeDeliveryProgress={cartGoal.progress}
-        labels={{ itemsInCart: t.itemsInCart, viewCartBtn: t.viewCartBtn }}
-        surface={surface}
       />
     </SafeAreaView>
   );

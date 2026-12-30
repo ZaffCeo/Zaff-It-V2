@@ -34,16 +34,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
-  CARD,
   RADII,
   RADIUS_ROLE,
   SPACING,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
 
 import { BrandMark } from './ExploreKit';
-import { ON_GOLD, ON_GOLD_CHIP, surface } from '@/features/explore/exploreStyles';
+import { ON_GOLD, surface } from '@/features/explore/exploreStyles';
 
 const EXPLORE_BANNER = require('../../../assets/explore/explore-banner.webp');
 
@@ -190,8 +188,7 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     borderBottomLeftRadius: RADII.xl,
     borderBottomRightRadius: RADII.xl,
-    borderBottomWidth: 1,
-    borderColor: WARM.sandBorder,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minHeight: 40 },
   zonePill: {
@@ -203,9 +200,10 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     minWidth: 0,
     borderRadius: RADII.full,
-    backgroundColor: ON_GOLD_CHIP,
+    backgroundColor: 'rgba(255, 253, 249, 0.82)',
     borderWidth: 1,
-    borderColor: surface.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   zoneText: { ...TYPOGRAPHY.labelMd, fontSize: 12, color: ON_GOLD, flexShrink: 1, minWidth: 0 },
   spacer: { flex: 1 },
@@ -215,9 +213,10 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: ON_GOLD_CHIP,
+    backgroundColor: 'rgba(255, 253, 249, 0.82)',
     borderWidth: 1,
-    borderColor: surface.border,
+    borderColor: 'rgba(255, 255, 255, 0.85)',
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   /*
    * 16:9 exactly, so the picture is never cropped or stretched — the export's
@@ -251,10 +250,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm + 2,
     borderRadius: RADIUS_ROLE.card,
-    backgroundColor: surface.surface1,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: surface.border,
-    ...CARD.raised.layers.key,
+    backgroundColor: 'rgba(255, 253, 249, 0.94)',
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   title: { ...TYPOGRAPHY.displayLg, fontSize: 21, lineHeight: 25, color: surface.textPrimary },
   subtitle: { ...TYPOGRAPHY.bodySm, fontSize: 12.5, color: surface.textMuted },
@@ -266,7 +263,10 @@ const styles = StyleSheet.create({
     paddingLeft: SPACING.lg,
     paddingRight: 4,
     borderRadius: RADII.lg,
-    backgroundColor: surface.surface1,
+    backgroundColor: 'rgba(255, 253, 249, 0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   input: {
     ...TYPOGRAPHY.bodyMd,
@@ -284,6 +284,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: BRAND_COLORS.goldenYellow,
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   pressed: { opacity: 0.82 },
 });

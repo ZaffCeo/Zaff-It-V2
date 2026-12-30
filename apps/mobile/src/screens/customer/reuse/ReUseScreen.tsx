@@ -649,7 +649,11 @@ export const ReUseScreen: React.FC = () => {
         <ScrollView
           contentContainerStyle={styles.list}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefreshList} tintColor={WARM.cta} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefreshList}
+              tintColor={WARM.cta}
+            />
           }
         >
           <View style={styles.empty}>
@@ -712,7 +716,11 @@ export const ReUseScreen: React.FC = () => {
           style={hubStyles.gridScroll}
           contentContainerStyle={hubStyles.grid}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefreshList} tintColor={WARM.cta} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefreshList}
+              tintColor={WARM.cta}
+            />
           }
         >
           {savedSearches.rows.length > 0 && (

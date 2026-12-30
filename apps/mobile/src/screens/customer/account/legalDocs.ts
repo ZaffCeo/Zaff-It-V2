@@ -131,7 +131,6 @@ export const LEGAL_WEB_URLS: Record<LegalDocId | 'accountDeletion' | 'support', 
   support: `${WEB_ORIGIN}/support`,
 };
 
-
 export interface LegalSection {
   key: LegalSectionKey;
   heading: string;

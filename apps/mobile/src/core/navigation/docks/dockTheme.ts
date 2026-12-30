@@ -55,7 +55,6 @@ const BRAND = BRAND_FAMILY;
  * painted outline at 1.5dp, a three-stop one reads as metal catching light.
  * Sheen → mid → deep keeps that relationship for whatever the brand is.
  */
-export const GOLD_RIM_STOPS = [BRAND.brandSheen, BRAND.brandMid, BRAND.brandDeep] as const;
 
 /**
  * The 3D gold of every actionable gold surface (the ZAFF disc, the pill's CTA,
@@ -92,7 +91,6 @@ export const TAB_DOT = GOLD_3D[2];
 export const BADGE_RED = '#DC2626';
 
 /** Hairline border around the dock. */
-export const SAND_HAIRLINE = WARM.sandBorder;
 
 export const DISC_SPECULAR_GOLD = ['rgba(255,255,255,0.6)', 'rgba(255,255,255,0)'] as const;
 export const DISC_SPECULAR_INK = ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0)'] as const;

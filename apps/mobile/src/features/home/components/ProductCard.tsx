@@ -50,17 +50,18 @@
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
-import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { CARD_EDGE_TOKENS, CARD_RADIUS, GLASS_SURFACE, WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
-  BRAND_FAMILY,
+  CARD,
   NUMERIC,
   RADII,
   RADIUS_ROLE,
+  SPRING,
   STATUS_COLORS,
   SURFACE_CREAM,
   TOUCH_TARGETS,
@@ -70,7 +71,9 @@ import { formatPaise } from '@/store/useAppStore';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import type { CartFlight } from '@/core/cart/useCartFlight';
 import type { TranslationDictionary } from '@/i18n';
-import { PopInView, BouncePress, ProductStage } from '@/shared/ui';
+import { PopInView, BouncePress, LiftPress, ProductStage } from '@/shared/ui';
+import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 
 const tapHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => {
   if (Platform.OS === 'web') return;
@@ -137,6 +140,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   compareLabel,
 }) => {
   const language = useAppStore((s) => s.language);
+  const reducedMotion = usePrefersReducedMotion();
+  /* The wishlist heart pops when it is tapped, so the state change is seen. */
+  const heartScale = useAnimatedValue(1);
   const outOfStock = item.available_to_sell <= 0;
   const discountPct =
     item.mrp_paise > item.selling_price_paise
@@ -150,17 +156,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     /* No `accessibilityRole="button"` on the card itself (see CompactProductCard header). */
-    <Pressable
+    <LiftPress
       onPress={() => onOpenDetail(item)}
       accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
         x0: item.name,
         x1: money(item.selling_price_paise),
       })}
-      style={({ pressed }) => [
+      tilt
+      gloss
+      depth
+      depthEdge={CARD_RADIUS}
+      style={styles.cardWrap}
+      contentStyle={[
         styles.card,
         { backgroundColor: surface.surface1, borderColor: surface.borderStrong },
-        pressed && styles.cardPressed,
       ]}
+      pressedContentStyle={styles.cardPressed}
     >
       <View style={styles.visualWrap}>
         <ProductStage
@@ -182,19 +193,35 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               ) : null}
 
               <Pressable
-                onPress={() => onToggleWishlist(item.product_id)}
+                onPress={() => {
+                  onToggleWishlist(item.product_id);
+                  if (!reducedMotion) {
+                    Animated.sequence([
+                      Animated.spring(heartScale, {
+                        toValue: 1.32,
+                        ...SPRING.pop,
+                        useNativeDriver: true,
+                      }),
+                      Animated.spring(heartScale, {
+                        toValue: 1,
+                        ...SPRING.pop,
+                        useNativeDriver: true,
+                      }),
+                    ]).start();
+                  }
+                }}
                 accessibilityRole="button"
                 accessibilityLabel={translateTemplate('Wishlist {x0}', language, { x0: item.name })}
                 style={styles.heart}
                 hitSlop={TOUCH_TARGETS.hitSlopDefault}
               >
-                <View style={styles.heartDisc}>
+                <Animated.View style={[styles.heartDisc, { transform: [{ scale: heartScale }] }]}>
                   <Ionicons
                     name={isWishlisted ? 'heart' : 'heart-outline'}
                     size={14}
                     color={isWishlisted ? STATUS_COLORS.error : surface.textSecondary}
                   />
-                </View>
+                </Animated.View>
               </Pressable>
             </>
           }
@@ -337,7 +364,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
               style={styles.add}
             >
-              <Ionicons name="add" size={15} color={ADD_INK} />
+              <Ionicons name="add" size={13} color={ADD_INK} />
               <Text style={styles.addLabel} allowFontScaling={false}>
                 {t.addBtn}
               </Text>
@@ -345,30 +372,30 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           </PopInView>
         )}
       </View>
-    </Pressable>
+    </LiftPress>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
+  cardWrap: {
     flex: 1,
     margin: 6,
+  },
+  card: {
+    flex: 1,
     padding: 10,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
     overflow: 'visible',
-    shadowColor: WARM.shadow,
-    shadowOpacity: 0.095,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
+    /* Raised weight: the warm brand-tinted shadow lifts the white card off the
+     * cream page, which the old 0.04 neutral shadow did not do. */
+    ...CARD.raised.layers.ambient,
     ...(Platform.OS === 'web'
       ? ({ boxShadow: CARD_EDGE_TOKENS.webShadowStrong } as unknown as ViewStyle)
       : null),
   },
   cardPressed: {
     opacity: 0.94,
-    transform: [{ scale: 0.978 }],
   },
   visualWrap: {
     position: 'relative',
@@ -460,7 +487,9 @@ const styles = StyleSheet.create({
     borderRadius: RADII.sm,
   },
   discountText: {
-    color: BRAND_FAMILY.onBrand,
+    // 4.73:1 on `WARM.offer`; `onBrand` ink measured 3.68:1 there (it is the ink
+    // for the gold fill, and this badge is terracotta).
+    color: BRAND_COLORS.pureWhite,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 0.1,
@@ -517,19 +546,24 @@ const styles = StyleSheet.create({
     fontVariant: NUMERIC.fontVariant,
   },
   add: {
+    /* Same geometry as `AddToCartPill`: 30dp tall, 9dp of side padding, 1dp gap.
+     * Measured on the export, the grid's ADD was 60x30 next to the rails' 57x30
+     * for the identical word — the third variant of one control, in 3dp. */
     flexDirection: 'row',
-    gap: 2,
-    paddingHorizontal: 10,
+    gap: 1,
+    paddingHorizontal: 9,
     height: 30,
-    minWidth: 58,
+    minWidth: 30,
     borderRadius: RADII.full,
     backgroundColor: ADD_GOLD,
     alignItems: 'center',
     justifyContent: 'center',
+    /* Soft-UI: a lit top lip and a warm underside so the gold reads raised. */
+    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 4px rgba(150, 100, 20, 0.28)',
   },
   addLabel: {
     color: ADD_INK,
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.2,
   },
@@ -540,6 +574,8 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
     paddingHorizontal: 4,
     height: 30,
+    /* Soft-UI well: the quantity sits in a pressed groove, not a flat pill. */
+    boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.32), 0 2px 4px rgba(120, 80, 20, 0.26)',
   },
   stepperBtn: {
     width: 24,

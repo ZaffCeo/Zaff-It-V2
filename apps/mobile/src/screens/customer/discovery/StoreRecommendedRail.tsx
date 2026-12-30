@@ -102,34 +102,34 @@ export function StoreRecommendedRail<T extends StoreCatalogItemLike>({
                     <Text style={styles.thumbGlyph}>{plan.glyph}</Text>
                   </View>
                 )}
-              {repeatPurchase ? (
-                <View style={styles.repeatTag}>
-                  <Text style={styles.repeatText} numberOfLines={1}>
-                    {t.sdOrderedAgainTag}
-                  </Text>
-                </View>
-              ) : null}
-              <Text style={styles.name} numberOfLines={2}>
-                {item.name}
-              </Text>
-              <Text style={styles.unit} numberOfLines={1}>
-                {item.unit_label}
-              </Text>
-            </Pressable>
-            <View style={styles.footer}>
-              <Text style={[styles.price, TABULAR]}>{formatPaise(item.selling_price_paise)}</Text>
-              <Pressable
-                onPress={() => onQuickAdd(item)}
-                disabled={isOwnStore}
-                accessibilityState={{ disabled: isOwnStore }}
-                accessibilityRole="button"
-                accessibilityLabel={t.homeAddLabel}
-                style={[styles.addBtn, isOwnStore ? styles.addDisabled : null]}
-              >
-                <Ionicons name="add" size={18} color={WARM.ink} />
+                {repeatPurchase ? (
+                  <View style={styles.repeatTag}>
+                    <Text style={styles.repeatText} numberOfLines={1}>
+                      {t.sdOrderedAgainTag}
+                    </Text>
+                  </View>
+                ) : null}
+                <Text style={styles.name} numberOfLines={2}>
+                  {item.name}
+                </Text>
+                <Text style={styles.unit} numberOfLines={1}>
+                  {item.unit_label}
+                </Text>
               </Pressable>
+              <View style={styles.footer}>
+                <Text style={[styles.price, TABULAR]}>{formatPaise(item.selling_price_paise)}</Text>
+                <Pressable
+                  onPress={() => onQuickAdd(item)}
+                  disabled={isOwnStore}
+                  accessibilityState={{ disabled: isOwnStore }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.homeAddLabel}
+                  style={[styles.addBtn, isOwnStore ? styles.addDisabled : null]}
+                >
+                  <Ionicons name="add" size={18} color={WARM.ink} />
+                </Pressable>
+              </View>
             </View>
-          </View>
           );
         })}
       </ScrollView>

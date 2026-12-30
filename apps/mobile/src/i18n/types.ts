@@ -317,6 +317,29 @@ export interface TranslationDictionary {
   rzBackA11y: string;
   rzEntryLabel: string;
   rzEntryA11y: string;
+  a11yDismissSheet: string;
+  a11yPartnerRole: string;
+  a11yPartnerSubmit: string;
+  rlnEntryLabel: string;
+  rlnEntryA11y: string;
+  rlnTitle: string;
+  rlnMine: string;
+  rlnClaimable: string;
+  rlnEmpty: string;
+  rlnEmptyBody: string;
+  rlnClaim: string;
+  rlnPickedUp: string;
+  rlnDelivered: string;
+  rlnItems: string;
+  rlnSlotToday: string;
+  rlnSlotTomorrowMorning: string;
+  rlnSlotTomorrowEvening: string;
+  rlnError: string;
+  rlnClaimedByOther: string;
+  rlnStPendingPickup: string;
+  rlnStPickedUp: string;
+  rlnStInWash: string;
+  rlnStOutForDelivery: string;
   rzSuggestionTasks: string;
   rzSuggestionPayout: string;
   rzErrorNetwork: string;
@@ -663,6 +686,8 @@ export interface TranslationDictionary {
   cartPillFreeDelivery: string;
   /** Contains `{amount}`: "Add ₹40 for free delivery". */
   cartPillAddForFree: string;
+  cartPillMinShort: string;
+  cartPillReview: string;
   /** Sticky basket pill: the basket changed and a quote is in flight. */
   cartPillSyncing: string;
   /** Sticky basket pill: no connection; the total is the last saved one. */
@@ -785,6 +810,10 @@ export interface TranslationDictionary {
   guestSignInTitle: string;
   guestSignInSubtitle: string;
   guestSignInCta: string;
+  /** The guest checkout bar's method line: "Continue / Sign in" — same slot as
+   * "Cash on Delivery" for the other payment modes, so it must stay a short
+   * noun-ish label. "Sign in or create account" needed 156dp of a 150dp column. */
+  cartGuestMethod: string;
   guestWalletTitle: string;
   guestWalletSubtitle: string;
   guestWalletCta: string;
@@ -835,20 +864,42 @@ export interface TranslationDictionary {
   guestOrdersEmptyTitle: string;
   guestOrdersEmptySubtitle: string;
   guestOrdersEmptyCta: string;
+  ordEmptyTitle: string;
+  ordEmptySubtitle: string;
+  ordEmptyCta: string;
+  pbEmptyAll: string;
+  pbEmptyFiltered: string;
+  pbEmptyAllBody: string;
+  pbEmptyFilteredBody: string;
+  storeSearchNoMatch: string;
+  storeEmptySoon: string;
+  storeClearSearch: string;
+  storeEmptyBack: string;
+  storeNoResultsFor: string;
+  storeEmptyTitle: string;
+  storeSelect: string;
+  storeSelected: string;
+  storeCityLocal: string;
+  storeBrowseA11y: string;
+  storeSelectA11y: string;
+  stockInStock: string;
   guestCoinsTitle: string;
 
   // ── Home feed: section titles, badges, service cards ──
-  homeUsualsTitle: string;
-  homeUsualsBadge: string;
   homeZaffFreshTitle: string;
   homeZaffFreshSubtitle: string;
   /** Buy Again — the recency rail above the hero banner. */
   homeBuyAgainTitle: string;
+  /** "Aapke liye" — server recommendations rail, shown only when non-empty. */
+  homeForYouTitle: string;
+  homeForYouSubtitle: string;
   /** Morning Essentials — only ever rendered between 06:00 and 11:00 IST. */
   homeMorningTitle: string;
   homeUnder99Title: string;
   homeUnder99Badge: string;
   homeDailyEssentialsTitle: string;
+  /** Recently viewed — the customer's own view history, resolved live. */
+  homeRecentlyViewedTitle: string;
   /** The one Add label shared by both rails. */
   homeAddLabel: string;
   /** The quiet "till 11 am" chip on the morning rail. */
@@ -862,7 +913,6 @@ export interface TranslationDictionary {
   /** Empty breakfast shelf: what it means, and the door to asking for the item. */
   homeBreakfastEmptyBody: string;
   homeBreakfastEmptyCta: string;
-  homeStealDealsTitle: string;
   homeStoresNearYou: string;
   /** The open/closed chip on a store card — a label, not a sentence. */
   homeStoreOpenNow: string;
@@ -968,6 +1018,18 @@ export interface TranslationDictionary {
   pdQualityAssured: string;
   /** '{amount} less than on {date}' — {amount} is formatINR's own output. */
   pdPriceDrop: string;
+  pdFoodSafety: string;
+  pdBoughtTogether: string;
+  subConsentTitle: string;
+  subOptionAsk: string;
+  subOptionAskHint: string;
+  subOptionAllow: string;
+  subOptionAllowHint: string;
+  subOptionNever: string;
+  subOptionNeverHint: string;
+  moConsentAsk: string;
+  moConsentAllow: string;
+  moConsentNever: string;
   pdReviewsTitle: string;
   /** Says why there is nothing, not just that there is nothing. */
   pdReviewsEmpty: string;
@@ -1096,7 +1158,6 @@ export interface TranslationDictionary {
   rdCustomerTip: string;
   rdOrderPayout: string;
   rdBackToRadar: string;
-  rdBackToTasksA11y: string;
   rdOtpPlaceholder: string;
   rdOtpInvalid: string;
   rdOtpMissing: string;
@@ -1405,6 +1466,9 @@ export interface TranslationDictionary {
   apErrExists: string;
   apErrOwner: string;
   apErrGeneric: string;
+  apUnsavedTitle: string;
+  apUnsavedBody: string;
+  apDiscard: string;
   /** The picked dish left the master catalogue before the save landed. */
   apErrDish: string;
   miNoProducts: string;
@@ -1844,7 +1908,9 @@ export interface TranslationDictionary {
   accPasskeysSub: string;
   accZaffIdSub: string;
   accPartnerTitle: string;
-  accPartnerCta: string;
+  accPartnerOpen: string;
+  accPartnerJoin: string;
+  accPartnerTagline: string;
   accPrivacyPill: string;
   accSwitchWorkspace: string;
   accProActive: string;
@@ -1985,7 +2051,6 @@ export interface TranslationDictionary {
   reuseCat_sports: string;
   reuseCat_other: string;
   reuseBannerLabel: string;
-  reuseBannerSub: string;
   reuseExplore: string;
   reuseChipForSale: string;
   reuseChipForRent: string;
@@ -2019,7 +2084,6 @@ export interface TranslationDictionary {
   reusePostedYesterday: string;
   reusePostedDaysAgo: string;
   reuseHandover: string;
-  reuseHomeNote: string;
   reuseEmptyFiltered: string;
   /** A listings request that never answered — not an empty hub. */
   reuseLoadFailed: string;
@@ -2172,7 +2236,6 @@ export interface TranslationDictionary {
   propertyComposeErrMoney: string;
   propertyComposeErrBhk: string;
   homeFoodTitle: string;
-  homeFoodNote: string;
   apFoodPick: string;
   /** Master-catalogue picker (the general shelf, not only food). */
   apMasterPick: string;
@@ -2224,6 +2287,7 @@ export interface TranslationDictionary {
 
   /* ── Basket & Smart Checkout (v2.0 Screen 4) ── */
   cartItemsEtaChip: string;
+  cartItemsChip: string;
   cartFreeUnlockedSave: string;
   cartIfUnavailable: string;
   cartUndoRemoved: string;
@@ -2265,8 +2329,6 @@ export interface TranslationDictionary {
   payWalletsMeta: string;
   payCardEmi: string;
   payCardsMeta: string;
-  payLater: string;
-  payLaterSoon: string;
   payNetBanking: string;
   payBanksMeta: string;
   paySheetVpaLabel: string;
@@ -2523,7 +2585,6 @@ export interface TranslationDictionary {
   addrNoteSaved: string;
   proSuccessNotice: string;
   adsPaySentNotice: string;
-  medRxUploadBtn: string;
   medRxAttached: string;
   medRxUploading: string;
   medRxRemoveA11y: string;
@@ -2601,6 +2662,31 @@ export interface TranslationDictionary {
   amPauseAdBtn: string;
   amActivatePlanBtn: string;
   amUpdatePriceBtn: string;
+  reuseCertBadge: string;
+  reuseCertGet: string;
+  reuseCertFeeLow: string;
+  reuseCertFeeHigh: string;
+  reuseCertApplyTitle: string;
+  reuseCertApplyBody: string;
+  reuseCertRequested: string;
+  reuseCertFailed: string;
+  reuseCertTested: string;
+  reuseCertViewAudit: string;
+  reuseCertAuditTitle: string;
+  reuseCertAuditCondition: string;
+  reuseCertAuditParts: string;
+  reuseCertAuditVerdict: string;
+  reuseCertAuditIssuedOn: string;
+  reuseCertAuditValidUntil: string;
+  reuseCertAuditNoReport: string;
+  reuseCertExpert: string;
+  reuseDraftRestored: string;
+  reuseDraftDiscard: string;
+  reuseHealthTitle: string;
+  reuseHealthMissingCount: string;
+  reuseHealthReady: string;
+  trackNoActiveSub: string;
+  opsExitPreview: string;
 }
 
 /**

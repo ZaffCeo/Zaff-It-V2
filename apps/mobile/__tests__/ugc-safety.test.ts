@@ -14,7 +14,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const read = (rel: string) => readFileSync(join(root, rel), 'utf8');
 
 test('migration 255 sets up ugc_user_blocks and ugc_content_reports with RLS', () => {
-  const sql = read('infrastructure/database/255_ugc_user_blocks_and_reports.sql');
+  const sql = read('infrastructure/database/265_ugc_user_blocks_and_reports.sql');
   assert.match(sql, /create table if not exists public\.ugc_user_blocks/);
   assert.match(sql, /create table if not exists public\.ugc_content_reports/);
   assert.match(sql, /enable row level security/);

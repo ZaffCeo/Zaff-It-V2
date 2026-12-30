@@ -35,6 +35,10 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screenPadding,
     paddingVertical: SPACING.sm,
     gap: SPACING.sm,
+    backgroundColor: 'rgba(255, 253, 249, 0.88)',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.8)',
+    boxShadow: '0px 4px 10px rgba(150, 120, 70, 0.10)',
   },
   headerActions: { flexDirection: 'row', gap: SPACING.sm },
   circleButton: {
@@ -256,6 +260,12 @@ export const styles = StyleSheet.create({
     lineHeight: 16,
     fontWeight: '600',
   },
+  sellerFoodSafetyText: {
+    color: WARM.muted,
+    fontSize: 11.5,
+    lineHeight: 15,
+    fontWeight: '600',
+  },
   sellerCompareText: {
     color: BRAND_COLORS.goldenYellowPressed,
     fontSize: 12.5,
@@ -276,9 +286,8 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: SPACING.lg,
     borderRadius: PILL_RADIUS,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
     backgroundColor: WARM.surface,
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   packPillActive: {
     borderColor: BRAND_COLORS.goldenYellow,
@@ -506,11 +515,10 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: PILL_RADIUS,
-    borderWidth: 1,
-    borderColor: WARM.sandBorder,
     backgroundColor: WARM.canvas,
     paddingHorizontal: 4,
     height: TOUCH_TARGETS.primaryCtaHeight,
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   barStepBtn: {
     width: 44,
@@ -553,9 +561,8 @@ export const styles = StyleSheet.create({
     minHeight: TOUCH_TARGETS.primaryCtaHeight,
     paddingHorizontal: SPACING.lg,
     borderRadius: PILL_RADIUS,
-    borderWidth: 1.5,
-    borderColor: WARM.ink,
     backgroundColor: WARM.surface,
+    boxShadow: '2px 2px 6px rgba(150, 120, 70, 0.18), -2px -2px 6px rgba(255, 255, 255, 0.95)',
   },
   barNotifyText: { ...TYPOGRAPHY.labelLg, color: WARM.ink, fontWeight: '800' },
 });

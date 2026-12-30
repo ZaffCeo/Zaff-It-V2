@@ -21,7 +21,7 @@
  * migration 250. This component only sends the RPC and renders `{ ok, reason }` in the
  * customer's language — a client rule here would be a suggestion, not a lock.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
@@ -99,6 +99,13 @@ export const ReuseHandoverStrip: React.FC<{
   const [busy, setBusy] = useState<'issue' | 'verify' | null>(null);
   const [problem, setProblem] = useState<HandshakeProblem | null>(null);
   const [waiting, setWaiting] = useState(false);
+  /* Keep the latest onRefresh without re-running the polling effect: the parent
+   * recreates the callback every render, which would otherwise reset the 5s
+   * timer on every state update and stall auto-refresh. */
+  const onRefreshRef = useRef(onRefresh);
+  useEffect(() => {
+    onRefreshRef.current = onRefresh;
+  });
 
   const amount = formatPaise(amountPaise, { trimZeros: true });
   /* A rental says which days it covers and what deposit rides on it, so the deal
@@ -125,6 +132,17 @@ export const ReuseHandoverStrip: React.FC<{
     /* "one two three four", not "one thousand two hundred thirty-four". */
     if (pin) announce(pin.split('').join(', '));
   }, [pin]);
+
+  /* The side that did not just confirm never gets a callback: poll the deal so it
+   * notices the release on its own, instead of staring at "waiting for the other
+   * side" after the handover already finished. */
+  useEffect(() => {
+    if (settled) return;
+    const id = setInterval(() => {
+      void onRefreshRef.current();
+    }, 5000);
+    return () => clearInterval(id);
+  }, [settled]);
 
   const issuePin = async () => {
     if (busy || !isSupabaseConfigured()) return;

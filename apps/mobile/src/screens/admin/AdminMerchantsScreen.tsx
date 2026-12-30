@@ -5,7 +5,7 @@ import { useNavigation } from '@react-navigation/native';
  * Read-only: mutations stay in admin SQL/RPC surfaces (audited).
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -17,6 +17,7 @@ import {
   SURFACE_LIGHT,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { TABULAR } from '@zaff-it/shared/warm';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import {
@@ -26,6 +27,8 @@ import {
   type ChipTone,
   type ChromeMode,
 } from '@/components/Chrome';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 import { getTranslation } from '@/i18n';
 import { AdminAdsAndPlansPanel } from '@/features/admin/components/AdminAdsAndPlansPanel';
 
@@ -114,6 +117,7 @@ export const AdminMerchantsScreen: React.FC = () => {
   };
 
   const navigation = useNavigation<any>();
+  const bottomBarHeight = useBottomBarHeight();
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: surface.background }]}
@@ -125,26 +129,26 @@ export const AdminMerchantsScreen: React.FC = () => {
         subtitle={`${merchants.length} registered · ${stores.length} stores`}
         onBack={() => navigation.goBack()}
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomBarHeight }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={load === 'loading'}
+            onRefresh={() => void loadData()}
+            tintColor={BRAND_COLORS.goldenYellow}
+          />
+        }
+      >
         {load === 'error' ? (
-          <Pressable
-            onPress={() => void loadData()}
-            accessibilityRole="button"
-            accessibilityLabel={t.a11yRetryMerchants}
-            style={[
-              styles.retryBox,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Ionicons name="refresh" size={18} color={BRAND_COLORS.goldenYellow} />
-            <Text style={[styles.retryText, { color: surface.textPrimary }]}>
-              Load failed — tap to retry
-            </Text>
-          </Pressable>
+          <ScreenErrorState
+            title={t.errorGeneric}
+            body={t.a11yRetryMerchants}
+            retryLabel={t.retryBtn}
+            onRetry={() => void loadData()}
+            mode={mode}
+          />
         ) : null}
-        {load === 'loading' ? (
-          <Text style={[styles.loadingText, { color: surface.textMuted }]}>Loading merchants…</Text>
-        ) : null}
+        {load === 'loading' ? <ScreenSkeleton rows={3} rowHeight={112} /> : null}
         {load === 'idle' && merchants.length === 0 ? (
           <SectionCard mode={mode}>
             <Text style={[styles.loadingText, { color: surface.textMuted }]}>
@@ -161,7 +165,7 @@ export const AdminMerchantsScreen: React.FC = () => {
                   <Text numberOfLines={1} style={[styles.mName, { color: surface.textPrimary }]}>
                     {m.business_name ?? m.legal_name ?? 'Unnamed merchant'}
                   </Text>
-                  <Text style={[styles.mSub, { color: surface.textMuted }]}>
+                  <Text style={[styles.mSub, TABULAR, { color: surface.textMuted }]}>
                     {m.phone ?? m.email ?? '—'} · commission{' '}
                     {m.commission_bps === null ? '—' : `${(m.commission_bps / 100).toFixed(1)}%`}
                   </Text>
@@ -240,18 +244,6 @@ const styles = StyleSheet.create({
     padding: SPACING.screenPadding,
     gap: SPACING.md,
     paddingBottom: SPACING.xxxl,
-  },
-  retryBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    padding: SPACING.md,
-  },
-  retryText: {
-    ...TYPOGRAPHY.bodyMd,
-    fontWeight: '600',
   },
   loadingText: {
     ...TYPOGRAPHY.bodySm,

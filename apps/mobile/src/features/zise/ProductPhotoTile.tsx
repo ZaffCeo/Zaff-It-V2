@@ -183,7 +183,9 @@ export function ProductPhotoTile({
         <Text
           style={[
             styles.errorText,
-            { color: tone === 'dark' ? STATUS_COLORS.warningBright : STATUS_COLORS.warningTextLight },
+            {
+              color: tone === 'dark' ? STATUS_COLORS.warningBright : STATUS_COLORS.warningTextLight,
+            },
           ]}
           numberOfLines={3}
         >

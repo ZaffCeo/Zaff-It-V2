@@ -232,6 +232,12 @@ export const ProductDetailScreen: React.FC = () => {
    * has something true to say. See `priceDrop.ts`.
    */
   const [priceDropLabel, setPriceDropLabel] = useState<string | null>(null);
+  /* Food Safety (256): the selling merchant's FSSAI licence, printed only
+   * when one is on file — absence must never look like a failed check. */
+  const [foodSafetyLabel, setFoodSafetyLabel] = useState<string | null>(null);
+  /* Frequently bought together (257): co-purchase rail; empty until real
+   * baskets link this SKU to others — silence is the honest empty state. */
+  const [boughtTogether, setBoughtTogether] = useState<RailItem[]>([]);
   /*
    * Past the hero, the header takes over the product's name and price — the design
    * asks for it, and it is the only line still on screen once the gallery has gone.
@@ -745,6 +751,60 @@ export const ProductDetailScreen: React.FC = () => {
   }, [product.product_id, language, t.pdPriceDrop]);
 
   useEffect(() => {
+    const storeId = product.store_id;
+    if (!isSupabaseConfigured() || !storeId) {
+      setFoodSafetyLabel(null);
+      return;
+    }
+    let alive = true;
+    void supabase.rpc('get_store_food_safety', { p_store_id: storeId }).then(({ data, error }) => {
+      if (!alive) return;
+      if (error) {
+        setFoodSafetyLabel(null);
+        return;
+      }
+      const row = ((data ?? []) as Array<Record<string, unknown>>)[0];
+      const licence = typeof row?.fssai_license === 'string' ? row.fssai_license.trim() : '';
+      setFoodSafetyLabel(licence ? translateTemplate(t.pdFoodSafety, language, { licence }) : null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [product.store_id, language, t.pdFoodSafety]);
+
+  useEffect(() => {
+    const productId = product.product_id;
+    if (!isSupabaseConfigured() || !productId) {
+      setBoughtTogether([]);
+      return;
+    }
+    let alive = true;
+    void supabase
+      .rpc('get_frequently_bought_together', { p_product_id: productId, p_limit: 6 })
+      .then(({ data, error }) => {
+        if (!alive || error) return;
+        const rows = (data ?? []) as Array<Record<string, unknown>>;
+        setBoughtTogether(
+          rows
+            .map((r) => ({
+              productId: String(r.product_id ?? ''),
+              storeId: String(r.store_id ?? ''),
+              name: String(r.name ?? ''),
+              unitLabel: String(r.unit_label ?? ''),
+              sellingPricePaise: Math.trunc(Number(r.selling_price_paise ?? 0)),
+              mrpPaise: Math.trunc(Number(r.mrp_paise ?? 0)),
+              imageUrl: (r.image_url as string | null) ?? null,
+              availableToSell: 1,
+            }))
+            .filter((item) => item.productId.length > 0),
+        );
+      });
+    return () => {
+      alive = false;
+    };
+  }, [product.product_id]);
+
+  useEffect(() => {
     const productId = product.product_id;
     if (!isSupabaseConfigured() || !productId) {
       setRatingSummary(null);
@@ -892,6 +952,7 @@ export const ProductDetailScreen: React.FC = () => {
         />
 
         <PdpSellerCard
+          foodSafetyLabel={foodSafetyLabel}
           storeName={product.store_name}
           etaLabel={t.pdEta}
           verifiedLabel={t.pdVerifiedStore}
@@ -965,6 +1026,17 @@ export const ProductDetailScreen: React.FC = () => {
           reviews={reviewLines}
         />
 
+        {boughtTogether.length > 0 ? (
+          <PdpSimilarRail
+            title={t.pdBoughtTogether}
+            items={boughtTogether}
+            onOpen={openRailItem}
+            onAdd={addRailItem}
+            formatPrice={priceTag}
+            addLabel={t.pdAdd}
+          />
+        ) : null}
+
         <PdpSimilarRail
           title={t.pdSimilarPicks}
           items={similar}
@@ -995,6 +1067,7 @@ export const ProductDetailScreen: React.FC = () => {
         addLabel={t.pdAddToBasket}
         viewBasketLabel={t.pdViewBasket}
         addA11y={translateTemplate('Add to Basket {x0}', language, { x0: product.name })}
+        viewBasketA11y={translateTemplate('View basket {x0}', language, { x0: product.name })}
         notifyLabel={t.pdNotifyMe}
         alertOnLabel={t.pdAlertOn}
         decA11y={t.pdQtyDecreaseA11y}

@@ -181,6 +181,9 @@ const styles = StyleSheet.create({
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
+    /* Soft-UI disc: the section sign sits on the page like a pressed button,
+     * matching the glass/soft material used across the new home design. */
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   /*
    * The promise line, full width under the row.

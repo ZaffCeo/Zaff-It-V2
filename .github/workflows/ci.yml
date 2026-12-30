@@ -44,6 +44,20 @@ jobs:
           npm run test:sql
           npm run rls:initplan
 
+      # In-process backend suites (PGlite + local PostgREST/edge harness):
+      # the order lifecycle end to end — atomic delivery (complete_delivery),
+      # the payout column lockdown — and the Razorpay payment state machine.
+      # These suites caught the 2026-12-22 scan's money bugs but were run by
+      # hand; a fix that only runs by hand regresses by hand too.
+      - name: Backend delivery + payments suites
+        run: npm run test:backend
+
+      # Static half of the migration drift check: every RPC the app calls is
+      # DEFINED somewhere in the migration files. The live half (defined AND
+      # applied to production) is db-migrate.yml's plan run on push.
+      - name: Migration drift (static)
+        run: node scripts/check-migration-drift.mjs --static
+
       # Formatting is now a gate, not a suggestion. The tree was brought to
       # prettier-clean in the P8 sweep, and the sweep was proven non-semantic
       # before it landed: every file's token stream (comments and whitespace

@@ -224,12 +224,7 @@ export const InlineEmptyCard: React.FC<InlineEmptyCardProps> = ({
 }) => {
   const p = statePalette(mode);
   return (
-    <View
-      style={[
-        styles.inlineCard,
-        { backgroundColor: p.cardBg, borderColor: p.cardBorder },
-      ]}
-    >
+    <View style={[styles.inlineCard, { backgroundColor: p.cardBg, borderColor: p.cardBorder }]}>
       <View style={[styles.inlineDisc, { backgroundColor: p.goldBg }]}>
         <Ionicons name={icon} size={22} color={p.goldIcon} />
       </View>

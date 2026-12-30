@@ -108,30 +108,25 @@ export const UgcSafetyBar: React.FC<Props> = ({
   return (
     <View style={[styles.wrap, compact && styles.wrapCompact]}>
       {isBlocked ? (
-        <View
-          style={[
-            styles.banner,
-            { backgroundColor: cardBg, borderColor: dangerCol },
-          ]}
-        >
+        <View style={[styles.banner, { backgroundColor: cardBg, borderColor: dangerCol }]}>
           <Ionicons name="ban-outline" size={16} color={dangerCol} />
           <Text style={[styles.bannerText, { color: dangerCol }]}>{pCopy.ugcBlockedBanner}</Text>
         </View>
       ) : null}
 
       {reportSent ? (
-        <View
-          style={[
-            styles.banner,
-            { backgroundColor: cardBg, borderColor: successCol },
-          ]}
-        >
+        <View style={[styles.banner, { backgroundColor: cardBg, borderColor: successCol }]}>
           <Ionicons name="checkmark-circle-outline" size={16} color={successCol} />
           <Text style={[styles.bannerText, { color: successCol }]}>{pCopy.ugcReportSubmitted}</Text>
         </View>
       ) : reportOpen ? (
         <View style={[styles.reasonCard, { backgroundColor: cardBg, borderColor: borderCol }]}>
-          <Text style={[styles.reasonTitle, { color: isDark ? SURFACE_DARK.textPrimary : SURFACE_CREAM.textPrimary }]}>
+          <Text
+            style={[
+              styles.reasonTitle,
+              { color: isDark ? SURFACE_DARK.textPrimary : SURFACE_CREAM.textPrimary },
+            ]}
+          >
             {pCopy.ugcReportTitle}
           </Text>
           <View style={styles.reasonChips}>

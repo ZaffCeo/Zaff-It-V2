@@ -17,7 +17,7 @@
  * The screen owns visibility; the sheet owns its draft and resets it each time it
  * opens, so a half-typed draft never leaks into the next listing.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -25,6 +25,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { SPACING } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { withBusy } from '@/shared/utils/withBusy';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
@@ -78,17 +79,51 @@ export const ReuseComposer: React.FC<ReuseComposerProps> = ({
   const [posting, setPosting] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
   const [photoState, setPhotoState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const [draftRestored, setDraftRestored] = useState(false);
 
-  /* Opening the sheet always starts from a clean draft — the old screen reset on open
-   * and a leftover title from the last attempt read as a suggested listing. */
+  const draftKey = `@zaff_reuse_draft_${userId ?? 'anon'}`;
+
+  /* Restore a saved draft on open so a half-typed listing survives a network drop or
+   * an accidental close; otherwise start clean. */
   useEffect(() => {
     if (!visible) return;
-    setDraft(EMPTY_DRAFT);
-    setErrors({});
-    setPosting(false);
-    setPhotos([]);
-    setPhotoState('idle');
-  }, [visible]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(draftKey);
+        if (cancelled) return;
+        if (raw) {
+          const parsed = JSON.parse(raw) as { draft?: ReuseDraft; photos?: string[] };
+          setDraft(parsed.draft ?? EMPTY_DRAFT);
+          setPhotos(Array.isArray(parsed.photos) ? parsed.photos : []);
+          setDraftRestored(true);
+        } else {
+          setDraft(EMPTY_DRAFT);
+          setPhotos([]);
+          setDraftRestored(false);
+        }
+      } catch {
+        setDraft(EMPTY_DRAFT);
+        setPhotos([]);
+        setDraftRestored(false);
+      }
+      setErrors({});
+      setPosting(false);
+      setPhotoState('idle');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [visible, draftKey]);
+
+  /* Auto-save the in-progress draft so it can be restored later. */
+  useEffect(() => {
+    if (!visible) return;
+    const timer = setTimeout(() => {
+      AsyncStorage.setItem(draftKey, JSON.stringify({ draft, photos })).catch(() => undefined);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [visible, draft, photos, draftKey]);
 
   const categoryLabel = (slug: string) => {
     const map = t as unknown as Record<string, string>;
@@ -145,8 +180,38 @@ export const ReuseComposer: React.FC<ReuseComposerProps> = ({
       onFailed(t.reuseCouldNotPost);
       return;
     }
+    AsyncStorage.removeItem(draftKey).catch(() => undefined);
     onPosted();
   };
+
+  const discardDraft = () => {
+    AsyncStorage.removeItem(draftKey).catch(() => undefined);
+    setDraft(EMPTY_DRAFT);
+    setPhotos([]);
+    setErrors({});
+    setDraftRestored(false);
+  };
+
+  const health = useMemo(() => {
+    let total = 0;
+    let done = 0;
+    const req = (ok: boolean) => {
+      total += 1;
+      if (ok) done += 1;
+    };
+    req(draft.title.trim().length > 0);
+    req(draft.area.trim().length > 0);
+    if (draft.deal !== 'rent') {
+      req(draft.priceRupees.trim().length > 0 && Number(draft.priceRupees) > 0);
+      req(draft.minOfferRupees.trim().length > 0);
+    }
+    if (draft.deal !== 'sell') {
+      req(draft.rentRupees.trim().length > 0 && Number(draft.rentRupees) > 0);
+      req(draft.depositRupees.trim().length > 0);
+    }
+    const score = total === 0 ? 100 : Math.round((done / total) * 100);
+    return { score, missing: total - done };
+  }, [draft]);
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -163,6 +228,27 @@ export const ReuseComposer: React.FC<ReuseComposerProps> = ({
               <Ionicons name="close" size={22} color={WARM.muted} />
             </Pressable>
           </View>
+
+          {draftRestored ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingHorizontal: SPACING.md,
+                paddingVertical: SPACING.xs,
+              }}
+            >
+              <Text style={styles.note}>{t.reuseDraftRestored}</Text>
+              <Pressable
+                onPress={discardDraft}
+                accessibilityRole="button"
+                accessibilityLabel={t.reuseDraftDiscard}
+              >
+                <Text style={styles.note}>{t.reuseDraftDiscard}</Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           <ScrollView contentContainerStyle={{ gap: SPACING.md, paddingBottom: SPACING.xl }}>
             <TextInput
@@ -401,6 +487,23 @@ export const ReuseComposer: React.FC<ReuseComposerProps> = ({
             <Text style={styles.note}>{t.reuseCashNote}</Text>
 
             <UgcGuidelinesNote />
+
+            <View
+              style={{
+                padding: SPACING.sm,
+                borderRadius: 12,
+                backgroundColor: WARM.surface,
+              }}
+            >
+              <Text style={styles.label}>
+                {t.reuseHealthTitle}: {health.score}%
+              </Text>
+              <Text style={styles.note}>
+                {health.missing > 0
+                  ? t.reuseHealthMissingCount.replace('{n}', String(health.missing))
+                  : t.reuseHealthReady}
+              </Text>
+            </View>
 
             <Pressable
               onPress={() => void post()}

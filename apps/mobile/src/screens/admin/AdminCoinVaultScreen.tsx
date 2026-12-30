@@ -25,7 +25,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -41,12 +44,17 @@ import {
   SURFACE_DARK,
   SURFACE_LIGHT,
 } from '@zaff-it/shared/tokens';
+import { TABULAR } from '@zaff-it/shared/warm';
 import { formatINR } from '@zaff-it/shared/money';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { recordCampaignFunding, type CoinCampaign } from '@/core/api/zaffcoin';
 import { CampaignComposer } from '@/features/zaffcoin/components/CampaignComposer';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
+import { ScreenBackChip } from '@/components/Chrome';
+import { NavigationContext } from '@react-navigation/native';
 
 type CampaignRow = CoinCampaign & {
   budget_paise: number;
@@ -152,149 +160,166 @@ export const AdminCoinVaultScreen: React.FC = () => {
     }
   }, [collected, committed, loadData, reference, selected]);
 
+  const navigation = React.useContext(NavigationContext);
+  const bottomBarHeight = useBottomBarHeight();
+
   return (
-    <ScrollView
-      style={{ flex: 1, backgroundColor: surface.background }}
-      contentContainerStyle={styles.wrap}
-      keyboardShouldPersistTaps="handled"
+    <KeyboardAvoidingView
+      style={styles.keyboardWrap}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <Text style={[styles.title, { color: surface.textPrimary }]}>{t.cvTitle}</Text>
-      <Text style={[styles.sub, { color: surface.textMuted }]}>{t.cvSubtitle}</Text>
+      <ScrollView
+        style={{ flex: 1, backgroundColor: surface.background }}
+        contentContainerStyle={[styles.wrap, { paddingBottom: bottomBarHeight }]}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={load === 'loading'}
+            onRefresh={() => void loadData()}
+            tintColor={BRAND_COLORS.goldInkDeep}
+          />
+        }
+      >
+        {navigation ? (
+          <ScreenBackChip fallback={() => useAppStore.getState().setAdminPreviewCustomer(true)} />
+        ) : null}
+        <Text style={[styles.title, { color: surface.textPrimary }]}>{t.cvTitle}</Text>
+        <Text style={[styles.sub, { color: surface.textMuted }]}>{t.cvSubtitle}</Text>
 
-      <CampaignComposer surface={surface} onCreated={() => void loadData()} />
+        <CampaignComposer surface={surface} onCreated={() => void loadData()} />
 
-      {load === 'loading' ? <ActivityIndicator color={BRAND_COLORS.goldInkDeep} /> : null}
-      {load === 'error' ? (
-        <Pressable
-          onPress={() => void loadData()}
-          accessibilityRole="button"
-          accessibilityLabel={t.cvReloadA11y}
-          style={styles.retry}
-        >
-          <Text style={styles.retryText}>Could not load campaigns — tap to retry</Text>
-        </Pressable>
-      ) : null}
+        {load === 'loading' ? <ScreenSkeleton rows={2} rowHeight={96} /> : null}
+        {load === 'error' ? (
+          <ScreenErrorState
+            title={t.errorGeneric}
+            body={t.cvReloadA11y}
+            retryLabel={t.retryBtn}
+            onRetry={() => void loadData()}
+            mode={colorScheme}
+          />
+        ) : null}
 
-      {campaigns.map((c) => {
-        const unknown = c.remaining_paise === null;
-        const exhausted = c.remaining_paise !== null && c.remaining_paise <= 0;
-        const isSelected = selected === c.id;
-        return (
-          <Pressable
-            key={c.id}
-            onPress={() => setSelected(c.id)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: isSelected }}
-            accessibilityLabel={translateTemplate('{x0}, {x1}, {x2}', language, {
-              x0: c.name,
-              x1: c.status,
-              x2: unknown
-                ? 'budget unknown'
-                : exhausted
-                  ? 'budget exhausted'
-                  : `${formatINR(c.remaining_paise ?? 0)} remaining`,
-            })}
-            style={[
-              styles.card,
-              {
-                backgroundColor: surface.surface1,
-                borderColor: isSelected ? BRAND_COLORS.goldInkDeep : surface.border,
-              },
-            ]}
-          >
-            <View style={styles.cardTop}>
-              <Text style={[styles.cardName, { color: surface.textPrimary }]} numberOfLines={1}>
-                {c.name}
-              </Text>
-              <View style={[styles.badge, exhausted && styles.badgeSpent]}>
-                <Text style={styles.badgeText}>
-                  {exhausted ? 'EXHAUSTED' : c.funder_kind.replace('_', ' ').toUpperCase()}
+        {campaigns.map((c) => {
+          const unknown = c.remaining_paise === null;
+          const exhausted = c.remaining_paise !== null && c.remaining_paise <= 0;
+          const isSelected = selected === c.id;
+          return (
+            <Pressable
+              key={c.id}
+              onPress={() => setSelected(c.id)}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={translateTemplate('{x0}, {x1}, {x2}', language, {
+                x0: c.name,
+                x1: c.status,
+                x2: unknown
+                  ? 'budget unknown'
+                  : exhausted
+                    ? 'budget exhausted'
+                    : `${formatINR(c.remaining_paise ?? 0)} remaining`,
+              })}
+              style={[
+                styles.card,
+                {
+                  backgroundColor: surface.surface1,
+                  borderColor: isSelected ? BRAND_COLORS.goldInkDeep : surface.border,
+                },
+              ]}
+            >
+              <View style={styles.cardTop}>
+                <Text style={[styles.cardName, { color: surface.textPrimary }]} numberOfLines={1}>
+                  {c.name}
+                </Text>
+                <View style={[styles.badge, exhausted && styles.badgeSpent]}>
+                  <Text style={styles.badgeText}>
+                    {exhausted ? 'EXHAUSTED' : c.funder_kind.replace('_', ' ').toUpperCase()}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.cardRow}>
+                <Text style={[styles.cardMeta, { color: surface.textMuted }]}>
+                  {c.coins_per_reward} coins/reward · budget {formatINR(c.budget_paise)}
                 </Text>
               </View>
-            </View>
-            <View style={styles.cardRow}>
-              <Text style={[styles.cardMeta, { color: surface.textMuted }]}>
-                {c.coins_per_reward} coins/reward · budget {formatINR(c.budget_paise)}
-              </Text>
-            </View>
-            <View style={styles.progressRow}>
-              <View style={[styles.progressTrack, { backgroundColor: surface.border }]}>
-                <View
+              <View style={styles.progressRow}>
+                <View style={[styles.progressTrack, { backgroundColor: surface.border }]}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      {
+                        width: `${unknown ? 0 : Math.min(100, Math.max(0, 100 - ((c.remaining_paise ?? 0) / Math.max(1, c.budget_paise)) * 100))}%`,
+                        backgroundColor: unknown
+                          ? surface.border
+                          : exhausted
+                            ? STATUS_COLORS.error
+                            : BRAND_COLORS.goldInkDeep,
+                      },
+                    ]}
+                  />
+                </View>
+                <Text
                   style={[
-                    styles.progressFill,
-                    {
-                      width: `${unknown ? 0 : Math.min(100, Math.max(0, 100 - ((c.remaining_paise ?? 0) / Math.max(1, c.budget_paise)) * 100))}%`,
-                      backgroundColor: unknown
-                        ? surface.border
-                        : exhausted
-                          ? STATUS_COLORS.error
-                          : BRAND_COLORS.goldInkDeep,
-                    },
+                    styles.remaining,
+                    { color: exhausted ? STATUS_COLORS.error : surface.textPrimary },
                   ]}
-                />
+                >
+                  {unknown ? '— left' : `${formatINR(c.remaining_paise ?? 0)} left`}
+                </Text>
               </View>
-              <Text
-                style={[
-                  styles.remaining,
-                  { color: exhausted ? STATUS_COLORS.error : surface.textPrimary },
-                ]}
-              >
-                {unknown ? '— left' : `${formatINR(c.remaining_paise ?? 0)} left`}
-              </Text>
-            </View>
-          </Pressable>
-        );
-      })}
+            </Pressable>
+          );
+        })}
 
-      <Text style={[styles.section, { color: surface.textPrimary }]}>{t.cvRecordFunding}</Text>
-      <Text style={[styles.hint, { color: surface.textMuted }]}>
-        Committed is what was agreed. Collected is what has arrived — the engine only spends
-        collected.
-      </Text>
-
-      <Field label="Committed (₹)" value={committed} onChange={setCommitted} surface={surface} />
-      <Field
-        label="Collected (₹) — blank = same"
-        value={collected}
-        onChange={setCollected}
-        surface={surface}
-      />
-      <Field
-        label="Reference (invoice / UTR)"
-        value={reference}
-        onChange={setReference}
-        surface={surface}
-      />
-
-      <Pressable
-        onPress={() => void submit()}
-        disabled={busy}
-        accessibilityRole="button"
-        accessibilityLabel={t.cvRecordFunding}
-        accessibilityState={{ disabled: busy }}
-        style={[styles.submit, busy && styles.submitBusy]}
-      >
-        {busy ? (
-          <ActivityIndicator color={BRAND_COLORS.charcoalBlack} />
-        ) : (
-          <>
-            <Ionicons name="lock-closed-outline" size={15} color={BRAND_COLORS.charcoalBlack} />
-            <Text style={styles.submitText}>{t.cvRecordFunding}</Text>
-          </>
-        )}
-      </Pressable>
-
-      {note !== null ? (
-        <Text
-          style={[
-            styles.note,
-            { color: note.kind === 'ok' ? STATUS_COLORS.success : STATUS_COLORS.error },
-          ]}
-        >
-          {note.text}
+        <Text style={[styles.section, { color: surface.textPrimary }]}>{t.cvRecordFunding}</Text>
+        <Text style={[styles.hint, { color: surface.textMuted }]}>
+          Committed is what was agreed. Collected is what has arrived — the engine only spends
+          collected.
         </Text>
-      ) : null}
-    </ScrollView>
+
+        <Field label="Committed (₹)" value={committed} onChange={setCommitted} surface={surface} />
+        <Field
+          label="Collected (₹) — blank = same"
+          value={collected}
+          onChange={setCollected}
+          surface={surface}
+        />
+        <Field
+          label="Reference (invoice / UTR)"
+          value={reference}
+          onChange={setReference}
+          surface={surface}
+        />
+
+        <Pressable
+          onPress={() => void submit()}
+          disabled={busy}
+          accessibilityRole="button"
+          accessibilityLabel={t.cvRecordFunding}
+          accessibilityState={{ disabled: busy }}
+          style={[styles.submit, busy && styles.submitBusy]}
+        >
+          {busy ? (
+            <ActivityIndicator color={BRAND_COLORS.charcoalBlack} />
+          ) : (
+            <>
+              <Ionicons name="lock-closed-outline" size={15} color={BRAND_COLORS.charcoalBlack} />
+              <Text style={styles.submitText}>{t.cvRecordFunding}</Text>
+            </>
+          )}
+        </Pressable>
+
+        {note !== null ? (
+          <Text
+            style={[
+              styles.note,
+              { color: note.kind === 'ok' ? STATUS_COLORS.success : STATUS_COLORS.error },
+            ]}
+          >
+            {note.text}
+          </Text>
+        ) : null}
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -326,6 +351,7 @@ const Field: React.FC<{
 );
 
 const styles = StyleSheet.create({
+  keyboardWrap: { flex: 1 },
   wrap: { padding: SPACING.screenPadding, paddingBottom: SPACING.xl },
   title: { fontSize: 22, fontWeight: '800' },
   sub: { fontSize: 12, marginTop: 4, marginBottom: SPACING.lg },
@@ -335,7 +361,7 @@ const styles = StyleSheet.create({
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   cardName: { flex: 1, fontSize: 14, fontWeight: '800' },
   cardRow: { marginTop: 4 },
-  cardMeta: { fontSize: 11 },
+  cardMeta: { fontSize: 11, ...TABULAR },
   badge: {
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -352,7 +378,7 @@ const styles = StyleSheet.create({
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   progressTrack: { flex: 1, height: 5, borderRadius: 4, overflow: 'hidden' },
   progressFill: { height: 5, borderRadius: 4 },
-  remaining: { fontSize: 11, fontWeight: '700' },
+  remaining: { fontSize: 11, fontWeight: '700', ...TABULAR },
   field: { marginTop: SPACING.sm },
   fieldLabel: { fontSize: 11, fontWeight: '700', marginBottom: 4 },
   input: {
@@ -375,8 +401,6 @@ const styles = StyleSheet.create({
   submitBusy: { opacity: 0.6 },
   submitText: { fontSize: 13, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
   note: { fontSize: 12, fontWeight: '700', marginTop: SPACING.sm },
-  retry: { padding: SPACING.md, borderRadius: RADII.md, backgroundColor: 'rgba(200,30,30,0.10)' },
-  retryText: { fontSize: 12, fontWeight: '700', color: STATUS_COLORS.error },
 });
 
 export default AdminCoinVaultScreen;

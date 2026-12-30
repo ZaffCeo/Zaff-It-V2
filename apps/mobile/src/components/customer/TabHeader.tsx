@@ -33,18 +33,26 @@ export const TabHeader: React.FC<{
   right?: React.ReactNode;
 }> = ({ title, subtitle, mode = 'light', right }) => {
   const surface = mode === 'dark' ? SURFACE_DARK : SURFACE_CREAM;
+  const dark = mode === 'dark';
   return (
     <View
       style={[
         styles.header,
-        { borderBottomColor: surface.border, backgroundColor: surface.background },
+        {
+          borderBottomColor: dark ? surface.border : 'rgba(255, 255, 255, 0.8)',
+          backgroundColor: dark ? surface.background : 'rgba(255, 253, 249, 0.9)',
+        },
       ]}
     >
       <View style={styles.textCol}>
         <Text
           numberOfLines={1}
           accessibilityRole="header"
-          style={[TYPOGRAPHY.headlineLg, styles.title, { color: surface.textPrimary }]}
+          style={[
+            TYPOGRAPHY.headlineLg,
+            styles.title,
+            { color: surface.textPrimary, fontSize: 26, lineHeight: 34, fontWeight: '800' },
+          ]}
         >
           {title}
         </Text>
@@ -67,7 +75,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screenPadding,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: 1,
+    boxShadow: '0px 4px 10px rgba(150, 120, 70, 0.10)',
   },
   textCol: { flex: 1, minWidth: 0 },
   title: { letterSpacing: -0.4 },

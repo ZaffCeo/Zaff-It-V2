@@ -260,10 +260,9 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
           />
         }
       >
-        <ScreenBackChip fallback={backChipFallback} />
-
         {/* Rider Header */}
         <View style={styles.headerCard}>
+          <ScreenBackChip fallback={backChipFallback} />
           <Text style={styles.eyebrow}>{t.rkHeaderEyebrow}</Text>
           <Text style={styles.riderName}>{profile.riderName || 'Rider'}</Text>
           <Text style={styles.riderMeta}>

@@ -43,8 +43,15 @@ import {
   rentalTotalPaise,
   startDateIso,
 } from '@/core/reuse/final/reuseFinal';
+import {
+  canApplyForCertificate,
+  certificateFeePaise,
+  certificateTier,
+  isCertifiableCategory,
+} from '@/core/reuse/final/certificate';
 import { ReuseSellerSheet } from './ReuseSellerSheet';
 import { UgcSafetyBar } from '@/features/ugc/UgcSafetyControls';
+import { ReuseCertAuditSheet } from './ReuseCertAuditSheet';
 import { sheetStyles as styles } from './reuseStyles';
 
 type Props = {
@@ -84,6 +91,8 @@ export const ReuseItemSheet: React.FC<Props> = ({
   const [rentDays, setRentDays] = useState<number>(3);
   const [rentStartOffset, setRentStartOffset] = useState<number>(0);
   const [sellerOpen, setSellerOpen] = useState(false);
+  const [certBusy, setCertBusy] = useState(false);
+  const [auditOpen, setAuditOpen] = useState(false);
 
   useEffect(() => {
     setBusy(false);
@@ -169,6 +178,34 @@ export const ReuseItemSheet: React.FC<Props> = ({
     setReportState(ok ? 'sent' : 'failed');
   };
 
+  const applyCert = async () => {
+    if (!isSupabaseConfigured() || !userId) {
+      onDone(t.reuseSignIn);
+      return;
+    }
+    const elig = canApplyForCertificate(listing, userId);
+    if (!elig.ok) {
+      if (elig.reason === 'not_electronics') onDone(t.reuseCertFailed);
+      else if (elig.reason === 'already_certified') onDone(t.reuseCertBadge);
+      else onDone(t.reuseSignIn);
+      return;
+    }
+    const valuePaise = listing.price_paise ?? listing.rent_per_day_paise ?? 0;
+    const result = await withBusy(setCertBusy, async () =>
+      supabase.rpc('reuse_request_certificate', {
+        p_listing_id: listing.id,
+        p_value_paise: valuePaise,
+      }),
+    );
+    const data =
+      result.ok && !result.value.error ? (result.value.data as { ok?: boolean } | null) : null;
+    if (!result.ok || result.value.error || !data?.ok) {
+      onDone(t.reuseCertFailed);
+      return;
+    }
+    onDone(t.reuseCertRequested);
+  };
+
   const send = async (
     amountPaise: number,
     kind: 'offer' | 'reserve',
@@ -250,6 +287,12 @@ export const ReuseItemSheet: React.FC<Props> = ({
                 <View style={styles.trustPill}>
                   <Ionicons name="home" size={12} color={WARM.surface} />
                   <Text style={styles.trustText}>{t.reuseBadgeDoorstep}</Text>
+                </View>
+              ) : null}
+              {listing.certified ? (
+                <View style={styles.trustPill}>
+                  <Ionicons name="shield-checkmark" size={12} color={WARM.surface} />
+                  <Text style={styles.trustText}>{t.reuseCertTested}</Text>
                 </View>
               ) : null}
             </View>
@@ -423,7 +466,7 @@ export const ReuseItemSheet: React.FC<Props> = ({
               <Text style={styles.chatButtonText}>{t.reuseChatStart}</Text>
             </Pressable>
 
-            {userId && listing.seller_id !== userId ? (
+            {listing.seller_id !== userId ? (
               <Pressable
                 onPress={() => setSellerOpen(true)}
                 accessibilityRole="button"
@@ -432,6 +475,53 @@ export const ReuseItemSheet: React.FC<Props> = ({
               >
                 <Ionicons name="person-circle-outline" size={20} color={WARM.cta} />
                 <Text style={styles.sellerLinkText}>{t.reuseSellerView}</Text>
+                <Ionicons name="chevron-forward" size={16} color={WARM.muted} />
+              </Pressable>
+            ) : null}
+
+            {userId &&
+            listing.seller_id === userId &&
+            isCertifiableCategory(listing.category_slug) &&
+            !listing.certified ? (
+              <>
+                <Text style={styles.certTitle}>{t.reuseCertApplyTitle}</Text>
+                <Text style={styles.certBody}>{t.reuseCertApplyBody}</Text>
+                <Text style={styles.certFee}>
+                  {certificateTier(listing.price_paise ?? listing.rent_per_day_paise) === 'low'
+                    ? t.reuseCertFeeLow
+                    : t.reuseCertFeeHigh}
+                </Text>
+                <Pressable
+                  disabled={certBusy}
+                  accessibilityState={{ disabled: certBusy, busy: certBusy }}
+                  onPress={() => void applyCert()}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.reuseCertGet}
+                  style={styles.primaryButton}
+                >
+                  <Ionicons name="shield-checkmark-outline" size={18} color={WARM.surface} />
+                  <Text style={styles.primaryText}>{t.reuseCertGet}</Text>
+                  <Text style={styles.primaryAmount}>
+                    {formatINR(
+                      certificateFeePaise(listing.price_paise ?? listing.rent_per_day_paise),
+                      {
+                        trimZeros: true,
+                      },
+                    )}
+                  </Text>
+                </Pressable>
+              </>
+            ) : null}
+
+            {listing.certified ? (
+              <Pressable
+                onPress={() => setAuditOpen(true)}
+                accessibilityRole="button"
+                accessibilityLabel={t.reuseCertViewAudit}
+                style={styles.sellerLink}
+              >
+                <Ionicons name="document-text-outline" size={20} color={WARM.cta} />
+                <Text style={styles.sellerLinkText}>{t.reuseCertViewAudit}</Text>
                 <Ionicons name="chevron-forward" size={16} color={WARM.muted} />
               </Pressable>
             ) : null}
@@ -544,6 +634,11 @@ export const ReuseItemSheet: React.FC<Props> = ({
           setSellerOpen(false);
           onPick?.(next);
         }}
+      />
+      <ReuseCertAuditSheet
+        visible={auditOpen}
+        listingId={listing.id}
+        onClose={() => setAuditOpen(false)}
       />
     </Modal>
   );

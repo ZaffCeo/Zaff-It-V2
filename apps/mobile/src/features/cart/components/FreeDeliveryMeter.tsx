@@ -23,7 +23,6 @@ import { formatPaise, useAppStore } from '@/store/useAppStore';
 import {
   APP_THEME,
   BRAND_FAMILY,
-  CARD,
   INK,
   NUMERIC,
   RADII,
@@ -31,7 +30,7 @@ import {
   SPRING,
   TYPE_FLOOR,
 } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
+import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 import { DELIVERY_RULE } from '@zaff-it/shared/pricing/deliveryFee';
 import { deliveryGoal } from '@zaff-it/shared/pricing/deliveryGoal';
 
@@ -163,11 +162,10 @@ export const FreeDeliveryMeter: React.FC<FreeDeliveryMeterProps> = ({
 const styles = StyleSheet.create({
   card: {
     borderRadius: CARD_RADIUS,
-    borderWidth: CARD.flat.borderWidth,
     paddingHorizontal: SPACING.md + 2,
     paddingVertical: SPACING.md,
     gap: SPACING.sm,
-    ...CARD_SHADOW,
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   headRow: {
     flexDirection: 'row',

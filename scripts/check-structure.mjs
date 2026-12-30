@@ -167,7 +167,7 @@ const SCREEN_LINE_BUDGET = {
   // 1111 -> 1117: the OTP boxes' screen-reader labels now go through
   // `translateTemplate`, which costs one import and one hook in a file that has
   // none to spare. Extraction is still the rule; this records the 6 lines.
-  'screens/customer/auth/LoginOtpScreen.tsx': 954,
+  'screens/customer/auth/LoginOtpScreen.tsx': 973, // dev-only preview messaging for founder test number
 
   // A2: 859 -> 790; card + filter strip extracted to real files, paging added
   // inside the reclaimed room. round 61: 790 -> 824, Prettier re-wrap.
@@ -192,7 +192,7 @@ const SCREEN_LINE_BUDGET = {
   // funnel card could land without the board growing (see `AdminFunnelCard` note).
   'screens/admin/AdminOpsBoardScreen.tsx': 609,
   'screens/rider/RiderTasksScreen.tsx': 652,
-  'screens/merchant/MerchantOrdersScreen.tsx': 637,
+  'screens/merchant/MerchantOrdersScreen.tsx': 462, // 2026-12-26: order card extracted to features/merchant/components/MerchantOrderCard.tsx (637 -> 462)
   'screens/customer/discovery/StoreDetailScreen.tsx': 631,
   'screens/rider/RiderDeliveryOtpScreen.tsx': 631,
   'screens/customer/orders/OrderTrackingSections.tsx': 607,
@@ -333,7 +333,7 @@ const HEX_BUDGET = {
    * `rgba()` of the shell's own ink. Budget 3 so a fourth colour has to be argued
    * for rather than typed.
    */
-  'core/cart/pill/pillTheme.ts': 2,
+  'core/cart/pill/pillTheme.ts': 1,
   /*
    * The smart search system's palette, in one file per surface.
    *
@@ -423,6 +423,8 @@ const HEX_BUDGET = {
    * shades were deleted rather than left as a second palette to choose from.
    */
   'core/navigation/docks/dockTheme.ts': 3,
+  'components/zaff/ZaffHubTheme.ts': 34,
+  'components/zaff/PartnerOnboardingTheme.ts': 17,
   'core/navigation/docks/StaffDock.tsx': 2,
   'features/catalogue/categoryTiles.ts': 3,
   'features/home/components/HomeHeader.tsx': 0, // the store card's status colours moved to STATUS_COLORS // Zaff Fresh + Makrana cards moved out; see docs
@@ -434,12 +436,9 @@ const HEX_BUDGET = {
    * argued for rather than added.
    */
   'screens/customer/explore/exploreHubStyles.ts': 1,
-  'features/home/homeStyles.ts': 1, // pass 13: 69 dead style keys removed (10 -> 1 literal)
-  'screens/admin/AdminApprovalsScreen.tsx': 24,
-  'screens/admin/adminApprovalsStyles.ts': 4,
-  'screens/admin/CatalogReviewScreen.tsx': 2,
+  'features/home/homeStyles.ts': 0, // pass 13: 69 dead style keys removed (10 -> 1 literal); glass toast moved its last literal into Morphism.tsx (1 -> 0)
   'screens/customer/account/AccountComplianceScreen.tsx': 1, // round 43: the hero's literal moved out with IdentityHero
-  'screens/customer/account/InviteScreen.tsx': 2,
+  'screens/customer/account/PartnerTheme.ts': 4,
   'screens/customer/account/VipConciergeScreen.tsx': 6,
   'screens/customer/account/WalletScreen.tsx': 7,
   'screens/customer/account/walletStyles.ts': 2,
@@ -544,6 +543,7 @@ const I18N_BUDGET = {
    * while the copy came back.
    */
   'screens/customer/account/PartnerSection.tsx': 0,
+  'components/zaff/PartnerOnboardingSheet.tsx': 1,
 
   // `post({ type: 'failed', description: 'Checkout failed to start: ' + e.message })`
   // — the one string inside the Razorpay checkout *webview's* inline HTML. It never

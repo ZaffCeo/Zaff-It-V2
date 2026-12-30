@@ -8,7 +8,13 @@
  * See docs/CODE_STRUCTURE.md.
  */
 import { StyleSheet } from 'react-native';
-import { BRAND_FAMILY, BRAND_COLORS, RADII, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_FAMILY,
+  BRAND_COLORS,
+  RADII,
+  TOUCH_TARGETS,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   screen: { flex: 1 },

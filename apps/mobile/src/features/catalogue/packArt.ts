@@ -41,6 +41,17 @@ const SOURCES: Record<string, PackImageSource> = {
   packKinley: require('../../../assets/catalogue-drinks/kinley-1l.webp'),
   packFreshAtta: require('../../../assets/catalogue/fresh-atta-pouch.webp'),
   packFreshMilk: require('../../../assets/catalogue/fresh-milk-bottle.webp'),
+
+  packDettolSoap: require('../../../assets/catalogue/dettol-original-soap-125g.webp'),
+  packMakranaBread: require('../../../assets/catalogue/makrana-bakery-milk-bread-400g.webp'),
+  packReshaSaunf: require('../../../assets/catalogue/resha-saunf-pack.webp'),
+  packReshaBurqa: require('../../../assets/catalogue/resha-black-embroidered-burqa.webp'),
+  packReshaAbaya: require('../../../assets/catalogue/resha-emerald-abaya.webp'),
+  packReshaNaqab: require('../../../assets/catalogue/resha-silk-naqab.webp'),
+  packReshaEthnic: require('../../../assets/catalogue/resha-festive-ethnic-suit.webp'),
+  packReshaNoor: require('../../../assets/catalogue/resha-noor-cream-30g.webp'),
+  packReshaSoapSingle: require('../../../assets/catalogue/resha-handmade-soap-single.webp'),
+  packReshaSoap4Pack: require('../../../assets/catalogue/resha-handmade-soap-4-pack.webp'),
 };
 
 /** The bundled pack shot for a product name, or `null` when there is none. */

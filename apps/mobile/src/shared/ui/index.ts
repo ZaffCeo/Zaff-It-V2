@@ -1,3 +1,5 @@
+export { AddToCartPill, ADD_PILL_METRICS } from './AddToCartPill';
+export type { AddToCartPillProps } from './AddToCartPill';
 /**
  * The UI kit's public surface.
  *
@@ -64,7 +66,20 @@ export type { ConfirmSheetProps } from './ConfirmSheet';
 // ── Motion & Glass primitives ───────────────────────────────────────────────
 // Entrance / press animations that are not tied to a visual style. Kept in their
 // own file because screens use them without wanting the kit's look and feel.
-export { PopInView, BouncePress } from './HomeMotion';
+export { PopInView, BouncePress, LiftPress } from './HomeMotion';
+
+// ── Material depth ──────────────────────────────────────────────────────────
+// Glass and soft-UI surfaces, shared so the whole app has one definition of
+// each material (see Morphism.tsx for why the blur is web-only).
+export {
+  GlassPanel,
+  SoftPanel,
+  GLASS_PALETTE,
+  SOFT_SHADOW,
+  glassBlurStyle,
+  glassPathBlurStyle,
+} from './Morphism';
+export type { GlassPanelProps, SoftPanelProps, GlassTone } from './Morphism';
 export { SectionReveal } from './SectionReveal';
 export {
   webGlassStyle,

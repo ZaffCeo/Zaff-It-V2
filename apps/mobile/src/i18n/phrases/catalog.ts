@@ -515,6 +515,11 @@ export const PHRASE_TEMPLATES: Record<string, UiTranslation> = {
     mwr: 'प्रायोजित: {x0}. {x1}',
   },
   'Switch to {x0}': { hi: '{x0} पर जाएँ', 'hi-Latn': '{x0} par jaayein', mwr: '{x0} पर जावो' },
+  'View basket {x0}': {
+    hi: 'बास्केट देखें {x0}',
+    'hi-Latn': 'Basket dekhein {x0}',
+    mwr: 'बास्केट देखो {x0}',
+  },
   'View invoice for {x0}': {
     hi: '{x0} का बिल देखें',
     'hi-Latn': '{x0} ka bill dekhein',
@@ -588,4 +593,39 @@ export const PHRASE_TEMPLATES: Record<string, UiTranslation> = {
   Arriving: { hi: 'पहुँच रहे हैं', 'hi-Latn': 'Pahunch rahe hain', mwr: 'पूग रिया' },
   '~{minutes} min': { hi: '~{minutes} मिनट', 'hi-Latn': '~{minutes} min', mwr: '~{minutes} मिनट' },
   '{km} km': { hi: '{km} किमी', 'hi-Latn': '{km} km', mwr: '{km} किमी' },
+  'Best sellers today': {
+    hi: 'आज के बेस्ट सेलर',
+    'hi-Latn': 'Aaj ke best sellers',
+    mwr: 'आज रा बेस्ट सेलर',
+  },
+  'Free pickup + delivery': {
+    hi: 'मुफ़्त पिकअप + डिलीवरी',
+    'hi-Latn': 'Muft pickup + delivery',
+    mwr: 'मुफ़्त पिकअप + डिलीवरी',
+  },
+  'No active order to track right now.': {
+    hi: 'अभी ट्रैक करने के लिए कोई चालू ऑर्डर नहीं है।',
+    'hi-Latn': 'Abhi track karne ke liye koi chalu order nahi hai.',
+    mwr: 'हाले ट्रैक करबा खातर कोई चालू ऑर्डर कोनी।',
+  },
+  'No minimum': {
+    hi: 'कोई न्यूनतम सीमा नहीं',
+    'hi-Latn': 'Koi minimum limit nahi',
+    mwr: 'कोई कम सूं कम हद कोनी',
+  },
+  'Piece-wise billing': {
+    hi: 'हर कपड़े के हिसाब से बिल',
+    'hi-Latn': 'Piece ke hisaab se billing',
+    mwr: 'हर कपड़ा रा हिसाब सूं बिल',
+  },
+  'Track Live': {
+    hi: 'लाइव ट्रैक करें',
+    'hi-Latn': 'Live track karein',
+    mwr: 'लाइव ट्रैक करो',
+  },
+  'Track Live {x0}': {
+    hi: '{x0} को लाइव ट्रैक करें',
+    'hi-Latn': '{x0} ko live track karein',
+    mwr: '{x0} नै लाइव ट्रैक करो',
+  },
 };

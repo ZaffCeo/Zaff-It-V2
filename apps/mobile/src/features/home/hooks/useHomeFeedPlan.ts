@@ -81,7 +81,9 @@ export function useHomeFeedPlan({
       buildFeedPlan(products, {
         banners: Math.min(banners, MAX_BANNERS),
         sponsored: Math.min(sponsored, MAX_SPONSORED),
-        editorial: 1,
+        /* 0: the mid-feed category strip repeated the Shop By Category grid at
+           the top of the screen. Removed as a duplicate. */
+        editorial: 0,
         includeAskZaffy: products.length > 0 && includeAskZaffy,
         // A filtered feed is finite: the customer asked for one category, so the
         // end card is true there even while the unfiltered feed has more pages.

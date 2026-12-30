@@ -30,6 +30,31 @@ export type PillStatus =
   /** Nothing is in flight, but the basket cannot be checked out as it stands. */
   | 'blocked';
 
+/**
+ * The glyph the status disc shows, which must agree with the words beside it.
+ *
+ * Measured on the export: the disc painted a **green tick** while the status line
+ * read "Checking…", because the disc's base style was the verified ink and only
+ * `blocked` / `offline` overrode it. A tick is the pill's claim that the server
+ * has priced this basket; on a basket whose quote is still in flight it is a
+ * claim the pill cannot make, in colour rather than words.
+ */
+export function pillStatusGlyph(
+  status: PillStatus,
+): 'checkmark' | 'time-outline' | 'cloud-offline-outline' | 'alert' {
+  switch (status) {
+    case 'verified':
+      return 'checkmark';
+    case 'offline':
+      return 'cloud-offline-outline';
+    case 'blocked':
+      return 'alert';
+    case 'syncing':
+    default:
+      return 'time-outline';
+  }
+}
+
 /** The six dictionary keys the pill reads. */
 export interface PillCopyDictionary {
   itemsInCart: string;
@@ -44,6 +69,10 @@ export interface PillCopyDictionary {
   cartPillFreeDelivery: string;
   /** Contains `{amount}`: "Add ₹40 for free delivery". */
   cartPillAddForFree: string;
+  /** Contains `{amount}`: "Add ₹120 for minimum order". */
+  cartPillMinShort: string;
+  /** "Tap to review basket". */
+  cartPillReview: string;
   /** Accessibility label for the CTA. */
   a11yOpenBasket: string;
 }
@@ -87,6 +116,16 @@ export function buildPillLabels(input: {
    * must keep saying it is offline.
    */
   freeDelivery?: { unlocked: boolean; remainingLabel?: string };
+  /**
+   * How far the basket is from the shop's minimum order, already formatted.
+   *
+   * `blocked` used to print "Checking prices…", which is a *wait* message for a
+   * state that needs the customer to *do* something: the dot next to it was
+   * already the warning ink, so the colour said "attention" and the words said
+   * "hold on". Below the minimum the shortfall is known and worth naming; any
+   * other block (a closed shop, an invalid line) gets "Tap to review basket".
+   */
+  minShortfallLabel?: string;
 }): PillLabels {
   const { copy, itemCount, totalLabel } = input;
   const unavailable = Math.max(0, Math.trunc(input.unavailableCount ?? 0));
@@ -118,8 +157,11 @@ export function buildPillLabels(input: {
         break;
       case 'blocked':
         /* Nothing is wrong with the network and nothing is unavailable — the
-           basket is short of the shop's minimum, or a line is invalid. */
-        statusLabel = copy.cartPillSyncing;
+           basket is short of the shop's minimum, a line is invalid, or the shop
+           is shut. Never "checking": nothing is in flight. */
+        statusLabel = input.minShortfallLabel
+          ? copy.cartPillMinShort.replace('{amount}', input.minShortfallLabel)
+          : copy.cartPillReview;
         break;
       case 'syncing':
       default:

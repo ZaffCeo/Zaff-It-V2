@@ -18,6 +18,23 @@
  *
  * Run with: npm run test:component
  */
+/*
+ * The header's capsules are glass now, and `@/shared/ui` is the only permitted
+ * entry point — importing it pulls in the motion kit, whose Reanimated Jest
+ * mock resolves a worklets native module that does not exist under node (same
+ * harness problem documented in feed-shapes.rntl.test.tsx). The glass is a
+ * plain container here; the bar's behaviour stays real.
+ */
+jest.mock('@/shared/ui', () => {
+  const mockReact = jest.requireActual('react');
+  const mockNative = jest.requireActual('react-native');
+  const container =
+    (name: string) =>
+    ({ children, ...rest }: { children?: unknown; [key: string]: unknown }) =>
+      mockReact.createElement(mockNative.View, { testID: name, ...rest }, children);
+  return { GlassPanel: container('GlassPanel') };
+});
+
 import { render, userEvent } from '@testing-library/react-native';
 
 import { AddressBar } from '@/features/home/components/header/AddressBar';

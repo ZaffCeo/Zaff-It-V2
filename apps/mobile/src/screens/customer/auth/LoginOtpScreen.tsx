@@ -11,21 +11,19 @@
  *  - 'supabase'= Supabase native SMS (EXPO_PUBLIC_DEMO_OTP=false + gateway)
  */
 import { log } from '../../../core/logging/logger.ts';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   useWindowDimensions,
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { useKeyboardHeight } from '@/core/platform/useKeyboardHeight';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { useNavigation } from '@react-navigation/native';
 
@@ -51,7 +49,7 @@ import {
   otpLengthForChannel,
 } from '@/core/auth/otpSlots';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
-import { GOLD, GOLD_DEEP, INK, INK_SOFT } from './authPalette';
+import { GOLD_DEEP, INK, INK_SOFT } from './authPalette';
 import {
   PhoneIcon,
   MailIcon,
@@ -66,11 +64,12 @@ import {
   CheckCircleIcon,
 } from './loginIcons';
 import { LoginTrustFooter } from './LoginTrustFooter';
+import { LoginBottomWave, LoginSmsFallbackCard } from './LoginOtpFallbackExtras';
 import { friendlyPasskeyError } from '@/features/customer/hooks/passkeyErrors';
 import { styles } from './loginStyles';
 import { LoginHero } from './LoginHero';
+import { DEV_PREVIEW_CODE, isDevPreviewPhone, shouldSkipDevPreviewSms } from './devPreviewAuth';
 import { configErrorMessage, humanizeError } from '@/core/errors/userFacingErrors';
-import { brandAlpha } from '@zaff-it/shared/tokens';
 
 type Step = 'options' | 'phone' | 'otp';
 
@@ -108,6 +107,16 @@ export const LoginOtpScreen: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [phoneFocused, setPhoneFocused] = useState(false);
   const [emailFocused, setEmailFocused] = useState(false);
+  const fixInput = useCallback((n: any) => {
+    if (n && typeof n.setAttribute === 'function')
+      try {
+        n.style.minWidth = '0';
+        n.style.width = '100%';
+        n.setAttribute('size', '1');
+      } catch {
+        /* native */
+      }
+  }, []);
   // Email fallback. India's DLT registration gates SMS delivery by weeks, so a
   // launch that can ONLY do phone OTP has a hard dependency on paperwork
   // finishing. Supabase's email OTP is already enabled on the project and needs
@@ -144,6 +153,8 @@ export const LoginOtpScreen: React.FC = () => {
 
   const normalizedPhone = `+91${phoneDigits.replace(/\D/g, '').slice(0, 10)}`;
   const isPhoneValid = phoneDigits.replace(/\D/g, '').length === 10;
+  // Dev-only preview: the founder test number skips SMS entirely.
+  const isDevPreview = __DEV__ && channel === 'phone' && isDevPreviewPhone(normalizedPhone);
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -208,6 +219,15 @@ export const LoginOtpScreen: React.FC = () => {
       return;
     }
 
+    // Dev-only preview: skip SMS delivery for the founder test number.
+    if (shouldSkipDevPreviewSms(normalizedPhone)) {
+      setOtpSlots(Array<string>(otpLen).fill(''));
+      lastSubmittedRef.current = null;
+      setStep('otp');
+      return;
+    }
+
+    // One path: Supabase native SMS (the only auth provider).
     if (!isSupabaseConfigured()) {
       setErrorMsg(configErrorMessage('Sign-in', 'EXPO_PUBLIC_SUPABASE_URL'));
       return;
@@ -242,6 +262,17 @@ export const LoginOtpScreen: React.FC = () => {
     if (channel === 'email' && !email.trim()) {
       setErrorMsg(t.authEnterEmailAgainErr);
       setStep('phone');
+      return;
+    }
+
+    // Dev-only preview sign-in for the founder's test number.
+    if (
+      __DEV__ &&
+      channel === 'phone' &&
+      isDevPreviewPhone(normalizedPhone) &&
+      code === DEV_PREVIEW_CODE
+    ) {
+      completeSignIn('dev-preview-customer', normalizedPhone, 'customer');
       return;
     }
 
@@ -411,7 +442,7 @@ export const LoginOtpScreen: React.FC = () => {
   // space is scarce. Never below 0.34 — the mascot must stay recognisable.
   // Landscape gets its own layout (hero and form side by side) rather than an
   // ever-smaller stacked one, so the hero does not need to shrink much.
-  const heroScale = isVeryShort ? 0.34 : isShort ? 0.62 : isLandscape ? 0.95 : 1;
+  const heroScale = isVeryShort ? 0.3 : isShort ? 0.5 : isLandscape ? 0.95 : 1;
 
   const mascotWidth = isLandscape
     ? Math.min(150, height * 0.34)
@@ -425,7 +456,7 @@ export const LoginOtpScreen: React.FC = () => {
   const heroRailWidth = Math.min(300, Math.round(width * 0.32));
   // Vertical padding around the form: trim it on short screens so the OTP row
   // and the verify button both land above the fold.
-  const shellPad = isVeryShort ? 8 : isShort ? 12 : 18;
+  const shellPad = isVeryShort ? 4 : isShort ? 8 : 18;
 
   // Fit all 6 (SMS) or 8 (Email) boxes cleanly inside the card on any phone width.
   const otpLayout = computeOtpBoxLayout(width, otpLen);
@@ -520,7 +551,9 @@ export const LoginOtpScreen: React.FC = () => {
                   {step === 'options'
                     ? t.loginSignInMakrana
                     : step === 'otp'
-                      ? `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
+                      ? isDevPreview
+                        ? 'Enter the test code to sign in'
+                        : `${t.loginHeroOtpA} ${channel === 'email' ? email.trim() : `+91 ${phoneDigits}`}`
                       : channel === 'email'
                         ? t.loginEnterEmail
                         : t.loginHeroSubPhone}
@@ -720,6 +753,7 @@ export const LoginOtpScreen: React.FC = () => {
                         </Text>
                         <View style={styles.countryDivider} />
                         <TextInput
+                          ref={fixInput}
                           value={phoneDigits}
                           onChangeText={(txt) =>
                             setPhoneDigits(txt.replace(/\D/g, '').slice(0, 10))
@@ -735,7 +769,11 @@ export const LoginOtpScreen: React.FC = () => {
                           style={styles.input}
                           accessibilityLabel={t.phoneLabel}
                         />
-                        {phoneDigits.length === 10 ? <CheckCircleIcon /> : null}
+                        {phoneDigits.length === 10 ? (
+                          <View style={{ width: 20, height: 20 }}>
+                            <CheckCircleIcon />
+                          </View>
+                        ) : null}
                       </View>
                     )}
 
@@ -823,34 +861,30 @@ export const LoginOtpScreen: React.FC = () => {
                       />
                     )}
 
-                    <View style={styles.resendRow}>
-                      <Pressable
-                        onPress={handleSendOtp}
-                        disabled={loading || resendIn > 0}
-                        accessibilityState={{ disabled: loading || resendIn > 0 }}
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          resendIn > 0
-                            ? `Resend OTP available in ${resendIn} seconds`
-                            : 'Resend OTP'
-                        }
-                        style={styles.resendBtn}
-                      >
-                        <RefreshIcon color={resendIn > 0 ? INK_SOFT : GOLD_DEEP} />
-                        <Text style={[styles.resendText, resendIn > 0 && { color: INK_SOFT }]}>
-                          {resendIn > 0 ? `${t.resendOtpBtn} · ${resendIn}s` : t.resendOtpBtn}
-                        </Text>
-                      </Pressable>
-                    </View>
-
-                    {__DEV__ && channel === 'phone' ? (
-                      <View style={styles.noSmsCard}>
-                        <Text style={styles.noSmsTitle}>SMS not received?</Text>
-                        <Text style={styles.noSmsBody}>
-                          SMS delivery is disabled in dev — test numbers verify locally or try email
-                          OTP.
-                        </Text>
+                    {!isDevPreview ? (
+                      <View style={styles.resendRow}>
+                        <Pressable
+                          onPress={handleSendOtp}
+                          disabled={loading || resendIn > 0}
+                          accessibilityState={{ disabled: loading || resendIn > 0 }}
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            resendIn > 0
+                              ? `Resend OTP available in ${resendIn} seconds`
+                              : 'Resend OTP'
+                          }
+                          style={styles.resendBtn}
+                        >
+                          <RefreshIcon color={resendIn > 0 ? INK_SOFT : GOLD_DEEP} />
+                          <Text style={[styles.resendText, resendIn > 0 && { color: INK_SOFT }]}>
+                            {resendIn > 0 ? `${t.resendOtpBtn} · ${resendIn}s` : t.resendOtpBtn}
+                          </Text>
+                        </Pressable>
                       </View>
+                    ) : null}
+
+                    {channel === 'phone' ? (
+                      <LoginSmsFallbackCard isDevPreview={isDevPreview} />
                     ) : null}
                   </View>
                 ) : null}
@@ -858,19 +892,7 @@ export const LoginOtpScreen: React.FC = () => {
                 <LoginTrustFooter />
               </View>
 
-              {/* ── Bottom gold wave ───────────────────────────────── */}
-              <View style={styles.bottomWaveWrap} pointerEvents="none">
-                <LinearGradient
-                  colors={[brandAlpha(0.1), brandAlpha(0.3)]}
-                  style={StyleSheet.absoluteFill}
-                />
-                <Svg width="100%" height={72} viewBox="0 0 375 72" preserveAspectRatio="none">
-                  <Path
-                    d="M0,30 C80,2 150,58 235,44 C300,33 340,10 375,22 L375,72 L0,72 Z"
-                    fill={GOLD}
-                  />
-                </Svg>
-              </View>
+              <LoginBottomWave />
 
               <Pressable
                 onPress={handleBack}

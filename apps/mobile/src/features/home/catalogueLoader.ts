@@ -28,6 +28,7 @@
  */
 
 import { parseDietary, type CatalogueProduct } from '@zaff-it/shared/types';
+import { isRecommendationStoreId } from './recommended.ts';
 
 /** The slice of the Supabase client this module needs — keeps it mockable. */
 export interface CatalogueClient {
@@ -139,15 +140,20 @@ export interface LoadOptions {
    * Where the shelves come from.
    *
    *  - `'master'` — the catalogue ZAFF-IT sells itself (`get_master_catalogue`).
-   *    This is the pilot: there are no seller shelves yet, and a store-driven
-   *    feed is capped at 30 SKUs per shop, so the app could only ever show the
-   *    first ninety SKUs we wrote no matter how many hundred the catalogue holds.
-   *  - `'store'`  — the per-shop merge described below. Still the correct model
-   *    once sellers list their own stock, and the default so nothing that has
-   *    not been migrated to master changes behaviour.
+   *  - `'store'`  — the per-shop merge described below (no master catalogue).
+   *  - `'market'` — the home feed once sellers onboard: the master catalogue
+   *    (sold by the house store) plus every active seller store's listings,
+   *    merged so one product is one card carrying the best offer's real store
+   *    id. Home uses this via `HOME_FEED_SOURCE`.
    */
-  source?: 'master' | 'store';
+  source?: 'master' | 'store' | 'market';
 }
+
+/** What the home screen and its paging hook both ask for — keep them equal. */
+export const HOME_FEED_SOURCE = 'market' as const;
+
+/** How many seller stores the marketplace feed reads in one page. */
+export const MARKET_STORE_LIMIT = 50;
 
 /** What the feed says the shop is, when the shop is us. */
 const MASTER_STORE = {
@@ -203,11 +209,20 @@ export async function loadCatalogue(
 ): Promise<CatalogueResult | typeof ABORTED> {
   const {
     isCancelled = () => false,
-    storeLimit = 5,
+    storeLimit,
     limit = HOME_PAGE_SIZE,
     offset = 0,
     source = 'store',
   } = options;
+
+  if (source === 'market') {
+    return loadMarketCatalogue(client, {
+      isCancelled,
+      storeLimit: storeLimit ?? MARKET_STORE_LIMIT,
+      limit,
+      offset,
+    });
+  }
 
   /*
    * ── The master catalogue is the pilot's shelf ──────────────────────────────
@@ -246,7 +261,7 @@ export async function loadCatalogue(
     .from('stores')
     .select('id, name, is_open, prep_time_minutes, min_order_paise')
     .eq('is_active', true)
-    .limit(storeLimit);
+    .limit(storeLimit ?? 5);
 
   if (isCancelled()) return ABORTED;
   if (storesError) return { kind: 'error', ...describeFailure(storesError.message) };
@@ -361,6 +376,103 @@ export async function loadCatalogue(
      * already on screen (`useCataloguePaging` filters by loaded ids), so a repeat
      * costs a request, not a duplicate card.
      */
+    nextOffset: failures === 0 ? offset + limit : offset,
+  };
+}
+
+/**
+ * The marketplace home feed: master catalogue + active seller listings.
+ *
+ * `get_master_catalogue` is ZAFF-IT's own shelf (the house store sells it since
+ * 258). A seller's products live in that seller's `store_products` and are read
+ * with `get_store_catalogue(store.id)`, so every seller row carries the seller's
+ * real store id. The house store is skipped in the per-store loop — the master
+ * call already covers its shelf — and demo stores are skipped too.
+ *
+ * One product sold by two shops is one card: `beats` picks the offer, and the
+ * card carries the winner's store id, which is the store the cart and checkout
+ * then quote. Master rows carry the house store id from the RPC since 258; if a
+ * row has none yet the placeholder stays, and 258 must be applied before sellers
+ * go live.
+ */
+async function loadMarketCatalogue(
+  client: CatalogueClient,
+  opts: { isCancelled: () => boolean; storeLimit: number; limit: number; offset: number },
+): Promise<CatalogueResult | typeof ABORTED> {
+  const { isCancelled, storeLimit, limit, offset } = opts;
+  let failures = 0;
+  let lastErrorMessage: string | null = null;
+
+  const masterRes = await client.rpc('get_master_catalogue', {
+    p_category_id: null,
+    p_search: null,
+    p_limit: limit,
+    p_offset: offset,
+  });
+  if (isCancelled()) return ABORTED;
+  const masterRows = masterRes.error ? [] : mapCatalogueRows(masterRes.data, MASTER_STORE);
+  if (masterRes.error) {
+    failures += 1;
+    lastErrorMessage = masterRes.error.message;
+  }
+
+  type MarketStore = StoreRow & { is_house?: boolean; is_demo?: boolean };
+  const { data: storesData, error: storesError } = await client
+    .from('stores')
+    .select('id, name, is_open, prep_time_minutes, min_order_paise, is_house, is_demo')
+    .eq('is_active', true)
+    .order('id')
+    .limit(storeLimit);
+  if (isCancelled()) return ABORTED;
+  if (storesError) {
+    failures += 1;
+    lastErrorMessage = storesError.message;
+  }
+  const sellerStores = ((storesData ?? []) as MarketStore[]).filter(
+    (store) => store.is_house !== true && store.is_demo !== true,
+  );
+
+  const sellerRows: CatalogueProduct[] = [];
+  let sellerFullPage = false;
+  for (const store of sellerStores) {
+    const { data, error } = await client.rpc('get_store_catalogue', {
+      p_store_id: store.id,
+      p_category_id: null,
+      p_search: null,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (isCancelled()) return ABORTED;
+    if (error) {
+      failures += 1;
+      lastErrorMessage = error.message;
+      continue;
+    }
+    const rows = mapCatalogueRows(data, store);
+    if (rows.length >= limit) sellerFullPage = true;
+    sellerRows.push(...rows);
+  }
+
+  if (masterRows.length === 0 && sellerRows.length === 0 && failures > 0) {
+    return { kind: 'error', ...describeFailure(lastErrorMessage ?? 'all-sources-failed') };
+  }
+
+  const best = new Map<string, CatalogueProduct>();
+  for (const product of [...masterRows, ...sellerRows]) {
+    const existing = best.get(product.product_id);
+    if (!existing || beats(product, existing)) best.set(product.product_id, product);
+  }
+  const products = [...best.values()].sort(freshFirst);
+  if (products.length === 0 && offset === 0) return { kind: 'empty', reason: 'no-items' };
+
+  return {
+    kind: 'ready',
+    products,
+    storeName:
+      sellerStores.length === 0
+        ? MASTER_STORE.name
+        : `${sellerStores.length + 1} stores in Makrana`,
+    hasMore: failures > 0 || masterRows.length >= limit || sellerFullPage,
     nextOffset: failures === 0 ? offset + limit : offset,
   };
 }
@@ -536,46 +648,59 @@ export function mapCatalogueRows(
 ): CatalogueProduct[] {
   const rows = Array.isArray(rpcData) ? (rpcData as Array<Record<string, unknown>>) : [];
 
-  return rows.map((row) => ({
-    product_id: String(row.product_id),
-    store_id: primaryStore.id,
-    store_name: primaryStore.name,
-    name: String(row.name),
+  return rows.map((row) => {
     /*
-     * Empty when the RPC could not resolve a category, NOT `'Groceries'`.
-     *
-     * The old default was a quiet lie with a visible consequence: a product whose
-     * `categories` row is missing was labelled `Groceries`, which is not produce,
-     * not dairy, not breakfast — so `buildFreshRail` skipped it and every
-     * category rail on Home silently lost rows. The founder saw an empty Zaff
-     * Fresh rail with thirteen photographs sitting unused in the bundle.
-     *
-     * The contract is now honest: `''` means "the catalogue does not say", and the
-     * rails fall back to the product *name* (which is what `isMorningProduct` and
-     * `freshMatch` already do) instead of trusting a category we invented.
+     * A row may name the store that sells it (get_master_catalogue returns the
+     * house store since 258). Use that real id; the synthetic master placeholder
+     * and non-UUID fallback ids must never reach cart-preview or checkout.
      */
-    category_name: typeof row.category_name === 'string' ? row.category_name : '',
-    mrp_paise: toPaise(row.mrp_paise),
-    selling_price_paise: toPaise(row.selling_price_paise),
-    available_to_sell: toCount(row.available_to_sell),
-    unit_label: String(row.unit_label ?? '1 unit'),
-    // Zaff Kwick promise (founder rule) — live stores carry prep time, not ETA
-    // columns; render the 25-30 window when the store has none.
-    eta_min_minutes: primaryStore.eta_min_minutes ?? prepEta(primaryStore).min,
-    eta_max_minutes: primaryStore.eta_max_minutes ?? prepEta(primaryStore).max,
-    image_url: typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
-    /*
-     * Both RPCs have returned `brand` since 007 (store shelf) and 173 (master
-     * shelf) — the client simply never read it, so thirty tiles of Tata, Amul and
-     * Britannia rendered without the word that tells them apart. Empty, padded or
-     * non-string values become `null`; the card draws nothing rather than a blank
-     * eyebrow.
-     */
-    brand: typeof row.brand === 'string' && row.brand.trim() ? row.brand.trim() : null,
-    /* The RPCs do not carry `dietary` yet (see `dietLookup.ts`): read it when a
-     * future revision adds the column, otherwise `null` means "no mark". */
-    dietary: parseDietary(row.dietary),
-  }));
+    const rowStoreId = isRecommendationStoreId(row.store_id) ? row.store_id : null;
+    const rowStoreName =
+      rowStoreId !== null && typeof row.store_name === 'string' && row.store_name.trim()
+        ? row.store_name.trim()
+        : primaryStore.name;
+    return {
+      product_id: String(row.product_id),
+      store_id: rowStoreId ?? primaryStore.id,
+      store_name: rowStoreName,
+      name: String(row.name),
+      /*
+       * Empty when the RPC could not resolve a category, NOT `'Groceries'`.
+       *
+       * The old default was a quiet lie with a visible consequence: a product whose
+       * `categories` row is missing was labelled `Groceries`, which is not produce,
+       * not dairy, not breakfast — so `buildFreshRail` skipped it and every
+       * category rail on Home silently lost rows. The founder saw an empty Zaff
+       * Fresh rail with thirteen photographs sitting unused in the bundle.
+       *
+       * The contract is now honest: `''` means "the catalogue does not say", and the
+       * rails fall back to the product *name* (which is what `isMorningProduct` and
+       * `freshMatch` already do) instead of trusting a category we invented.
+       */
+      category_name: typeof row.category_name === 'string' ? row.category_name : '',
+      mrp_paise: toPaise(row.mrp_paise),
+      selling_price_paise: toPaise(row.selling_price_paise),
+      available_to_sell: toCount(row.available_to_sell),
+      unit_label: String(row.unit_label ?? '1 unit'),
+      // Zaff Kwick promise (founder rule) — live stores carry prep time, not ETA
+      // columns; render the 25-30 window when the store has none.
+      eta_min_minutes: primaryStore.eta_min_minutes ?? prepEta(primaryStore).min,
+      eta_max_minutes: primaryStore.eta_max_minutes ?? prepEta(primaryStore).max,
+      image_url:
+        typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
+      /*
+       * Both RPCs have returned `brand` since 007 (store shelf) and 173 (master
+       * shelf) — the client simply never read it, so thirty tiles of Tata, Amul and
+       * Britannia rendered without the word that tells them apart. Empty, padded or
+       * non-string values become `null`; the card draws nothing rather than a blank
+       * eyebrow.
+       */
+      brand: typeof row.brand === 'string' && row.brand.trim() ? row.brand.trim() : null,
+      /* The RPCs do not carry `dietary` yet (see `dietLookup.ts`): read it when a
+       * future revision adds the column, otherwise `null` means "no mark". */
+      dietary: parseDietary(row.dietary),
+    };
+  });
 }
 
 /** `true` when the loader gave up because a newer load started. */

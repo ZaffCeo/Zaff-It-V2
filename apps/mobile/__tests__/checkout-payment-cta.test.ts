@@ -35,8 +35,6 @@ const REQUIRED_PAYMENT_KEYS = [
   'payWalletsMeta',
   'payCardEmi',
   'payCardsMeta',
-  'payLater',
-  'payLaterSoon',
   'payNetBanking',
   'payBanksMeta',
   'paySheetVpaLabel',

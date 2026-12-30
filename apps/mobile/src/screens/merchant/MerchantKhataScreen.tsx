@@ -17,8 +17,10 @@ import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
+import { ScreenBackChip } from '@/components/Chrome';
+import { APP_VARIANT } from '@/core/config/variant';
+import Ionicons from '@expo/vector-icons/Ionicons';
 
 import {
   brandAlpha,
@@ -30,9 +32,6 @@ import {
   SURFACE_LIGHT,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-
-import { APP_VARIANT } from '@/core/config/variant';
-import { ScreenBackChip } from '@/components/Chrome';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
@@ -214,6 +213,17 @@ export const MerchantKhataScreen: React.FC = () => {
         />
       ) : null}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
+        <ScreenBackChip
+          fallback={() => {
+            if (APP_VARIANT === 'seller') {
+              navigation.navigate('MerchantDashboard');
+            } else {
+              useAppStore.getState().setActivePersona('customer');
+              useAppStore.getState().setRole('customer');
+              navigation.getParent()?.navigate('HomeTab');
+            }
+          }}
+        />
         <View style={styles.headerRow}>
           <Ionicons name="book" size={18} color={SURFACE_DARK.brandOnDark} />
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{headerTitle}</Text>
@@ -413,7 +423,12 @@ export const MerchantKhataScreen: React.FC = () => {
                         <Text
                           style={[
                             styles.ledgerAmount,
-                            { color: s.net_amount_paise < 0 ? STATUS_COLORS.errorBright : surface.textPrimary },
+                            {
+                              color:
+                                s.net_amount_paise < 0
+                                  ? STATUS_COLORS.errorBright
+                                  : surface.textPrimary,
+                            },
                           ]}
                         >
                           {formatPaise(s.net_amount_paise)}

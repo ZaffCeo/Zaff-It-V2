@@ -84,7 +84,12 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qtyText: { ...TYPOGRAPHY.labelLg, minWidth: 22, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  qtyText: {
+    ...TYPOGRAPHY.labelLg,
+    minWidth: 22,
+    textAlign: 'center',
+    fontVariant: ['tabular-nums'],
+  },
   slotRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

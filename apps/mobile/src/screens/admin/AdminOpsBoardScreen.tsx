@@ -109,7 +109,6 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
 }) => {
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);
-  const setRole = useAppStore((s) => s.setRole);
   const [loadState, setLoadState] = useState<AdminLoadState>(initialState);
   const [exceptions, setExceptions] = useState<OrderExceptionItem[]>(initialExceptions);
   const [severityFilter, setSeverityFilter] = useState<'all' | ExceptionSeverity>('all');
@@ -253,10 +252,10 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
           />
         }
       >
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
         <View style={styles.topHeader}>
+          <ScreenBackChip fallback={() => useAppStore.getState().setAdminPreviewCustomer(true)} />
           <Pressable
-            onPress={() => setRole('customer')}
+            onPress={() => useAppStore.getState().setAdminPreviewCustomer(true)}
             accessibilityRole="button"
             accessibilityLabel={t.opsExitConsoleA11y}
             style={styles.exitConsoleBtn}

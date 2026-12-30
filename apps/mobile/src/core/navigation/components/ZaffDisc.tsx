@@ -35,6 +35,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
 import { MOTION } from '@zaff-it/shared/tokens';
 import { ZaffDiscMark } from './ZaffDiscMark';
+import { ZAFF_DISC_COLORS as DC } from '@/components/zaff/ZaffHubTheme';
 import { DISC_RIM, DISC_SIZE } from '../notchGeometry';
 import {
   DISC_SPECULAR_GOLD,
@@ -65,6 +66,8 @@ const DISC_GRADIENT_STOPS = [0, 0.52, 1] as const;
 const DISC_INK = INK_ON_GOLD;
 
 export interface ZaffDiscProps {
+  /** Whether the Zaff Hub is currently open (morphs disc to close state). */
+  hubOpen?: boolean;
   /** Whether the route this disc opens is currently focused. */
   focused: boolean;
   /**
@@ -88,6 +91,7 @@ export interface ZaffDiscProps {
 }
 
 export function ZaffDisc({
+  hubOpen = false,
   focused,
   tone = 'gold',
   onPress,
@@ -146,6 +150,23 @@ export function ZaffDisc({
 
   const translateY = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -2] });
 
+  const [hubProgress] = React.useState(() => new Animated.Value(hubOpen ? 1 : 0));
+  React.useEffect(() => {
+    Animated.timing(hubProgress, {
+      toValue: hubOpen ? 1 : 0,
+      duration: 180,
+      useNativeDriver: true,
+    }).start();
+  }, [hubOpen, hubProgress]);
+  const goldOpacity = hubProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
+  const goldScale = hubProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.7] });
+  const closedOpacity = hubProgress.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
+  const closedScale = hubProgress.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
+  const closedRotate = hubProgress.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['-45deg', '0deg'],
+  });
+
   /* The warm variant: dark gradient, gold ring and gold mark. */
   const gradient = tone === 'ink' ? INK_GRADIENT : DISC_GRADIENT;
   const ringColor = tone === 'ink' ? GOLD : PEARL_RING;
@@ -153,29 +174,31 @@ export function ZaffDisc({
 
   return (
     <Animated.View style={{ transform: [{ translateY }, { scale: press }] }}>
-      <Pressable
-        testID="dock-disc"
-        onPress={handlePress}
-        onLongPress={onLongPress}
-        onPressIn={handlePressIn}
-        onPressOut={handlePressOut}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityState={focused ? { selected: true } : {}}
-        // The disc is the largest target in the bar; a little horizontal slop
-        // makes it forgiving without stealing taps from its neighbours.
-        hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-        style={[styles.disc, { borderColor: ringColor }]}
+      <Animated.View
+        style={{ opacity: goldOpacity, transform: [{ scale: goldScale }] }}
+        pointerEvents={hubOpen ? 'none' : 'auto'}
       >
-        <LinearGradient
-          colors={[...gradient]}
-          locations={[...DISC_GRADIENT_STOPS]}
-          start={{ x: 0.15, y: 0 }}
-          end={{ x: 0.9, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
+        <Pressable
+          testID="dock-disc"
+          onPress={handlePress}
+          onLongPress={onLongPress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityState={focused ? { selected: true } : {}}
+          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+          style={[styles.disc, { borderColor: ringColor }]}
+        >
+          <LinearGradient
+            colors={[...gradient]}
+            locations={[...DISC_GRADIENT_STOPS]}
+            start={{ x: 0.15, y: 0 }}
+            end={{ x: 0.9, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
 
-        {/*
+          {/*
           The specular highlight.
 
           A crisp band across the top third rather than a soft sweep: on a 62dp
@@ -183,26 +206,56 @@ export function ZaffDisc({
           catching light, which is what "3D sculpted" means here. The old sweep
           covered half the face at 0.42 and made the gold look foggy.
         */}
-        <LinearGradient
-          /*
-           * Specular band, per material — see `DISC_SPECULAR_*` in `dockTheme`.
-           * At the gold strength the ink button lifts to a mid green-grey and
-           * stops reading as the dark object the brief asks for.
-           */
-          colors={[...(tone === 'ink' ? DISC_SPECULAR_INK : DISC_SPECULAR_GOLD)]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 0.45 }}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
+          <LinearGradient
+            /*
+             * Specular band, per material — see `DISC_SPECULAR_*` in `dockTheme`.
+             * At the gold strength the ink button lifts to a mid green-grey and
+             * stops reading as the dark object the brief asks for.
+             */
+            colors={[...(tone === 'ink' ? DISC_SPECULAR_INK : DISC_SPECULAR_GOLD)]}
+            start={{ x: 0.5, y: 0 }}
+            end={{ x: 0.5, y: 0.45 }}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
 
-        <View style={styles.content} pointerEvents="none">
-          <ZaffDiscMark size={24} color={markColor} />
-          <Text style={styles.wordmark} allowFontScaling={false}>
-            ZAFF
-          </Text>
-        </View>
-      </Pressable>
+          <View style={styles.content} pointerEvents="none">
+            <ZaffDiscMark size={24} color={markColor} />
+            <Text style={styles.wordmark} allowFontScaling={false}>
+              ZAFF
+            </Text>
+          </View>
+        </Pressable>
+      </Animated.View>
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            alignItems: 'center',
+            justifyContent: 'center',
+            opacity: closedOpacity,
+            transform: [{ scale: closedScale }, { rotate: closedRotate }],
+          },
+        ]}
+        pointerEvents={hubOpen ? 'auto' : 'none'}
+      >
+        <Pressable
+          testID="dock-disc"
+          onPress={() => {
+            onPressFeedback?.();
+            onPress();
+          }}
+          onLongPress={onLongPress}
+          onPressIn={handlePressIn}
+          onPressOut={handlePressOut}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+          style={styles.discClosed}
+        >
+          <Text style={styles.closeIcon}>×</Text>
+        </Pressable>
+      </Animated.View>
     </Animated.View>
   );
 }
@@ -234,6 +287,27 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.32,
     shadowRadius: 20,
     elevation: 10,
+  },
+  discClosed: {
+    width: DISC_SIZE,
+    height: DISC_SIZE,
+    borderRadius: DISC_SIZE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: DC.closedBg,
+    borderWidth: 1.5,
+    borderColor: DC.closedBorder,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  closeIcon: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: DC.closedIcon,
+    lineHeight: 32,
   },
   content: {
     alignItems: 'center',

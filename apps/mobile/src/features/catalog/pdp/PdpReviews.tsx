@@ -101,7 +101,11 @@ export const PdpReviews: React.FC<Props> = ({
                 <Text style={styles.verified}>{verifiedLabel}</Text>
               </View>
               {reportIdx === index ? (
-                <UgcSafetyBar surface="product_review" targetRefId={`${index}:${line.author}`} compact />
+                <UgcSafetyBar
+                  surface="product_review"
+                  targetRefId={`${index}:${line.author}`}
+                  compact
+                />
               ) : null}
             </View>
           ))}

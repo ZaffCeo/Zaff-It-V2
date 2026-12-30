@@ -39,6 +39,7 @@
 import React, { useState } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
+import { AddToCartPill } from '@/shared/ui';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -187,16 +188,11 @@ const BuyAgainPill: React.FC<{
           </Pressable>
         </View>
       ) : (
-        <Pressable
-          onPress={() => onAdd(item)}
-          accessibilityRole="button"
+        <AddToCartPill
+          label={addLabel}
           accessibilityLabel={translateTemplate('Add {x0}', language, { x0: item.name })}
-          hitSlop={6}
-          style={({ pressed }) => [styles.addBtn, pressed && styles.addPressed]}
-        >
-          <Ionicons name="add" size={14} color={BRAND_COLORS.goldInkDeep} />
-          <Text style={styles.addText}>{addLabel}</Text>
-        </Pressable>
+          onPress={() => onAdd(item)}
+        />
       )}
     </View>
   );
@@ -213,11 +209,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADII.lg,
     paddingLeft: 5,
     paddingRight: 7,
     height: 58,
+    /* Soft-UI raised pill — the same material as the new home shelves. */
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   art: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
   artImage: { width: 42, height: 42 },

@@ -151,8 +151,7 @@ const hi: PolicyUiCopy = {
   loginPrivacyLink: 'गोपनीयता नीति',
   legalViewOnlineBtn: 'ऑनलाइन पेज खोलें',
   legalOpenLinkError: 'अभी ब्राउज़र लिंक नहीं खुल सका।',
-  deleteAccountActiveOrderError:
-    'खाता हटाने से पहले कृपया चल रहे ऑर्डर या डिलीवरी पूरी होने दें।',
+  deleteAccountActiveOrderError: 'खाता हटाने से पहले कृपया चल रहे ऑर्डर या डिलीवरी पूरी होने दें।',
   deleteAccountFallbackError: 'अभी खाता हटाया नहीं जा सका। कृपया फिर प्रयास करें।',
   deleteAccountDoneTitle: 'खाता हटा दिया गया',
   deleteAccountDoneBody:
@@ -167,8 +166,7 @@ const hi: PolicyUiCopy = {
   partnerDataSafetyLink: 'डेटा व खाता सुरक्षा',
   partnerSupportLink: 'सहायता व शिकायत डेस्क',
   partnerDeleteAccountBtn: 'पार्टनर खाता हटाएं',
-  partnerDeleteAccountHint:
-    'जुड़ी दुकानें बंद करता है, सेव जानकारी हटाता है और तुरंत साइन आउट करता है।',
+  partnerDeleteAccountHint: 'जुड़ी दुकानें बंद करता है, सेव जानकारी हटाता है और तुरंत साइन आउट करता है।',
   partnerDeleteTitle: 'अपना ZAFF-IT खाता हटाएं?',
   partnerDeleteConfirmBtn: 'हां, खाता हटाएं',
   permContinueBtn: 'जारी रखें',
@@ -180,18 +178,15 @@ const hi: PolicyUiCopy = {
   permLocationRiderBody:
     'ड्यूटी शिफ्ट और ऑर्डर डिलीवरी के दौरान ग्राहक व संचालन टीम को सही रास्ता दिखाने के लिए ZAFF-IT Rider लोकेशन उपयोग करता है।',
   permCameraTitle: 'कैमरा अनुमति आवश्यक है',
-  permCameraBody:
-    'ZAFF-IT कैमरा केवल तब उपयोग करता है जब आप पर्ची स्कैन, बारकोड या वेरिफिकेशन फ़ोटो लेते हैं।',
+  permCameraBody: 'ZAFF-IT कैमरा केवल तब उपयोग करता है जब आप पर्ची स्कैन, बारकोड या वेरिफिकेशन फ़ोटो लेते हैं।',
   permLibraryTitle: 'फ़ोटो चयन सूचना',
-  permLibraryBody:
-    'ZAFF-IT केवल वही फ़ोटो देखता है जिन्हें आप लिस्टिंग, पर्चे या दस्तावेज़ में जोड़ने के लिए चुनते हैं।',
+  permLibraryBody: 'ZAFF-IT केवल वही फ़ोटो देखता है जिन्हें आप लिस्टिंग, पर्चे या दस्तावेज़ में जोड़ने के लिए चुनते हैं।',
   ugcReportUserBtn: 'दुरुपयोग रिपोर्ट करें',
   ugcBlockUserBtn: 'यूज़र ब्लॉक करें',
   ugcUnblockUserBtn: 'यूज़र अनब्लॉक करें',
   ugcBlockedBanner: 'आपने इस सदस्य को ब्लॉक किया है। उनकी चैट और लिस्टिंग अब छिपी रहेंगी।',
   ugcBlockConfirmTitle: 'इस सदस्य को ब्लॉक करें?',
-  ugcBlockConfirmBody:
-    'इस डिवाइस पर आपको इस सदस्य की कोई लिस्टिंग या चैट संदेश नहीं दिखेंगे।',
+  ugcBlockConfirmBody: 'इस डिवाइस पर आपको इस सदस्य की कोई लिस्टिंग या चैट संदेश नहीं दिखेंगे।',
   ugcBlockSuccessTitle: 'सदस्य ब्लॉक हो गया',
   ugcBlockSuccessBody: 'उनकी लिस्टिंग और चैट अब छिपा दी गई हैं।',
   ugcReportTitle: 'सामग्री या सुरक्षा शिकायत दर्ज करें',
@@ -261,8 +256,7 @@ const hiLatn: PolicyUiCopy = {
   ugcBlockedBanner:
     'Aapne is member ko block kar diya hai. Unki chat aur listings aapko nahi dikhengi.',
   ugcBlockConfirmTitle: 'Is member ko block karein?',
-  ugcBlockConfirmBody:
-    'Is device par aapko is member ki listings aur chat messages nahi dikhengi.',
+  ugcBlockConfirmBody: 'Is device par aapko is member ki listings aur chat messages nahi dikhengi.',
   ugcBlockSuccessTitle: 'Member block ho gaya',
   ugcBlockSuccessBody: 'Unki listings aur messages ab hide kar diye gaye hain.',
   ugcReportTitle: 'Content ya safety shikayat bhejein',
@@ -292,12 +286,10 @@ const mwr: PolicyUiCopy = {
   loginPrivacyLink: 'निजता नीति',
   legalViewOnlineBtn: 'ऑनलाइन पेज खोलो',
   legalOpenLinkError: 'अबार ब्राउज़र लिंक नीं खुल सक्यो।',
-  deleteAccountActiveOrderError:
-    'खातो हटावण सूं पैला चाल रया ऑर्डर या डिलीवरी पूरी होवण दो।',
+  deleteAccountActiveOrderError: 'खातो हटावण सूं पैला चाल रया ऑर्डर या डिलीवरी पूरी होवण दो।',
   deleteAccountFallbackError: 'अबार खातो नीं हट सक्यो। फेर कोशिश करो।',
   deleteAccountDoneTitle: 'खातो हटा दियो गयो',
-  deleteAccountDoneBody:
-    'थारी प्रोफ़ाइल री जानकारी साफ कर दी गी है अर टैक्स रिकॉर्ड गुमनाम कर दिया गया।',
+  deleteAccountDoneBody: 'थारी प्रोफ़ाइल री जानकारी साफ कर दी गी है अर टैक्स रिकॉर्ड गुमनाम कर दिया गया।',
   deleteAccountSummaryBody:
     'DPDP नियम 2023: सेव पता, सेशन अर दुकान रो स्टेटस झटपट हट जावै। पुराना ऑर्डर रा हिसाब गुमनाम ("Deleted User") रूप में रहवै। यो वापस नीं हो सकै।',
   deletingProgress: 'हटायो जा रह्यो है…',
@@ -308,8 +300,7 @@ const mwr: PolicyUiCopy = {
   partnerDataSafetyLink: 'डेटा अर खातो सुरक्षा',
   partnerSupportLink: 'सहायता अर शिकायत डेस्क',
   partnerDeleteAccountBtn: 'पार्टनर खातो हटाओ',
-  partnerDeleteAccountHint:
-    'जुड़ी दुकानां बंद करै, सेव जानकारी हटावै अर झटपट साइन आउट करै।',
+  partnerDeleteAccountHint: 'जुड़ी दुकानां बंद करै, सेव जानकारी हटावै अर झटपट साइन आउट करै।',
   partnerDeleteTitle: 'थारो ZAFF-IT खातो हटावो?',
   partnerDeleteConfirmBtn: 'हां, खातो हटाओ',
   permContinueBtn: 'आगे बढ़ो',
@@ -321,18 +312,15 @@ const mwr: PolicyUiCopy = {
   permLocationRiderBody:
     'ड्यूटी शिफ्ट अर डिलीवरी रै टाइम ग्राहक नै सही रास्तो दिखावण खातर ZAFF-IT Rider लोकेशन उपयोग करै।',
   permCameraTitle: 'कैमरा मंजूरी चाहिजै',
-  permCameraBody:
-    'ZAFF-IT कैमरा सिरफ जद काम लेवै जद थां पर्ची, बारकोड या वेरिफिकेशन फ़ोटो खींचो।',
+  permCameraBody: 'ZAFF-IT कैमरा सिरफ जद काम लेवै जद थां पर्ची, बारकोड या वेरिफिकेशन फ़ोटो खींचो।',
   permLibraryTitle: 'फ़ोटो चुनण री सूचना',
-  permLibraryBody:
-    'ZAFF-IT सिरफ वेई फ़ोटो लेवै जिणनै थां लिस्टिंग, पर्चे या कागजां में लगावण खातर चुनो।',
+  permLibraryBody: 'ZAFF-IT सिरफ वेई फ़ोटो लेवै जिणनै थां लिस्टिंग, पर्चे या कागजां में लगावण खातर चुनो।',
   ugcReportUserBtn: 'शिकायत दर्ज करो',
   ugcBlockUserBtn: 'सदस्य नै ब्लॉक करो',
   ugcUnblockUserBtn: 'अणब्लॉक करो',
   ugcBlockedBanner: 'थां इण सदस्य नै ब्लॉक कर दियो। अब इणकी चैट अर लिस्टिंग नीं दिखसी।',
   ugcBlockConfirmTitle: 'इण सदस्य नै ब्लॉक करो?',
-  ugcBlockConfirmBody:
-    'इण फोन पर अब थांने इण सदस्य री कोई लिस्टिंग या चैट नीं दिखसी।',
+  ugcBlockConfirmBody: 'इण फोन पर अब थांने इण सदस्य री कोई लिस्टिंग या चैट नीं दिखसी।',
   ugcBlockSuccessTitle: 'सदस्य ब्लॉक हो गयो',
   ugcBlockSuccessBody: 'इणकी लिस्टिंग अर संदेश अब छिपा दिया गया।',
   ugcReportTitle: 'सुरक्षा या सामग्री री शिकायत भेजो',
@@ -341,8 +329,7 @@ const mwr: PolicyUiCopy = {
   ugcReportReasonProhibited: 'मना या नकली सामान',
   ugcReportReasonWrongInfo: 'गलत भाव या झूठी जानकारी',
   ugcReportSubmitted: 'शिकायत जांच खातर भेज दी गी है।',
-  ugcGuidelinesNote:
-    'पोस्ट कर थां पक्को करो हो कि फ़ोटो, भाव अर जानकारी ZAFF-IT रा नियमां रै अनुसार है।',
+  ugcGuidelinesNote: 'पोस्ट कर थां पक्को करो हो कि फ़ोटो, भाव अर जानकारी ZAFF-IT रा नियमां रै अनुसार है।',
   medDisclaimerBanner:
     'आपातकालीन मेडिकल सेवा खातर नीं है। डॉक्टर रै पर्चे आली दवाई लाइसेंस वाली फ़ार्मेसी सूं जांच रै बाद ई भेज्या जावै।',
   medRxRequiredTitle: 'शेड्यूल दवाई खातर डॉक्टर रो पर्चो जरूरी है',

@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { build } from 'esbuild';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -47,9 +47,15 @@ await build({
   },
 });
 
-const { loadCatalogue, mapCatalogueRows, wasAborted, beats, offerScore } = (await import(
-  outfile
-)) as typeof import('../src/features/home/catalogueLoader.ts');
+const {
+  loadCatalogue,
+  mapCatalogueRows,
+  wasAborted,
+  beats,
+  offerScore,
+  HOME_FEED_SOURCE,
+  MARKET_STORE_LIMIT,
+} = (await import(outfile)) as typeof import('../src/features/home/catalogueLoader.ts');
 
 const { shouldShowEmptyShelf } = (await import(
   shelfOutfile
@@ -615,6 +621,33 @@ test('master source: one RPC, every card sold by ZAFF-IT itself', async () => {
   assert.equal(result.nextOffset, 1);
 });
 
+test('master source: cards carry the real store that sells them, never the placeholder', async () => {
+  const HOUSE = 'c8c61c83-c84b-4522-a6e4-ddd8361b0137';
+  const c: CatalogueClient = {
+    from: () => {
+      throw new Error('unused');
+    },
+    rpc: async () => ({
+      data: [{ ...ROW, store_id: HOUSE, store_name: 'ZAFF-IT Fresh' }],
+      error: null,
+    }),
+  };
+  const result = await loadCatalogue(c, { source: 'master' });
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.equal(result.products[0].store_id, HOUSE);
+  assert.equal(result.products[0].store_name, 'ZAFF-IT Fresh');
+
+  for (const bad of ['00000000-0000-0000-0000-000000000001', 'str_zaff_fresh_godown']) {
+    const [product] = mapCatalogueRows([{ ...ROW, store_id: bad, store_name: 'Fake' }], {
+      id: 'fallback-store',
+      name: 'ZAFF-IT',
+    });
+    assert.equal(product.store_id, 'fallback-store', `${bad} must never reach checkout`);
+    assert.equal(product.store_name, 'ZAFF-IT');
+  }
+});
+
 test('master source: a full page keeps the feed paging from the same cursor', async () => {
   let seen: Record<string, unknown> = {};
   const rows = Array.from({ length: 30 }, (_, i) => ({ ...ROW, product_id: `p${i}` }));
@@ -663,4 +696,192 @@ test('master source: an RPC failure is an error, never a stale shelf', async () 
   assert.equal(result.kind, 'error');
   if (result.kind !== 'error') return;
   assert.equal(result.reason, 'offline');
+});
+
+// ── The marketplace feed: master catalogue + seller listings ───────────────
+
+const HOUSE = 'c8c61c83-c84b-4522-a6e4-ddd8361b0137';
+const SELLER = '13000000-0000-4000-8000-000000000002';
+
+type MarketStoreRow = StoreRow & { is_house?: boolean; is_demo?: boolean };
+
+function marketClient(opts: {
+  stores?: MarketStoreRow[];
+  master?: { data?: unknown[] | null; error?: { message: string } | null };
+  sellerRpc?: (storeId: string) => {
+    data?: unknown[] | null;
+    error?: { message: string } | null;
+  };
+  log?: string[];
+}) {
+  return {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          order: () => ({
+            limit: async () => ({ data: opts.stores ?? [], error: null }),
+          }),
+        }),
+      }),
+    }),
+    rpc: async (fn: string, params: Record<string, unknown>) => {
+      if (fn === 'get_master_catalogue') {
+        opts.log?.push('master');
+        return opts.master ?? { data: [], error: null };
+      }
+      const storeId = String(params.p_store_id);
+      opts.log?.push(storeId);
+      return opts.sellerRpc?.(storeId) ?? { data: [], error: null };
+    },
+  } satisfies CatalogueClient;
+}
+
+test('market: a seller listing shows on home with the seller real store id', async () => {
+  const log: string[] = [];
+  const result = await loadCatalogue(
+    marketClient({
+      log,
+      stores: [
+        { ...STORE, id: HOUSE, name: 'ZAFF-IT Fresh', is_house: true },
+        { ...STORE, id: SELLER, name: 'ReSha Fashion' },
+        { ...STORE, id: '11111111-1111-4111-8111-111111111111', name: 'Demo', is_demo: true },
+      ],
+      master: {
+        data: [{ ...ROW, product_id: 'master-1', store_id: HOUSE, store_name: 'ZAFF-IT Fresh' }],
+        error: null,
+      },
+      sellerRpc: () => ({
+        data: [
+          { ...ROW, product_id: 'seller-1', name: 'Emerald Abaya', selling_price_paise: 149000 },
+        ],
+        error: null,
+      }),
+    }),
+    { source: 'market' },
+  );
+
+  assert.equal(result.kind, 'ready');
+  if (result.kind !== 'ready') return;
+  assert.deepEqual(log, ['master', SELLER], 'house and demo stores are not read twice');
+  const sellerCard = result.products.find((p) => p.product_id === 'seller-1');
+  assert.ok(sellerCard, 'a seller-only listing reaches the home feed');
+  assert.equal(sellerCard.store_id, SELLER);
+  assert.equal(sellerCard.store_name, 'ReSha Fashion');
+  assert.equal(result.products.find((p) => p.product_id === 'master-1')?.store_id, HOUSE);
+});
+
+test('market: one product sold by two shops is one card with the winning offer store', async () => {
+  const stores = [
+    { ...STORE, id: HOUSE, name: 'ZAFF-IT Fresh', is_house: true },
+    { ...STORE, id: SELLER, name: 'ReSha Fashion' },
+  ];
+  const master = {
+    data: [{ ...ROW, product_id: 'p1', store_id: HOUSE, store_name: 'ZAFF-IT Fresh' }],
+    error: null,
+  };
+  const run = (sellerPrice: number) =>
+    loadCatalogue(
+      marketClient({
+        stores,
+        master,
+        sellerRpc: () => ({
+          data: [{ ...ROW, product_id: 'p1', selling_price_paise: sellerPrice }],
+          error: null,
+        }),
+      }),
+      { source: 'market' },
+    );
+
+  const cheaper = await run(4200);
+  assert.equal(cheaper.kind, 'ready');
+  if (cheaper.kind !== 'ready') return;
+  assert.equal(cheaper.products.length, 1, 'the same product is never two cards');
+  assert.equal(cheaper.products[0].store_id, SELLER, 'the cheaper seller gets the checkout');
+  assert.equal(cheaper.products[0].selling_price_paise, 4200);
+
+  const dearer = await run(4800);
+  assert.equal(dearer.kind, 'ready');
+  if (dearer.kind !== 'ready') return;
+  assert.equal(
+    dearer.products[0].store_id,
+    HOUSE,
+    'the house offer wins when it is the better offer',
+  );
+});
+
+test('market: a seller outage never empties the shelf, every source failing is an error', async () => {
+  const stores = [
+    { ...STORE, id: HOUSE, name: 'ZAFF-IT Fresh', is_house: true },
+    { ...STORE, id: SELLER, name: 'ReSha Fashion' },
+  ];
+  const oneDown = await loadCatalogue(
+    marketClient({
+      stores,
+      master: { data: [{ ...ROW, product_id: 'p1', store_id: HOUSE }], error: null },
+      sellerRpc: () => ({ data: null, error: { message: 'catalogue unavailable' } }),
+    }),
+    { source: 'market' },
+  );
+  assert.equal(oneDown.kind, 'ready');
+  if (oneDown.kind !== 'ready') return;
+  assert.equal(oneDown.products.length, 1);
+
+  const allDown = await loadCatalogue(
+    marketClient({
+      stores,
+      master: { data: null, error: { message: 'Network request failed' } },
+      sellerRpc: () => ({ data: null, error: { message: 'Network request failed' } }),
+    }),
+    { source: 'market' },
+  );
+  assert.equal(allDown.kind, 'error');
+  assert.equal(allDown.kind === 'error' && allDown.reason, 'offline');
+});
+
+test('market: paging follows the same source and repeats the cursor on a failed seller', async () => {
+  const stores = [{ ...STORE, id: SELLER, name: 'ReSha Fashion' }];
+  const fullPage = await loadCatalogue(
+    marketClient({
+      stores,
+      master: { data: [], error: null },
+      sellerRpc: () => ({
+        data: [
+          { ...ROW, product_id: 's1' },
+          { ...ROW, product_id: 's2' },
+        ],
+        error: null,
+      }),
+    }),
+    { source: 'market', limit: 2 },
+  );
+  assert.equal(fullPage.kind, 'ready');
+  if (fullPage.kind !== 'ready') return;
+  assert.equal(fullPage.hasMore, true);
+  assert.equal(fullPage.nextOffset, 2);
+
+  const failedSeller = await loadCatalogue(
+    marketClient({
+      stores,
+      master: { data: [{ ...ROW, product_id: 'p1', store_id: HOUSE }], error: null },
+      sellerRpc: () => ({ data: null, error: { message: 'timeout' } }),
+    }),
+    { source: 'market', limit: 2, offset: 2 },
+  );
+  assert.equal(failedSeller.kind, 'ready');
+  if (failedSeller.kind !== 'ready') return;
+  assert.equal(failedSeller.nextOffset, 2, 'the failed seller window is retried, not skipped');
+  assert.equal(failedSeller.hasMore, true);
+});
+
+test('home and its paging hook ask for the same marketplace source', () => {
+  assert.equal(HOME_FEED_SOURCE, 'market');
+  assert.ok(MARKET_STORE_LIMIT >= 10, 'the seller store cap must leave room for onboarding');
+  for (const rel of [
+    '../src/screens/customer/home/CustomerHomeScreen.tsx',
+    '../src/features/home/hooks/useCataloguePaging.ts',
+  ]) {
+    const text = readFileSync(join(import.meta.dirname, rel), 'utf8');
+    assert.ok(text.includes('source: HOME_FEED_SOURCE'), `${rel} must use HOME_FEED_SOURCE`);
+    assert.ok(!text.includes("source: 'master'"), `${rel} still asks for master only`);
+  }
 });

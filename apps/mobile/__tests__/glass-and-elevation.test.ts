@@ -49,16 +49,16 @@ test('compact home row cards retain explicit 1px border and raised depth shadow'
 
   const compactCard = read('features/home/components/CompactProductCard.tsx');
   assert.match(compactCard, /borderStrong/, 'CompactProductCard perimeter uses borderStrong');
-  assert.match(compactCard, /usePressSpring/, 'CompactProductCard applies tactile press spring');
-  assert.match(compactCard, /<PopInView/, 'CompactProductCard morphs Add/Stepper with PopInView');
+  assert.match(compactCard, /<LiftPress/, 'CompactProductCard applies tactile press spring');
+  assert.match(compactCard, /<AddToCartPill/, 'CompactProductCard morphs Add/Stepper');
 });
 
 test('2-column ProductCard and category tiles carry elevated contrast and press feedback', () => {
   const productCard = read('features/home/components/ProductCard.tsx');
   assert.match(productCard, /borderColor:\s*surface\.borderStrong/);
-  assert.match(productCard, /shadowOpacity:\s*0\.09/);
-  assert.match(productCard, /elevation:\s*4/);
-  assert.match(productCard, /scale:\s*0\.97/);
+  assert.match(productCard, /CARD\.raised/);
+  assert.match(productCard, /CARD_EDGE_TOKENS\.webShadowStrong/);
+  assert.match(productCard, /<LiftPress/);
 
   const categoryStyles = read('features/catalogue/components/categoryGridStyles.ts');
   const cardStart = categoryStyles.indexOf('  card: {');

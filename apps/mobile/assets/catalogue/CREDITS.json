@@ -1,0 +1,347 @@
+{
+  "note": "Provenance for every bundled pack image that packArt.ts requires. Each entry is either an Open Food Facts photo (ODbL / CC BY-SA 3.0, attribution required) or own unbranded art with no third-party packaging. No stock-library previews remain. Enforced by apps/mobile/__tests__/pack-art-credits.test.ts.",
+  "images": [
+    {
+      "file": "catalogue-drinks/bisleri-1l.webp",
+      "sku": "BEV-BISLERI-1L",
+      "product": "Bisleri Mineral Water 1 L",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/coca-cola-750ml.webp",
+      "sku": "BEV-COKE-750",
+      "product": "Coca-Cola 750 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/coke-can-330ml.webp",
+      "sku": "BEV-COKE-CAN",
+      "product": "Coca-Cola Can 330 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/fanta-750ml.webp",
+      "sku": "BEV-FANTA-750",
+      "product": "Fanta Orange 750 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/kinley-1l.webp",
+      "sku": "BEV-KINLEY-1L",
+      "product": "Kinley Drinking Water 1 L",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/maaza-600ml.webp",
+      "sku": "BEV-MAAZA-600",
+      "product": "Maaza Mango 600 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/pepsi-750ml.webp",
+      "sku": "BEV-PEPSI-750",
+      "product": "Pepsi 750 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/pepsi-can-330ml.webp",
+      "sku": "BEV-PEPSI-CAN",
+      "product": "Pepsi Can 330 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/real-juice-1l.webp",
+      "sku": "BEV-REAL-1L",
+      "product": "Real Mixed Fruit Juice 1 L",
+      "source": "Open Food Facts (barcode 4796008920049)",
+      "licence": "ODbL / CC BY-SA 3.0",
+      "author": "Open Food Facts contributors",
+      "url": "https://world.openfoodfacts.org/product/4796008920049"
+    },
+    {
+      "file": "catalogue-drinks/redbull-can-250ml.webp",
+      "sku": "BEV-REDBULL-250",
+      "product": "Red Bull Energy Drink 250 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/sprite-750ml.webp",
+      "sku": "BEV-SPRITE-750",
+      "product": "Sprite 750 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/sprite-can-330ml.webp",
+      "sku": "BEV-SPRITE-CAN",
+      "product": "Sprite Can 330 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/sting-250ml.webp",
+      "sku": "BEV-STING-250",
+      "product": "Sting Energy 250 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/thums-up-750ml.webp",
+      "sku": "BEV-THUMS-750",
+      "product": "Thums Up 750 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue-drinks/tropicana-oj-1l.webp",
+      "sku": "BEV-TROPICANA-1L",
+      "product": "Tropicana Orange Juice 1 L",
+      "source": "Open Food Facts (barcode 8902080013029)",
+      "licence": "ODbL / CC BY-SA 3.0",
+      "author": "Open Food Facts contributors",
+      "url": "https://world.openfoodfacts.org/product/8902080013029"
+    },
+    {
+      "file": "catalogue/amul-gold.webp",
+      "sku": "ZAF-MILK-004",
+      "product": "Amul Gold Full Cream Milk",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/colgate-strong-teeth.webp",
+      "sku": "ZAF-HHD-003",
+      "product": "Colgate Strong Teeth 200 g",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/dettol-original-soap-125g.webp",
+      "sku": "GRO-CARE-002",
+      "product": "Dettol Original Soap 125 g",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/fresh-atta-pouch.webp",
+      "sku": "ZAF-ATA-001",
+      "product": "Zaff Fresh Chakki Atta 5 kg",
+      "source": "Own unbranded art (no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/fresh-milk-bottle.webp",
+      "sku": "ZAF-MILK-001",
+      "product": "Zaff Fresh Milk",
+      "source": "Own unbranded art (no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/harpic-power-plus.webp",
+      "sku": "ZAF-HHD-005",
+      "product": "Harpic Power Plus Toilet Cleaner 500 ml",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/lays-classic-salted.webp",
+      "sku": "ZAF-SNK-004",
+      "product": "Lays Classic Salted Chips",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/madhur-sugar-5kg.webp",
+      "sku": "ZAF-STA-008",
+      "product": "Madhur Refined Sugar 5 kg",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/maggi-8-pack.webp",
+      "sku": "ZAF-SNK-003",
+      "product": "Maggi 2-Minute Masala Noodles 8 Pack",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/makrana-bakery-milk-bread-400g.webp",
+      "sku": "ZAF-BREAD-001",
+      "product": "Makrana Bakery Milk Bread 400 g",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/resha-black-embroidered-burqa.webp",
+      "sku": "RSH-BURQA-001",
+      "product": "Black Embroidered Burqa",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/resha-emerald-abaya.webp",
+      "sku": "RSH-ABAYA-001",
+      "product": "Emerald Abaya",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/resha-festive-ethnic-suit.webp",
+      "sku": "RSH-ETHNIC-001",
+      "product": "Festive Ethnic Suit",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/resha-handmade-soap-4-pack.webp",
+      "sku": "RSH-SOAP-004",
+      "product": "Handmade Soap — Rice Water & Sandal (4 Pack)",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/resha-handmade-soap-single.webp",
+      "sku": "RSH-SOAP-001",
+      "product": "Handmade Soap — Rice Water & Sandal",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/resha-noor-cream-30g.webp",
+      "sku": "RSH-NOOR-001",
+      "product": "ReSha NOOR Daily Radiance Cream",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/resha-saunf-pack.webp",
+      "sku": "RSH-SAUF-010",
+      "product": "Mouth Freshener — Saunf",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/resha-silk-naqab.webp",
+      "sku": "RSH-NAQAB-001",
+      "product": "Silk Naqab",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "catalogue/toor-dal.webp",
+      "sku": "ZAF-STA-004",
+      "product": "Tata Sampann Toor Dal",
+      "source": "Open Food Facts (barcode 8904043926216)",
+      "licence": "ODbL / CC BY-SA 3.0",
+      "author": "Open Food Facts contributors",
+      "url": "https://world.openfoodfacts.org/product/8904043926216"
+    },
+    {
+      "file": "fresh/fortune-sunlite-1l.webp",
+      "sku": "ZAF-OIL-001",
+      "product": "Fortune Sunlite Refined Sunflower Oil",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "fresh/india-gate-rozana-1kg.webp",
+      "sku": "ZAF-STAPLE-002",
+      "product": "India Gate Basmati Rice Rozana",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "fresh/surf-excel-easy-1kg.webp",
+      "sku": "ZAF-HOME-001",
+      "product": "Surf Excel Easy Wash Detergent",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    },
+    {
+      "file": "fresh/tata-salt-1kg.webp",
+      "sku": "ZAF-SALT-001",
+      "product": "Tata Salt Vacuum Evaporated",
+      "source": "Own unbranded art (AI-generated, no third-party packaging)",
+      "licence": "Own work",
+      "author": "Zaff-It",
+      "url": ""
+    }
+  ]
+}

@@ -19,7 +19,6 @@ import { CARD_EDGE_TOKENS, WARM } from '@zaff-it/shared/warm';
 /** The measured ink for a brand fill (white on the leaf, 4.80:1). */
 const ON_BRAND = BRAND_FAMILY.onBrand;
 import {
-  brandAlpha,
   BRAND_COLORS,
   CARD,
   RADII,
@@ -87,9 +86,11 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
     minHeight: 30,
-    paddingLeft: SPACING.sm,
-    paddingRight: SPACING.xs + 2,
+    paddingLeft: SPACING.sm + 2,
+    paddingRight: SPACING.sm,
     borderRadius: RADII.full,
+    backgroundColor: 'rgba(255, 253, 249, 0.92)',
+    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.16), -2px -2px 6px rgba(255, 255, 255, 0.9)',
   },
   seeAllText: {
     fontSize: 12.5,
@@ -226,7 +227,7 @@ export const styles = StyleSheet.create({
   rowSection: { marginTop: SPACING.lg },
   rowBadge: {
     flexShrink: 0,
-    backgroundColor: brandAlpha(0.2),
+    backgroundColor: BRAND_FAMILY.brandSoft,
     borderRadius: 4,
     paddingHorizontal: 6,
     paddingVertical: 2,
@@ -234,7 +235,7 @@ export const styles = StyleSheet.create({
   rowBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: BRAND_COLORS.goldenYellowPressed,
+    color: BRAND_FAMILY.brandInkOnSoft,
     letterSpacing: 0.3,
   },
   /* One source for the rail's geometry: the container has to snap by exactly the
@@ -256,6 +257,7 @@ export const styles = StyleSheet.create({
       ? ({ boxShadow: CARD_EDGE_TOKENS.webShadowStrong } as unknown as ViewStyle)
       : null),
   },
+  rowCardPressed: { opacity: 0.92 },
   rowCardVisual: {
     height: 112,
     borderRadius: RADII.md,
@@ -277,8 +279,13 @@ export const styles = StyleSheet.create({
   rowCardBadgeText: {
     fontSize: 11,
     fontWeight: '900',
-    // measured ink for the brand fill (AA), never charcoal: see palette.why
-    color: ON_BRAND,
+    /*
+     * White, measured: on the offer terracotta white is 4.73:1 and the ink this
+     * used to carry is 3.68:1. The old comment said "measured ink for the brand
+     * fill (AA)" — the fill is terracotta, not brand gold, so the ink was
+     * measured against a colour this badge never uses.
+     */
+    color: BRAND_COLORS.pureWhite,
   },
   rowCardName: {
     fontSize: 13.5,
@@ -341,18 +348,16 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  rowCardAddLabel: {
-    color: ON_BRAND,
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.2,
+    /* Soft-UI, same control light as the grid card's add button. */
+    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 2px 4px rgba(150, 100, 20, 0.28)',
   },
   rowCardStepper: {
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: RADII.full,
     overflow: 'hidden',
+    /* Soft-UI well, same as the grid card's quantity stepper. */
+    boxShadow: 'inset 0 1px 2px rgba(0, 0, 0, 0.32), 0 2px 4px rgba(120, 80, 20, 0.26)',
   },
   rowCardStepBtn: {
     width: 28,
@@ -452,11 +457,8 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     maxWidth: '92%',
-    backgroundColor: '#1A1D20',
-    borderRadius: RADII.full,
     paddingHorizontal: SPACING.md,
     paddingVertical: 9,
-    ...CARD.floating.layers.key,
   },
   homeToastText: {
     flexShrink: 1,
@@ -595,7 +597,7 @@ export const styles = StyleSheet.create({
   parchiParseText: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.goldenYellowPressed,
+    color: BRAND_FAMILY.brandText,
   },
   parchiAddAllBtn: {
     flex: 1,
