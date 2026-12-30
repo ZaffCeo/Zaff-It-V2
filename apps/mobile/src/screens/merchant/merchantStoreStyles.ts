@@ -8,7 +8,7 @@
  * See docs/CODE_STRUCTURE.md.
  */
 import { StyleSheet } from 'react-native';
-import { RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -20,8 +20,8 @@ export const styles = StyleSheet.create({
     paddingBottom: SPACING.xxxl,
   },
   refreshBtn: {
-    width: 44,
-    height: 44,
+    width: TOUCH_TARGETS.minSize,
+    height: TOUCH_TARGETS.minSize,
     borderRadius: RADII.md,
     borderWidth: 1,
     alignItems: 'center',
@@ -107,12 +107,14 @@ export const styles = StyleSheet.create({
   },
   factText: {
     ...TYPOGRAPHY.captionMin,
+    fontVariant: ['tabular-nums'],
   },
   editBtn: {
+    minHeight: TOUCH_TARGETS.minSize,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: RADII.full,
     borderWidth: 1,
@@ -149,6 +151,7 @@ export const styles = StyleSheet.create({
     marginBottom: 4,
   },
   editInput: {
+    minHeight: TOUCH_TARGETS.minSize,
     borderWidth: 1.2,
     borderRadius: RADII.md,
     paddingHorizontal: 12,
@@ -172,6 +175,8 @@ export const styles = StyleSheet.create({
   },
   editCancelBtn: {
     flex: 1,
+    minHeight: TOUCH_TARGETS.recommendedSize,
+    justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 12,
     borderRadius: RADII.full,
@@ -183,6 +188,8 @@ export const styles = StyleSheet.create({
   },
   editSaveBtn: {
     flex: 1,
+    minHeight: TOUCH_TARGETS.recommendedSize,
+    justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 12,
     borderRadius: RADII.full,

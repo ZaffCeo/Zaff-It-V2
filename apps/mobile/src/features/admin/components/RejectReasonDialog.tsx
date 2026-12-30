@@ -25,12 +25,19 @@
  * action is, and disables it, so a second tap cannot produce a second rejection.
  */
 import React from 'react';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  View,
+} from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { styles } from './rejectReasonDialogStyles';
 
 export interface RejectReasonDialogProps {
@@ -64,85 +71,92 @@ export const RejectReasonDialog: React.FC<RejectReasonDialogProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable
-        style={styles.modalBackdrop}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel={t.cancelBtn}
+      <KeyboardAvoidingView
+        style={styles.keyboardWrap}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        {/* The card swallows taps so the scrim below it is not the target; it has
-         * no action of its own, so it must not announce one. */}
         <Pressable
-          style={[
-            styles.modalCard,
-            { backgroundColor: surface.surface1, borderColor: surface.border },
-          ]}
-          onPress={(e) => e.stopPropagation()}
-          accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
+          style={styles.modalBackdrop}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t.cancelBtn}
         >
-          <View style={styles.modalHeader}>
-            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>{title}</Text>
-            <Pressable
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel={t.rjCloseA11y}
-            >
-              <Ionicons name="close" size={22} color={surface.textMuted} />
-            </Pressable>
-          </View>
-
-          <Text style={[styles.modalSub, { color: surface.textMuted }]}>
-            {subject} — wajah applicant ko dikhegi
-          </Text>
-
-          <TextInput
-            value={value}
-            onChangeText={onChangeText}
-            placeholder={placeholder}
-            placeholderTextColor={surface.textMuted}
-            multiline
+          {/* The card swallows taps so the scrim below it is not the target; it has
+           * no action of its own, so it must not announce one. */}
+          <Pressable
             style={[
-              styles.noteInput,
-              {
-                color: surface.textPrimary,
-                borderColor: surface.border,
-                backgroundColor: surface.surface2,
-              },
+              styles.modalCard,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
             ]}
-          />
+            onPress={(e) => e.stopPropagation()}
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>{title}</Text>
+              <Pressable
+                onPress={onClose}
+                hitSlop={TOUCH_TARGETS.hitSlopDefault}
+                accessibilityRole="button"
+                accessibilityLabel={t.rjCloseA11y}
+                style={styles.closeBtn}
+              >
+                <Ionicons name="close" size={22} color={surface.textMuted} />
+              </Pressable>
+            </View>
 
-          {error ? (
-            <Text style={[styles.rejectErr, { color: STATUS_COLORS.errorBright }]}>{error}</Text>
-          ) : null}
+            <Text style={[styles.modalSub, { color: surface.textMuted }]}>
+              {subject} — wajah applicant ko dikhegi
+            </Text>
 
-          <View style={styles.dialogActions}>
-            <Pressable
-              style={[styles.rejectBtn, { borderColor: surface.border }]}
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel={t.rjCancelA11y}
-            >
-              <Text style={[styles.rejectText, { color: surface.textSecondary }]}>Cancel</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.rejectConfirm, busy && { opacity: 0.6 }]}
-              disabled={busy}
-              accessibilityState={{ disabled: busy, busy: busy }}
-              onPress={onConfirm}
-              accessibilityRole="button"
-              accessibilityLabel={t.rjConfirmA11y}
-            >
-              {busy ? (
-                <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
-              ) : (
-                <Text style={styles.rejectConfirmText}>{t.rjConfirmBtn}</Text>
-              )}
-            </Pressable>
-          </View>
+            <TextInput
+              value={value}
+              onChangeText={onChangeText}
+              placeholder={placeholder}
+              placeholderTextColor={surface.textMuted}
+              multiline
+              style={[
+                styles.noteInput,
+                {
+                  color: surface.textPrimary,
+                  borderColor: surface.border,
+                  backgroundColor: surface.surface2,
+                },
+              ]}
+            />
+
+            {error ? (
+              <Text style={[styles.rejectErr, { color: STATUS_COLORS.errorBright }]}>{error}</Text>
+            ) : null}
+
+            <View style={styles.dialogActions}>
+              <Pressable
+                style={[styles.rejectBtn, { borderColor: surface.border }]}
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel={t.rjCancelA11y}
+              >
+                <Text style={[styles.rejectText, { color: surface.textSecondary }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.rejectConfirm, busy && { opacity: 0.6 }]}
+                disabled={busy}
+                accessibilityState={{ disabled: busy, busy: busy }}
+                onPress={onConfirm}
+                accessibilityRole="button"
+                accessibilityLabel={t.rjConfirmA11y}
+              >
+                {busy ? (
+                  <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+                ) : (
+                  <Text style={styles.rejectConfirmText}>{t.rjConfirmBtn}</Text>
+                )}
+              </Pressable>
+            </View>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

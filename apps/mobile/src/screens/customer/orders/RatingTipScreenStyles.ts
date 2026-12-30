@@ -7,8 +7,9 @@
  * the rule is about a big screen not also carrying its padding, so the styles moved
  * verbatim rather than the threshold being raised.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { BRAND_FAMILY, BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { CARD_EDGE_TOKENS, CARD_SHADOW, GLASS_SURFACE, TABULAR } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -19,13 +20,33 @@ export const styles = StyleSheet.create({
     paddingVertical: SPACING.md,
     borderBottomWidth: 1,
     gap: SPACING.sm,
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+        } as unknown as ViewStyle)
+      : null),
   },
-  backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerCenter: { flex: 1 },
   headerTitle: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '800' },
   headerSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 1 },
   scroll: { padding: SPACING.screenPadding, paddingBottom: SPACING.xxl, gap: SPACING.md },
-  card: { borderRadius: RADII.md, borderWidth: 1, padding: SPACING.cardPadding },
+  card: {
+    borderRadius: RADII.md,
+    borderWidth: 1,
+    padding: SPACING.cardPadding,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
+  },
+  storeRowCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
   deliveredRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm },
   deliveredIcon: {
     width: 34,
@@ -73,10 +94,12 @@ export const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '900',
     color: BRAND_COLORS.charcoalBlack,
+    ...TABULAR,
   },
   stepLabel: { fontSize: 11, fontWeight: '900', letterSpacing: 1 },
   stepTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', marginTop: 2 },
-  starsRow: { flexDirection: 'row', gap: 10, marginTop: SPACING.md, justifyContent: 'center' },
+  starsRow: { flexDirection: 'row', gap: 6, marginTop: SPACING.md, justifyContent: 'center' },
+  starBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   quickLabelWrap: {
     alignSelf: 'center',
     backgroundColor: BRAND_COLORS.goldenYellowGlow,
@@ -92,7 +115,12 @@ export const styles = StyleSheet.create({
   },
   sectionQ: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700', marginTop: SPACING.md },
   tagWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: SPACING.sm },
-  tagChip: { borderRadius: RADII.lg, paddingHorizontal: 12, paddingVertical: 7 },
+  tagChip: {
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: RADII.lg,
+    paddingHorizontal: 14,
+  },
   tagText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700' },
   commentInput: {
     borderRadius: RADII.sm,
@@ -136,7 +164,7 @@ export const styles = StyleSheet.create({
     color: BRAND_COLORS.goldSoftStrong,
     letterSpacing: 0.5,
   },
-  tipAmount: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
+  tipAmount: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900', ...TABULAR },
   tipSub: { fontSize: TYPOGRAPHY.bodySm.fontSize, marginTop: 1 },
   customTipRow: {
     flexDirection: 'row',
@@ -145,18 +173,18 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.sm,
     borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    minHeight: 48,
     marginTop: SPACING.md,
   },
-  customTipInput: { flex: 1, fontSize: TYPOGRAPHY.bodyMd.fontSize, padding: 0 },
+  customTipInput: { flex: 1, fontSize: TYPOGRAPHY.bodyMd.fontSize, padding: 0, ...TABULAR },
   customTipUnit: { fontSize: TYPOGRAPHY.bodySm.fontSize },
   settleNoteRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: SPACING.sm },
   settleNote: { fontSize: 11, flex: 1, lineHeight: 15 },
   storeName: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '800' },
   storeQ: { fontSize: 11, marginTop: 1 },
   thumbBtn: {
-    width: 38,
-    height: 38,
+    width: 44,
+    height: 44,
     borderRadius: RADII.sm,
     borderWidth: 1,
     borderColor: 'rgba(128,128,128,0.3)',
@@ -175,14 +203,19 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     borderRadius: RADII.md,
-    paddingVertical: 15,
+    minHeight: 48,
+    paddingHorizontal: SPACING.lg,
   },
   submitText: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '900',
     color: BRAND_COLORS.charcoalBlack,
   },
-  skipBtn: { alignItems: 'center', paddingVertical: 10 },
+  skipBtn: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   skipText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '600' },
   submitError: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
@@ -199,9 +232,11 @@ export const styles = StyleSheet.create({
   },
   errorText: { fontSize: TYPOGRAPHY.bodyMd.fontSize, textAlign: 'center' },
   retryBtn: {
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderRadius: RADII.sm,
     paddingHorizontal: SPACING.xl,
-    paddingVertical: 12,
     marginTop: SPACING.sm,
   },
   doneCoinBadge: {

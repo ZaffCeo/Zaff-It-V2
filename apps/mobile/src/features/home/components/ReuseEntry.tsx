@@ -37,6 +37,7 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { filterListings, sortByDistance, type ReuseListing } from '@/core/reuse/reuseModel';
 import { useNearbyOrigin } from '@/core/location/useNearbyOrigin';
+import { useUserBlocksStore } from '@/features/ugc/userBlocksStore';
 import { REUSE_CARD_GAP, REUSE_CARD_W, styles } from './reuseEntryStyles';
 import { REUSE_GOLD, REUSE_GREEN_BOTTOM, REUSE_GREEN_TOP } from './reuseBandTheme';
 
@@ -256,6 +257,7 @@ const Rail: React.FC<{
 
 export const ReuseRail: React.FC = () => {
   const language = useAppStore((s) => s.language);
+  const blockedUserIds = useUserBlocksStore((s) => s.blockedUserIds);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const t = getTranslation(language);
   const origin = useNearbyOrigin();
@@ -270,21 +272,10 @@ export const ReuseRail: React.FC = () => {
       .order('confirmed_at', { ascending: false })
       .limit(24);
     const rows = (data ?? []) as unknown as ReuseListing[];
-    /* The 48-hour rule, applied at read time as well as by the cron — but now in
-     * JS, so the platform's own demo stock (192, `is_demo`) can be exempt from it.
-     * Demo rows are the sample shelf, not a seller who stopped answering: the seed
-     * went in on 17 Dec and by 19 Dec every card sat outside the window, so the
-     * whole rail silently vanished under the banner. Organic listings keep the
-     * rule exactly as it was; the server-side pause (reuse_pause_stale_listings,
-     * exempted for demos in 208) still runs its own copy.
-     */
     const cutoff = Date.now() - 48 * 3600 * 1000;
     const fresh = rows.filter(
       (row) => row.is_demo === true || new Date(row.confirmed_at ?? 0).getTime() >= cutoff,
     );
-    /* Keep a wider pool than one rail shows: the list is split into "for sale" and
-     * "for rent" below, so a single cap of 8 used to starve whichever half sat
-     * further away. Each rail caps itself instead. */
     setItems(sortByDistance(fresh, origin).slice(0, 20));
   }, [origin]);
 
@@ -292,7 +283,8 @@ export const ReuseRail: React.FC = () => {
     void load();
   }, [load]);
 
-  if (items.length === 0) return null;
+  const visibleItems = items.filter((item) => !blockedUserIds.includes(item.seller_id));
+  if (visibleItems.length === 0) return null;
 
   const priceOf = (listing: ReuseListing) =>
     listing.deal === 'rent' && listing.rent_per_day_paise !== null
@@ -301,8 +293,8 @@ export const ReuseRail: React.FC = () => {
         ? formatINR(listing.price_paise, { trimZeros: true })
         : '';
 
-  const sale = filterListings(items, 'buy').slice(0, RAIL_LIMIT);
-  const rent = filterListings(items, 'rent').slice(0, RAIL_LIMIT);
+  const sale = filterListings(visibleItems, 'buy').slice(0, RAIL_LIMIT);
+  const rent = filterListings(visibleItems, 'rent').slice(0, RAIL_LIMIT);
   const open = (listing: ReuseListing) => navigation.navigate('ReUse', { listingId: listing.id });
 
   /*

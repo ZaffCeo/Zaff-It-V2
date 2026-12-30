@@ -38,6 +38,7 @@ import * as Location from 'expo-location';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAppStore, type MakranaZoneInfo } from '@/store/useAppStore';
 import { isMakranaServiceable, zoneForPoint } from '@/shared/utils/serviceability';
+import { confirmPermissionDisclosure } from '@/shared/utils/permissionDisclosure';
 import type { SavedAddress } from './addressTypes';
 import { formatAddressLabel } from './addressLabel';
 
@@ -172,7 +173,19 @@ export function useSavedAddresses(notice: (message: string) => void): UseSavedAd
   const useGps = useCallback(async () => {
     setUsingGps(true);
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
+      const existing = await Location.getForegroundPermissionsAsync();
+      let permission = existing;
+      if (!existing.granted) {
+        const ok = await confirmPermissionDisclosure(
+          'location_customer',
+          useAppStore.getState().language,
+        );
+        if (!ok) {
+          notice('LOCATION_DENIED');
+          return;
+        }
+        permission = await Location.requestForegroundPermissionsAsync();
+      }
       if (!permission.granted) {
         notice('LOCATION_DENIED');
         return;

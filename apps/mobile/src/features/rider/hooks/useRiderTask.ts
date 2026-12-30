@@ -172,6 +172,7 @@ export type RiderFeed = {
   loading: boolean;
   error: string | null;
   actionError: string | null;
+  clearActionError: () => void;
   reload: () => Promise<void>;
   acceptOffer: (taskId: string) => Promise<boolean>;
   /** A5 — hand the offer back to the pool. Only meaningful before pickup. */
@@ -298,6 +299,7 @@ export function useRiderTask(): RiderFeed {
     loading: feed.loading,
     error: feed.error,
     actionError: feed.actionError,
+    clearActionError: feed.clearActionError,
     reload: feed.reload,
     acceptOffer,
     declineOffer,

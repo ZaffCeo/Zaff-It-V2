@@ -4,18 +4,19 @@
  * The sheet reads four tokens and no component state, so this is a pure move:
  * every value is identical to the block it came from.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 
-import { BRAND_COLORS, BRAND_FAMILY, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import { BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { CARD_EDGE_TOKENS, CARD_SHADOW, GLASS_SURFACE, WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
   filterRow: { marginBottom: SPACING.xs },
   filterScroll: { gap: SPACING.xs, alignItems: 'center', paddingVertical: 2 },
   filterChip: {
+    minHeight: 44,
     paddingHorizontal: SPACING.md,
-    paddingVertical: 7,
+    justifyContent: 'center',
     borderRadius: RADII.full,
     borderWidth: 1,
   },
@@ -39,15 +40,16 @@ export const styles = StyleSheet.create({
     gap: 3,
     backgroundColor: BRAND_COLORS.goldenYellow,
     paddingHorizontal: 12,
-    paddingVertical: 7,
     borderRadius: RADII.md,
     minWidth: 44,
+    minHeight: 44,
     justifyContent: 'center',
   },
   quickAddQty: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     fontWeight: '900',
     color: BRAND_COLORS.charcoalBlack,
+    fontVariant: ['tabular-nums'],
   },
   header: {
     flexDirection: 'row',
@@ -56,8 +58,15 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screenPadding,
     paddingVertical: SPACING.sm,
     borderBottomWidth: 1,
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+        } as unknown as ViewStyle)
+      : null),
   },
-  backBtn: { padding: SPACING.xs },
+  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   searchField: {
     flex: 1,
     flexDirection: 'row',
@@ -66,9 +75,16 @@ export const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingVertical: 10,
     borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.pureWhite, // white bar, golden border, yellow text
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
     borderWidth: 2,
     borderColor: BRAND_COLORS.goldenYellow,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blur,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blur,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   searchInput: {
     flex: 1,
@@ -96,8 +112,8 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minHeight: 44,
     paddingHorizontal: SPACING.md,
-    paddingVertical: 8,
     borderRadius: RADII.full,
     borderWidth: 1,
   },
@@ -158,16 +174,25 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.lg,
     borderWidth: 1,
     marginBottom: SPACING.sm,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   resultBody: { flex: 1, gap: 3 },
   resultName: { fontSize: TYPOGRAPHY.bodyMd.fontSize, fontWeight: '700', lineHeight: 19 },
   storeTap: { flexShrink: 1, alignSelf: 'flex-start' },
   resultStore: { fontSize: TYPOGRAPHY.captionMin.fontSize },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs, marginTop: 2 },
-  resultPrice: { fontSize: TYPOGRAPHY.titleMd.fontSize, fontWeight: '800' },
+  resultPrice: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+  },
   resultMrp: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
     textDecorationLine: 'line-through',
+    fontVariant: ['tabular-nums'],
   },
   offPill: {
     // A discount is an offer, not an action: terracotta everywhere (see
@@ -177,5 +202,5 @@ export const styles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: RADII.sm,
   },
-  offText: { fontSize: 11, fontWeight: '800', color: BRAND_FAMILY.onBrand },
+  offText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.pureWhite },
 });

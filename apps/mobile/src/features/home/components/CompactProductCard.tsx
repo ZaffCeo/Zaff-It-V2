@@ -97,7 +97,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
       depthEdge={RADII.lg}
       contentStyle={[
         styles.rowCard,
-        { backgroundColor: surface.surface1, borderColor: surface.border },
+        { backgroundColor: surface.surface1, borderColor: surface.borderStrong },
       ]}
       pressedContentStyle={styles.rowCardPressed}
     >

@@ -1,6 +1,14 @@
 import React, { useCallback, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -16,6 +24,7 @@ import {
   SPACING,
   SURFACE_CREAM,
 } from '@zaff-it/shared/tokens';
+import { elevatedCardSurface } from '@/shared/ui';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
@@ -98,7 +107,7 @@ export const VipConciergeScreen: React.FC = () => {
     chip: string;
   }> = [
     {
-      icon: 'medical-services',
+      icon: 'medkit-outline',
       title: t.vipRunMeds,
       sub: t.vipRunMedsSub,
       preset: t.vipRunMedsPreset,
@@ -122,7 +131,7 @@ export const VipConciergeScreen: React.FC = () => {
 
   const PERKS: Array<{ icon: string; title: string; sub: string }> = [
     {
-      icon: 'electric-bolt',
+      icon: 'flash-outline',
       title: t.vipPerkDelivery,
       sub: t.vipPerkDeliverySub,
     },
@@ -132,12 +141,12 @@ export const VipConciergeScreen: React.FC = () => {
       sub: t.vipPerkWalletSub,
     },
     {
-      icon: 'agriculture',
+      icon: 'leaf-outline',
       title: t.vipPerkMandi,
       sub: t.vipPerkMandiSub,
     },
     {
-      icon: 'quick-reply',
+      icon: 'chatbubble-ellipses-outline',
       title: t.vipPerkRunner,
       sub: t.vipPerkRunnerSub,
     },
@@ -156,16 +165,18 @@ export const VipConciergeScreen: React.FC = () => {
       {/* Header */}
       <View style={styles.header}>
         <Pressable
-          onPress={() => navigation.goBack()}
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else navigation.navigate('CustomerTabs');
+          }}
           accessibilityRole="button"
           accessibilityLabel={t.a11yBack}
           style={styles.backBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
         <View style={{ flex: 1 }}>
-          <Text style={[styles.headerKicker, { color: BRAND_COLORS.goldenYellow }]}>
+          <Text style={[styles.headerKicker, { color: BRAND_COLORS.goldInkDeep }]}>
             MAKRANA EXPRESS
           </Text>
           <Text style={[styles.headerTitle, { color: surface.textPrimary }]}>{t.vipTitle}</Text>
@@ -187,210 +198,194 @@ export const VipConciergeScreen: React.FC = () => {
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        {/* Hero membership card */}
-        <LinearGradient
-          colors={['#141416', '#1C1F23', '#0B0B0D']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.hero}
-        >
-          <View style={styles.heroTopRow}>
-            <View style={{ flex: 1 }}>
-              <Ionicons name="diamond" size={26} color={BRAND_COLORS.goldenYellow} />
-              <Text style={styles.heroTitle}>{isVip ? 'ZAFF Gold Member' : 'ZAFF VIP Lounge'}</Text>
-              <Text style={styles.heroTag}>{memberTag ?? '#ZAF-VIP-••••'}</Text>
-              {isVip && status?.expires_at ? (
-                <Text style={styles.heroSub}>
-                  Valid till{' '}
-                  {new Date(status.expires_at).toLocaleDateString('en-IN', {
-                    day: 'numeric',
-                    month: 'short',
-                    year: 'numeric',
-                  })}
-                </Text>
-              ) : (
-                <Text style={styles.heroSub}>Ultra-fast hyperlocal privilege lounge — Makrana</Text>
-              )}
-            </View>
-            <Image
-              source={require('../../../../assets/zaffcoin.webp')}
-              style={styles.heroCoin}
-              resizeMode="contain"
-              accessibilityLabel={t.vipCoinLabel}
-            />
-          </View>
-          {!isVip && !loading ? (
-            <Pressable
-              onPress={() => navigation.navigate('Pro')}
-              accessibilityRole="button"
-              accessibilityLabel={t.vipJoin}
-              style={styles.joinBtn}
-            >
-              <Ionicons name="flash" size={15} color={BRAND_COLORS.charcoalBlack} />
-              <Text style={styles.joinBtnText}>
-                Join VIP
-                {status?.next_price_paise ? ` — ${formatPaise(status.next_price_paise)}` : ''}
-              </Text>
-              <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.charcoalBlack} />
-            </Pressable>
-          ) : null}
-        </LinearGradient>
-
-        {/* Perks */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            {t.vipPrivileges}
-          </Text>
-          <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
-            {isVip
-              ? 'All 5 active on your account'
-              : 'Everything activates as soon as you become a member'}
-          </Text>
-          {PERKS.map((p) => (
-            <View
-              key={p.title}
-              style={[
-                styles.perkRow,
-                { backgroundColor: surface.surface1, borderColor: surface.border },
-              ]}
-            >
-              <View style={styles.perkIconWrap}>
-                <Ionicons
-                  name={p.icon as keyof typeof Ionicons.glyphMap}
-                  size={16}
-                  color={BRAND_COLORS.goldenYellow}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.perkTitle, { color: surface.textPrimary }]}>{p.title}</Text>
-                <Text style={[styles.perkSub, { color: surface.textMuted }]}>{p.sub}</Text>
-              </View>
-              {isVip ? (
-                <Ionicons name="checkmark-circle" size={16} color="#16A34A" />
-              ) : (
-                <Ionicons name="lock-closed-outline" size={14} color={surface.textMuted} />
-              )}
-            </View>
-          ))}
-        </View>
-
-        {/* Concierge runner composer */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            {t.vipInstantConcierge}
-          </Text>
-          <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
-            Need anything in Makrana? A local runner fetches and delivers it — Hindi / Marwari /
-            English
-          </Text>
-          <View
-            style={[
-              styles.composer,
-              {
-                backgroundColor: surface.surface1,
-                borderColor: isVip ? BRAND_COLORS.goldenYellow : surface.border,
-              },
-            ]}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+          {/* Hero membership card */}
+          <LinearGradient
+            colors={['#141416', '#1C1F23', '#0B0B0D']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.hero}
           >
-            <TextInput
-              value={runText}
-              onChangeText={setRunText}
-              placeholder={t.vipOrderPlaceholder}
-              placeholderTextColor={surface.textMuted}
-              multiline
-              style={[styles.composerInput, { color: surface.textPrimary }]}
-              accessibilityLabel={t.vipRequestLabel}
-            />
-            <Pressable
-              onPress={() => dispatchRun()}
-              disabled={runText.trim().length < 10}
-              accessibilityState={{ disabled: runText.trim().length < 10 }}
-              accessibilityRole="button"
-              accessibilityLabel={t.vipRunnerLabel}
-              style={({ pressed }) => [
-                styles.dispatchBtn,
-                { opacity: runText.trim().length < 10 ? 0.45 : pressed ? 0.9 : 1 },
-              ]}
-            >
-              <Ionicons name="send" size={14} color={BRAND_COLORS.charcoalBlack} />
-              <Text style={styles.dispatchBtnText}>{t.vipDispatchRunner}</Text>
-            </Pressable>
-          </View>
-          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-        </View>
-
-        {/* Curated quick runs */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
-            {t.vipCuratedRuns}
-          </Text>
-          <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
-            1-tap dispatch — Request-It pe prefilled
-          </Text>
-          {QUICK_RUNS.map((q) => (
-            <Pressable
-              key={q.title}
-              onPress={() => dispatchRun(q.preset)}
-              accessibilityRole="button"
-              accessibilityLabel={translateTemplate('Quick run: {x0}', language, { x0: q.title })}
-              style={[
-                styles.runCard,
-                { backgroundColor: surface.surface1, borderColor: surface.border },
-              ]}
-            >
-              <View style={styles.runIconWrap}>
-                <Ionicons
-                  name={q.icon as keyof typeof Ionicons.glyphMap}
-                  size={18}
-                  color={BRAND_COLORS.goldenYellow}
-                />
-              </View>
+            <View style={styles.heroTopRow}>
               <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={[styles.runTitle, { color: surface.textPrimary }]}>{q.title}</Text>
-                  <View style={styles.runChip}>
-                    <Text style={styles.runChipText}>{q.chip}</Text>
-                  </View>
-                </View>
-                <Text style={[styles.runSub, { color: surface.textMuted }]} numberOfLines={2}>
-                  {q.sub}
+                <Ionicons name="diamond" size={26} color={BRAND_COLORS.goldenYellow} />
+                <Text style={styles.heroTitle}>
+                  {isVip ? 'ZAFF Gold Member' : 'ZAFF VIP Lounge'}
                 </Text>
+                <Text style={styles.heroTag}>{memberTag ?? '#ZAF-VIP-••••'}</Text>
+                {isVip && status?.expires_at ? (
+                  <Text style={styles.heroSub}>
+                    Valid till{' '}
+                    {new Date(status.expires_at).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </Text>
+                ) : (
+                  <Text style={styles.heroSub}>
+                    Ultra-fast hyperlocal privilege lounge — Makrana
+                  </Text>
+                )}
               </View>
-              <Ionicons name="add-circle" size={22} color={BRAND_COLORS.goldenYellow} />
-            </Pressable>
-          ))}
-        </View>
-
-        {/* Giveaways — honest Coming Soon (no draws table yet) */}
-        <View style={styles.section}>
-          <View
-            style={[
-              styles.drawCard,
-              { backgroundColor: surface.surface1, borderColor: brandAlpha(0.45) },
-            ]}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Ionicons name="gift-outline" size={18} color={BRAND_COLORS.goldenYellow} />
-              <Text style={[styles.sectionTitle, { color: surface.textPrimary, marginBottom: 0 }]}>
-                VIP Lucky Draw
-              </Text>
+              <Image
+                source={require('../../../../assets/zaffcoin.webp')}
+                style={styles.heroCoin}
+                resizeMode="contain"
+                accessibilityLabel={t.vipCoinLabel}
+              />
             </View>
-            <Text style={[styles.drawSub, { color: surface.textMuted }]}>
-              Not part of the 31 Dec launch — a draw needs published rules and a licence before
-              money is involved, and neither is signed yet. Your VIP benefits above are live today
-              and need nothing extra.
+            {!isVip && !loading ? (
+              <Pressable
+                onPress={() => navigation.navigate('Pro')}
+                accessibilityRole="button"
+                accessibilityLabel={t.vipJoin}
+                style={styles.joinBtn}
+              >
+                <Ionicons name="flash" size={15} color={BRAND_COLORS.charcoalBlack} />
+                <Text style={styles.joinBtnText}>
+                  Join VIP
+                  {status?.next_price_paise ? ` — ${formatPaise(status.next_price_paise)}` : ''}
+                </Text>
+                <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.charcoalBlack} />
+              </Pressable>
+            ) : null}
+          </LinearGradient>
+
+          {/* Perks */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+              {t.vipPrivileges}
             </Text>
-            <View style={styles.soonPill}>
-              <Text style={styles.soonPillText}>COMING SOON</Text>
-            </View>
+            <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
+              {isVip
+                ? 'All 5 active on your account'
+                : 'Everything activates as soon as you become a member'}
+            </Text>
+            {PERKS.map((p) => (
+              <View
+                key={p.title}
+                style={[
+                  styles.perkRow,
+                  { backgroundColor: surface.surface1, borderColor: surface.border },
+                ]}
+              >
+                <View style={styles.perkIconWrap}>
+                  <Ionicons
+                    name={p.icon as keyof typeof Ionicons.glyphMap}
+                    size={16}
+                    color={BRAND_COLORS.goldInkDeep}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.perkTitle, { color: surface.textPrimary }]}>{p.title}</Text>
+                  <Text style={[styles.perkSub, { color: surface.textMuted }]}>{p.sub}</Text>
+                </View>
+                {isVip ? (
+                  <Ionicons name="checkmark-circle" size={16} color="#16A34A" />
+                ) : (
+                  <Ionicons name="lock-closed-outline" size={14} color={surface.textMuted} />
+                )}
+              </View>
+            ))}
           </View>
-        </View>
 
-        <Text style={[styles.footNote, { color: surface.textMuted }]}>
-          Zaff VIP — Makrana Express priority lounge · Express runs, mandi rates, ₹0 surge
-        </Text>
-      </ScrollView>
+          {/* Concierge runner composer */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+              {t.vipInstantConcierge}
+            </Text>
+            <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
+              Need anything in Makrana? A local runner fetches and delivers it — Hindi / Marwari /
+              English
+            </Text>
+            <View
+              style={[
+                styles.composer,
+                {
+                  backgroundColor: surface.surface1,
+                  borderColor: isVip ? BRAND_COLORS.goldenYellow : surface.border,
+                },
+              ]}
+            >
+              <TextInput
+                value={runText}
+                onChangeText={setRunText}
+                placeholder={t.vipOrderPlaceholder}
+                placeholderTextColor={surface.textMuted}
+                multiline
+                style={[styles.composerInput, { color: surface.textPrimary }]}
+                accessibilityLabel={t.vipRequestLabel}
+              />
+              <Pressable
+                onPress={() => dispatchRun()}
+                disabled={runText.trim().length < 10}
+                accessibilityState={{ disabled: runText.trim().length < 10 }}
+                accessibilityRole="button"
+                accessibilityLabel={t.vipRunnerLabel}
+                style={({ pressed }) => [
+                  styles.dispatchBtn,
+                  { opacity: runText.trim().length < 10 ? 0.45 : pressed ? 0.9 : 1 },
+                ]}
+              >
+                <Ionicons name="send" size={14} color={BRAND_COLORS.charcoalBlack} />
+                <Text style={styles.dispatchBtnText}>{t.vipDispatchRunner}</Text>
+              </Pressable>
+            </View>
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+          </View>
+
+          {/* Curated quick runs */}
+          <View style={styles.section}>
+            <Text style={[styles.sectionTitle, { color: surface.textPrimary }]}>
+              {t.vipCuratedRuns}
+            </Text>
+            <Text style={[styles.sectionSub, { color: surface.textMuted }]}>
+              1-tap dispatch — Request-It pe prefilled
+            </Text>
+            {QUICK_RUNS.map((q) => (
+              <Pressable
+                key={q.title}
+                onPress={() => dispatchRun(q.preset)}
+                accessibilityRole="button"
+                accessibilityLabel={translateTemplate('Quick run: {x0}', language, { x0: q.title })}
+                style={[
+                  styles.runCard,
+                  { backgroundColor: surface.surface1, borderColor: surface.border },
+                ]}
+              >
+                <View style={styles.runIconWrap}>
+                  <Ionicons
+                    name={q.icon as keyof typeof Ionicons.glyphMap}
+                    size={18}
+                    color={BRAND_COLORS.goldInkDeep}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={[styles.runTitle, { color: surface.textPrimary }]}>{q.title}</Text>
+                    <View style={styles.runChip}>
+                      <Text style={styles.runChipText}>{q.chip}</Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.runSub, { color: surface.textMuted }]} numberOfLines={2}>
+                    {q.sub}
+                  </Text>
+                </View>
+                <Ionicons name="add-circle" size={22} color={BRAND_COLORS.goldInkDeep} />
+              </Pressable>
+            ))}
+          </View>
+
+          <Text style={[styles.footNote, { color: surface.textMuted }]}>
+            Zaff VIP — Local priority support, waived handling fees & direct request desk
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
@@ -404,7 +399,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.screenPadding,
     paddingVertical: SPACING.sm,
   },
-  backBtn: { padding: 4 },
+  backBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headerKicker: { fontSize: 11, fontWeight: '900', letterSpacing: 1.1 },
   headerTitle: { fontSize: 17, fontWeight: '900' },
   statusPill: {
@@ -436,6 +436,7 @@ const styles = StyleSheet.create({
   heroSub: { fontSize: 12, color: '#B9BDC4', marginTop: 4 },
   heroCoin: { width: 72, height: 72 },
   joinBtn: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -461,6 +462,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.md,
     borderWidth: 1,
     marginBottom: SPACING.xs,
+    ...elevatedCardSurface('card'),
   },
   perkIconWrap: {
     width: 34,
@@ -476,6 +478,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.lg,
     borderWidth: 1.5,
     padding: SPACING.sm,
+    ...elevatedCardSurface('card'),
   },
   composerInput: {
     minHeight: 56,
@@ -484,6 +487,7 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   dispatchBtn: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -496,6 +500,7 @@ const styles = StyleSheet.create({
   dispatchBtnText: { fontSize: 13, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   notice: { fontSize: 12, fontWeight: '700', color: '#EF4444', marginTop: 6 },
   runCard: {
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
@@ -503,6 +508,7 @@ const styles = StyleSheet.create({
     borderRadius: RADII.md,
     borderWidth: 1,
     marginBottom: SPACING.xs,
+    ...elevatedCardSurface('card'),
   },
   runIconWrap: {
     width: 38,
@@ -522,7 +528,7 @@ const styles = StyleSheet.create({
   runChipText: {
     fontSize: 11,
     fontWeight: '900',
-    color: BRAND_COLORS.goldenYellow,
+    color: BRAND_COLORS.goldInkDeep,
     letterSpacing: 0.6,
   },
   runSub: { fontSize: 11, marginTop: 2 },

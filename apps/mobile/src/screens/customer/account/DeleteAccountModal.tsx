@@ -13,7 +13,15 @@
 import React from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  STATUS_COLORS,
+  SURFACE_CREAM,
+  SURFACE_DARK,
+  TOUCH_TARGETS,
+} from '@zaff-it/shared/tokens';
+import { getPolicyCopy } from '@/i18n/policyCopy';
+import { useAppStore } from '@/store/useAppStore';
 import { styles } from './styles';
 import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
@@ -31,6 +39,8 @@ export interface DeleteAccountModalProps {
   deleting: boolean;
   onCancel: () => void;
   onConfirm: () => void;
+  mode?: 'cream' | 'dark';
+  errorMsg?: string | null;
   labels: DeleteAccountLabels;
 }
 
@@ -39,20 +49,18 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
   deleting,
   onCancel,
   onConfirm,
+  mode = 'cream',
+  errorMsg,
   labels,
 }) => {
   useOverlayPresence(visible);
-  const surface = SURFACE_CREAM;
+  const language = useAppStore((s) => s.language);
+  const pCopy = getPolicyCopy(language);
+  const isDark = mode === 'dark';
+  const surface = isDark ? SURFACE_DARK : SURFACE_CREAM;
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
-      {/*
-       * Two pressables, two very different jobs. The scrim dismisses (a convenience
-       * for sighted users tapping outside); the card must NOT be announced as a
-       * button, because a screen-reader user swiping through would land on an
-       * unlabelled control whose only effect is "do nothing". The card is now a
-       * plain View with the dialog role.
-       */}
       <Pressable
         style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
         onPress={onCancel}
@@ -60,27 +68,46 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
         accessibilityLabel={labels.a11yCloseScrim}
       >
         <View
+          onStartShouldSetResponder={() => true}
           accessibilityRole="alert"
           accessibilityViewIsModal
           style={[
             styles.modalCard,
-            { backgroundColor: surface.surface1, borderColor: surface.border },
+            { backgroundColor: surface.surface1, borderColor: surface.borderStrong },
           ]}
         >
           <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>
             {labels.deleteAccountTitle}
           </Text>
           <Text style={[styles.legalText, { color: surface.textSecondary }]}>
-            Deletion is immediate (DPDP Act 2023): your name, phone and email are anonymised, saved
-            addresses are deleted and the sign-in account is removed. This cannot be undone. Are you
-            sure?
+            {pCopy.deleteAccountSummaryBody}
           </Text>
+          {errorMsg ? (
+            <Text
+              style={[
+                styles.legalText,
+                {
+                  color: isDark ? STATUS_COLORS.errorBright : STATUS_COLORS.error,
+                  fontWeight: '700',
+                },
+              ]}
+            >
+              {errorMsg}
+            </Text>
+          ) : null}
           <View style={styles.modalBtnRow}>
             <Pressable
               onPress={onCancel}
               accessibilityRole="button"
               accessibilityLabel={labels.a11yCancel}
-              style={[styles.modalCancel, { borderColor: surface.borderStrong }]}
+              style={({ pressed }) => [
+                styles.modalCancel,
+                {
+                  borderColor: surface.borderStrong,
+                  minHeight: TOUCH_TARGETS.minSize,
+                  opacity: pressed ? 0.72 : 1,
+                },
+              ]}
             >
               <Text style={[styles.modalCancelText, { color: surface.textSecondary }]}>
                 {labels.cancelBtn}
@@ -92,13 +119,17 @@ export const DeleteAccountModal: React.FC<DeleteAccountModalProps> = ({
               accessibilityRole="button"
               accessibilityLabel={labels.a11yConfirm}
               accessibilityState={{ disabled: deleting, busy: deleting }}
-              style={[
+              style={({ pressed }) => [
                 styles.modalDelete,
-                { backgroundColor: STATUS_COLORS.error, opacity: deleting ? 0.5 : 1 },
+                {
+                  backgroundColor: STATUS_COLORS.error,
+                  minHeight: TOUCH_TARGETS.minSize,
+                  opacity: deleting ? 0.5 : pressed ? 0.85 : 1,
+                },
               ]}
             >
               <Text style={[styles.modalSaveText, { color: BRAND_COLORS.pureWhite }]}>
-                {deleting ? 'Deleting…' : labels.deleteAccountConfirmBtn}
+                {deleting ? pCopy.deletingProgress : labels.deleteAccountConfirmBtn}
               </Text>
             </Pressable>
           </View>

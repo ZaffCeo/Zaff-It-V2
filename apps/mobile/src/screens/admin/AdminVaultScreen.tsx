@@ -4,7 +4,7 @@
  * via the verify_cod_deposit RPC (admin-only, server-side guards).
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,15 +18,19 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { TABULAR } from '@zaff-it/shared/warm';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { ScreenHeader, SectionCard, StatusChip, type ChromeMode } from '@/components/Chrome';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 import { formatPaise, formatINR } from '@zaff-it/shared/money';
 import { useCodShortfalls } from '@/features/admin/hooks/useCodShortfalls';
 import { useCodBlocks } from '@/features/admin/hooks/useCodBlocks';
 import { useShieldReviews } from '@/features/admin/hooks/useShieldReviews';
 import { CodShieldPanels } from '@/features/admin/components/CodShieldPanels';
+import { AdminSellerPayoutsPanel } from '@/features/admin/components/AdminSellerPayoutsPanel';
 
 type DepositRow = {
   id: string;
@@ -44,6 +48,7 @@ type RiderMeta = { id: string; phone: string | null; full_name: string | null };
 
 export const AdminVaultScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const bottomBarHeight = useBottomBarHeight();
   const colorScheme = useAppStore((s) => s.colorScheme);
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);
@@ -148,7 +153,16 @@ export const AdminVaultScreen: React.FC = () => {
           </View>
         }
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomBarHeight }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={load === 'loading'}
+            onRefresh={() => void loadData()}
+            tintColor={BRAND_COLORS.goldenYellow}
+          />
+        }
+      >
         <View style={styles.summaryRow}>
           <View
             style={[
@@ -156,7 +170,7 @@ export const AdminVaultScreen: React.FC = () => {
               { backgroundColor: surface.surface1, borderColor: BRAND_COLORS.goldBorder },
             ]}
           >
-            <Text style={[styles.summaryValue, { color: surface.textPrimary }]}>
+            <Text style={[styles.summaryValue, TABULAR, { color: surface.textPrimary }]}>
               {formatINR(pendingTotal)}
             </Text>
             <Text style={[styles.summaryLabel, { color: surface.textMuted }]}>
@@ -169,7 +183,7 @@ export const AdminVaultScreen: React.FC = () => {
               { backgroundColor: surface.surface1, borderColor: surface.border },
             ]}
           >
-            <Text style={[styles.summaryValue, { color: surface.textPrimary }]}>
+            <Text style={[styles.summaryValue, TABULAR, { color: surface.textPrimary }]}>
               {deposits.filter((d) => d.status === 'verified').length}
             </Text>
             <Text style={[styles.summaryLabel, { color: surface.textMuted }]}>verified total</Text>
@@ -188,6 +202,8 @@ export const AdminVaultScreen: React.FC = () => {
           reviews={reviews}
         />
 
+        <AdminSellerPayoutsPanel mode={mode} t={t} />
+
         {actionNote !== null ? (
           <View
             style={[
@@ -203,25 +219,16 @@ export const AdminVaultScreen: React.FC = () => {
         ) : null}
 
         {load === 'error' ? (
-          <Pressable
-            onPress={() => void loadData()}
-            accessibilityRole="button"
-            accessibilityLabel={t.a11yRetryVault}
-            style={[
-              styles.retryBox,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Ionicons name="refresh" size={18} color={BRAND_COLORS.goldenYellow} />
-            <Text style={[styles.retryText, { color: surface.textPrimary }]}>
-              Load failed — tap to retry
-            </Text>
-          </Pressable>
+          <ScreenErrorState
+            title={t.errorGeneric}
+            body={t.a11yRetryVault}
+            retryLabel={t.retryBtn}
+            onRetry={() => void loadData()}
+            mode={mode}
+          />
         ) : null}
 
-        {load === 'loading' ? (
-          <Text style={[styles.loadingText, { color: surface.textMuted }]}>Loading deposits…</Text>
-        ) : null}
+        {load === 'loading' ? <ScreenSkeleton rows={3} rowHeight={112} /> : null}
 
         {load === 'idle' && deposits.length === 0 ? (
           <SectionCard mode={mode}>
@@ -362,21 +369,6 @@ const styles = StyleSheet.create({
   actionNoteText: {
     ...TYPOGRAPHY.bodySm,
     flex: 1,
-  },
-  retryBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    padding: SPACING.md,
-  },
-  retryText: {
-    ...TYPOGRAPHY.bodyMd,
-    fontWeight: '600',
-  },
-  loadingText: {
-    ...TYPOGRAPHY.bodySm,
   },
   emptyWrap: {
     alignItems: 'center',

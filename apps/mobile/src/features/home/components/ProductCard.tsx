@@ -50,11 +50,11 @@
 import React from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
-import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
-import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_RADIUS, GLASS_SURFACE, WARM } from '@zaff-it/shared/warm';
 import {
   BRAND_COLORS,
   CARD,
@@ -169,7 +169,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       style={styles.cardWrap}
       contentStyle={[
         styles.card,
-        { backgroundColor: surface.surface1, borderColor: surface.border },
+        { backgroundColor: surface.surface1, borderColor: surface.borderStrong },
       ]}
       pressedContentStyle={styles.cardPressed}
     >
@@ -390,9 +390,12 @@ const styles = StyleSheet.create({
     /* Raised weight: the warm brand-tinted shadow lifts the white card off the
      * cream page, which the old 0.04 neutral shadow did not do. */
     ...CARD.raised.layers.ambient,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadowStrong } as unknown as ViewStyle)
+      : null),
   },
   cardPressed: {
-    opacity: 0.9,
+    opacity: 0.94,
   },
   visualWrap: {
     position: 'relative',
@@ -429,12 +432,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heartDisc: {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.88)',
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
+    borderWidth: 1,
+    borderColor: GLASS_SURFACE.light.border,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   name: {
     fontSize: 13.5,

@@ -28,6 +28,7 @@ import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/a
 import { withTimeout } from '@/core/api/withTimeout';
 import { formatPaise } from '@/store/useAppStore';
 import { ScreenBackChip } from '@/components/Chrome';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { styles } from './adminApprovalsStyles';
 import { RejectReasonDialog } from '@/features/admin/components/RejectReasonDialog';
 import { ReuseReportsQueue } from '@/features/admin/components/ReuseReportsQueue';
@@ -79,8 +80,8 @@ const RETURN_REASON_LABEL: Record<string, string> = {
 
 const KIND_META: Record<VKind, { icon: keyof typeof Ionicons.glyphMap; tint: string }> = {
   seller: { icon: 'storefront-outline', tint: BRAND_COLORS.goldInkDeep },
-  rider: { icon: 'bicycle-outline', tint: '#0B6BA8' },
-  service_provider: { icon: 'build-outline', tint: '#7A3E00' },
+  rider: { icon: 'bicycle-outline', tint: STATUS_COLORS.info },
+  service_provider: { icon: 'build-outline', tint: STATUS_COLORS.warning },
 };
 
 /**
@@ -407,6 +408,8 @@ export const AdminApprovalsScreen: React.FC = () => {
     return byKind;
   }, [items]);
 
+  const bottomBarHeight = useBottomBarHeight();
+
   const segBtn = (st: VStatus, label: string) => (
     <Pressable
       key={st}
@@ -442,7 +445,7 @@ export const AdminApprovalsScreen: React.FC = () => {
         end={{ x: 1, y: 1 }}
         style={styles.hero}
       >
-        <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
+        <ScreenBackChip fallback={() => useAppStore.getState().setAdminPreviewCustomer(true)} />
         <View style={styles.heroRow}>
           <View style={styles.heroIcon}>
             <Ionicons name="shield-checkmark" size={22} color={BRAND_COLORS.charcoalBlack} />
@@ -474,7 +477,7 @@ export const AdminApprovalsScreen: React.FC = () => {
       </LinearGradient>
 
       {/* Queue mode: verifications vs returns */}
-      <View style={[styles.segRow, { backgroundColor: dark ? surface.surface2 : '#F1F3F5' }]}>
+      <View style={[styles.segRow, { backgroundColor: surface.surface2 }]}>
         <Pressable
           onPress={() => setQueueMode('verifications')}
           accessibilityRole="button"
@@ -508,13 +511,10 @@ export const AdminApprovalsScreen: React.FC = () => {
       </View>
 
       {queueMode === 'verifications' ? (
-        <View style={{ flex: 1 }}>
-          {/* Segmented status filter */}
-          <View style={[styles.segRow, { backgroundColor: dark ? surface.surface2 : '#F1F3F5' }]}>
-            {segBtn('pending', 'Pending')}
-            {segBtn('approved', 'Approved')}
-            {segBtn('rejected', 'Rejected')}
-          </View>
+        <View style={[styles.segRow, { backgroundColor: surface.surface2 }]}>
+          {segBtn('pending', 'Pending')}
+          {segBtn('approved', 'Approved')}
+          {segBtn('rejected', 'Rejected')}
         </View>
       ) : null}
 
@@ -522,7 +522,7 @@ export const AdminApprovalsScreen: React.FC = () => {
         style={{ flex: 1 }}
         contentContainerStyle={{
           padding: SPACING.screenPadding,
-          paddingBottom: 48,
+          paddingBottom: bottomBarHeight,
           gap: SPACING.md,
         }}
         refreshControl={
@@ -608,22 +608,25 @@ export const AdminApprovalsScreen: React.FC = () => {
                       {
                         backgroundColor:
                           ret.status === 'requested'
-                            ? dark
-                              ? surface.surface2
-                              : '#F1F3F5'
+                            ? surface.surface2
                             : ret.status === 'approved'
                               ? dark
                                 ? STATUS_COLORS.successBgDark
                                 : STATUS_COLORS.successBgLight
                               : dark
                                 ? surface.surface2
-                                : '#EAF2FF',
+                                : STATUS_COLORS.infoBgLight,
                       },
                     ]}
                   >
                     <Text
                       style={{
-                        color: ret.status === 'approved' ? '#0C831F' : surface.textSecondary,
+                        color:
+                          ret.status === 'approved'
+                            ? dark
+                              ? STATUS_COLORS.successBright
+                              : STATUS_COLORS.successTextLight
+                            : surface.textSecondary,
                         fontSize: 11,
                         fontWeight: '800',
                       }}
@@ -634,16 +637,12 @@ export const AdminApprovalsScreen: React.FC = () => {
                 </View>
 
                 <View style={styles.chipWrap}>
-                  <View
-                    style={[styles.chip, { backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}
-                  >
+                  <View style={[styles.chip, { backgroundColor: surface.surface2 }]}>
                     <Text style={[styles.chipText, { color: surface.textSecondary }]}>
                       {RETURN_REASON_LABEL[ret.reason] ?? ret.reason}
                     </Text>
                   </View>
-                  <View
-                    style={[styles.chip, { backgroundColor: dark ? surface.surface2 : '#F6F7F9' }]}
-                  >
+                  <View style={[styles.chip, { backgroundColor: surface.surface2 }]}>
                     <Text style={[styles.chipText, { color: surface.textSecondary }]}>
                       {ret.payment_method === 'razorpay' ? 'Prepaid' : 'COD'} · mode:{' '}
                       {ret.refund_mode ?? '—'}
@@ -674,8 +673,8 @@ export const AdminApprovalsScreen: React.FC = () => {
                         )}
                         style={[styles.approveBtn, { opacity: returnBusyId ? 0.6 : 1 }]}
                       >
-                        <Ionicons name="checkmark" size={15} color="#0C831F" />
-                        <Text style={[styles.approveText, { color: '#0C831F' }]}>Approve</Text>
+                        <Ionicons name="checkmark" size={15} color={BRAND_COLORS.charcoalBlack} />
+                        <Text style={styles.approveText}>Approve</Text>
                       </Pressable>
                       <Pressable
                         onPress={() => {
@@ -718,8 +717,12 @@ export const AdminApprovalsScreen: React.FC = () => {
                         { flex: 1, justifyContent: 'center', opacity: returnBusyId ? 0.6 : 1 },
                       ]}
                     >
-                      <Ionicons name="wallet-outline" size={15} color="#0C831F" />
-                      <Text style={[styles.approveText, { color: '#0C831F' }]}>
+                      <Ionicons
+                        name="wallet-outline"
+                        size={15}
+                        color={BRAND_COLORS.charcoalBlack}
+                      />
+                      <Text style={styles.approveText}>
                         Wallet credit (
                         {formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
                       </Text>
@@ -740,8 +743,8 @@ export const AdminApprovalsScreen: React.FC = () => {
                         { flex: 1, justifyContent: 'center', opacity: returnBusyId ? 0.6 : 1 },
                       ]}
                     >
-                      <Ionicons name="card-outline" size={15} color="#0C831F" />
-                      <Text style={[styles.approveText, { color: '#0C831F' }]}>
+                      <Ionicons name="card-outline" size={15} color={BRAND_COLORS.charcoalBlack} />
+                      <Text style={styles.approveText}>
                         Refund ({formatPaise(ret.refund_amount_paise ?? ret.order_total_paise)})
                       </Text>
                     </Pressable>
@@ -768,46 +771,23 @@ export const AdminApprovalsScreen: React.FC = () => {
         ) : loading ? (
           <>
             {[1, 2, 3].map((i) => (
-              <View
-                key={i}
-                style={[
-                  styles.skeletonCard,
-                  { backgroundColor: dark ? surface.surface1 : '#FFFFFF' },
-                ]}
-              >
+              <View key={i} style={[styles.skeletonCard, { backgroundColor: surface.surface1 }]}>
                 <View style={styles.skeletonRow}>
-                  <View
-                    style={[
-                      styles.skelAvatar,
-                      { backgroundColor: dark ? surface.surface2 : '#F1F3F5' },
-                    ]}
-                  />
+                  <View style={[styles.skelAvatar, { backgroundColor: surface.surface2 }]} />
                   <View style={{ flex: 1, gap: 8 }}>
                     <View
-                      style={[
-                        styles.skelLine,
-                        { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '55%' },
-                      ]}
+                      style={[styles.skelLine, { backgroundColor: surface.surface2, width: '55%' }]}
                     />
                     <View
-                      style={[
-                        styles.skelLine,
-                        { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '38%' },
-                      ]}
+                      style={[styles.skelLine, { backgroundColor: surface.surface2, width: '38%' }]}
                     />
                   </View>
                 </View>
                 <View
-                  style={[
-                    styles.skelLine,
-                    { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '92%' },
-                  ]}
+                  style={[styles.skelLine, { backgroundColor: surface.surface2, width: '92%' }]}
                 />
                 <View
-                  style={[
-                    styles.skelLine,
-                    { backgroundColor: dark ? surface.surface2 : '#F1F3F5', width: '70%' },
-                  ]}
+                  style={[styles.skelLine, { backgroundColor: surface.surface2, width: '70%' }]}
                 />
               </View>
             ))}
@@ -857,12 +837,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                   <Text style={[styles.kindHeaderText, { color: meta.tint }]}>
                     {kindLabel(k, t)}
                   </Text>
-                  <View
-                    style={[
-                      styles.kindCount,
-                      { backgroundColor: dark ? surface.surface2 : '#F1F3F5' },
-                    ]}
-                  >
+                  <View style={[styles.kindCount, { backgroundColor: surface.surface2 }]}>
                     <Text style={[styles.kindCountText, { color: surface.textMuted }]}>
                       {group.length}
                     </Text>
@@ -959,10 +934,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                           {payloadChips(r.payload ?? {}).map((c) => (
                             <View
                               key={c.label}
-                              style={[
-                                styles.chip,
-                                { backgroundColor: dark ? surface.surface2 : '#F6F7F9' },
-                              ]}
+                              style={[styles.chip, { backgroundColor: surface.surface2 }]}
                             >
                               <Text
                                 style={[styles.chipText, { color: surface.textSecondary }]}
@@ -1047,10 +1019,7 @@ export const AdminApprovalsScreen: React.FC = () => {
                       ) : (
                         !!r.review_note && (
                           <View
-                            style={[
-                              styles.reviewNoteBox,
-                              { backgroundColor: dark ? surface.surface2 : '#F6F7F9' },
-                            ]}
+                            style={[styles.reviewNoteBox, { backgroundColor: surface.surface2 }]}
                           >
                             <Ionicons
                               name="chatbox-ellipses-outline"

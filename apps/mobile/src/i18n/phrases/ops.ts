@@ -16,10 +16,10 @@ const rows: Row[] = [
   ['Impressions', 'इम्प्रेशन', 'Impressions', 'इम्प्रेशन'],
   ['Clicks', 'क्लिक', 'Clicks', 'क्लिक'],
   [
-    'Spend ₹0 — CPC and CPM pricing is set before launch; the budget is only a prepaid cap.',
-    'खर्च ₹0 — CPC और CPM दरें लॉन्च से पहले तय होंगी; बजट सिर्फ़ प्रीपेड सीमा है।',
-    'Spend ₹0 — CPC aur CPM rates launch se pehle tay honge; budget sirf prepaid cap hai.',
-    'खर्च ₹0 — CPC अर CPM दरें लॉन्च सूं पहले तय होंगी; बजट सिर्फ़ प्रीपेड सीमा है।',
+    'Your campaign budget acts as a prepaid spending cap at the daily rates shown below.',
+    'आपका कैंपेन बजट नीचे दी गई दैनिक दरों पर एक प्रीपेड खर्च सीमा के रूप में काम करता है।',
+    'Aapka campaign budget neeche di gayi daily rates par ek prepaid spend cap ke roop me kaam karta hai.',
+    'थारो कैंपेन बजट नीचे दी गई दैनिक दरों पर एक प्रीपेड खर्च सीमा रै रूप में काम करै।',
   ],
   [
     'Today rates (admin-controlled)',

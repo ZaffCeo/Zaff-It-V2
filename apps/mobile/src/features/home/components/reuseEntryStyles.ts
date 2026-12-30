@@ -38,9 +38,9 @@
  * the cream page. The rail card is 156 wide and its picture 52 — smaller, so more cards
  * show at once, with a soft shadow, a tinted photo stage and the tone spine.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 import {
   REUSE_ART_HEIGHT,
   REUSE_BAND_HEIGHT,
@@ -80,6 +80,10 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.xl,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: WARM.sandBorder,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   /*
    * The art's box. Fixed height, flexible width: at 390 dp the box is 254 dp wide and the
@@ -161,13 +165,12 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: WARM.surface,
     borderRadius: RADII.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: WARM.sandBorder,
-    shadowColor: WARM.shadow,
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
+    borderWidth: 1,
+    borderColor: CARD_EDGE_TOKENS.border,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   /* The spine is what tells a customer "for rent" before they read a word: green = buy it,
    * amber = by the day. It is a state of the card, not decoration. */

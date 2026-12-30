@@ -9,7 +9,15 @@
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  View,
+} from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -127,6 +135,57 @@ const CATEGORY_LABELS: Record<RateItem['category'], string> = {
   special: 'Large items — home linen',
 };
 
+const buildPublicLaundryRates = (t: ReturnType<typeof getTranslation>): RateItem[] => [
+  {
+    item_key: 'pair',
+    label: t.ldRatePair,
+    label_hi: '',
+    category: 'regular',
+    price_paise: 4000,
+    sort_order: 10,
+  },
+  {
+    item_key: 'single',
+    label: t.ldRateSingle,
+    label_hi: '',
+    category: 'regular',
+    price_paise: 2000,
+    sort_order: 20,
+  },
+  {
+    item_key: 'press',
+    label: t.ldRatePress,
+    label_hi: '',
+    category: 'press',
+    price_paise: 1000,
+    sort_order: 30,
+  },
+  {
+    item_key: 'saree',
+    label: t.ldRateSaree,
+    label_hi: '',
+    category: 'special',
+    price_paise: 4000,
+    sort_order: 40,
+  },
+  {
+    item_key: 'bedsheet',
+    label: t.ldRateBedsheet,
+    label_hi: '',
+    category: 'special',
+    price_paise: 4000,
+    sort_order: 50,
+  },
+  {
+    item_key: 'blanket',
+    label: t.ldRateBlanket,
+    label_hi: '',
+    category: 'special',
+    price_paise: 8000,
+    sort_order: 60,
+  },
+];
+
 const rupees = (paise: number) => formatPaise(paise);
 
 export const LaundryScreen: React.FC = () => {
@@ -148,20 +207,22 @@ export const LaundryScreen: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
 
   const demo = !isSupabaseConfigured() || !userId;
+  const defaultRates = useMemo(() => buildPublicLaundryRates(t), [t]);
 
-  /**
-   * Rates and past orders arrive from two reads but render as one screen, so
-   * they load as one payload. Note the pre-refactor behaviour this keeps: a
-   * failed read was swallowed (`finally` only), so the screen showed its normal
-   * empty state rather than an error. Both results are optional here for the
-   * same reason — `?? []` matches the old `if (res.data)` guard.
-   */
   type LaundryData = { rates: RateItem[]; orders: LaundryOrder[] };
 
   const laundry = useAsyncData<LaundryData>({
-    initial: { rates: [], orders: [] },
+    initial: { rates: defaultRates, orders: [] },
     load: useCallback(async () => {
-      if (demo) return { rates: [], orders: [] };
+      if (!isSupabaseConfigured()) return { rates: defaultRates, orders: [] };
+      if (!userId) {
+        const { data: pubRates, error: pubErr } = await supabase.rpc('public_laundry_rates');
+        const list =
+          !pubErr && Array.isArray(pubRates) && pubRates.length > 0
+            ? (pubRates as RateItem[])
+            : defaultRates;
+        return { rates: list, orders: [] };
+      }
       const [ratesRes, ordersRes] = await Promise.all([
         supabase
           .from('laundry_item_rates')
@@ -170,11 +231,15 @@ export const LaundryScreen: React.FC = () => {
           .order('sort_order'),
         supabase.rpc('my_laundry_orders'),
       ]);
+      const ratesList =
+        !ratesRes.error && Array.isArray(ratesRes.data) && ratesRes.data.length > 0
+          ? (ratesRes.data as RateItem[])
+          : defaultRates;
       return {
-        rates: (ratesRes.data ?? []) as RateItem[],
+        rates: ratesList,
         orders: (ordersRes.data ?? []) as LaundryOrder[],
       };
-    }, [demo]),
+    }, [defaultRates, userId]),
   });
   const rates = laundry.data.rates;
   const orders = laundry.data.orders;
@@ -250,9 +315,11 @@ export const LaundryScreen: React.FC = () => {
       <View key={r.item_key} style={[styles.rateRow, { backgroundColor: surface.surface1 }]}>
         <View style={{ flex: 1 }}>
           <Text style={[styles.rateLabel, { color: surface.textPrimary }]}>{r.label}</Text>
-          <Text style={[styles.rateSub, { color: surface.textMuted }]}>{r.label_hi}</Text>
+          {r.label_hi ? (
+            <Text style={[styles.rateSub, { color: surface.textMuted }]}>{r.label_hi}</Text>
+          ) : null}
         </View>
-        <Text style={[styles.ratePrice, { color: STATUS_COLORS.successBright }]}>
+        <Text style={[styles.ratePrice, { color: STATUS_COLORS.successTextLight }]}>
           {rupees(r.price_paise)}
         </Text>
         <View style={styles.stepperRow}>
@@ -287,232 +354,258 @@ export const LaundryScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: surface.canvasLowest }]} edges={['top']}>
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void fetchData()} />}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* Hero — golden brand band */}
-        <LinearGradient colors={[...BRAND_GRADIENTS.goldWarm]} style={styles.hero}>
-          <View style={styles.heroRow}>
-            <Pressable
-              onPress={() => navigation.goBack()}
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-              style={styles.heroBack}
-              hitSlop={8}
-            >
-              <Ionicons name="arrow-back" size={22} color={BRAND_COLORS.charcoalBlack} />
-            </Pressable>
-            <Ionicons name="shirt-outline" size={34} color={BRAND_COLORS.charcoalBlack} />
-            <View style={{ flex: 1, marginLeft: SPACING.sm }}>
-              <Text style={styles.heroTitle}>Laundry — Wash + Press</Text>
-              <Text style={styles.heroSub}>Pair at ₹40 · ₹50 in the bazaar — you save ₹10</Text>
-            </View>
-          </View>
-          <View style={styles.heroPillRow}>
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>🚪 Free pickup + delivery</Text>
-            </View>
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>🧾 Piece-wise billing</Text>
-            </View>
-            <View style={styles.heroPill}>
-              <Text style={styles.heroPillText}>💯 No minimum</Text>
-            </View>
-          </View>
-        </LinearGradient>
-
-        {demo && (
-          <View style={[styles.demoCard, { backgroundColor: surface.surface1 }]}>
-            <Ionicons name="information-circle-outline" size={18} color={surface.textMuted} />
-            <Text style={[styles.demoText, { color: surface.textMuted }]}>{t.ldSignInToBook}</Text>
-          </View>
-        )}
-
-        {/* Zone + address context */}
-        {!demo && (
-          <View style={[styles.ctxCard, { backgroundColor: surface.surface1 }]}>
-            <Ionicons name="location-outline" size={16} color={STATUS_COLORS.successBright} />
-            <Text style={[styles.ctxText, { color: surface.textPrimary }]} numberOfLines={1}>
-              {zone.name} · {selectedAddressLabel || 'Select an address (Profile)'}
-            </Text>
-          </View>
-        )}
-
-        {/* Rate card + steppers */}
-        {(['regular', 'press', 'special'] as const).map((cat) =>
-          grouped[cat].length > 0 ? (
-            <View key={cat}>
-              <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>
-                {CATEGORY_LABELS[cat]}
-              </Text>
-              {grouped[cat].map(renderRateRow)}
-            </View>
-          ) : null,
-        )}
-
-        {/* Pickup slots */}
-        <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>
-          {t.ldPreferredPickup}
-        </Text>
-        <View style={styles.slotRow}>
-          {slots(t).map((s) => {
-            const active = slot === s.key;
-            return (
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          refreshControl={
+            <RefreshControl refreshing={loading} onRefresh={() => void fetchData()} />
+          }
+        >
+          {/* Hero — golden brand band */}
+          <LinearGradient colors={[...BRAND_GRADIENTS.goldWarm]} style={styles.hero}>
+            <View style={styles.heroRow}>
               <Pressable
-                key={s.key}
-                onPress={() => setSlot(s.key)}
+                onPress={() => {
+                  if (navigation.canGoBack()) navigation.goBack();
+                  else navigation.navigate('CustomerTabs');
+                }}
                 accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={s.label}
-                style={[
-                  styles.slotChip,
-                  {
-                    backgroundColor: active ? BRAND_COLORS.charcoalBlack : surface.surface1,
-                    borderColor: active ? BRAND_COLORS.charcoalBlack : surface.border,
-                  },
-                ]}
+                accessibilityLabel="Go back"
+                style={styles.heroBack}
               >
+                <Ionicons name="arrow-back" size={22} color={BRAND_COLORS.charcoalBlack} />
+              </Pressable>
+              <Ionicons name="shirt-outline" size={34} color={BRAND_COLORS.charcoalBlack} />
+              <View style={{ flex: 1, marginLeft: SPACING.sm }}>
+                <Text style={styles.heroTitle}>Laundry — Wash + Press</Text>
+                <Text style={styles.heroSub}>Pair at ₹40 · ₹50 in the bazaar — you save ₹10</Text>
+              </View>
+            </View>
+            <View style={styles.heroPillRow}>
+              <View style={styles.heroPill}>
+                <Ionicons name="bicycle-outline" size={12} color={BRAND_COLORS.goldenYellow} />
+                <Text style={styles.heroPillText}>
+                  {translateTemplate('Free pickup + delivery', language, {})}
+                </Text>
+              </View>
+              <View style={styles.heroPill}>
+                <Ionicons name="receipt-outline" size={12} color={BRAND_COLORS.goldenYellow} />
+                <Text style={styles.heroPillText}>
+                  {translateTemplate('Piece-wise billing', language, {})}
+                </Text>
+              </View>
+              <View style={styles.heroPill}>
                 <Ionicons
-                  name={s.icon}
-                  size={14}
-                  color={active ? BRAND_COLORS.goldenYellow : surface.textMuted}
+                  name="checkmark-done-outline"
+                  size={12}
+                  color={BRAND_COLORS.goldenYellow}
                 />
-                <Text
+                <Text style={styles.heroPillText}>
+                  {translateTemplate('No minimum', language, {})}
+                </Text>
+              </View>
+            </View>
+          </LinearGradient>
+
+          {demo && (
+            <View style={[styles.demoCard, { backgroundColor: surface.surface1 }]}>
+              <Ionicons name="information-circle-outline" size={18} color={surface.textMuted} />
+              <Text style={[styles.demoText, { color: surface.textMuted, flex: 1 }]}>
+                {t.ldRateGuideBadge} · {t.ldSignInToBook}
+              </Text>
+            </View>
+          )}
+
+          {/* Zone + address context */}
+          {!demo && (
+            <View style={[styles.ctxCard, { backgroundColor: surface.surface1 }]}>
+              <Ionicons name="location-outline" size={16} color={STATUS_COLORS.successTextLight} />
+              <Text style={[styles.ctxText, { color: surface.textPrimary }]} numberOfLines={1}>
+                {zone.name} · {selectedAddressLabel || 'Select an address (Profile)'}
+              </Text>
+            </View>
+          )}
+
+          {/* Rate card + steppers */}
+          {(['regular', 'press', 'special'] as const).map((cat) =>
+            grouped[cat].length > 0 ? (
+              <View key={cat}>
+                <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>
+                  {CATEGORY_LABELS[cat]}
+                </Text>
+                {grouped[cat].map(renderRateRow)}
+              </View>
+            ) : null,
+          )}
+
+          {/* Pickup slots */}
+          <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>
+            {t.ldPreferredPickup}
+          </Text>
+          <View style={styles.slotRow}>
+            {slots(t).map((s) => {
+              const active = slot === s.key;
+              return (
+                <Pressable
+                  key={s.key}
+                  onPress={() => setSlot(s.key)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={s.label}
                   style={[
-                    styles.slotText,
-                    { color: active ? BRAND_COLORS.goldenYellow : surface.textPrimary },
+                    styles.slotChip,
+                    {
+                      backgroundColor: active ? BRAND_COLORS.charcoalBlack : surface.surface1,
+                      borderColor: active ? BRAND_COLORS.charcoalBlack : surface.border,
+                    },
                   ]}
                 >
-                  {s.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Notes */}
-        <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>Note (optional)</Text>
-        <TextInput
-          value={notes}
-          onChangeText={setNotes}
-          placeholder="e.g. Include the geyser shirt, leave it at the gate…"
-          placeholderTextColor={surface.textMuted}
-          style={[
-            styles.notesInput,
-            {
-              backgroundColor: surface.surface1,
-              color: surface.textPrimary,
-              borderColor: surface.border,
-            },
-          ]}
-          multiline
-        />
-
-        {/* Total + CTA */}
-        <View
-          style={[
-            styles.ctaCard,
-            { backgroundColor: surface.surface1, borderColor: surface.border },
-          ]}
-        >
-          <View>
-            <Text style={[styles.totalLabel, { color: surface.textMuted }]}>Total (display)</Text>
-            <Text style={[styles.totalValue, { color: surface.textPrimary }]}>
-              {rupees(displayTotal)}
-            </Text>
-            <Text style={[styles.totalNote, { color: surface.textMuted }]}>
-              {t.ldFinalPriceNote}
-            </Text>
+                  <Ionicons
+                    name={s.icon}
+                    size={14}
+                    color={active ? BRAND_COLORS.goldenYellow : surface.textMuted}
+                  />
+                  <Text
+                    style={[
+                      styles.slotText,
+                      { color: active ? BRAND_COLORS.goldenYellow : surface.textPrimary },
+                    ]}
+                  >
+                    {s.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-          <Pressable
-            onPress={() => void submit()}
-            disabled={selectedLines.length === 0 || submitting || demo}
-            accessibilityRole="button"
-            accessibilityLabel={t.ldBookPickup}
-            accessibilityState={{
-              disabled: selectedLines.length === 0 || submitting || demo,
-            }}
-            style={[styles.ctaBtn, { opacity: selectedLines.length === 0 || demo ? 0.5 : 1 }]}
-          >
-            {submitting ? (
-              <ActivityIndicator color={BRAND_COLORS.charcoalBlack} />
-            ) : (
-              <>
-                <Ionicons name="bag-check-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
-                <Text style={styles.ctaText}>{t.ldBookPickup}</Text>
-              </>
-            )}
-          </Pressable>
-        </View>
 
-        {/* {t.ldMyLaundry} */}
-        <View style={styles.ordersHeader}>
-          <Text style={[styles.ordersTitle, { color: surface.textPrimary }]}>{t.ldMyLaundry}</Text>
-          {orders.length > 0 && (
-            <Text style={[styles.ordersCount, { color: surface.textMuted }]}>
-              {orders.length} orders
+          {/* Notes */}
+          <Text style={[styles.sectionLabel, { color: surface.textMuted }]}>Note (optional)</Text>
+          <TextInput
+            value={notes}
+            onChangeText={setNotes}
+            placeholder="e.g. Include the geyser shirt, leave it at the gate…"
+            placeholderTextColor={surface.textMuted}
+            style={[
+              styles.notesInput,
+              {
+                backgroundColor: surface.surface1,
+                color: surface.textPrimary,
+                borderColor: surface.border,
+              },
+            ]}
+            multiline
+          />
+
+          {/* Total + CTA */}
+          <View
+            style={[
+              styles.ctaCard,
+              { backgroundColor: surface.surface1, borderColor: surface.border },
+            ]}
+          >
+            <View>
+              <Text style={[styles.totalLabel, { color: surface.textMuted }]}>Total (display)</Text>
+              <Text style={[styles.totalValue, { color: surface.textPrimary }]}>
+                {rupees(displayTotal)}
+              </Text>
+              <Text style={[styles.totalNote, { color: surface.textMuted }]}>
+                {t.ldFinalPriceNote}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => void submit()}
+              disabled={selectedLines.length === 0 || submitting || demo}
+              accessibilityRole="button"
+              accessibilityLabel={t.ldBookPickup}
+              accessibilityState={{
+                disabled: selectedLines.length === 0 || submitting || demo,
+              }}
+              style={[styles.ctaBtn, { opacity: selectedLines.length === 0 || demo ? 0.5 : 1 }]}
+            >
+              {submitting ? (
+                <ActivityIndicator color={BRAND_COLORS.charcoalBlack} />
+              ) : (
+                <>
+                  <Ionicons name="bag-check-outline" size={18} color={BRAND_COLORS.charcoalBlack} />
+                  <Text style={styles.ctaText}>{t.ldBookPickup}</Text>
+                </>
+              )}
+            </Pressable>
+          </View>
+
+          {/* {t.ldMyLaundry} */}
+          <View style={styles.ordersHeader}>
+            <Text style={[styles.ordersTitle, { color: surface.textPrimary }]}>
+              {t.ldMyLaundry}
+            </Text>
+            {orders.length > 0 && (
+              <Text style={[styles.ordersCount, { color: surface.textMuted }]}>
+                {orders.length} orders
+              </Text>
+            )}
+          </View>
+          {!demo && orders.length === 0 && !loading && (
+            <Text style={[styles.emptyText, { color: surface.textSecondary }]}>
+              No laundry orders yet. Choose your pieces above and book your first pickup.
             </Text>
           )}
-        </View>
-        {!demo && orders.length === 0 && !loading && (
-          <Text style={[styles.emptyText, { color: surface.textSecondary }]}>
-            No laundry orders yet. Choose your pieces above and book your first pickup.
-          </Text>
-        )}
-        {orders.map((o) => {
-          const meta = statusMeta(t)[o.status] ?? statusMeta(t).pending_pickup;
-          const chipColor = dark ? meta.chipDark : meta.chipLight;
-          const fgColor = dark ? meta.dark : meta.light;
-          const cancellable = o.status === 'pending_pickup';
-          return (
-            <View key={o.id} style={[styles.orderCard, { backgroundColor: surface.surface1 }]}>
-              <View style={styles.orderTopRow}>
-                <View style={[styles.statusChip, { backgroundColor: chipColor }]}>
-                  <Ionicons name={meta.icon} size={13} color={fgColor} />
-                  <Text style={[styles.statusText, { color: fgColor }]}>{meta.label}</Text>
+          {orders.map((o) => {
+            const meta = statusMeta(t)[o.status] ?? statusMeta(t).pending_pickup;
+            const chipColor = dark ? meta.chipDark : meta.chipLight;
+            const fgColor = dark ? meta.dark : meta.light;
+            const cancellable = o.status === 'pending_pickup';
+            return (
+              <View key={o.id} style={[styles.orderCard, { backgroundColor: surface.surface1 }]}>
+                <View style={styles.orderTopRow}>
+                  <View style={[styles.statusChip, { backgroundColor: chipColor }]}>
+                    <Ionicons name={meta.icon} size={13} color={fgColor} />
+                    <Text style={[styles.statusText, { color: fgColor }]}>{meta.label}</Text>
+                  </View>
+                  <Text style={[styles.orderPrice, { color: surface.textPrimary }]}>
+                    {rupees(o.price_paise)}
+                  </Text>
                 </View>
-                <Text style={[styles.orderPrice, { color: surface.textPrimary }]}>
-                  {rupees(o.price_paise)}
+                <Text style={[styles.orderItems, { color: surface.textSecondary }]}>
+                  {o.items_json.length > 0
+                    ? o.items_json
+                        .map((it) => {
+                          const r = rates.find((x) => x.item_key === it.item_key);
+                          return `${r?.label ?? it.item_key} × ${it.qty}`;
+                        })
+                        .join(' · ')
+                    : translateTemplate(t.ldPieceCount, language, { count: o.item_count })}
                 </Text>
+                <View style={styles.orderBottomRow}>
+                  <Text style={[styles.orderMeta, { color: surface.textMuted }]}>
+                    {slots(t).find((s) => s.key === o.pickup_slot)?.label ?? o.pickup_slot}
+                    {o.notes ? ` · ${o.notes}` : ''}
+                  </Text>
+                  {cancellable && (
+                    <Pressable
+                      onPress={() => void cancelOrder(o.id)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${t.ldCancelOrder} — ${o.items_json?.[0]?.item_key ?? o.id}`}
+                    >
+                      <Text style={styles.cancelText}>{t.ldCancelOrder}</Text>
+                    </Pressable>
+                  )}
+                </View>
               </View>
-              <Text style={[styles.orderItems, { color: surface.textSecondary }]}>
-                {o.items_json.length > 0
-                  ? o.items_json
-                      .map((it) => {
-                        const r = rates.find((x) => x.item_key === it.item_key);
-                        return `${r?.label ?? it.item_key} × ${it.qty}`;
-                      })
-                      .join(' · ')
-                  : translateTemplate(t.ldPieceCount, language, { count: o.item_count })}
-              </Text>
-              <View style={styles.orderBottomRow}>
-                <Text style={[styles.orderMeta, { color: surface.textMuted }]}>
-                  {slots(t).find((s) => s.key === o.pickup_slot)?.label ?? o.pickup_slot}
-                  {o.notes ? ` · ${o.notes}` : ''}
-                </Text>
-                {cancellable && (
-                  <Pressable
-                    onPress={() => void cancelOrder(o.id)}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${t.ldCancelOrder} — ${o.items_json?.[0]?.item_key ?? o.id}`}
-                  >
-                    <Text style={styles.cancelText}>{t.ldCancelOrder}</Text>
-                  </Pressable>
-                )}
-              </View>
-            </View>
-          );
-        })}
+            );
+          })}
 
-        {toast && (
-          <View style={[styles.toastCard, { backgroundColor: surface.surface1 }]}>
-            <Ionicons name="sparkles-outline" size={16} color={STATUS_COLORS.successBright} />
-            <Text style={[styles.toastText, { color: surface.textPrimary }]}>{toast}</Text>
-          </View>
-        )}
-      </ScrollView>
+          {toast && (
+            <View style={[styles.toastCard, { backgroundColor: surface.surface1 }]}>
+              <Ionicons name="checkmark-circle" size={16} color={STATUS_COLORS.successTextLight} />
+              <Text style={[styles.toastText, { color: surface.textPrimary }]}>{toast}</Text>
+            </View>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };

@@ -37,10 +37,13 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { previewOf, sortThreadsByRecency } from '@/core/reuse/threads';
 import { ReuseGlyphTile } from '@/features/reuse/components/ReuseGlyphTile';
+import { useUserBlocksStore } from '@/features/ugc/userBlocksStore';
 import type { CustomerStackParamList } from '@/navigation/types';
 
 type ThreadRow = {
   id: string;
+  buyer_id: string;
+  seller_id: string;
   last_message_at: string;
   reuse_listings: {
     title: string;
@@ -51,7 +54,7 @@ type ThreadRow = {
 };
 
 const COLUMNS =
-  'id, listing_id, last_message_at, reuse_listings(title, category_slug, image_url, image_paths)';
+  'id, listing_id, buyer_id, seller_id, last_message_at, reuse_listings(title, category_slug, image_url, image_paths)';
 
 /** Fetch threads and the newest message of each, in two reads rather than N. */
 async function fetchThreads(
@@ -94,10 +97,16 @@ async function fetchThreads(
 export const ReuseChatsPane: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const userId = useAppStore((s) => s.userId);
+  const blockedUserIds = useUserBlocksStore((s) => s.blockedUserIds);
   const t = getTranslation(language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const [rows, setRows] = useState<Array<{ thread: ThreadRow; last: string | null }>>([]);
   const [loading, setLoading] = useState(true);
+
+  const visibleRows = rows.filter(({ thread }) => {
+    const peerId = thread.buyer_id === userId ? thread.seller_id : thread.buyer_id;
+    return !blockedUserIds.includes(peerId);
+  });
 
   useEffect(() => {
     let alive = true;
@@ -116,7 +125,7 @@ export const ReuseChatsPane: React.FC = () => {
     return <ActivityIndicator color={WARM.cta} style={{ marginTop: SPACING.xl }} />;
   }
 
-  if (rows.length === 0) {
+  if (visibleRows.length === 0) {
     return (
       <ScrollView contentContainerStyle={styles.emptyWrap}>
         <View style={styles.empty}>
@@ -130,7 +139,7 @@ export const ReuseChatsPane: React.FC = () => {
 
   return (
     <ScrollView contentContainerStyle={styles.list}>
-      {rows.map(({ thread, last }) => {
+      {visibleRows.map(({ thread, last }) => {
         const listing = thread.reuse_listings;
         const photo = firstAsset(listing?.image_paths ?? []) ?? listing?.image_url ?? null;
         return (

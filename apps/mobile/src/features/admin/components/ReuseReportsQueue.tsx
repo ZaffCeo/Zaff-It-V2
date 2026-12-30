@@ -14,12 +14,13 @@
  * view, so it owns no ScrollView of its own.
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import { getTranslation, type TranslationDictionary } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 import {
   BRAND_COLORS,
   RADII,
@@ -125,32 +126,29 @@ export const ReuseReportsQueue: React.FC<Props> = ({ refreshToken, onToast }) =>
   );
 
   if (loading) {
-    return (
-      <View style={styles.stateBox}>
-        <ActivityIndicator color={BRAND_COLORS.goldenYellow} />
-      </View>
-    );
+    return <ScreenSkeleton rows={2} rowHeight={110} />;
   }
 
   if (failed) {
     return (
-      <View style={styles.stateBox}>
-        <Ionicons name="cloud-offline-outline" size={28} color={SURFACE_DARK.textMuted} />
-        <Text style={styles.stateText}>{t.reuseReportsFailed}</Text>
-      </View>
+      <ScreenErrorState
+        title={t.reuseReportsFailed}
+        body={t.reuseReportsFailed}
+        retryLabel={t.retryBtn}
+        onRetry={() => void load()}
+        mode="dark"
+      />
     );
   }
 
   if (rows.length === 0) {
     return (
-      <View style={styles.stateBox}>
-        <Ionicons
-          name="checkmark-done-circle-outline"
-          size={30}
-          color={BRAND_COLORS.goldenYellow}
-        />
-        <Text style={styles.stateText}>{t.reuseReportsEmpty}</Text>
-      </View>
+      <ScreenEmptyState
+        icon="checkmark-done-circle-outline"
+        title={t.reuseReportsEmpty}
+        body={t.apvReuseReportsQueue}
+        mode="dark"
+      />
     );
   }
 
@@ -219,8 +217,6 @@ export const ReuseReportsQueue: React.FC<Props> = ({ refreshToken, onToast }) =>
 
 const styles = StyleSheet.create({
   list: { gap: SPACING.sm },
-  stateBox: { alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.xl },
-  stateText: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textMuted, textAlign: 'center' },
   card: {
     backgroundColor: 'rgba(255,255,255,0.04)',
     borderRadius: RADII.lg,

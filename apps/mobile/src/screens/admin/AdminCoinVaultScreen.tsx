@@ -25,7 +25,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -41,10 +44,13 @@ import {
   SURFACE_DARK,
   SURFACE_LIGHT,
 } from '@zaff-it/shared/tokens';
+import { TABULAR } from '@zaff-it/shared/warm';
 import { formatINR } from '@zaff-it/shared/money';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { recordCampaignFunding, type CoinCampaign } from '@/core/api/zaffcoin';
 import { CampaignComposer } from '@/features/zaffcoin/components/CampaignComposer';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { ScreenBackChip } from '@/components/Chrome';
@@ -155,32 +161,42 @@ export const AdminCoinVaultScreen: React.FC = () => {
   }, [collected, committed, loadData, reference, selected]);
 
   const navigation = React.useContext(NavigationContext);
+  const bottomBarHeight = useBottomBarHeight();
 
   return (
-    <>
+    <KeyboardAvoidingView
+      style={styles.keyboardWrap}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <ScrollView
         style={{ flex: 1, backgroundColor: surface.background }}
-        contentContainerStyle={styles.wrap}
+        contentContainerStyle={[styles.wrap, { paddingBottom: bottomBarHeight }]}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={load === 'loading'}
+            onRefresh={() => void loadData()}
+            tintColor={BRAND_COLORS.goldInkDeep}
+          />
+        }
       >
         {navigation ? (
-          <ScreenBackChip fallback={() => (navigation as any).navigate('HomeTab')} />
+          <ScreenBackChip fallback={() => useAppStore.getState().setAdminPreviewCustomer(true)} />
         ) : null}
         <Text style={[styles.title, { color: surface.textPrimary }]}>{t.cvTitle}</Text>
         <Text style={[styles.sub, { color: surface.textMuted }]}>{t.cvSubtitle}</Text>
 
         <CampaignComposer surface={surface} onCreated={() => void loadData()} />
 
-        {load === 'loading' ? <ActivityIndicator color={BRAND_COLORS.goldInkDeep} /> : null}
+        {load === 'loading' ? <ScreenSkeleton rows={2} rowHeight={96} /> : null}
         {load === 'error' ? (
-          <Pressable
-            onPress={() => void loadData()}
-            accessibilityRole="button"
-            accessibilityLabel={t.cvReloadA11y}
-            style={styles.retry}
-          >
-            <Text style={styles.retryText}>Could not load campaigns — tap to retry</Text>
-          </Pressable>
+          <ScreenErrorState
+            title={t.errorGeneric}
+            body={t.cvReloadA11y}
+            retryLabel={t.retryBtn}
+            onRetry={() => void loadData()}
+            mode={colorScheme}
+          />
         ) : null}
 
         {campaigns.map((c) => {
@@ -303,7 +319,7 @@ export const AdminCoinVaultScreen: React.FC = () => {
           </Text>
         ) : null}
       </ScrollView>
-    </>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -335,6 +351,7 @@ const Field: React.FC<{
 );
 
 const styles = StyleSheet.create({
+  keyboardWrap: { flex: 1 },
   wrap: { padding: SPACING.screenPadding, paddingBottom: SPACING.xl },
   title: { fontSize: 22, fontWeight: '800' },
   sub: { fontSize: 12, marginTop: 4, marginBottom: SPACING.lg },
@@ -344,7 +361,7 @@ const styles = StyleSheet.create({
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   cardName: { flex: 1, fontSize: 14, fontWeight: '800' },
   cardRow: { marginTop: 4 },
-  cardMeta: { fontSize: 11 },
+  cardMeta: { fontSize: 11, ...TABULAR },
   badge: {
     paddingHorizontal: 7,
     paddingVertical: 2,
@@ -361,7 +378,7 @@ const styles = StyleSheet.create({
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
   progressTrack: { flex: 1, height: 5, borderRadius: 4, overflow: 'hidden' },
   progressFill: { height: 5, borderRadius: 4 },
-  remaining: { fontSize: 11, fontWeight: '700' },
+  remaining: { fontSize: 11, fontWeight: '700', ...TABULAR },
   field: { marginTop: SPACING.sm },
   fieldLabel: { fontSize: 11, fontWeight: '700', marginBottom: 4 },
   input: {
@@ -384,8 +401,6 @@ const styles = StyleSheet.create({
   submitBusy: { opacity: 0.6 },
   submitText: { fontSize: 13, fontWeight: '800', color: BRAND_COLORS.charcoalBlack },
   note: { fontSize: 12, fontWeight: '700', marginTop: SPACING.sm },
-  retry: { padding: SPACING.md, borderRadius: RADII.md, backgroundColor: 'rgba(200,30,30,0.10)' },
-  retryText: { fontSize: 12, fontWeight: '700', color: STATUS_COLORS.error },
 });
 
 export default AdminCoinVaultScreen;

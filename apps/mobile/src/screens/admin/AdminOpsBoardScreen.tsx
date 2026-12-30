@@ -33,6 +33,7 @@ import { styles } from './adminOpsBoardStyles';
 import { formatPaise } from '@zaff-it/shared/money';
 import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 import { AdminReadinessCard } from '@/features/admin/components/AdminReadinessCard';
+import { AdminSnapshotCodPanel } from '@/features/admin/components/AdminSnapshotCodPanel';
 import { FunnelCard } from '@/features/admin/components/FunnelCard';
 import { useProductFunnel } from '@/features/admin/hooks/useProductFunnel';
 
@@ -41,17 +42,15 @@ export interface AdminOpsBoardScreenProps {
   initialExceptions?: OrderExceptionItem[];
   initialZoneRules?: MakranaZoneRules;
   initialReadiness?: DarkStoreReadiness;
-  onResolveException?: (exceptionId: string) => Promise<void> | void;
-  onReassignRider?: (exceptionId: string) => Promise<void> | void;
-  onSaveZoneRules?: (rules: MakranaZoneRules) => Promise<void> | void;
+  onResolveException?: (exceptionId: string) => Promise<boolean | void> | void;
+  onReassignRider?: (exceptionId: string) => Promise<boolean | void> | void;
+  onSaveZoneRules?: (rules: MakranaZoneRules) => Promise<boolean | void> | void;
+  actionError?: string | null;
   onToggleFeatureFlag?: (
     flag: 'enableDarkStore' | 'enableP1Verticals',
     nextValue: boolean,
   ) => Promise<void> | void;
-  /**
-   * Laundry + medicine orders waiting on an operator. `null` = not wired (the
-   * presentational default), which draws nothing; `[]` = wired and genuinely empty.
-   */
+  /** null = unwired, [] = empty. */
   verticalOrders?: VerticalOrder[] | null;
   verticalBusyId?: string | null;
   verticalError?: string | null;
@@ -100,6 +99,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
   verticalBusyId = null,
   verticalError = null,
   verticalActionError = null,
+  actionError = null,
   onAdvanceVertical,
   onResolveException,
   onReassignRider,
@@ -108,28 +108,20 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
   onRefresh,
 }) => {
   const language = useAppStore((s) => s.language);
-  /*
-   * One dictionary read for the whole console. The supervisor who runs this board at
-   * midnight is the same person who reads the ops copy in Marwari; the product nouns
-   * (Control Tower, ops board, geofence, surge) stay loanwords because that is what the
-   * team calls them out loud.
-   */
   const t = getTranslation(language);
-  const setRole = useAppStore((s) => s.setRole);
   const [loadState, setLoadState] = useState<AdminLoadState>(initialState);
   const [exceptions, setExceptions] = useState<OrderExceptionItem[]>(initialExceptions);
   const [severityFilter, setSeverityFilter] = useState<'all' | ExceptionSeverity>('all');
   const [zoneRules, setZoneRules] = useState<MakranaZoneRules>(initialZoneRules);
   const [rulesSavedNotice, setRulesSavedNotice] = useState<string | null>(null);
   const [rulesError, setRulesError] = useState<string | null>(null);
+  const [excNotice, setExcNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [readiness, setReadiness] = useState<DarkStoreReadiness>(initialReadiness);
   const [darkStoreConfirmVisible, setDarkStoreConfirmVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const funnel = useProductFunnel();
   const reloadFunnel = funnel.reload;
 
-  // Follow the live board when it resolves after mount. Editing zone rules only
-  // changes local state, so a later parent reload remains the sync point.
   useEffect(() => {
     setLoadState(initialState);
     setExceptions(initialExceptions);
@@ -167,30 +159,47 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
     [onResolveException],
   );
 
-  const handleSaveRules = useCallback(() => {
+  const handleReassign = useCallback(
+    async (exc: OrderExceptionItem) => {
+      if (!onReassignRider) return;
+      setExcNotice(null);
+      const ok = await onReassignRider(exc.id);
+      const code = exc.summary.match(/#([A-Z0-9-]+)/i)?.[1] ?? exc.id.slice(0, 8);
+      setExcNotice({
+        ok: ok !== false,
+        text: ok === false ? t.opsReassignFailed : t.opsReassignSuccess.replace('{code}', code),
+      });
+    },
+    [onReassignRider, t.opsReassignFailed, t.opsReassignSuccess],
+  );
+
+  const handleSaveRules = useCallback(async () => {
+    setRulesError(null);
+    setRulesSavedNotice(null);
     const minEta = Number(zoneRules.etaMinMinutes);
     const maxEta = Number(zoneRules.etaMaxMinutes);
     const radius = Number(zoneRules.serviceRadiusKm);
 
     if (!Number.isFinite(radius) || radius <= 0) {
       setRulesError('Service radius must be greater than 0 km.');
-      setRulesSavedNotice(null);
       return;
     }
     if (!Number.isFinite(minEta) || !Number.isFinite(maxEta) || minEta < 12 || maxEta < minEta) {
       setRulesError('Dynamic ETA bounds must be >= 12 min and max >= min.');
-      setRulesSavedNotice(null);
       return;
     }
-
-    setRulesError(null);
-    setRulesSavedNotice(
-      onSaveZoneRules
-        ? 'Makrana geofence & fee rules saved.'
-        : 'Rules not saved — write failed. Retry.',
-    );
-    if (onSaveZoneRules) void onSaveZoneRules(zoneRules);
-  }, [onSaveZoneRules, zoneRules]);
+    if (!onSaveZoneRules) {
+      setRulesError(t.opsSaveFailed);
+      return;
+    }
+    try {
+      const ok = await onSaveZoneRules(zoneRules);
+      if (ok === false) setRulesError(t.opsSaveFailed);
+      else setRulesSavedNotice('Makrana geofence & fee rules saved.');
+    } catch {
+      setRulesError(t.opsSaveFailed);
+    }
+  }, [onSaveZoneRules, t.opsSaveFailed, zoneRules]);
 
   const handleDarkStoreToggle = useCallback(
     (nextVal: boolean) => {
@@ -244,9 +253,9 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
         }
       >
         <View style={styles.topHeader}>
-          <ScreenBackChip fallback={() => useAppStore.getState().setRole('customer')} />
+          <ScreenBackChip fallback={() => useAppStore.getState().setAdminPreviewCustomer(true)} />
           <Pressable
-            onPress={() => setRole('customer')}
+            onPress={() => useAppStore.getState().setAdminPreviewCustomer(true)}
             accessibilityRole="button"
             accessibilityLabel={t.opsExitConsoleA11y}
             style={styles.exitConsoleBtn}
@@ -279,8 +288,14 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
           onRetry={() => void funnel.reload()}
         />
 
+        <AdminSnapshotCodPanel t={t} />
+
         {/* 2. Live Order Exception Board */}
         <View style={styles.sectionCard}>
+          {actionError ? <Text style={styles.errorText}>{actionError}</Text> : null}
+          {excNotice ? (
+            <Text style={excNotice.ok ? styles.savedText : styles.errorText}>{excNotice.text}</Text>
+          ) : null}
           <View style={styles.sectionHeader}>
             <Text style={styles.sectionTitle}>
               Live Order Exceptions ({filteredExceptions.length})
@@ -351,7 +366,7 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
                   <View style={styles.excActionRow}>
                     <TouchableOpacity
                       style={styles.excSecondaryBtn}
-                      onPress={() => onReassignRider?.(exc.id)}
+                      onPress={() => void handleReassign(exc)}
                       accessibilityRole="button"
                       accessibilityLabel={`${t.opsReassignRider} — ${exc.summary}`}
                     >
@@ -546,17 +561,6 @@ export const AdminOpsBoardView: React.FC<AdminOpsBoardScreenProps> = ({
     </SafeAreaView>
   );
 };
-/**
- * The screen the admin tab mounts.
- *
- * `AdminOpsBoardView` renders whatever board it is handed. Nothing handed it
- * one, so the Makrana control tower showed two invented incidents (MKR-1038,
- * MKR-1035), an invented polygon, and "342 of 500 orders" — and told the
- * operator that saving rules was local-only. An ops console that invents its
- * own incidents trains the operator to ignore the list, which is how a real
- * SLA breach gets missed.
- */
-/** The severity chips, in the merchant's language rather than `sev.toUpperCase()`. */
 const SEVERITY_LABEL: Record<'all' | 'critical' | 'warning', (t: TranslationDictionary) => string> =
   {
     all: (t) => t.opsSeverityAll,
@@ -582,16 +586,11 @@ export const AdminOpsBoardScreen: React.FC = () => {
       initialExceptions={board.data.exceptions}
       initialZoneRules={board.data.zoneRules}
       initialReadiness={board.data.readiness}
-      onSaveZoneRules={async (rules) => {
-        await board.saveZoneRules(rules);
-      }}
-      onToggleFeatureFlag={async (flag, next) => {
-        await board.toggleFlag(flag, next);
-      }}
-      /* The read lives in the hook, so this list is whatever the last load or
-       * reload returned — no local copy to fall out of step. An error is passed
-       * through separately so the section can say "could not load" instead of
-       * drawing a calm empty queue. */
+      actionError={board.actionError}
+      onResolveException={(id) => board.resolveException(id)}
+      onReassignRider={(id) => board.reassignRider(id)}
+      onSaveZoneRules={(rules) => board.saveZoneRules(rules)}
+      onToggleFeatureFlag={(flag, next) => board.toggleFlag(flag, next).then(() => undefined)}
       verticalOrders={verticals.orders}
       verticalBusyId={verticals.busyId}
       verticalError={verticals.error}
@@ -599,9 +598,7 @@ export const AdminOpsBoardScreen: React.FC = () => {
       onAdvanceVertical={async (order, nextStatus) => {
         await verticals.advance(order, nextStatus);
       }}
-      onRefresh={async () => {
-        await Promise.all([board.reload(), verticals.reload()]);
-      }}
+      onRefresh={() => Promise.all([board.reload(), verticals.reload()]).then(() => undefined)}
     />
   );
 };

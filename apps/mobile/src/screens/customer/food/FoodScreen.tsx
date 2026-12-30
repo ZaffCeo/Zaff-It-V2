@@ -148,10 +148,12 @@ export const FoodScreen: React.FC = () => {
       >
         <View style={styles.heroTopRow}>
           <Pressable
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (navigation.canGoBack()) navigation.goBack();
+              else navigation.navigate('CustomerTabs');
+            }}
             accessibilityRole="button"
             accessibilityLabel={t.a11yBack}
-            hitSlop={10}
             style={styles.backBtn}
           >
             <Ionicons name="arrow-back" size={20} color={BRAND_COLORS.charcoalBlack} />
@@ -331,7 +333,7 @@ export const FoodScreen: React.FC = () => {
                     <Ionicons
                       name={added ? 'checkmark' : 'add'}
                       size={20}
-                      color={BRAND_COLORS.charcoalBlack}
+                      color={added ? BRAND_COLORS.pureWhite : BRAND_COLORS.charcoalBlack}
                     />
                   </Pressable>
                 </Pressable>
@@ -367,7 +369,9 @@ export const FoodScreen: React.FC = () => {
           </>
         )}
 
-        {visible.length === 0 && !loading && <Text style={styles.empty}>{t.foodEmptyMenu}</Text>}
+        {visible.length === 0 && !loading && error === null && (
+          <Text style={styles.empty}>{t.foodEmptyMenu}</Text>
+        )}
 
         {/* Food is where a family plans a function; the plates and chairs for it are
             a ReUse rental, and a cloud kitchen needs a shop, not a flat. */}

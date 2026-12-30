@@ -155,7 +155,7 @@ export function vehicles(t: ExploreCopy): VehicleOption[] {
       fromInr: 29,
       baseKmIncluded: 2,
       capacityLabel: '15 kg',
-      etaLabel: '10–15 min',
+      etaLabel: '25–30 min',
       isHeavyLogistics: false,
       glyph: 'parcel',
     },

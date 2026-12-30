@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import {
   BRAND_COLORS,
   NUMERIC,
@@ -7,7 +7,14 @@ import {
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
+import {
+  CARD_EDGE_TOKENS,
+  CARD_RADIUS,
+  CARD_SHADOW,
+  GLASS_SURFACE,
+  PILL_SHADOW,
+  WARM,
+} from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -21,11 +28,20 @@ export const styles = StyleSheet.create({
     backgroundColor: SURFACE_CREAM.heroTop,
   },
   iconAction: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: GLASS_SURFACE.light.fillPill,
+    borderWidth: 1,
+    borderColor: GLASS_SURFACE.light.border,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+        } as unknown as ViewStyle)
+      : null),
   },
   headerTitle: {
     flex: 1,
@@ -37,13 +53,20 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    minHeight: 44,
     paddingLeft: 10,
     paddingRight: 4,
-    paddingVertical: 2,
     borderRadius: RADII.full,
-    backgroundColor: WARM.mintBg,
+    backgroundColor: GLASS_SURFACE.light.fillMintTint,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: GLASS_SURFACE.light.border,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   vegPillText: {
     color: WARM.mintInk,
@@ -57,7 +80,13 @@ export const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 1,
     gap: 8,
-    backgroundColor: WARM.canvas,
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blur,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blur,
+        } as unknown as ViewStyle)
+      : null),
   },
   search: {
     flexDirection: 'row',
@@ -67,6 +96,14 @@ export const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: RADII.full,
     borderWidth: 1,
+    backgroundColor: GLASS_SURFACE.light.fillPill,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   searchInput: { flex: 1, fontSize: TYPOGRAPHY.bodySm.fontSize, paddingVertical: 0 },
 
@@ -74,19 +111,29 @@ export const styles = StyleSheet.create({
   filterPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 4,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    minHeight: 44,
+    paddingHorizontal: 14,
     borderRadius: RADII.full,
     borderWidth: 1,
   },
   filterPillIdle: {
-    backgroundColor: WARM.surface,
-    borderColor: WARM.sandBorder,
+    backgroundColor: GLASS_SURFACE.light.fillPill,
+    borderColor: GLASS_SURFACE.light.border,
+    ...PILL_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   filterPillActive: {
     backgroundColor: WARM.cta,
     borderColor: WARM.cta,
+    ...PILL_SHADOW,
   },
   filterPillText: {
     fontSize: 12.5,
@@ -98,13 +145,14 @@ export const styles = StyleSheet.create({
   activeChip: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    minHeight: 44,
+    paddingHorizontal: 12,
     borderRadius: RADII.full,
-    backgroundColor: SURFACE_CREAM.heroTop,
+    backgroundColor: GLASS_SURFACE.light.fillWarmTint,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: GLASS_SURFACE.light.goldBorder,
   },
   activeChipText: {
     color: WARM.ink,
@@ -116,14 +164,15 @@ export const styles = StyleSheet.create({
 
   indexRow: { gap: 6, alignItems: 'center', paddingRight: SPACING.md },
   indexChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
     borderRadius: RADII.full,
     borderWidth: 1,
   },
   indexChipIdle: {
-    backgroundColor: WARM.surface,
-    borderColor: WARM.sandBorder,
+    backgroundColor: GLASS_SURFACE.light.fillPill,
+    borderColor: GLASS_SURFACE.light.border,
   },
   indexChipActive: {
     backgroundColor: WARM.cta,
@@ -145,9 +194,13 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: CARD_RADIUS,
-    backgroundColor: SURFACE_CREAM.heroTop,
+    backgroundColor: GLASS_SURFACE.light.fillWarmTint,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: GLASS_SURFACE.light.goldBorder,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   offlineText: { fontSize: 12, lineHeight: 16, fontWeight: '600', flex: 1 },
 

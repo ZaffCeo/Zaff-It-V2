@@ -6,7 +6,7 @@
  * orders again, and the return flow can be changed or tested on its own.
  */
 import React from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -63,117 +63,125 @@ export const ReturnRequestModal: React.FC<ReturnRequestModalProps> = ({ state })
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
           >
-            <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-              {orderReturn.order?.order_number ?? ''} •{' '}
-              {formatPaise(orderReturn.order?.total_paise ?? 0)}
-            </Text>
-            <Text style={[styles.storeName, { color: surface.textMuted }]}>
-              You can request a return within 48 hours of delivery. The merchant or admin decides;
-              approved refunds are settled with the store.
-            </Text>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
+              <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
+                {orderReturn.order?.order_number ?? ''} •{' '}
+                {formatPaise(orderReturn.order?.total_paise ?? 0)}
+              </Text>
+              <Text style={[styles.storeName, { color: surface.textMuted }]}>
+                You can request a return within 48 hours of delivery. The merchant or admin decides;
+                approved refunds are settled with the store.
+              </Text>
 
-            <View style={[styles.divider, { backgroundColor: surface.border }]} />
+              <View style={[styles.divider, { backgroundColor: surface.border }]} />
 
-            <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-              {t.retReasonSection}
-            </Text>
-            <View style={styles.chipWrap}>
-              {RETURN_REASONS.map((r) => {
-                const selected = orderReturn.reason === r.id;
-                return (
-                  <Pressable
-                    key={r.id}
-                    onPress={() => orderReturn.setReason(r.id)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: selected }}
-                    accessibilityLabel={returnReasonLabel(r.id, t)}
-                    style={[
-                      styles.catChip,
-                      {
-                        backgroundColor: selected ? BRAND_COLORS.goldenYellow : surface.surface2,
-                        borderColor: selected ? BRAND_COLORS.goldenYellowPressed : surface.border,
-                      },
-                    ]}
-                  >
-                    <Text
+              <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
+                {t.retReasonSection}
+              </Text>
+              <View style={styles.chipWrap}>
+                {RETURN_REASONS.map((r) => {
+                  const selected = orderReturn.reason === r.id;
+                  return (
+                    <Pressable
+                      key={r.id}
+                      onPress={() => orderReturn.setReason(r.id)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      accessibilityLabel={returnReasonLabel(r.id, t)}
                       style={[
-                        styles.catChipText,
+                        styles.catChip,
                         {
-                          color: selected ? BRAND_COLORS.charcoalBlack : surface.textPrimary,
+                          backgroundColor: selected ? BRAND_COLORS.goldenYellow : surface.surface2,
+                          borderColor: selected ? BRAND_COLORS.goldenYellowPressed : surface.border,
                         },
                       ]}
                     >
-                      {returnReasonLabel(r.id, t)}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                      <Text
+                        style={[
+                          styles.catChipText,
+                          {
+                            color: selected ? BRAND_COLORS.charcoalBlack : surface.textPrimary,
+                          },
+                        ]}
+                      >
+                        {returnReasonLabel(r.id, t)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
 
-            <TextInput
-              value={orderReturn.description}
-              onChangeText={orderReturn.setDescription}
-              placeholder={t.retDetailsPlaceholder}
-              placeholderTextColor={surface.textMuted}
-              multiline
-              maxLength={500}
-              style={[
-                styles.textArea,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: surface.border,
-                  color: surface.textPrimary,
-                  marginTop: SPACING.md,
-                },
-              ]}
-            />
+              <TextInput
+                value={orderReturn.description}
+                onChangeText={orderReturn.setDescription}
+                placeholder={t.retDetailsPlaceholder}
+                placeholderTextColor={surface.textMuted}
+                multiline
+                maxLength={500}
+                style={[
+                  styles.textArea,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                    marginTop: SPACING.md,
+                  },
+                ]}
+              />
 
-            {orderReturn.error !== null ? (
-              <Text
-                style={{
-                  color: STATUS_COLORS.error,
-                  fontSize: TYPOGRAPHY.bodySm.fontSize,
-                  marginTop: SPACING.sm,
-                  fontWeight: '600',
+              {orderReturn.error !== null ? (
+                <Text
+                  style={{
+                    color: STATUS_COLORS.error,
+                    fontSize: TYPOGRAPHY.bodySm.fontSize,
+                    marginTop: SPACING.sm,
+                    fontWeight: '600',
+                  }}
+                >
+                  {orderReturn.error}
+                </Text>
+              ) : null}
+
+              <Pressable
+                onPress={orderReturn.submit}
+                disabled={orderReturn.submitting}
+                accessibilityState={{
+                  disabled: orderReturn.submitting,
+                  busy: orderReturn.submitting,
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={t.retSubmitA11y}
+                style={[
+                  styles.secondaryBtn,
+                  {
+                    backgroundColor: BRAND_COLORS.goldenYellow,
+                    borderColor: BRAND_COLORS.goldenYellowPressed,
+                    marginTop: SPACING.md,
+                    opacity: orderReturn.submitting ? 0.6 : 1,
+                  },
+                ]}
               >
-                {orderReturn.error}
-              </Text>
-            ) : null}
-
-            <Pressable
-              onPress={orderReturn.submit}
-              disabled={orderReturn.submitting}
-              accessibilityState={{
-                disabled: orderReturn.submitting,
-                busy: orderReturn.submitting,
-              }}
-              accessibilityRole="button"
-              accessibilityLabel={t.retSubmitA11y}
-              style={[
-                styles.secondaryBtn,
-                {
-                  backgroundColor: BRAND_COLORS.goldenYellow,
-                  borderColor: BRAND_COLORS.goldenYellowPressed,
-                  marginTop: SPACING.md,
-                  opacity: orderReturn.submitting ? 0.6 : 1,
-                },
-              ]}
-            >
-              <Ionicons name="return-down-back" size={16} color={BRAND_COLORS.charcoalBlack} />
-              <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
-                {orderReturn.submitting ? 'Sending…' : 'Send return request'}
-              </Text>
-            </Pressable>
-          </View>
-        </ScrollView>
+                <Ionicons name="return-down-back" size={16} color={BRAND_COLORS.charcoalBlack} />
+                <Text style={[styles.secondaryBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
+                  {orderReturn.submitting ? 'Sending…' : 'Send return request'}
+                </Text>
+              </Pressable>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

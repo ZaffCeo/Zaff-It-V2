@@ -175,6 +175,16 @@ export const UI_TEXT_APP_FLOWS: Record<string, UiTranslation> = {
     'hi-Latn': 'Order tracking par jaayein',
     mwr: 'ऑर्डर ट्रैकिंग पर जावो',
   },
+  'Track Live': {
+    hi: 'लाइव ट्रैक करें',
+    'hi-Latn': 'Live Track Karein',
+    mwr: 'लाइव ट्रैक करो',
+  },
+  'No active order to track right now.': {
+    hi: 'अभी ट्रैक करने के लिए कोई सक्रिय ऑर्डर नहीं है।',
+    'hi-Latn': 'Abhi track karne ke liye koi active order nahi hai.',
+    mwr: 'अजे ट्रैक करण सारू कोई चालू ऑर्डर कोनी है।',
+  },
   'Retry payment': {
     hi: 'भुगतान फिर करें',
     'hi-Latn': 'Payment phir karein',
@@ -513,12 +523,12 @@ export const UI_TEXT_APP_FLOWS: Record<string, UiTranslation> = {
         '₹199 per month. Documents aur identity verify hone ke baad jobs unlock hoti hain. Job complete hone par payment liya jaata hai; na aane par ₹50 compensation milta hai.',
       mwr: '₹199 महीना। कागज अर पहचाण री जाँच पछै काम खुलै। काम पूरो होवै तो पैसा लियो जावै; ना आवो तो ₹50 मुआवजो मिलै।',
     },
-  'Note: if no quote arrives in 30 minutes, a ₹199 auto-assign fallback applies once the scheduled worker is enabled. Quotes appear only from verified providers.':
+  'Note: if no quote arrives in 30 minutes, a ₹199 auto-assign fallback applies where available in your zone. Quotes appear only from verified providers.':
     {
-      hi: 'ध्यान दें: 30 मिनट में कोई कोटेशन न आए तो शेड्यूल्ड वर्कर चालू होने पर ₹199 का ऑटो-असाइन फ़ॉलबैक लागू होता है। कोटेशन सिर्फ़ सत्यापित प्रोवाइडर से आते हैं।',
+      hi: 'ध्यान दें: 30 मिनट में कोई कोटेशन न आए तो आपके क्षेत्र में उपलब्धता के अनुसार ₹199 का ऑटो-असाइन विकल्प लागू होता है। कोटेशन सिर्फ़ सत्यापित प्रोवाइडर से आते हैं।',
       'hi-Latn':
-        'Dhyan dein: 30 min me koi quote na aaye to scheduled worker chalu hone par ₹199 ka auto-assign fallback lagta hai. Quotes sirf verified providers se aate hain.',
-      mwr: 'ध्यान दो: 30 मिनट में कोई कोटेशन ना आवै तो शेड्यूल्ड वर्कर चालू होवै तो ₹199 रो ऑटो-असाइन फ़ॉलबैक लागू होवै। कोटेशन सिर्फ़ जाँच्या प्रोवाइडर सूं आवै।',
+        'Dhyan dein: 30 min me koi quote na aaye to aapke zone ki availability ke hisab se ₹199 ka auto-assign fallback milta hai. Quotes sirf verified providers se aate hain.',
+      mwr: 'ध्यान दो: 30 मिनट में कोई कोटेशन ना आवै तो थारे जोन री उपलब्धता मुजब ₹199 रो ऑटो-असाइन विकल्प लागू होवै। कोटेशन सिर्फ़ जाँच्या प्रोवाइडर सूं आवै।',
     },
 
   // ── Auth ──────────────────────────────────────────────────────────────────

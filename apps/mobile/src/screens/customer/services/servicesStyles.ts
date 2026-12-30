@@ -31,8 +31,8 @@ export const styles = StyleSheet.create({
     gap: 10,
   },
   backBtn: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',

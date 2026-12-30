@@ -23,7 +23,7 @@
  * is a thing you can do".
  */
 import React from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/LocalizedText';
@@ -36,6 +36,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { CARD_EDGE_TOKENS, CARD_SHADOW } from '@zaff-it/shared/warm';
 
 export interface BreakfastEmptyCardProps {
   title: string;
@@ -114,12 +115,16 @@ const styles = StyleSheet.create({
     paddingLeft: 10,
     borderRadius: RADII.lg,
     borderWidth: 1,
-    borderColor: SURFACE_CREAM.border,
+    borderColor: CARD_EDGE_TOKENS.border,
     backgroundColor: SURFACE_CREAM.surface1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
     minHeight: TOUCH_TARGETS.chipMinHeight,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   iconDisc: {
     width: 32,
@@ -144,7 +149,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.goldenYellow,
     minHeight: TOUCH_TARGETS.chipMinHeight,
   },
-  ctaPressed: { opacity: 0.8 },
+  ctaPressed: { opacity: 0.9, transform: [{ scale: 0.96 }] },
   ctaText: {
     ...TYPOGRAPHY.labelMd,
     color: BRAND_FAMILY.onBrand,

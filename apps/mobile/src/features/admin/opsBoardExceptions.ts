@@ -11,6 +11,14 @@
  */
 import type { OrderExceptionItem } from './types';
 
+const EXC_PREFIX_RE =
+  /^(?:sla|rider|cod)_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+export function extractOrderIdFromException(exceptionId: string): string | null {
+  const match = EXC_PREFIX_RE.exec(exceptionId);
+  return match ? match[1] : null;
+}
+
 /** The Kwick promise; an order older than this and still unstarted is an incident. */
 const PREP_PROMISE_MINUTES = 12;
 /** An order with no rider after this long is an incident, not a queue entry. */

@@ -60,6 +60,8 @@ import {
 import { formatPaise } from '@/store/useAppStore';
 import { ReuseHandoverStrip } from './ReuseHandoverStrip';
 import { ReuseReviewStrip } from './ReuseReviewStrip';
+import { UgcSafetyBar } from '@/features/ugc/UgcSafetyControls';
+import { useUserBlocksStore } from '@/features/ugc/userBlocksStore';
 import type { CustomerStackParamList } from '@/navigation/types';
 
 /** The conversation so far, oldest first. Offline or signed out is an empty list. */
@@ -78,15 +80,13 @@ async function fetchMessages(threadId: string): Promise<ThreadMessage[]> {
 }
 
 /**
- * The deal half of a conversation: which side of it the customer is on, the offer that is
- * waiting for an answer, and the deal if one already exists.
- *
- * Three small queries rather than one embedded select, because each answers a different
- * question and a failure in any of them must not blank the chat. The strip simply does
- * not draw (`{kind:'none'}`) when nothing came back.
+ * The deal half of a conversation plus the peer user id (for UGC safety controls).
  */
-async function fetchDealStrip(threadId: string, userId: string | null): Promise<DealStrip> {
-  if (!isSupabaseConfigured() || !userId) return { kind: 'none' };
+async function fetchDealStrip(
+  threadId: string,
+  userId: string | null,
+): Promise<{ strip: DealStrip; otherUserId: string | null }> {
+  if (!isSupabaseConfigured() || !userId) return { strip: { kind: 'none' }, otherUserId: null };
 
   const threadReply = await supabase
     .from('reuse_threads')
@@ -95,7 +95,13 @@ async function fetchDealStrip(threadId: string, userId: string | null): Promise<
     .maybeSingle();
   const thread = (threadReply.data ?? null) as (ThreadParty & { listing_id: string }) | null;
   const role = roleOf(thread, userId);
-  if (!thread || role === 'none') return { kind: 'none' };
+  const otherUserId =
+    thread && role !== 'none'
+      ? thread.buyer_id === userId
+        ? thread.seller_id
+        : thread.buyer_id
+      : null;
+  if (!thread || role === 'none') return { strip: { kind: 'none' }, otherUserId: null };
 
   const dealReply = await supabase
     .from('reuse_deals')
@@ -106,8 +112,6 @@ async function fetchDealStrip(threadId: string, userId: string | null): Promise<
     .limit(1)
     .maybeSingle();
 
-  /* A rental deal carries its dates from `reuse_rentals` (253). The rental row is
-   * written by the accept RPC, so it exists for every dated reservation. */
   let deal = (dealReply.data ?? null) as LiveDeal | null;
   if (deal && deal.deal_kind === 'rent') {
     const rentalReply = await supabase
@@ -130,11 +134,14 @@ async function fetchDealStrip(threadId: string, userId: string | null): Promise<
     .limit(1)
     .maybeSingle();
 
-  return dealStrip({
-    role,
-    offer: (offerReply.data ?? null) as PendingOffer | null,
-    deal,
-  });
+  return {
+    strip: dealStrip({
+      role,
+      offer: (offerReply.data ?? null) as PendingOffer | null,
+      deal,
+    }),
+    otherUserId,
+  };
 }
 
 export const ReuseChatThreadScreen: React.FC = () => {
@@ -144,6 +151,7 @@ export const ReuseChatThreadScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const route = useRoute<RouteProp<CustomerStackParamList, 'ReUseChat'>>();
   const { threadId } = route.params;
+  const blockedUserIds = useUserBlocksStore((s) => s.blockedUserIds);
 
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [draft, setDraft] = useState('');
@@ -151,6 +159,7 @@ export const ReuseChatThreadScreen: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const [strip, setStrip] = useState<DealStrip>({ kind: 'none' });
+  const [otherUserId, setOtherUserId] = useState<string | null>(null);
   const [accepting, setAccepting] = useState(false);
   const [acceptFailed, setAcceptFailed] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -161,10 +170,11 @@ export const ReuseChatThreadScreen: React.FC = () => {
     let alive = true;
     void (async () => {
       const rows = await fetchMessages(threadId);
-      const nextStrip = await fetchDealStrip(threadId, userId);
+      const next = await fetchDealStrip(threadId, userId);
       if (!alive) return;
       setMessages(rows);
-      setStrip(nextStrip);
+      setStrip(next.strip);
+      setOtherUserId(next.otherUserId);
       setLoading(false);
       /* A conversation opens at the bottom, where the last thing said is. */
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: false }), 50);
@@ -220,7 +230,9 @@ export const ReuseChatThreadScreen: React.FC = () => {
   };
 
   const refreshStrip = async () => {
-    setStrip(await fetchDealStrip(threadId, userId));
+    const next = await fetchDealStrip(threadId, userId);
+    setStrip(next.strip);
+    setOtherUserId(next.otherUserId);
   };
   const refreshStripRef = useRef(refreshStrip);
   useEffect(() => {
@@ -266,6 +278,8 @@ export const ReuseChatThreadScreen: React.FC = () => {
     return `${hh}:${mm}`;
   };
 
+  const isPeerBlocked = Boolean(otherUserId && blockedUserIds.includes(otherUserId));
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.head}>
@@ -289,6 +303,20 @@ export const ReuseChatThreadScreen: React.FC = () => {
           </Text>
         </View>
       </View>
+
+      {otherUserId ? (
+        <View style={styles.safetyStrip}>
+          <UgcSafetyBar
+            surface="reuse_chat"
+            targetRefId={threadId}
+            targetUserId={otherUserId}
+            compact
+            onBlocked={() =>
+              navigation.canGoBack() ? navigation.goBack() : navigation.navigate('ReUse')
+            }
+          />
+        </View>
+      ) : null}
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -371,28 +399,30 @@ export const ReuseChatThreadScreen: React.FC = () => {
 
         {failed ? <Text style={styles.failed}>{t.reuseChatFailed}</Text> : null}
 
-        <View style={styles.composer}>
-          <RNTextInput
-            value={draft}
-            onChangeText={setDraft}
-            placeholder={t.reuseChatPlaceholder}
-            placeholderTextColor={WARM.faint}
-            style={styles.input}
-            multiline
-            maxLength={1000}
-            accessibilityLabel={t.reuseChatPlaceholder}
-          />
-          <Pressable
-            onPress={() => void send()}
-            disabled={!canSend(draft) || sending}
-            accessibilityState={{ disabled: !canSend(draft) || sending }}
-            accessibilityRole="button"
-            accessibilityLabel={t.reuseChatSend}
-            style={[styles.send, !canSend(draft) || sending ? styles.sendOff : null]}
-          >
-            <Ionicons name="send" size={18} color={WARM.surface} />
-          </Pressable>
-        </View>
+        {!isPeerBlocked ? (
+          <View style={styles.composer}>
+            <RNTextInput
+              value={draft}
+              onChangeText={setDraft}
+              placeholder={t.reuseChatPlaceholder}
+              placeholderTextColor={WARM.faint}
+              style={styles.input}
+              multiline
+              maxLength={1000}
+              accessibilityLabel={t.reuseChatPlaceholder}
+            />
+            <Pressable
+              onPress={() => void send()}
+              disabled={!canSend(draft) || sending}
+              accessibilityState={{ disabled: !canSend(draft) || sending }}
+              accessibilityRole="button"
+              accessibilityLabel={t.reuseChatSend}
+              style={[styles.send, !canSend(draft) || sending ? styles.sendOff : null]}
+            >
+              <Ionicons name="send" size={18} color={WARM.surface} />
+            </Pressable>
+          </View>
+        ) : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -410,7 +440,14 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: WARM.sandBorder,
   },
-  back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  safetyStrip: {
+    paddingHorizontal: SPACING.screenPadding,
+    paddingVertical: SPACING.xs,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: WARM.sandBorder,
+    backgroundColor: WARM.surface,
+  },
+  back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headBody: { flex: 1 },
   headTitle: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
   headSub: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400' },
@@ -450,10 +487,10 @@ const styles = StyleSheet.create({
     borderColor: WARM.sandBorder,
   },
   dealBody: { flex: 1, gap: 1 },
-  dealAmount: { ...TYPOGRAPHY.titleMd, color: WARM.ink },
+  dealAmount: { ...TYPOGRAPHY.titleMd, color: WARM.ink, fontVariant: ['tabular-nums'] },
   dealNote: { ...TYPOGRAPHY.captionMin, color: WARM.muted, fontWeight: '400' },
   dealBtn: {
-    minHeight: 40,
+    minHeight: 44,
     paddingHorizontal: SPACING.md,
     borderRadius: RADII.full,
     backgroundColor: WARM.cta,

@@ -1,13 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import {
-  Alert,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -16,6 +8,7 @@ import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
+import { ConfirmSheet } from '@/shared/ui';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { zaffyApi } from '@/integrations/ai/zaffy';
 import type { ZaffyListItem } from '@/integrations/ai/zaffy';
@@ -25,18 +18,6 @@ import { shoppingListStyles as s } from './shoppingListStyles';
 
 /**
  * The shopping list the customer keeps, separate from the cart.
- *
- * A list is a *want*; a cart is a *purchase*. Keeping them apart is what makes
- * "monthly grocery list" possible at all — a cart is emptied at checkout, and a
- * list that vanished at checkout would be rebuilt every month.
- *
- * Nothing here shows a price. The line is the customer's own words and quantity;
- * the price of a line is whatever the catalogue says when it is added to a cart,
- * and printing a remembered price would be a number we cannot stand behind.
- *
- * Optimistic, then corrected: a tick flips locally and the row is restored if the
- * write fails, because a checkbox that lags 400ms behind the finger reads as
- * broken.
  */
 export const ShoppingListScreen: React.FC = () => {
   const navigation = useNavigation();
@@ -46,6 +27,9 @@ export const ShoppingListScreen: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [filling, setFilling] = useState(false);
   const [fill, setFill] = useState<FillResult | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => (await zaffyApi.getShoppingList()).items, []);
   const { data, loading, error, reload, setData } = useAsyncData<ZaffyListItem[]>({
@@ -53,37 +37,43 @@ export const ShoppingListScreen: React.FC = () => {
     initial: [],
   });
 
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [reload]);
+
   const remaining = data.filter((item) => !item.checked).length;
 
-  /**
-   * The list becomes a cart in one call. The server decides which shop (a cart
-   * belongs to one store) and answers with what went in and what did not, so
-   * this screen never guesses and never claims more than was written.
-   */
   const makeCart = useCallback(async () => {
     if (filling) return;
     setFilling(true);
+    setActionError(null);
     try {
       setFill(await zaffyApi.fillCartFromList());
     } catch (err) {
       log.warn('shopping list: cart fill failed', { err: String(err) });
-      Alert.alert(t.shoppingListTitle, t.shoppingListError);
+      setActionError(t.shoppingListError);
     } finally {
       setFilling(false);
     }
-  }, [filling, t.shoppingListError, t.shoppingListTitle]);
+  }, [filling, t.shoppingListError]);
 
   const add = useCallback(async () => {
     const name = draft.trim();
     if (name === '' || busy) return;
     setBusy(true);
+    setActionError(null);
     try {
       const { item } = await zaffyApi.addListItem({ name });
       setData((prev) => [...prev, item]);
       setDraft('');
     } catch (err) {
       log.warn('shopping-list', 'add failed', err);
-      Alert.alert(t.shoppingListError);
+      setActionError(t.shoppingListError);
     } finally {
       setBusy(false);
     }
@@ -92,6 +82,7 @@ export const ShoppingListScreen: React.FC = () => {
   const toggle = useCallback(
     async (item: ZaffyListItem) => {
       const next = !item.checked;
+      setActionError(null);
       setData((prev) => prev.map((row) => (row.id === item.id ? { ...row, checked: next } : row)));
       try {
         await zaffyApi.patchListItem(item.id, { checked: next });
@@ -108,36 +99,34 @@ export const ShoppingListScreen: React.FC = () => {
   const remove = useCallback(
     async (item: ZaffyListItem) => {
       const before = data;
+      setActionError(null);
       setData((prev) => prev.filter((row) => row.id !== item.id));
       try {
         await zaffyApi.deleteListItem(item.id);
       } catch (err) {
         log.warn('shopping-list', 'delete failed', err);
         setData(before);
-        Alert.alert(t.shoppingListError);
+        setActionError(t.shoppingListError);
       }
     },
     [data, setData, t.shoppingListError],
   );
 
   const clearAll = useCallback(() => {
-    Alert.alert(t.shoppingListClearAll, t.shoppingListClearAllConfirm, [
-      { text: t.cancelBtn, style: 'cancel' },
-      {
-        text: t.shoppingListClear,
-        style: 'destructive',
-        onPress: () => {
-          const before = data;
-          setData([]);
-          void zaffyApi.clearShoppingList().catch((err) => {
-            log.warn('shopping-list', 'clear failed', err);
-            setData(before);
-            Alert.alert(t.shoppingListError);
-          });
-        },
-      },
-    ]);
-  }, [data, setData, t]);
+    setConfirmClearOpen(true);
+  }, []);
+
+  const confirmClearAll = useCallback(() => {
+    const before = data;
+    setConfirmClearOpen(false);
+    setActionError(null);
+    setData([]);
+    void zaffyApi.clearShoppingList().catch((err) => {
+      log.warn('shopping-list', 'clear failed', err);
+      setData(before);
+      setActionError(t.shoppingListError);
+    });
+  }, [data, setData, t.shoppingListError]);
 
   const renderItem = useCallback(
     ({ item }: { item: ZaffyListItem }) => (
@@ -146,6 +135,7 @@ export const ShoppingListScreen: React.FC = () => {
           accessibilityRole="checkbox"
           accessibilityState={{ checked: item.checked }}
           accessibilityLabel={item.name}
+          hitSlop={8}
           onPress={() => void toggle(item)}
           style={[s.check, item.checked ? s.checkOn : null]}
         >
@@ -179,7 +169,11 @@ export const ShoppingListScreen: React.FC = () => {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Go back"
-          onPress={() => navigation.goBack()}
+          style={s.backButton}
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else navigation.navigate('CustomerTabs' as never);
+          }}
         >
           <Ionicons name="chevron-back" size={24} color={BRAND_COLORS.charcoalBlack} />
         </Pressable>
@@ -223,8 +217,15 @@ export const ShoppingListScreen: React.FC = () => {
           </Pressable>
         </View>
 
-        {error ? (
-          <ErrorRetryBanner message={error} retryLabel={t.retryBtn} onRetry={() => void reload()} />
+        {error || actionError ? (
+          <ErrorRetryBanner
+            message={error ?? actionError ?? ''}
+            retryLabel={t.retryBtn}
+            onRetry={() => {
+              setActionError(null);
+              void reload();
+            }}
+          />
         ) : null}
 
         {loading && data.length === 0 ? (
@@ -273,11 +274,24 @@ export const ShoppingListScreen: React.FC = () => {
                 </View>
               ) : undefined
             }
-            onRefresh={() => void reload()}
-            refreshing={false}
+            onRefresh={() => void handleRefresh()}
+            refreshing={refreshing}
           />
         )}
       </KeyboardAvoidingView>
+
+      <ConfirmSheet
+        visible={confirmClearOpen}
+        mode="light"
+        tone="danger"
+        title={t.shoppingListClearAll}
+        body={t.shoppingListClearAllConfirm}
+        confirmLabel={t.shoppingListClear}
+        cancelLabel={t.cancelBtn}
+        closeLabel={t.a11yCloseSheet}
+        onConfirm={confirmClearAll}
+        onCancel={() => setConfirmClearOpen(false)}
+      />
     </SafeAreaView>
   );
 };

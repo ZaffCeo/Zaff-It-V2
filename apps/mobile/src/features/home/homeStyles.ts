@@ -12,9 +12,9 @@
  * comes from `@zaff-it/shared/tokens` except the handful of literal
  * `rgba(...)` overlays, which have no token yet.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { BRAND_FAMILY } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, WARM } from '@zaff-it/shared/warm';
 
 /** The measured ink for a brand fill (white on the leaf, 4.80:1). */
 const ON_BRAND = BRAND_FAMILY.onBrand;
@@ -250,11 +250,12 @@ export const styles = StyleSheet.create({
    */
   rowCard: {
     borderRadius: RADII.lg,
-    padding: 8,
     borderWidth: 1,
-    /* Raised weight, like the grid tile: the white card must sit clearly above
-     * the cream page, not dissolve into it. */
+    padding: 8,
     ...CARD.raised.layers.ambient,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadowStrong } as unknown as ViewStyle)
+      : null),
   },
   rowCardPressed: { opacity: 0.92 },
   rowCardVisual: {
@@ -385,9 +386,12 @@ export const styles = StyleSheet.create({
   storeCard: {
     width: 224,
     borderRadius: RADII.md,
+    borderWidth: 1,
     padding: SPACING.sm,
-    /* Soft-UI raised card — the same material as the new home shelves. */
-    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
+    ...CARD.raised.layers.ambient,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   storeCardTop: {
     flexDirection: 'row',

@@ -9,8 +9,9 @@
  * engine or from `PASTEL` (see categoryTiles.ts), because a StyleSheet with a
  * baked hex is exactly how a second palette starts.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { RADII, SPACING } from '@zaff-it/shared/tokens';
+import { CARD_EDGE_TOKENS, CARD_SHADOW, GLASS_SURFACE } from '@zaff-it/shared/warm';
 
 /*
  * The card grid itself is `features/catalogue/components/CategoryGrid` — it is
@@ -44,6 +45,13 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   topTitleWrap: { flex: 1 },
   topTitle: {
@@ -71,6 +79,13 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: RADII.full,
     borderWidth: 1,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   /* Icon and name on one row, the promise underneath. See the note in the screen. */
   tierTabHead: {
@@ -99,6 +114,10 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     padding: SPACING.sm,
     paddingTop: SPACING.sm + 2,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   tierHeader: {
     flexDirection: 'row',

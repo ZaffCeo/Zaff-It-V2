@@ -34,8 +34,13 @@
  * exceptions").
  */
 import React, { Suspense, lazy, useMemo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { RADII, SPACING, SURFACE_DARK, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { Text } from '@/components/LocalizedText';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
 import { StaffDock } from '@/core/navigation/docks/StaffDock';
@@ -147,6 +152,11 @@ const WebRoot: React.FC = () => {
   const heldRoles = useAppStore((s) => s.roles);
   const userId = useAppStore((s) => s.userId);
   const hasCompletedOnboarding = useAppStore((s) => s.hasCompletedOnboarding);
+  const adminPreviewCustomer = useAppStore((s) => s.adminPreviewCustomer);
+  const setAdminPreviewCustomer = useAppStore((s) => s.setAdminPreviewCustomer);
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
+  const insets = useSafeAreaInsets();
 
   const root = useMemo(() => {
     if (!userId) {
@@ -162,10 +172,12 @@ const WebRoot: React.FC = () => {
      * `user_roles` and nothing in the JWT, so reading the claim would send them
      * to the customer view with no Business tab.
      */
-    if (heldRoles.includes('admin')) return 'admin';
+    if (heldRoles.includes('admin')) {
+      return adminPreviewCustomer ? 'admin_preview' : 'admin';
+    }
     if (heldRoles.includes('rider')) return 'rider';
     return 'customer';
-  }, [heldRoles, userId, hasCompletedOnboarding]);
+  }, [heldRoles, userId, hasCompletedOnboarding, adminPreviewCustomer]);
 
   if (root === 'onboarding') return <SplashAndOnboardingScreen />;
   if (root === 'admin') {
@@ -176,6 +188,26 @@ const WebRoot: React.FC = () => {
       <Suspense fallback={<RouteFallback />}>
         <AdminTabs />
       </Suspense>
+    );
+  }
+  if (root === 'admin_preview') {
+    return (
+      <View style={previewStyles.wrap}>
+        <CustomerApp />
+        <Pressable
+          onPress={() => setAdminPreviewCustomer(false)}
+          accessibilityRole="button"
+          accessibilityLabel={t.opsExitPreview}
+          style={({ pressed }) => [
+            previewStyles.pill,
+            { top: insets.top + SPACING.xs, opacity: pressed ? 0.9 : 1 },
+          ]}
+          hitSlop={TOUCH_TARGETS.hitSlopDefault}
+        >
+          <Ionicons name="shield-checkmark" size={14} color={SURFACE_DARK.brandOnDark} />
+          <Text style={previewStyles.pillText}>{t.opsExitPreview}</Text>
+        </Pressable>
+      </View>
     );
   }
   /*
@@ -195,5 +227,28 @@ const WebRoot: React.FC = () => {
   }
   return <CustomerApp />;
 };
+
+const previewStyles = StyleSheet.create({
+  wrap: { flex: 1 },
+  pill: {
+    position: 'absolute',
+    right: SPACING.md,
+    minHeight: TOUCH_TARGETS.minSize,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: SPACING.md,
+    borderRadius: RADII.full,
+    backgroundColor: SURFACE_DARK.surface1,
+    borderWidth: 1,
+    borderColor: SURFACE_DARK.borderStrong,
+    zIndex: 99,
+  },
+  pillText: {
+    ...TYPOGRAPHY.captionMin,
+    color: SURFACE_DARK.brandOnDark,
+    fontWeight: '800',
+  },
+});
 
 export default WebRoot;

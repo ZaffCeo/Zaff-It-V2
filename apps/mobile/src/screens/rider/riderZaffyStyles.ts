@@ -11,6 +11,7 @@ import {
   RADII,
   SPACING,
   SURFACE_DARK,
+  TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
@@ -26,8 +27,8 @@ export const styles = StyleSheet.create({
     backgroundColor: BRAND_COLORS.goldenYellow,
   },
   headerBtn: {
-    width: 36,
-    height: 36,
+    width: TOUCH_TARGETS.minSize,
+    height: TOUCH_TARGETS.minSize,
     borderRadius: RADII.sm,
     alignItems: 'center',
     justifyContent: 'center',
@@ -69,6 +70,8 @@ export const styles = StyleSheet.create({
     marginTop: SPACING.lg,
   },
   suggestionChip: {
+    minHeight: TOUCH_TARGETS.minSize,
+    justifyContent: 'center',
     borderRadius: RADII.lg,
     borderWidth: 1,
     borderColor: BRAND_COLORS.goldenYellow,
@@ -78,7 +81,7 @@ export const styles = StyleSheet.create({
   },
   suggestionText: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,
-    color: BRAND_COLORS.goldSoftStrong,
+    color: SURFACE_DARK.brandOnDark,
     fontWeight: '600',
   },
   userRow: { flexDirection: 'row', justifyContent: 'flex-end', marginVertical: SPACING.xs },
@@ -109,7 +112,7 @@ export const styles = StyleSheet.create({
   zaffyName: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '900',
-    color: BRAND_COLORS.goldSoftStrong,
+    color: SURFACE_DARK.brandOnDark,
     marginBottom: SPACING.xxs,
   },
   zaffyText: {

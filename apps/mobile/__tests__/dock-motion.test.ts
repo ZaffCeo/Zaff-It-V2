@@ -93,8 +93,8 @@ test('the dock glyph is large enough to read at arm’s length', () => {
   );
   assert.match(
     ITEM,
-    /const labelSize = compact \? 10 : 11;/,
-    'the label stays at the 11pt type floor — it cannot grow with the icon',
+    /const labelSize = 11;/,
+    'the label stays at the 11pt type floor across all docks',
   );
 });
 

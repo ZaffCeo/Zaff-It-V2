@@ -18,8 +18,9 @@
  * `CARD_WIDTH` is a last-resort fallback for the single frame before the first
  * layout pass.
  */
-import { Dimensions, StyleSheet } from 'react-native';
+import { Dimensions, Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { RADII, SPACING } from '@zaff-it/shared/tokens';
+import { CARD_EDGE_TOKENS, CARD_SHADOW } from '@zaff-it/shared/warm';
 
 import { GRID_GAP, cardWidthFor, columnsFor, rowCardWidthFor } from '../gridMath';
 
@@ -47,18 +48,16 @@ export const styles = StyleSheet.create({
   },
 
   /* ── card ─────────────────────────────────────────────────────────────── */
-  /*
-   * The card is a white tile with a hairline edge. It used to carry a 16pt radius,
-   * a 1pt border *and* a soft shadow — three ways of saying "card" on a cream page,
-   * which reads as a stack of floating stickers instead of a shelf. One edge, one
-   * radius, no shadow: the photograph does the distinguishing.
-   */
   card: {
     flexGrow: 0,
     flexShrink: 0,
     borderRadius: RADII.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     overflow: 'hidden',
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   cardImageWrap: {
     width: '100%',

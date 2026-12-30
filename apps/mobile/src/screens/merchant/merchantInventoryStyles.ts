@@ -9,6 +9,7 @@ import {
   BRAND_COLORS,
   RADII,
   SPACING,
+  STATUS_COLORS,
   SURFACE_DARK,
   TOUCH_TARGETS,
   TYPOGRAPHY,
@@ -235,5 +236,29 @@ export const styles = StyleSheet.create({
     marginTop: SPACING.xs,
     color: SURFACE_DARK.brandOnDark,
     fontSize: TYPOGRAPHY.captionMin.fontSize,
+  },
+  actionErrorBanner: {
+    borderRadius: RADII.md,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    backgroundColor: SURFACE_DARK.surface2,
+    borderWidth: 1,
+    borderColor: STATUS_COLORS.errorBright,
+  },
+  actionErrorText: {
+    ...TYPOGRAPHY.captionMin,
+    color: STATUS_COLORS.errorBright,
+    fontWeight: '700',
+  },
+  removePhotoBtn: {
+    alignSelf: 'flex-start',
+    minHeight: TOUCH_TARGETS.minSize,
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  removePhotoText: {
+    ...TYPOGRAPHY.captionMin,
+    color: STATUS_COLORS.errorBright,
+    fontWeight: '700',
   },
 });

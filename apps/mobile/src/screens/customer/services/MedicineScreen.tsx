@@ -1,36 +1,4 @@
-/**
- * Medicine delivery — the vertical that had a published price and no product.
- *
- * The account screen has promised "₹69 din / ₹99 raat 10PM–6AM" for months.
- * `ops_vertical_config` even had `medicine` (₹69) and `medicine_night` (₹99)
- * rows, enabled — but there was no table to put an order in, so tapping the
- * card showed a "coming soon" note. This screen is the last piece.
- *
- * ## How an order is taken
- *
- * There is no medicine catalogue on purpose. A local pharmacy stocks thousands
- * of SKUs with prices that change weekly; a catalogue we do not control would
- * show wrong prices on a health product. So the customer types what they need
- * (name, quantity, price from the strip) and the *pharmacy confirms* — the same
- * way a phone order to a chemist works in Makrana today. The rider brings it.
- *
- * ## Who decides the price
- *
- * Not this screen. `create_medicine_order` reads `medicine_rate_card`, works out
- * whether it is night in IST, and returns the total. The ₹69/₹99 figure shown
- * while typing is a *preview* of the same rule, computed locally so the
- * customer is not surprised at checkout — if the two ever disagree, the server
- * is right and the toast shows the server's number.
- *
- * ## Prescription
- *
- * Schedule H drugs need one. We cannot know from a typed name whether a drug is
- * Schedule H, so the customer is asked; if they say yes, the order is created
- * with `prescription_required` so the pharmacy must verify before dispatch.
- * The customer can attach a photo — but a photo is not required to place the
- * order, because refusing an order for a medicine a dying person needs at 2am
- * because a camera failed is worse than the pharmacist asking on the doorstep.
- */
+/** Medicine delivery — dynamic pharmacy order with optional ZISE Rx photo attach. */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
@@ -47,10 +15,12 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
+import { getPolicyCopy } from '@/i18n/policyCopy';
 import { translateTemplate } from '@/i18n/phrases';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import { styles } from './medicineStyles';
+import { MedicineRxAttachRow } from './MedicineRxAttachRow';
 import { formatPaise } from '@zaff-it/shared/money';
 
 type MedicineLine = {
@@ -186,7 +156,8 @@ const emptyLine = (): MedicineLine => ({
 export const MedicineScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const navigation = useNavigation<any>();
-  const t = getTranslation(useAppStore((s) => s.language));
+  const t = getTranslation(language);
+  const pCopy = getPolicyCopy(language);
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
   const selectedAddressId = useAppStore((s) => s.selectedAddressId);
@@ -196,6 +167,7 @@ export const MedicineScreen: React.FC = () => {
 
   const [lines, setLines] = useState<MedicineLine[]>([emptyLine()]);
   const [needsPrescription, setNeedsPrescription] = useState(false);
+  const [prescriptionUrl, setPrescriptionUrl] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -283,7 +255,7 @@ export const MedicineScreen: React.FC = () => {
         p_service_zone_id: zone?.id ?? null,
         p_items: payload,
         p_needs_prescription: needsPrescription,
-        p_prescription_url: null,
+        p_prescription_url: prescriptionUrl,
         p_customer_note: notes.trim() ? notes.trim() : null,
       });
 
@@ -300,6 +272,7 @@ export const MedicineScreen: React.FC = () => {
       setLines([emptyLine()]);
       setNotes('');
       setNeedsPrescription(false);
+      setPrescriptionUrl(null);
       await orders.reload();
     } finally {
       setSubmitting(false);
@@ -334,10 +307,15 @@ export const MedicineScreen: React.FC = () => {
         <LinearGradient colors={BRAND_GRADIENTS.goldWarm} style={styles.hero}>
           <View style={styles.heroTopRow}>
             <Pressable
-              onPress={() => navigation.goBack()}
+              onPress={() => {
+                if (navigation.canGoBack()) {
+                  navigation.goBack();
+                } else {
+                  navigation.navigate('CustomerTabs');
+                }
+              }}
               accessibilityRole="button"
               accessibilityLabel={t.a11yBack}
-              hitSlop={10}
               style={styles.backBtn}
             >
               <Ionicons name="arrow-back" size={20} color={BRAND_COLORS.charcoalBlack} />
@@ -533,10 +511,14 @@ export const MedicineScreen: React.FC = () => {
               {t.medScheduleH}
             </Text>
           </Pressable>
+          <MedicineRxAttachRow
+            signedIn={signedIn}
+            attachedUrl={prescriptionUrl}
+            onChangeUrl={setPrescriptionUrl}
+            t={t}
+          />
           <Text style={[styles.helperText, { color: surface.textMuted }]}>
-            {needsPrescription
-              ? 'The pharmacy will ask for it on delivery or over a call. A photo can be handed to the rider — no upload needed now.'
-              : 'Not sure? Leave it off — the pharmacy will ask if a prescription is legally required.'}
+            {needsPrescription ? pCopy.medRxRequiredNote : pCopy.medDisclaimerBanner}
           </Text>
         </View>
 
@@ -596,6 +578,7 @@ export const MedicineScreen: React.FC = () => {
               onPress={() => void orders.reload()}
               accessibilityRole="button"
               accessibilityLabel={t.retryBtn}
+              style={styles.textActionBtn}
             >
               <Text style={styles.errorRetry}>{t.retryBtn}</Text>
             </Pressable>
@@ -676,6 +659,7 @@ export const MedicineScreen: React.FC = () => {
                           onPress={() => void cancelOrder(o.id)}
                           accessibilityRole="button"
                           accessibilityLabel={`${t.medCancelOrder} — ${o.items.map((i) => i.name).join(', ')}`}
+                          style={styles.textActionBtn}
                         >
                           <Text style={styles.cancelLink}>{t.medCancelOrder}</Text>
                         </Pressable>

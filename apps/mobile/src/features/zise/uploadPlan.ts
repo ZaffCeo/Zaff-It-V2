@@ -42,7 +42,12 @@ export interface PickedAsset {
 }
 
 export type PhotoPurpose =
-  'product_image' | 'shop_logo' | 'shop_banner' | 'merchant_kyc' | 'rider_shift_selfie';
+  | 'product_image'
+  | 'shop_logo'
+  | 'shop_banner'
+  | 'merchant_kyc'
+  | 'rider_shift_selfie'
+  | 'customer_request_photo';
 
 export interface UploadPlan {
   purpose: PhotoPurpose;

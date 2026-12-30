@@ -7,8 +7,8 @@
  * the single most expensive lie a property app can tell. The row is also the
  * demand data that tells us which professional to onboard first.
  */
-import React, { useState } from 'react';
-import { Modal, Pressable, TextInput, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, TextInput, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { WARM } from '@zaff-it/shared/warm';
 
@@ -40,6 +40,11 @@ export const PropertyServiceSheet: React.FC<Props> = ({ kind, onClose }) => {
   const [note, setNote] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
 
+  useEffect(() => {
+    setNote('');
+    setState('idle');
+  }, [kind]);
+
   if (!kind || kind === 'visit') return null;
   const title = (t as unknown as Record<string, string>)[TITLE_KEY[kind]] ?? '';
 
@@ -61,7 +66,10 @@ export const PropertyServiceSheet: React.FC<Props> = ({ kind, onClose }) => {
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.backdrop}
+      >
         <View style={styles.sheet}>
           <View style={styles.grabber} />
           <View style={styles.sheetTopRow}>
@@ -70,7 +78,7 @@ export const PropertyServiceSheet: React.FC<Props> = ({ kind, onClose }) => {
               onPress={onClose}
               accessibilityRole="button"
               accessibilityLabel={t.propertyClose}
-              hitSlop={12}
+              style={styles.sheetCloseBtn}
             >
               <Ionicons name="close" size={22} color={WARM.muted} />
             </Pressable>
@@ -112,7 +120,7 @@ export const PropertyServiceSheet: React.FC<Props> = ({ kind, onClose }) => {
 
           <Text style={styles.note}>{t.propertyNoMoneyNote}</Text>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

@@ -7,11 +7,11 @@
  * its own. The hook is the single prop, so the rule can never be enforced in one
  * place and explained in another.
  */
-import React from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import React, { useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import type { ProfileNameState } from '@/features/customer/hooks/useProfileName';
 import { styles } from './styles';
 import { useOverlayPresence } from '@/core/overlays/overlayPresence';
@@ -47,6 +47,7 @@ function limitCopy(state: ProfileNameState): string {
 
 export const NameEditorModal: React.FC<NameEditorModalProps> = ({ state, labels }) => {
   useOverlayPresence(state.modalOpen);
+  const [focused, setFocused] = useState(false);
   const surface = SURFACE_CREAM;
   const t = getTranslation(useAppStore((s) => s.language));
   const tooShort = state.draft.trim().length < 2;
@@ -54,87 +55,104 @@ export const NameEditorModal: React.FC<NameEditorModalProps> = ({ state, labels 
 
   return (
     <Modal visible={state.modalOpen} transparent animationType="fade" onRequestClose={state.close}>
-      {/* The scrim dismisses and is announced as such; the card is a dialog, not
-       * a button — an unlabelled tappable card is a dead end for a screen reader. */}
-      <Pressable
-        style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
-        onPress={state.close}
-        accessibilityRole="button"
-        accessibilityLabel={labels.a11yCloseScrim}
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
       >
-        <View
-          accessibilityRole="alert"
-          accessibilityViewIsModal
-          style={[
-            styles.modalCard,
-            { backgroundColor: surface.surface1, borderColor: surface.border },
-          ]}
+        <Pressable
+          style={[styles.modalScrim, { backgroundColor: surface.overlayScrim }]}
+          onPress={state.close}
+          accessibilityRole="button"
+          accessibilityLabel={labels.a11yCloseScrim}
         >
-          <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>{t.nmTitle}</Text>
-
           <View
+            onStartShouldSetResponder={() => true}
+            accessibilityRole="alert"
+            accessibilityViewIsModal
             style={[
-              styles.nameLimitBox,
-              { backgroundColor: surface.surface2, borderColor: surface.border },
+              styles.modalCard,
+              { backgroundColor: surface.surface1, borderColor: surface.borderStrong },
             ]}
           >
-            <Ionicons name="information-circle-outline" size={14} color={surface.textMuted} />
-            <Text style={[styles.nameLimitText, { color: surface.textSecondary }]}>
-              {limitCopy(state)}
-            </Text>
-          </View>
+            <Text style={[styles.modalTitle, { color: surface.textPrimary }]}>{t.nmTitle}</Text>
 
-          {state.error ? (
-            <Text style={[styles.nameErrorText, { color: STATUS_COLORS.error }]}>
-              {state.error}
-            </Text>
-          ) : null}
-
-          <TextInput
-            value={state.draft}
-            onChangeText={state.setDraft}
-            placeholder={t.nmField}
-            placeholderTextColor={surface.textMuted}
-            maxLength={60}
-            style={[
-              styles.nameInput,
-              {
-                backgroundColor: surface.surface2,
-                borderColor: surface.borderStrong,
-                color: surface.textPrimary,
-              },
-            ]}
-          />
-
-          <View style={styles.modalBtnRow}>
-            <Pressable
-              onPress={state.close}
-              accessibilityRole="button"
-              accessibilityLabel={labels.a11yCancel}
-              style={[styles.modalCancel, { borderColor: surface.borderStrong }]}
-            >
-              <Text style={[styles.modalCancelText, { color: surface.textSecondary }]}>
-                {labels.cancelBtn}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={state.save}
-              disabled={disabled}
-              accessibilityRole="button"
-              accessibilityLabel={labels.a11yConfirm}
-              accessibilityState={{ disabled, busy: state.saving }}
+            <View
               style={[
-                styles.modalSave,
-                { backgroundColor: BRAND_COLORS.goldenYellow, opacity: disabled ? 0.5 : 1 },
+                styles.nameLimitBox,
+                { backgroundColor: surface.surface2, borderColor: surface.border },
               ]}
             >
-              <Text style={[styles.modalSaveText, { color: BRAND_COLORS.charcoalBlack }]}>
-                {state.saving ? 'Saving…' : labels.confirmBtn}
+              <Ionicons name="information-circle-outline" size={14} color={surface.textMuted} />
+              <Text style={[styles.nameLimitText, { color: surface.textSecondary }]}>
+                {limitCopy(state)}
               </Text>
-            </Pressable>
+            </View>
+
+            {state.error ? (
+              <Text style={[styles.nameErrorText, { color: STATUS_COLORS.error }]}>
+                {state.error}
+              </Text>
+            ) : null}
+
+            <TextInput
+              value={state.draft}
+              onChangeText={state.setDraft}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              placeholder={t.nmField}
+              placeholderTextColor={surface.textMuted}
+              maxLength={60}
+              style={[
+                styles.nameInput,
+                {
+                  backgroundColor: surface.surface2,
+                  borderColor: focused ? BRAND_COLORS.goldenYellow : surface.borderStrong,
+                  color: surface.textPrimary,
+                },
+              ]}
+            />
+
+            <View style={styles.modalBtnRow}>
+              <Pressable
+                onPress={state.close}
+                accessibilityRole="button"
+                accessibilityLabel={labels.a11yCancel}
+                style={({ pressed }) => [
+                  styles.modalCancel,
+                  {
+                    borderColor: surface.borderStrong,
+                    minHeight: TOUCH_TARGETS.minSize,
+                    opacity: pressed ? 0.72 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.modalCancelText, { color: surface.textSecondary }]}>
+                  {labels.cancelBtn}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={state.save}
+                disabled={disabled}
+                accessibilityRole="button"
+                accessibilityLabel={labels.a11yConfirm}
+                accessibilityState={{ disabled, busy: state.saving }}
+                style={({ pressed }) => [
+                  styles.modalSave,
+                  {
+                    backgroundColor: BRAND_COLORS.goldenYellow,
+                    minHeight: TOUCH_TARGETS.minSize,
+                    opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <Text style={[styles.modalSaveText, { color: BRAND_COLORS.charcoalBlack }]}>
+                  {state.saving ? t.loadingText : labels.confirmBtn}
+                </Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
-      </Pressable>
+        </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

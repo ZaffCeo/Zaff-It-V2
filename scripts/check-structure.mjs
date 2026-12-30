@@ -177,7 +177,7 @@ const SCREEN_LINE_BUDGET = {
   'screens/customer/discovery/UniversalSearchScreen.tsx': 821, // 2026-11-26 +4: analytics import + trackSearch call, so a zero-result query is recorded instead of lost.
 
   // extracted in pass 2: three modals moved out of this screen (1379 -> 829)
-  'screens/customer/orders/OrdersAndSupportScreen.tsx': 660, // paging to useOrderPaging/PagingFooter, card to OrderCard, order types to orderStatus
+  'screens/customer/orders/OrdersAndSupportScreen.tsx': 575, // query/mapper moved to ordersQuery.ts; paging/card extracted earlier
 
   // round 75: closed the ratchet gap. The 2026-12-07 audit found 13 screens over
   // 600 lines with no ceiling; these 11 are the ones still over. Budgeted at the
@@ -355,7 +355,7 @@ const HEX_BUDGET = {
   // 11 → 8: the three gold rim stops left with the rim itself (2026-12-09). What
   // remains is one shadow tint, the ink trio, two pill stops, their glow, and the
   // badge ink.
-  'features/search/searchTheme.ts': 2,
+  'features/search/searchTheme.ts': 1,
   /*
    * 9 → 13 (2026-11-26): the founder's multi-language banner reference replaced the
    * charcoal card, and its palette is three gradient stops (lavender → mint → cream)
@@ -395,15 +395,15 @@ const HEX_BUDGET = {
   'features/search/components/ZaffyMark.tsx': 2,
   'features/search/components/FilterPill.tsx': 3,
   /*
-   * The home header's two palettes. Eleven literals per scheme, and every one is
+   * The home header's two palettes. Ten literals remain after glass moved to rgba, and every one is
    * either a *wash* or a surface the app has no token for yet: the champagne
-   * ambient ramp, the warm glow, the frost, the hairline, the two speed-badge inks,
+   * ambient ramp, the warm glow, the hairline, the two speed-badge inks,
    * the amber warning ink and the two dropdown cards (`#FFFFFF` / `#1E1A14` — solid,
    * because there is no blur engine to frost them with). A gradient stop is a
    * position on a ramp, not a brand token: the champagne only works because it cools
    * toward the page. Same reasoning as the aurora above.
    */
-  'features/home/components/header/headerTheme.ts': 11,
+  'features/home/components/header/headerTheme.ts': 10,
   'core/navigation/components/TabBarItem.tsx': 0, // round 64: ditto
   'core/navigation/components/ZaffDisc.tsx': 0, // round 64: ditto
   /*
@@ -437,12 +437,8 @@ const HEX_BUDGET = {
    */
   'screens/customer/explore/exploreHubStyles.ts': 1,
   'features/home/homeStyles.ts': 0, // pass 13: 69 dead style keys removed (10 -> 1 literal); glass toast moved its last literal into Morphism.tsx (1 -> 0)
-  'screens/admin/AdminApprovalsScreen.tsx': 24,
-  'screens/admin/adminApprovalsStyles.ts': 4,
-  'screens/admin/CatalogReviewScreen.tsx': 2,
   'screens/customer/account/AccountComplianceScreen.tsx': 1, // round 43: the hero's literal moved out with IdentityHero
   'screens/customer/account/PartnerTheme.ts': 4,
-  'screens/customer/account/InviteScreen.tsx': 2,
   'screens/customer/account/VipConciergeScreen.tsx': 6,
   'screens/customer/account/WalletScreen.tsx': 7,
   'screens/customer/account/walletStyles.ts': 2,
@@ -476,11 +472,9 @@ const HEX_BUDGET = {
   'screens/customer/support/zaffyChatStyles.ts': 1,
   'screens/merchant/MerchantAdsScreen.tsx': 14,
   'screens/merchant/merchantDashboardStyles.ts': 1,
-  'screens/merchant/MerchantKhataScreen.tsx': 1,
   'screens/merchant/MerchantStoreScreen.tsx': 7,
   'screens/merchant/merchantStoreStyles.ts': 1,
   'screens/rider/riderTasksStyles.ts': 3,
-  'shared/ui/CoreKit.tsx': 1,
   'shared/ui/PremiumKit.tsx': 5,
 };
 const HEX_RE = /#[0-9A-Fa-f]{6}\b/g;

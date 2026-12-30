@@ -32,6 +32,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 
 import type { CustomerStackParamList } from '@/navigation/types';
@@ -102,6 +103,7 @@ export const ExploreScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const navigation = useNavigation<Nav>();
   const t = getTranslation(useAppStore((s) => s.language));
+  const onScrollChrome = useAutoHideBar();
   const bottomBarHeight = useBottomBarHeight();
   const [zone, setZone] = useState<ExploreZone>('all');
   const [query, setQuery] = useState('');
@@ -161,6 +163,8 @@ export const ExploreScreen: React.FC = () => {
           styles.scroll,
           { paddingBottom: SPACING.xxxl + bottomBarHeight + SPACING.md },
         ]}
+        onScroll={onScrollChrome}
+        scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
@@ -168,6 +172,7 @@ export const ExploreScreen: React.FC = () => {
         <ExploreHero
           title={t.explore2Title}
           subtitle={t.explore2Sub}
+          zoneName={zone === 'all' ? t.explore2ZoneAll : zoneLabel(t, zone)}
           searchHint={t.explore2SearchHint}
           scanLabel={t.a11yScanParchi}
           clearLabel={t.exploreClearSearch}

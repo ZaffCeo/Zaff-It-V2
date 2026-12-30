@@ -1,15 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ActivityIndicator, ScrollView, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { useNavigation } from '@react-navigation/native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BRAND_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { SURFACE_DARK } from '@zaff-it/shared/tokens';
+import { ScreenBackChip } from '@/components/Chrome';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { styles } from './riderDeliveryOtpStyles';
 import { useRiderHandover } from '@/features/rider/hooks/useRiderHandover';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
+import { useRiderEarnings } from '@/features/rider/hooks/useRiderEarnings';
 import { formatPaise } from '@zaff-it/shared/money';
 import { ScreenEmptyState, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 
@@ -241,83 +249,78 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
   }
 
   const orderEarningPaise = order.baseFeePaise + order.distanceBonusPaise + order.tipPaise;
+  const parsedCash = Number.parseFloat(collectedInput.replace(/[^0-9.]/g, ''));
+  const enteredPaise =
+    Number.isFinite(parsedCash) && parsedCash >= 0 ? Math.round(parsedCash * 100) : null;
+  const collectedForOrderPaise = enteredPaise ?? order.codAmountPaise;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <View style={styles.headerCard}>
-          <Pressable
-            onPress={() => navigation.goBack()}
-            accessibilityRole="button"
-            accessibilityLabel={t.rdBackToTasksA11y}
-            style={styles.backChip}
-            hitSlop={8}
-          >
-            <Ionicons name="arrow-back" size={18} color={BRAND_COLORS.charcoalBlack} />
-          </Pressable>
-          <Text style={styles.eyebrow}>CUSTOMER HANDOVER</Text>
-          <Text style={styles.orderCode}>Order #{order.orderCode}</Text>
-          <Text style={styles.localityText}>{order.customerLocality}</Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
+      >
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+          <View style={styles.headerCard}>
+            <ScreenBackChip tone="dark" fallback={() => navigation.goBack()} />
+            <Text style={styles.eyebrow}>CUSTOMER HANDOVER</Text>
+            <Text style={styles.orderCode}>Order #{order.orderCode}</Text>
+            <Text style={styles.localityText}>{order.customerLocality}</Text>
 
-          {/* The chosen chip in the rider's face, not buried in a note field: a
-           * preference nobody reads is the same as no preference. The customer's
-           * own words sit under it, verbatim, and never replace it. */}
-          {order.handoverPreference ? (
-            <View style={styles.handoverCard}>
-              <Text style={styles.handoverLabel}>
-                {order.handoverPreference === 'leave_at_gate'
-                  ? t.handoverLeaveAtGate
-                  : order.handoverPreference === 'call_on_arrival'
-                    ? t.handoverCallOnArrival
-                    : t.handoverHandToMe}
-              </Text>
-              {order.deliveryNote ? (
-                <Text style={styles.handoverNote}>{order.deliveryNote}</Text>
-              ) : null}
-              <Text style={styles.handoverHint}>{t.handoverOtpHint}</Text>
-            </View>
-          ) : null}
-        </View>
+            {/* The chosen chip in the rider's face, not buried in a note field: a
+             * preference nobody reads is the same as no preference. The customer's
+             * own words sit under it, verbatim, and never replace it. */}
+            {order.handoverPreference ? (
+              <View style={styles.handoverCard}>
+                <Text style={styles.handoverLabel}>
+                  {order.handoverPreference === 'leave_at_gate'
+                    ? t.handoverLeaveAtGate
+                    : order.handoverPreference === 'call_on_arrival'
+                      ? t.handoverCallOnArrival
+                      : t.handoverHandToMe}
+                </Text>
+                {order.deliveryNote ? (
+                  <Text style={styles.handoverNote}>{order.deliveryNote}</Text>
+                ) : null}
+                <Text style={styles.handoverHint}>{t.handoverOtpHint}</Text>
+              </View>
+            ) : null}
+          </View>
 
-        {/* COD Cash Collection Gate or UPI Badge */}
-        {order.paymentMode === 'COD' ? (
-          <View style={styles.codCard}>
-            <Text style={styles.codEyebrow}>CASH ON DELIVERY (COD)</Text>
-            <Text style={styles.codAmount}>{formatPaiseToINR(order.codAmountPaise)}</Text>
+          {/* COD Cash Collection Gate or UPI Badge */}
+          {order.paymentMode === 'COD' ? (
+            <View style={styles.codCard}>
+              <Text style={styles.codEyebrow}>CASH ON DELIVERY (COD)</Text>
+              <Text style={styles.codAmount}>{formatPaiseToINR(order.codAmountPaise)}</Text>
 
-            {/*
-             * The rider states what they actually took. A shortfall is RECORDED,
-             * not refused: refusing would strand the customer's order over a few
-             * rupees, and the only alternative left to the rider would be to
-             * overstate the amount. Both numbers — expected and collected — reach
-             * the server, which owns the arithmetic.
-             */}
-            <Text style={styles.codFieldLabel}>{t.rdCashLabel}</Text>
-            <TextInput
-              style={styles.codAmountInput}
-              value={collectedInput}
-              onChangeText={(v) => {
-                setCollectedInput(v);
-                setValidationError(null);
-              }}
-              placeholder={String(order.codAmountPaise / 100)}
-              placeholderTextColor={SURFACE_DARK.textMuted}
-              keyboardType="decimal-pad"
-              editable={!completed}
-              accessibilityLabel={t.rdCashAmountA11y}
-              returnKeyType="done"
-            />
+              {/*
+               * The rider states what they actually took. A shortfall is RECORDED,
+               * not refused: refusing would strand the customer's order over a few
+               * rupees, and the only alternative left to the rider would be to
+               * overstate the amount. Both numbers — expected and collected — reach
+               * the server, which owns the arithmetic.
+               */}
+              <Text style={styles.codFieldLabel}>{t.rdCashLabel}</Text>
+              <TextInput
+                style={styles.codAmountInput}
+                value={collectedInput}
+                onChangeText={(v) => {
+                  setCollectedInput(v);
+                  setValidationError(null);
+                }}
+                placeholder={String(order.codAmountPaise / 100)}
+                placeholderTextColor={SURFACE_DARK.textMuted}
+                keyboardType="decimal-pad"
+                editable={!completed}
+                accessibilityLabel={t.rdCashAmountA11y}
+                returnKeyType="done"
+              />
 
-            {(() => {
-              const entered = Number.parseFloat(collectedInput.replace(/[^0-9.]/g, ''));
-              const enteredPaise = Number.isFinite(entered) ? Math.round(entered * 100) : null;
-              if (enteredPaise === null || enteredPaise >= order.codAmountPaise) return null;
-              const shortBy = order.codAmountPaise - enteredPaise;
-              return (
+              {enteredPaise !== null && enteredPaise < order.codAmountPaise ? (
                 <View style={styles.codShortfallBox}>
                   <Text style={styles.codShortfallText}>
                     {t.rdShortfallPrefix}
-                    {formatPaiseToINR(shortBy)}
+                    {formatPaiseToINR(order.codAmountPaise - enteredPaise)}
                     {t.rdShortfallSuffix}
                   </Text>
                   <Text style={styles.codFieldLabel}>{t.rdShortfallWhyLabel}</Text>
@@ -342,239 +345,229 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
                     </TouchableOpacity>
                   ))}
                 </View>
-              );
-            })()}
-          </View>
-        ) : (
-          <View style={styles.upiBanner}>
-            <Text style={styles.upiBannerText}>PREPAID VIA UPI · DO NOT COLLECT CASH</Text>
-          </View>
-        )}
-
-        {/* 4-Digit OTP Verification */}
-        {!completed ? (
-          <View style={styles.otpCard}>
-            <Text style={styles.sectionTitle}>Enter 4-Digit Customer OTP</Text>
-            <Text style={styles.otpHint}>
-              Ask the customer for the 4-digit PIN shown on their live tracking screen.
-            </Text>
-
-            <View style={styles.otpBoxesRow}>
-              {[0, 1, 2, 3].map((idx) => (
-                <View
-                  key={idx}
-                  style={[styles.otpDigitBox, otpValue[idx] ? styles.otpDigitBoxFilled : null]}
-                >
-                  <Text style={styles.otpDigitText}>{otpValue[idx] ?? '•'}</Text>
-                </View>
-              ))}
+              ) : null}
             </View>
+          ) : (
+            <View style={styles.upiBanner}>
+              <Text style={styles.upiBannerText}>PREPAID VIA UPI · DO NOT COLLECT CASH</Text>
+            </View>
+          )}
 
-            <TextInput
-              style={styles.otpInput}
-              value={otpValue}
-              onChangeText={handleOtpChange}
-              keyboardType="number-pad"
-              maxLength={4}
-              placeholder={t.rdOtpPlaceholder}
-              placeholderTextColor={SURFACE_DARK.textMuted}
-              accessibilityLabel="4-digit customer handover OTP"
-            />
+          {/* 4-Digit OTP Verification */}
+          {!completed ? (
+            <View style={styles.otpCard}>
+              <Text style={styles.sectionTitle}>Enter 4-Digit Customer OTP</Text>
+              <Text style={styles.otpHint}>
+                Ask the customer for the 4-digit PIN shown on their live tracking screen.
+              </Text>
 
-            {validationError ? <Text style={styles.errorText}>{validationError}</Text> : null}
+              <View style={styles.otpBoxesRow}>
+                {[0, 1, 2, 3].map((idx) => (
+                  <View
+                    key={idx}
+                    style={[styles.otpDigitBox, otpValue[idx] ? styles.otpDigitBoxFilled : null]}
+                  >
+                    <Text style={styles.otpDigitText}>{otpValue[idx] ?? '•'}</Text>
+                  </View>
+                ))}
+              </View>
 
-            <TouchableOpacity
-              style={styles.ctaGreen56}
-              onPress={handleCompleteDelivery}
-              disabled={submitting}
-              accessibilityState={{ disabled: submitting, busy: submitting }}
-              accessibilityRole="button"
-              accessibilityLabel={t.rdVerifyOtpTitle}
-            >
-              {submitting ? (
-                <ActivityIndicator color={SURFACE_DARK.onSuccess} />
-              ) : (
-                <Text style={styles.ctaGreen56Text}>{t.rdVerifyOtpTitle}</Text>
-              )}
-            </TouchableOpacity>
+              <TextInput
+                style={styles.otpInput}
+                value={otpValue}
+                onChangeText={handleOtpChange}
+                keyboardType="number-pad"
+                maxLength={4}
+                placeholder={t.rdOtpPlaceholder}
+                placeholderTextColor={SURFACE_DARK.textMuted}
+                accessibilityLabel="4-digit customer handover OTP"
+              />
 
-            {/*
-             * A rider who cannot hand over needs somewhere to put that fact. Until
-             * now the only options were "verify with a code I do not have" or
-             * silently abandon the order — which is exactly how an order ends up
-             * stuck in out_for_delivery forever, and how riders get blamed for
-             * RTOs they did not cause.
-             */}
-            {onReportFailure ? (
+              {validationError ? <Text style={styles.errorText}>{validationError}</Text> : null}
+
               <TouchableOpacity
-                style={styles.failureBtn}
-                onPress={() => {
-                  setFailureSheetOpen(true);
-                  setValidationError(null);
-                }}
+                style={styles.ctaGreen56}
+                onPress={handleCompleteDelivery}
                 disabled={submitting}
                 accessibilityState={{ disabled: submitting, busy: submitting }}
                 accessibilityRole="button"
-                accessibilityLabel={t.rdCannotComplete}
-                accessibilityHint={t.rdCannotCompleteA11y}
+                accessibilityLabel={t.rdVerifyOtpTitle}
               >
-                <Text style={styles.failureBtnText}>{t.rdCannotComplete}</Text>
+                {submitting ? (
+                  <ActivityIndicator color={SURFACE_DARK.onSuccess} />
+                ) : (
+                  <Text style={styles.ctaGreen56Text}>{t.rdVerifyOtpTitle}</Text>
+                )}
               </TouchableOpacity>
-            ) : null}
-          </View>
-        ) : (
-          <View style={styles.successBanner}>
-            <Text style={styles.successTitle}>{t.rdDeliveryCompleted}</Text>
-            <Text style={styles.successSub}>
-              {failureSheetWasSubmitted
-                ? t.rdFailureReported
-                : 'Handover OTP verified. Earnings credited to your shift ledger.'}
-            </Text>
-          </View>
-        )}
 
-        {failureSheetOpen && !completed ? (
-          <View style={styles.failureSheet}>
-            <Text style={styles.sectionTitle}>{t.rdFailureTitle}</Text>
-            <Text style={styles.failureHint}>{t.rdFailureHint}</Text>
+              {/*
+               * A rider who cannot hand over needs somewhere to put that fact. Until
+               * now the only options were "verify with a code I do not have" or
+               * silently abandon the order — which is exactly how an order ends up
+               * stuck in out_for_delivery forever, and how riders get blamed for
+               * RTOs they did not cause.
+               */}
+              {onReportFailure ? (
+                <TouchableOpacity
+                  style={styles.failureBtn}
+                  onPress={() => {
+                    setFailureSheetOpen(true);
+                    setValidationError(null);
+                  }}
+                  disabled={submitting}
+                  accessibilityState={{ disabled: submitting, busy: submitting }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.rdCannotComplete}
+                  accessibilityHint={t.rdCannotCompleteA11y}
+                >
+                  <Text style={styles.failureBtnText}>{t.rdCannotComplete}</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : (
+            <View style={styles.successBanner}>
+              <Text style={styles.successTitle}>{t.rdDeliveryCompleted}</Text>
+              <Text style={styles.successSub}>
+                {failureSheetWasSubmitted
+                  ? t.rdFailureReported
+                  : 'Handover OTP verified. Earnings credited to your shift ledger.'}
+              </Text>
+            </View>
+          )}
 
-            {[
-              { id: 'customer_unreachable', label: t.rdReasonUnreachable },
-              { id: 'customer_refused', label: t.rdReasonRefused },
-              { id: 'wrong_address', label: t.rdReasonWrongAddress },
-              { id: 'customer_requested_reschedule', label: t.rdReasonReschedule },
-              { id: 'merchant_stock_unavailable', label: t.rdReasonOutOfStock },
-              { id: 'merchant_preparation_failure', label: t.rdReasonPrepFailed },
-              { id: 'rider_failed_to_attempt', label: t.rdReasonOwnAttempt },
-              { id: 'vehicle_breakdown', label: t.rdReasonVehicle },
-              { id: 'technical_failure', label: t.rdReasonTechnical },
-              { id: 'other_verified_operational', label: t.rdReasonOther },
-            ].map((opt) => (
+          {failureSheetOpen && !completed ? (
+            <View style={styles.failureSheet}>
+              <Text style={styles.sectionTitle}>{t.rdFailureTitle}</Text>
+              <Text style={styles.failureHint}>{t.rdFailureHint}</Text>
+
+              {[
+                { id: 'customer_unreachable', label: t.rdReasonUnreachable },
+                { id: 'customer_refused', label: t.rdReasonRefused },
+                { id: 'wrong_address', label: t.rdReasonWrongAddress },
+                { id: 'customer_requested_reschedule', label: t.rdReasonReschedule },
+                { id: 'merchant_stock_unavailable', label: t.rdReasonOutOfStock },
+                { id: 'merchant_preparation_failure', label: t.rdReasonPrepFailed },
+                { id: 'rider_failed_to_attempt', label: t.rdReasonOwnAttempt },
+                { id: 'vehicle_breakdown', label: t.rdReasonVehicle },
+                { id: 'technical_failure', label: t.rdReasonTechnical },
+                { id: 'other_verified_operational', label: t.rdReasonOther },
+              ].map((opt) => (
+                <TouchableOpacity
+                  key={opt.id}
+                  style={styles.codReasonRow}
+                  onPress={() => setFailureReason(opt.id)}
+                  accessibilityRole="radio"
+                  accessibilityLabel={opt.label}
+                  accessibilityState={{ checked: failureReason === opt.id }}
+                >
+                  <Text style={styles.codReasonDot}>{failureReason === opt.id ? '●' : '○'}</Text>
+                  <Text style={styles.codReasonLabel}>{opt.label}</Text>
+                </TouchableOpacity>
+              ))}
+
+              <TextInput
+                style={styles.failureDetailInput}
+                value={failureDetail}
+                onChangeText={setFailureDetail}
+                placeholder={t.rdFailureDetailPlaceholder}
+                placeholderTextColor={SURFACE_DARK.textMuted}
+                multiline
+                maxLength={500}
+                accessibilityLabel={t.rdFailureDetailA11y}
+              />
+
+              {validationError ? <Text style={styles.errorText}>{validationError}</Text> : null}
+
               <TouchableOpacity
-                key={opt.id}
-                style={styles.codReasonRow}
-                onPress={() => setFailureReason(opt.id)}
-                accessibilityRole="radio"
-                accessibilityLabel={opt.label}
-                accessibilityState={{ checked: failureReason === opt.id }}
+                style={styles.ctaGreen56}
+                onPress={handleReportFailure}
+                disabled={submitting}
+                accessibilityState={{ disabled: submitting, busy: submitting }}
+                accessibilityRole="button"
+                accessibilityLabel={t.rdFailureSubmit}
               >
-                <Text style={styles.codReasonDot}>{failureReason === opt.id ? '●' : '○'}</Text>
-                <Text style={styles.codReasonLabel}>{opt.label}</Text>
+                {submitting ? (
+                  <ActivityIndicator color={SURFACE_DARK.onSuccess} />
+                ) : (
+                  <Text style={styles.ctaGreen56Text}>{t.rdFailureSubmit}</Text>
+                )}
               </TouchableOpacity>
-            ))}
 
-            <TextInput
-              style={styles.failureDetailInput}
-              value={failureDetail}
-              onChangeText={setFailureDetail}
-              placeholder={t.rdFailureDetailPlaceholder}
-              placeholderTextColor={SURFACE_DARK.textMuted}
-              multiline
-              maxLength={500}
-              accessibilityLabel={t.rdFailureDetailA11y}
-            />
+              <TouchableOpacity
+                style={styles.failureBtn}
+                onPress={() => setFailureSheetOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel={t.rdFailureCancel}
+              >
+                <Text style={styles.failureBtnText}>{t.rdFailureCancel}</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
 
-            {validationError ? <Text style={styles.errorText}>{validationError}</Text> : null}
+          {/* Earnings Summary */}
+          <View style={styles.earningsCard}>
+            <Text style={styles.sectionTitle}>{t.rdEarningsSummary}</Text>
+            <View style={styles.lineRow}>
+              <Text style={styles.lineLabel}>{t.rdBaseDeliveryFee}</Text>
+              <Text style={styles.lineValue}>{formatPaiseToINR(order.baseFeePaise)}</Text>
+            </View>
+            <View style={styles.lineRow}>
+              <Text style={styles.lineLabel}>Distance / Peak Bonus</Text>
+              <Text style={styles.lineValue}>{formatPaiseToINR(order.distanceBonusPaise)}</Text>
+            </View>
+            <View style={styles.lineRow}>
+              <Text style={styles.lineLabel}>{t.rdCustomerTip}</Text>
+              <Text style={styles.lineValue}>{formatPaiseToINR(order.tipPaise)}</Text>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.lineRow}>
+              <Text style={styles.totalLabel}>{t.rdOrderPayout}</Text>
+              <Text style={styles.totalValue}>{formatPaiseToINR(orderEarningPaise)}</Text>
+            </View>
+            <View style={styles.lineRow}>
+              <Text style={styles.lineLabel}>Shift Earnings (Incl. this order)</Text>
+              <Text style={styles.lineValue}>
+                {formatPaiseToINR(
+                  order.shiftTotalEarningsPaise +
+                    (completed && !failureSheetWasSubmitted ? orderEarningPaise : 0),
+                )}
+              </Text>
+            </View>
+            <View style={styles.lineRow}>
+              <Text style={styles.lineLabel}>COD Cash in Hand</Text>
+              <Text style={styles.codCashValue}>
+                {formatPaiseToINR(
+                  order.shiftCodCashInHandPaise +
+                    (completed && !failureSheetWasSubmitted && order.paymentMode === 'COD'
+                      ? collectedForOrderPaise
+                      : 0),
+                )}
+              </Text>
+            </View>
+          </View>
 
+          {completed && (
             <TouchableOpacity
-              style={styles.ctaGreen56}
-              onPress={handleReportFailure}
-              disabled={submitting}
-              accessibilityState={{ disabled: submitting, busy: submitting }}
+              style={styles.ctaPrimary56}
+              onPress={onFinishHandover}
               accessibilityRole="button"
-              accessibilityLabel={t.rdFailureSubmit}
+              accessibilityLabel={t.rdBackToRadar}
             >
-              {submitting ? (
-                <ActivityIndicator color={SURFACE_DARK.onSuccess} />
-              ) : (
-                <Text style={styles.ctaGreen56Text}>{t.rdFailureSubmit}</Text>
-              )}
+              <Text style={styles.ctaPrimary56Text}>{t.rdBackToRadar}</Text>
             </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.failureBtn}
-              onPress={() => setFailureSheetOpen(false)}
-              accessibilityRole="button"
-              accessibilityLabel={t.rdFailureCancel}
-            >
-              <Text style={styles.failureBtnText}>{t.rdFailureCancel}</Text>
-            </TouchableOpacity>
-          </View>
-        ) : null}
-
-        {/* Earnings Summary */}
-        <View style={styles.earningsCard}>
-          <Text style={styles.sectionTitle}>{t.rdEarningsSummary}</Text>
-          <View style={styles.lineRow}>
-            <Text style={styles.lineLabel}>{t.rdBaseDeliveryFee}</Text>
-            <Text style={styles.lineValue}>{formatPaiseToINR(order.baseFeePaise)}</Text>
-          </View>
-          <View style={styles.lineRow}>
-            <Text style={styles.lineLabel}>Distance / Peak Bonus</Text>
-            <Text style={styles.lineValue}>{formatPaiseToINR(order.distanceBonusPaise)}</Text>
-          </View>
-          <View style={styles.lineRow}>
-            <Text style={styles.lineLabel}>{t.rdCustomerTip}</Text>
-            <Text style={styles.lineValue}>{formatPaiseToINR(order.tipPaise)}</Text>
-          </View>
-          <View style={styles.divider} />
-          <View style={styles.lineRow}>
-            <Text style={styles.totalLabel}>{t.rdOrderPayout}</Text>
-            <Text style={styles.totalValue}>{formatPaiseToINR(orderEarningPaise)}</Text>
-          </View>
-          <View style={styles.lineRow}>
-            <Text style={styles.lineLabel}>Shift Earnings (Incl. this order)</Text>
-            <Text style={styles.lineValue}>
-              {formatPaiseToINR(
-                order.shiftTotalEarningsPaise +
-                  (completed && !failureSheetWasSubmitted ? orderEarningPaise : 0),
-              )}
-            </Text>
-          </View>
-          <View style={styles.lineRow}>
-            <Text style={styles.lineLabel}>COD Cash in Hand</Text>
-            <Text style={styles.codCashValue}>
-              {formatPaiseToINR(
-                order.shiftCodCashInHandPaise +
-                  (completed && !failureSheetWasSubmitted && order.paymentMode === 'COD'
-                    ? order.codAmountPaise
-                    : 0),
-              )}
-            </Text>
-          </View>
-        </View>
-
-        {completed && (
-          <TouchableOpacity
-            style={styles.ctaPrimary56}
-            onPress={onFinishHandover}
-            accessibilityRole="button"
-            accessibilityLabel={t.rdBackToRadar}
-          >
-            <Text style={styles.ctaPrimary56Text}>{t.rdBackToRadar}</Text>
-          </TouchableOpacity>
-        )}
-      </ScrollView>
+          )}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
 
-/**
- * The screen the navigator mounts.
- *
- * `RiderDeliveryOtpView` renders the handover for whatever order it is handed.
- * Nothing handed it one, so it used `DEFAULT_ORDER` — order MKR-1042, ₹342 COD,
- * "Jain Nagar, Ward 14" — and accepted ANY four digits as a completed handover,
- * because `onVerifyOtp` was undefined and the view treats that as success.
- *
- * The server was never the problem: `order-lifecycle` verifies the OTP against
- * `delivery_handover_otps` (deny-all RLS), counts failed attempts and locks the
- * task. This wrapper is the call that was missing.
- */
+/** Verified server-side via order-lifecycle against delivery_handover_otps. */
 export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }> = ({
   onFinishHandover,
 }) => {
   const task = useRiderTask();
+  const earnings = useRiderEarnings();
   const t = getTranslation(useAppStore((st) => st.language));
   const handover = useRiderHandover();
 
@@ -586,16 +579,15 @@ export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }>
           orderId: assignment.orderId,
           orderCode: assignment.orderCode,
           customerLocality: assignment.customerLocality,
+          handoverPreference: assignment.handoverPreference,
+          deliveryNote: assignment.deliveryNote,
           paymentMode: assignment.paymentMode,
           codAmountPaise: assignment.codAmountPaise,
-          // The payout is split for display only; the server records the real
-          // amount with the payout ledger. Showing a made-up split would be the
-          // same lie this screen is being fixed for.
           baseFeePaise: assignment.payoutPaise,
           distanceBonusPaise: 0,
           tipPaise: 0,
-          shiftCodCashInHandPaise: assignment.codAmountPaise,
-          shiftTotalEarningsPaise: assignment.payoutPaise,
+          shiftCodCashInHandPaise: earnings.earnings.pendingCodPaise,
+          shiftTotalEarningsPaise: earnings.earnings.todayPayoutPaise,
         };
 
   return (
@@ -613,7 +605,6 @@ export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }>
       order={context}
       onVerifyOtp={async (orderId, otp, collectedPaise, shortfallReason) => {
         const result = await handover.verify(orderId, otp, collectedPaise, shortfallReason);
-        // Pass the server's own message through: `ok` first, then the reason.
         return result.ok ? true : (result.message ?? false);
       }}
       onReportFailure={async (orderId, reason, detail) => {
@@ -622,7 +613,7 @@ export const RiderDeliveryOtpScreen: React.FC<{ onFinishHandover?: () => void }>
       }}
       onFinishHandover={onFinishHandover}
       onRetryLoad={async () => {
-        await task.reload();
+        await Promise.all([task.reload(), earnings.reload()]);
       }}
     />
   );

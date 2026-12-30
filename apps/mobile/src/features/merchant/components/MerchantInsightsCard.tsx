@@ -8,10 +8,11 @@
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { getTranslation } from '@/i18n';
+import { translateTemplate } from '@/i18n/phrases';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, RADII, SURFACE_DARK, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_DARK, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { PressableScale } from '@/shared/ui';
 import { useAppStore } from '@/store/useAppStore';
@@ -27,31 +28,23 @@ type Insights = {
   live: boolean;
 };
 
-const DEMO_INSIGHTS: Insights = {
-  today_orders: 27,
-  today_revenue_paise: 834100,
-  avg_order_paise: 30890,
-  top_products_today: [
-    { name: 'Amul Taaza Milk 500ml', qty: 18, revenue_paise: 48600 },
-    { name: 'Tomato Hybrid 500g', qty: 14, revenue_paise: 35000 },
-    { name: 'India Gate Basmati 5kg', qty: 6, revenue_paise: 275400 },
-  ],
-  low_stock: [
-    { name: 'Onion 1kg', available: 4 },
-    { name: 'Amul Butter 100g', available: 7 },
-  ],
-  unsold_7d: [{ name: 'Maggi Atta Noodles' }],
+const EMPTY_INSIGHTS: Insights = {
+  today_orders: 0,
+  today_revenue_paise: 0,
+  avg_order_paise: 0,
+  top_products_today: [],
+  low_stock: [],
+  unsold_7d: [],
   live: false,
 };
 
 const inr = (paise: number): string => formatPaise(paise);
 
 export const MerchantInsightsCard: React.FC = () => {
-  const t = getTranslation(useAppStore((st) => st.language));
-  const colorScheme = useAppStore((s) => s.colorScheme);
-  const dark = colorScheme === 'dark';
-  const surface = dark ? SURFACE_DARK : SURFACE_LIGHT;
-  const [insights, setInsights] = useState<Insights>(DEMO_INSIGHTS);
+  const language = useAppStore((st) => st.language);
+  const t = getTranslation(language);
+  const surface = SURFACE_DARK;
+  const [insights, setInsights] = useState<Insights>(EMPTY_INSIGHTS);
   const [expanded, setExpanded] = useState(false);
 
   const load = useCallback(async () => {
@@ -59,7 +52,7 @@ export const MerchantInsightsCard: React.FC = () => {
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const user = sessionData.session?.user;
-      if (!user) return; // demo session -> keep demo values
+      if (!user) return;
 
       const { data: storeRow } = await supabase
         .from('stores')
@@ -80,7 +73,7 @@ export const MerchantInsightsCard: React.FC = () => {
         live: true,
       });
     } catch {
-      // keep demo fallback
+      // Keep honest empty state on offline/network error
     }
   }, []);
 
@@ -102,7 +95,7 @@ export const MerchantInsightsCard: React.FC = () => {
           ]}
         />
         <Text style={[styles.liveLabel, { color: surface.textMuted }]}>
-          {insights.live ? 'LIVE' : 'DEMO'}
+          {insights.live ? 'LIVE' : 'TODAY'}
         </Text>
       </View>
 
@@ -136,7 +129,7 @@ export const MerchantInsightsCard: React.FC = () => {
         style={styles.moreRow}
       >
         <Text style={[styles.moreText, { color: SURFACE_DARK.brandOnDark }]}>
-          {expanded ? 'Kam dikhao' : 'See best sellers, low stock and unsold items'}
+          {expanded ? 'Show less' : 'See best sellers, low stock and unsold items'}
         </Text>
         <Ionicons
           name={expanded ? 'chevron-up' : 'chevron-down'}
@@ -148,7 +141,7 @@ export const MerchantInsightsCard: React.FC = () => {
       {expanded && (
         <View style={styles.detailWrap}>
           <Text style={[styles.sectionLabel, { color: surface.textSecondary }]}>
-            🏆 Best sellers (aaj)
+            {translateTemplate('Best sellers today', language, {})}
           </Text>
           {insights.top_products_today.slice(0, 3).map((p, i) => (
             <Text key={`${p.name}-${i}`} style={[styles.line, { color: surface.textPrimary }]}>
@@ -190,11 +183,9 @@ export const MerchantInsightsCard: React.FC = () => {
 
 const styles = StyleSheet.create({
   card: {
-    marginHorizontal: 16,
-    marginTop: 12,
-    borderRadius: 16,
+    borderRadius: RADII.lg,
     borderWidth: 1,
-    padding: 14,
+    padding: SPACING.md,
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: 14, fontWeight: '800', flex: 1 },
@@ -202,16 +193,17 @@ const styles = StyleSheet.create({
   liveLabel: { fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
   metricsRow: { flexDirection: 'row', marginTop: 12 },
   metric: { flex: 1, alignItems: 'flex-start', gap: 2 },
-  metricValue: { fontSize: 17, fontWeight: '900' },
+  metricValue: { fontSize: 17, fontWeight: '900', fontVariant: ['tabular-nums'] },
   metricLabel: { fontSize: 11 },
   moreRow: {
+    minHeight: TOUCH_TARGETS.minSize,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    marginTop: 10,
+    marginTop: 6,
   },
   moreText: { fontSize: 12, fontWeight: '700' },
   detailWrap: { marginTop: 10, gap: 3 },
   sectionLabel: { fontSize: 11, fontWeight: '800', marginTop: 8, letterSpacing: 0.3 },
-  line: { fontSize: 12.5, marginTop: 3 },
+  line: { fontSize: 12.5, marginTop: 3, fontVariant: ['tabular-nums'] },
 });

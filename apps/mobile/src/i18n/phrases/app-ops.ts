@@ -307,6 +307,11 @@ export const UI_TEXT_APP_OPS: Record<string, UiTranslation> = {
   'Rejected:': { hi: 'अस्वीकृत:', 'hi-Latn': 'Rejected:', mwr: 'नामंजूर:' },
   'Settled:': { hi: 'सेटल:', 'hi-Latn': 'Settled:', mwr: 'सेटल:' },
   '✓ Satisfy': { hi: '✓ Satisfy', 'hi-Latn': '✓ Satisfy', mwr: '✓ Satisfy' },
+  'Best sellers today': {
+    hi: 'आज के बेस्ट सेलर',
+    'hi-Latn': 'Aaj ke best sellers',
+    mwr: 'आज रा बेस्ट सेलर',
+  },
   '🏆 Best sellers (aaj)': {
     hi: '🏆 बेस्ट सेलर (आज)',
     'hi-Latn': '🏆 Best sellers (aaj)',

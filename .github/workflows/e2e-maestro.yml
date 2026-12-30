@@ -108,17 +108,24 @@ jobs:
               --profile "${{ inputs.profile || 'customer-preview' }}" \
               --non-interactive \
               --wait \
-              --json 2>&1 | tee eas-build.log > eas-build.json; then
+              --json > eas-build.stdout 2> eas-build.stderr; then
+            cat eas-build.stdout eas-build.stderr > eas-build.log
             REASON=$(grep -iE "error|not found|unauthor|forbidden|failed" eas-build.log | tail -1 | cut -c1-800)
             echo "::error title=EAS build failed::${REASON:-see eas-build.log artifact}"
             exit 1
           fi
+          cat eas-build.stdout eas-build.stderr > eas-build.log
           node -e "
-            const builds = require('./eas-build.json');
+            const fs = require('node:fs');
+            const raw = fs.readFileSync('./eas-build.stdout', 'utf8');
+            const start = raw.search(/[\[{]/);
+            if (start < 0) { console.error('No JSON payload in EAS output'); process.exit(1); }
+            const parsed = JSON.parse(raw.slice(start));
+            const builds = Array.isArray(parsed) ? parsed : [parsed];
             const url = builds[0] && builds[0].artifacts && builds[0].artifacts.buildUrl;
             if (!url) { console.error('No buildUrl in EAS output'); process.exit(1); }
             console.log('artifact:', url);
-            require('fs').writeFileSync('apk-url.txt', url);
+            fs.writeFileSync('apk-url.txt', url);
           "
           curl -fsSL "$(cat apk-url.txt)" -o ./zaffit-preview.apk
           ls -lh ./zaffit-preview.apk

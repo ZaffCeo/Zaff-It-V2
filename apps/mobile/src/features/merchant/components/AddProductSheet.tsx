@@ -24,7 +24,9 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   TouchableOpacity,
@@ -39,6 +41,7 @@ import { BRAND_COLORS } from '@zaff-it/shared/tokens';
 
 import { FoodDishPicker } from './FoodDishPicker';
 import { MasterCataloguePicker } from './MasterCataloguePicker';
+import { CatalogLookupButton } from './CatalogLookupButton';
 import { withBusy } from '@/shared/utils/withBusy';
 import { styles } from './addProductSheetStyles';
 
@@ -183,7 +186,10 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.backdrop}
+      >
         <ScrollView contentContainerStyle={styles.sheetScroll} keyboardShouldPersistTaps="handled">
           <View style={styles.sheet}>
             <View style={styles.grabber} />
@@ -191,6 +197,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
             <Text style={styles.hint}>
               {api.stores.length > 0 ? `${storeName} · ${t.apHint}` : t.apNoStore}
             </Text>
+            {api.loadError ? <Text style={styles.errorText}>{api.loadError}</Text> : null}
 
             {api.loading ? (
               <ActivityIndicator color={BRAND_COLORS.goldenYellow} />
@@ -241,6 +248,16 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
                   placeholder={t.apNamePlaceholder}
                   autoCapitalize="words"
                   accessibilityLabel={t.apName}
+                />
+                <CatalogLookupButton
+                  query={name}
+                  disabled={saving}
+                  label={t.apCatalogLookup}
+                  emptyLabel={t.apCatalogNoHit}
+                  onSelect={(picked) => {
+                    setName(picked.name);
+                    if (picked.unit) setUnit(picked.unit);
+                  }}
                 />
 
                 <View style={styles.row}>
@@ -359,7 +376,7 @@ export const AddProductSheet: React.FC<AddProductSheetProps> = ({
             )}
           </View>
         </ScrollView>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };

@@ -15,6 +15,7 @@ import {
   Linking,
   Modal,
   Pressable,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   View,
@@ -151,7 +152,7 @@ export const WalletScreen: React.FC = () => {
   const [dukanCount, setDukanCount] = useState(0);
   const [passbookFilter, setPassbookFilter] = useState<'all' | 'earn' | 'spent'>('all');
   const [bazaarFilter, setBazaarFilter] = useState<'all' | 'flat' | 'free' | 'vip'>('all');
-  const [autoApply, setAutoApply] = useState(true);
+  const [autoApply, setAutoApply] = useState(false);
   const [first500Claiming, setFirst500Claiming] = useState(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
   const bazaarYRef = useRef(0);
@@ -460,8 +461,8 @@ export const WalletScreen: React.FC = () => {
   const onMission = (id: MissionId) => {
     switch (id) {
       case 'rate':
-        navigation.navigate('AccountTab');
-        setToast('Open Orders and rate an order — coins are credited on delivery');
+        navigation.navigate('TrackingTab');
+        setToast('Open a delivered order to rate & review — bonus coins credit after review');
         break;
       case 'refer':
         void Linking.openURL(
@@ -490,11 +491,13 @@ export const WalletScreen: React.FC = () => {
       {/* Header — back + stacked title + live coin chip (Stitch) */}
       <View style={styles.header}>
         <Pressable
-          onPress={() => navigation.goBack()}
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else navigation.navigate('HomeTab');
+          }}
           accessibilityRole="button"
           accessibilityLabel={t.wlBackHome}
           style={styles.backBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
@@ -528,6 +531,13 @@ export const WalletScreen: React.FC = () => {
         ref={scrollRef}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={false}
+            onRefresh={() => setTierRetryTick((x) => x + 1)}
+            tintColor={BRAND_COLORS.goldInkDeep}
+          />
+        }
       >
         {/* W6: First 500 users Rs100 bonus claim */}
         {isLive ? (
@@ -550,7 +560,7 @@ export const WalletScreen: React.FC = () => {
             accessibilityRole="button"
             accessibilityLabel={t.wlClaimBonus}
           >
-            <Ionicons name="gift" size={22} color={BRAND_COLORS.goldenYellow} />
+            <Ionicons name="gift" size={22} color={BRAND_COLORS.goldInkDeep} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 14, fontWeight: '900', color: surface.textPrimary }}>
                 First 500 users — ₹100 bonus
@@ -559,7 +569,7 @@ export const WalletScreen: React.FC = () => {
                 1,000 coins, valid 90 days — claim once
               </Text>
             </View>
-            <Text style={{ fontSize: 13, fontWeight: '900', color: BRAND_COLORS.goldenYellow }}>
+            <Text style={{ fontSize: 13, fontWeight: '900', color: BRAND_COLORS.goldInkDeep }}>
               {first500Claiming ? '…' : 'CLAIM'}
             </Text>
           </Pressable>
@@ -606,11 +616,7 @@ export const WalletScreen: React.FC = () => {
             autoApply={autoApply}
             onToggleAutoApply={(v) => {
               setAutoApply(v);
-              setToast(
-                v
-                  ? 'Auto-apply on — the maximum discount applies automatically at checkout'
-                  : 'Auto-apply OFF',
-              );
+              setToast(v ? t.wlApplyHintOn : t.wlApplyHintOff);
             }}
             onRedeem={() => scrollRef.current?.scrollTo({ y: bazaarYRef.current, animated: true })}
             onHowToEarn={() => {
@@ -622,6 +628,8 @@ export const WalletScreen: React.FC = () => {
               howToEarn: t.wlHowToEarn,
               redeemA11y: t.wlRedeemCoins,
               howToEarnA11y: t.wlHowToEarnCoins,
+              checkoutRuleTitle: t.wlCheckoutRuleTitle,
+              checkoutRuleSub: t.wlCheckoutRuleSub,
             }}
           />
         )}
@@ -636,7 +644,7 @@ export const WalletScreen: React.FC = () => {
         {/* Tier progress */}
         <View style={[styles.card, { backgroundColor: surface.surface1 }]}>
           <View style={styles.tierRow}>
-            <Ionicons name={tier.current.icon} size={18} color={BRAND_COLORS.goldenYellowPressed} />
+            <Ionicons name={tier.current.icon} size={18} color={BRAND_COLORS.goldInkDeep} />
             <Text numberOfLines={1} style={[styles.tierTitle, { color: surface.textPrimary }]}>
               {tier.current.name} Tier
             </Text>
@@ -648,7 +656,7 @@ export const WalletScreen: React.FC = () => {
                 style={styles.tierRetryBtn}
                 hitSlop={6}
               >
-                <Ionicons name="refresh" size={13} color={BRAND_COLORS.goldenYellowPressed} />
+                <Ionicons name="refresh" size={13} color={BRAND_COLORS.goldInkDeep} />
                 <Text style={styles.tierRetryText}>Could not load the tier summary — retry</Text>
               </Pressable>
             ) : tier.next ? (
@@ -677,10 +685,7 @@ export const WalletScreen: React.FC = () => {
                 style={[
                   styles.tierLegendText,
                   {
-                    color:
-                      (lifetime ?? -1) >= t.min
-                        ? BRAND_COLORS.goldenYellowPressed
-                        : surface.textMuted,
+                    color: (lifetime ?? -1) >= t.min ? BRAND_COLORS.goldInkDeep : surface.textMuted,
                   },
                 ]}
               >
@@ -776,8 +781,7 @@ export const WalletScreen: React.FC = () => {
                     style={[
                       styles.rewardTagText,
                       {
-                        color:
-                          r.cat === 'vip' ? BRAND_COLORS.goldenYellowPressed : surface.textMuted,
+                        color: r.cat === 'vip' ? BRAND_COLORS.goldInkDeep : surface.textMuted,
                       },
                     ]}
                   >
@@ -934,7 +938,7 @@ export const WalletScreen: React.FC = () => {
 
         <Text style={[styles.footNote, { color: surface.textMuted }]}>
           {isLive
-            ? 'Z-Coins Never Expire for active ZAFF users. 100% guaranteed doorstep savings across all neighbourhoods.'
+            ? 'Earned and bonus Z-Coins stay valid for 90 days; refunded Z-Coins stay valid for 180 days (up to 10% per order excluding fees).'
             : 'Sample balance. Sign in to see your real coin history. Earn 1 coin per ₹10 on delivery.'}
         </Text>
       </ScrollView>
