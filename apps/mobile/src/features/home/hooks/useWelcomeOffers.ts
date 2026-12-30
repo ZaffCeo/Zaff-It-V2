@@ -45,7 +45,8 @@ export function useWelcomeOffers(userId: string | null): WelcomeOffersState {
 
     const load = async () => {
       try {
-        const { data: rows } = await supabase.rpc('get_welcome_offers');
+        const { data: rows, error } = await supabase.rpc('get_welcome_offers');
+        if (error) throw error;
 
         if (cancelled) return;
 
@@ -78,9 +79,12 @@ export function useWelcomeOffers(userId: string | null): WelcomeOffersState {
         }
       } catch {
         if (!cancelled) {
-          setLiveCodes([]);
-          setEligible(false);
-          setOffers([]);
+          // A failed or unavailable read must not blank the slider: keep the
+          // shipped artwork and its values instead. Hiding is reserved for an
+          // inactive campaign, which the RPC reports via campaign_active.
+          setLiveCodes(FALLBACK_CODES);
+          setEligible(true);
+          setOffers([...WELCOME_OFFERS]);
         }
       } finally {
         if (!cancelled) setLoading(false);

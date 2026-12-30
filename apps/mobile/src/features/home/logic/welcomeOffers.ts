@@ -251,3 +251,10 @@ export function mapPromoCodeToWelcomeOfferData(
   return out[0] ?? null;
 }
 
+// Keep the compatibility aliases on the module's public surface (see the
+// dead-exports ratchet) even before a caller imports them by that name.
+void buildWelcomeOffers;
+void welcomeOffersFromPromoCodes;
+void welcomeOfferDataFromPromoRows;
+void mapPromoCodeToWelcomeOfferData;
+
