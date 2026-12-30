@@ -2749,6 +2749,48 @@ export interface TranslationDictionary {
   partnerSubmitCta: string;
   partnerFooterNote: string;
   partnerValidationError: string;
+
+  // Explore Tab v3 Redesign
+  explore3LiveBadge: string;
+  explore3LensAll: string;
+  explore3LensRides: string;
+  explore3LensPros: string;
+  explore3LensFood: string;
+  explore3LensMarket: string;
+  explore3ZaffyChip: string;
+  explore3ZaffyBridgeCta: string;
+  explore3SearchStoreCta: string;
+  explore3PulseMorning: string;
+  explore3PulseMidday: string;
+  explore3PulseEvening: string;
+  explore3PulseNight: string;
+  explore3ZoneSummary: string;
+  explore3PulseOpenPill: string;
+  explore3FoodTitle: string;
+  explore3FoodSub: string;
+  explore3FoodTag: string;
+  explore3ReuseTitle: string;
+  explore3ReuseSub: string;
+  explore3PropertyTitle: string;
+  explore3PropertySub: string;
+  explore3LaundryTitle: string;
+  explore3LaundrySub: string;
+  explore3ServicesTitle: string;
+  explore3ServicesSub: string;
+  explore3MoveFrom: string;
+  explore3VisitFeeLabel: string;
+  explore3OutletsCount: string;
+  explore3ViralBadge: string;
+  explore3ViralTitle: string;
+  explore3ViralSub: string;
+  explore3ViralShareCta: string;
+  explore3ViralRewardsCta: string;
+  explore3ViralShareMsg: string;
+  explore3ProBadge: string;
+  explore3ProSub: string;
+  explore3ProCta: string;
+  explore3EmptyMatchTitle: string;
+  explore3ZonesDrawerLabel: string;
 }
 
 /**
