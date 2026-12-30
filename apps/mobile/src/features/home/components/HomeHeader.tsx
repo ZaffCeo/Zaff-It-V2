@@ -79,7 +79,6 @@ type Props = {
   loading: boolean;
   errorMsg: string | null;
   loadCatalogue: () => void;
-  selectedCategory: string;
   selectedWelcomeCode: string | null;
   /** Recently viewed — persisted view history, resolved against the live catalogue. */
   recentlyViewedProducts: CatalogueProduct[];
@@ -163,7 +162,6 @@ type Props = {
   welcomeOffers,
   loading,
   errorMsg,
-  selectedCategory,
   selectedWelcomeCode,
   recentlyViewedProducts,
   under99Products,
@@ -292,12 +290,7 @@ type Props = {
       <ShopByCategorySection
         t={t}
         surface={surface}
-        selectedCategoryId={selectedCategory}
         onExploreAll={() => navigation.navigate('ShopByCategory', { tier: homeTier })}
-        onSelectCategory={(categoryId) => {
-          setSearchQuery('');
-          setSelectedCategory(categoryId);
-        }}
         onSearchFor={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
       />
 

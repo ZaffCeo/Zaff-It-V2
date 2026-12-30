@@ -640,7 +640,6 @@ export const CustomerHomeScreen: React.FC = () => {
       loading={loading && products.length === 0}
       errorMsg={errorMsg}
       loadCatalogue={loadCatalogue}
-      selectedCategory={selectedCategory}
       selectedWelcomeCode={selectedWelcomeCode}
       recentlyViewedProducts={recentlyViewedProducts}
       under99Products={under99Products}
