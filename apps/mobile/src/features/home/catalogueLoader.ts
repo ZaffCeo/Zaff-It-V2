@@ -141,10 +141,11 @@ export interface LoadOptions {
    *
    *  - `'master'` — the catalogue ZAFF-IT sells itself (`get_master_catalogue`).
    *  - `'store'`  — the per-shop merge described below (no master catalogue).
-   *  - `'market'` — the home feed once sellers onboard: the master catalogue
-   *    (sold by the house store) plus every active seller store's listings,
-   *    merged so one product is one card carrying the best offer's real store
-   *    id. Home uses this via `HOME_FEED_SOURCE`.
+   *  - `'market'` — the home feed once sellers onboard: one `get_home_catalogue`
+   *    call (migration 259) returns the master catalogue (sold by the house
+   *    store) plus active seller listings as one merged, paginated page. One
+   *    product is one card carrying the best offer's real store id. Home uses
+   *    this via `HOME_FEED_SOURCE`.
    */
   source?: 'master' | 'store' | 'market';
 }
@@ -152,8 +153,8 @@ export interface LoadOptions {
 /** What the home screen and its paging hook both ask for — keep them equal. */
 export const HOME_FEED_SOURCE = 'market' as const;
 
-/** How many seller stores the marketplace feed reads in one page. */
-export const MARKET_STORE_LIMIT = 50;
+/** The server-side merge behind the market feed (migration 259). */
+export const HOME_CATALOGUE_RPC = 'get_home_catalogue' as const;
 
 /** What the feed says the shop is, when the shop is us. */
 const MASTER_STORE = {
@@ -216,12 +217,7 @@ export async function loadCatalogue(
   } = options;
 
   if (source === 'market') {
-    return loadMarketCatalogue(client, {
-      isCancelled,
-      storeLimit: storeLimit ?? MARKET_STORE_LIMIT,
-      limit,
-      offset,
-    });
+    return loadMarketCatalogue(client, { isCancelled, limit, offset });
   }
 
   /*
@@ -326,20 +322,11 @@ export async function loadCatalogue(
   }
 
   /*
-   * ── Known limitation: cross-page price comparison ─────────────────────────
-   *
-   * Each store pages independently, ordered by stock/category/name rather than
-   * price, so the same product can be ₹50 in A's first window and ₹40 in B's
-   * second. This function only sees one window per store per call, so the card
-   * can hold A's price on page 1 and switch to B's when page 2 arrives.
-   *
-   * Fixing it *here* would mean remembering listings across calls, which makes a
-   * pure loader stateful — and a stale module-level cache leaks between tests and
-   * between towns. The honest fix is server-side: a `get_home_catalogue` RPC that
-   * unions every active store and picks `DISTINCT ON (product_id) … ORDER BY
-   * in_stock DESC, selling_price_paise` before pagination. Until that exists this
-   * comment is the record; the alternative is a cache whose freshness nobody can
-   * reason about.
+   * Cross-page price comparison is a limitation of `source: 'store'` only.
+   * The home feed no longer uses this path: `source: 'market'` calls
+   * `get_home_catalogue`, which merges and picks the best offer per product on
+   * the server before pagination, so a card cannot switch shops between pages.
+   * This per-store loop is kept for the older store-only view.
    */
   const products = [...best.values()].sort(freshFirst);
   if (products.length === 0 && offset === 0) return { kind: 'empty', reason: 'no-items' };
@@ -381,99 +368,45 @@ export async function loadCatalogue(
 }
 
 /**
- * The marketplace home feed: master catalogue + active seller listings.
+ * The marketplace home feed: master catalogue + active seller listings in one
+ * server-side page (`get_home_catalogue`, migration 259).
  *
- * `get_master_catalogue` is ZAFF-IT's own shelf (the house store sells it since
- * 258). A seller's products live in that seller's `store_products` and are read
- * with `get_store_catalogue(store.id)`, so every seller row carries the seller's
- * real store id. The house store is skipped in the per-store loop — the master
- * call already covers its shelf — and demo stores are skipped too.
+ * One RPC call per page. The old version called `get_store_catalogue` once per
+ * seller store, so 50 sellers meant 51 round trips before the first card. The
+ * RPC now unions the master rows (sold by the house store) and every active,
+ * non-house, non-demo seller's listings, picks the best offer per product with
+ * the same in-stock / price + time score, and returns the winning real
+ * `store_id` and `store_name` on the card. Sorting and paging are done there.
  *
- * One product sold by two shops is one card: `beats` picks the offer, and the
- * card carries the winner's store id, which is the store the cart and checkout
- * then quote. Master rows carry the house store id from the RPC since 258; if a
- * row has none yet the placeholder stays, and 258 must be applied before sellers
- * go live.
+ * A failure of the single call is an error result, never a stale shelf.
  */
 async function loadMarketCatalogue(
   client: CatalogueClient,
-  opts: { isCancelled: () => boolean; storeLimit: number; limit: number; offset: number },
+  opts: { isCancelled: () => boolean; limit: number; offset: number },
 ): Promise<CatalogueResult | typeof ABORTED> {
-  const { isCancelled, storeLimit, limit, offset } = opts;
-  let failures = 0;
-  let lastErrorMessage: string | null = null;
-
-  const masterRes = await client.rpc('get_master_catalogue', {
+  const { isCancelled, limit, offset } = opts;
+  const { data, error } = await client.rpc(HOME_CATALOGUE_RPC, {
     p_category_id: null,
     p_search: null,
     p_limit: limit,
     p_offset: offset,
   });
   if (isCancelled()) return ABORTED;
-  const masterRows = masterRes.error ? [] : mapCatalogueRows(masterRes.data, MASTER_STORE);
-  if (masterRes.error) {
-    failures += 1;
-    lastErrorMessage = masterRes.error.message;
-  }
+  if (error) return { kind: 'error', ...describeFailure(error.message) };
 
-  type MarketStore = StoreRow & { is_house?: boolean; is_demo?: boolean };
-  const { data: storesData, error: storesError } = await client
-    .from('stores')
-    .select('id, name, is_open, prep_time_minutes, min_order_paise, is_house, is_demo')
-    .eq('is_active', true)
-    .order('id')
-    .limit(storeLimit);
-  if (isCancelled()) return ABORTED;
-  if (storesError) {
-    failures += 1;
-    lastErrorMessage = storesError.message;
-  }
-  const sellerStores = ((storesData ?? []) as MarketStore[]).filter(
-    (store) => store.is_house !== true && store.is_demo !== true,
+  /* A row with no real store (placeholder or non-UUID) cannot be bought; drop it
+   * instead of letting the placeholder reach cart-preview and checkout. */
+  const products = mapCatalogueRows(data, MASTER_STORE).filter((product) =>
+    isRecommendationStoreId(product.store_id),
   );
-
-  const sellerRows: CatalogueProduct[] = [];
-  let sellerFullPage = false;
-  for (const store of sellerStores) {
-    const { data, error } = await client.rpc('get_store_catalogue', {
-      p_store_id: store.id,
-      p_category_id: null,
-      p_search: null,
-      p_limit: limit,
-      p_offset: offset,
-    });
-    if (isCancelled()) return ABORTED;
-    if (error) {
-      failures += 1;
-      lastErrorMessage = error.message;
-      continue;
-    }
-    const rows = mapCatalogueRows(data, store);
-    if (rows.length >= limit) sellerFullPage = true;
-    sellerRows.push(...rows);
-  }
-
-  if (masterRows.length === 0 && sellerRows.length === 0 && failures > 0) {
-    return { kind: 'error', ...describeFailure(lastErrorMessage ?? 'all-sources-failed') };
-  }
-
-  const best = new Map<string, CatalogueProduct>();
-  for (const product of [...masterRows, ...sellerRows]) {
-    const existing = best.get(product.product_id);
-    if (!existing || beats(product, existing)) best.set(product.product_id, product);
-  }
-  const products = [...best.values()].sort(freshFirst);
   if (products.length === 0 && offset === 0) return { kind: 'empty', reason: 'no-items' };
 
   return {
     kind: 'ready',
     products,
-    storeName:
-      sellerStores.length === 0
-        ? MASTER_STORE.name
-        : `${sellerStores.length + 1} stores in Makrana`,
-    hasMore: failures > 0 || masterRows.length >= limit || sellerFullPage,
-    nextOffset: failures === 0 ? offset + limit : offset,
+    storeName: products[0]?.store_name ?? MASTER_STORE.name,
+    hasMore: products.length >= limit,
+    nextOffset: offset + products.length,
   };
 }
 
@@ -659,6 +592,22 @@ export function mapCatalogueRows(
       rowStoreId !== null && typeof row.store_name === 'string' && row.store_name.trim()
         ? row.store_name.trim()
         : primaryStore.name;
+    /*
+     * `get_home_catalogue` returns the winning store's prep time per row, so the
+     * card's promise follows that shop instead of one global default. Older RPCs
+     * have no such column and keep the primary-store / render-time window.
+     */
+    const rowPrep = Number(row.prep_time_minutes);
+    const eta =
+      row.prep_time_minutes !== null &&
+      row.prep_time_minutes !== undefined &&
+      Number.isFinite(rowPrep) &&
+      rowPrep >= 0
+        ? prepEta({ prep_time_minutes: rowPrep })
+        : {
+            min: primaryStore.eta_min_minutes ?? prepEta(primaryStore).min,
+            max: primaryStore.eta_max_minutes ?? prepEta(primaryStore).max,
+          };
     return {
       product_id: String(row.product_id),
       store_id: rowStoreId ?? primaryStore.id,
@@ -684,8 +633,8 @@ export function mapCatalogueRows(
       unit_label: String(row.unit_label ?? '1 unit'),
       // Zaff Kwick promise (founder rule) — live stores carry prep time, not ETA
       // columns; render the 25-30 window when the store has none.
-      eta_min_minutes: primaryStore.eta_min_minutes ?? prepEta(primaryStore).min,
-      eta_max_minutes: primaryStore.eta_max_minutes ?? prepEta(primaryStore).max,
+      eta_min_minutes: eta.min,
+      eta_max_minutes: eta.max,
       image_url:
         typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
       /*
