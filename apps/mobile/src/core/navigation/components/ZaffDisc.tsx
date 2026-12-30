@@ -30,10 +30,11 @@
  */
 import React, { useCallback } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useAnimatedValue } from '@/core/navigation/useAnimatedValue';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/LocalizedText';
-import { MOTION } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, MOTION } from '@zaff-it/shared/tokens';
 import { ZaffDiscMark } from './ZaffDiscMark';
 import { ZAFF_DISC_COLORS as DC } from '@/components/zaff/ZaffHubTheme';
 import { DISC_RIM, DISC_SIZE } from '../notchGeometry';
@@ -177,6 +178,8 @@ export function ZaffDisc({
       <Animated.View
         style={{ opacity: goldOpacity, transform: [{ scale: goldScale }] }}
         pointerEvents={hubOpen ? 'none' : 'auto'}
+        accessibilityElementsHidden={hubOpen}
+        importantForAccessibility={hubOpen ? 'no-hide-descendants' : 'yes'}
       >
         <Pressable
           testID="dock-disc"
@@ -238,9 +241,11 @@ export function ZaffDisc({
           },
         ]}
         pointerEvents={hubOpen ? 'auto' : 'none'}
+        accessibilityElementsHidden={!hubOpen}
+        importantForAccessibility={hubOpen ? 'yes' : 'no-hide-descendants'}
       >
         <Pressable
-          testID="dock-disc"
+          testID="dock-disc-close"
           onPress={() => {
             onPressFeedback?.();
             onPress();
@@ -253,7 +258,7 @@ export function ZaffDisc({
           hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
           style={styles.discClosed}
         >
-          <Text style={styles.closeIcon}>×</Text>
+          <Ionicons name="close" size={26} color={DC.closedIcon} />
         </Pressable>
       </Animated.View>
     </Animated.View>
@@ -297,17 +302,11 @@ const styles = StyleSheet.create({
     backgroundColor: DC.closedBg,
     borderWidth: 1.5,
     borderColor: DC.closedBorder,
-    shadowColor: '#000',
+    shadowColor: BRAND_COLORS.charcoalBlack,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 8,
-  },
-  closeIcon: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: DC.closedIcon,
-    lineHeight: 32,
   },
   content: {
     alignItems: 'center',

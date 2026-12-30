@@ -543,7 +543,7 @@ const I18N_BUDGET = {
    * while the copy came back.
    */
   'screens/customer/account/PartnerSection.tsx': 0,
-  'components/zaff/PartnerOnboardingSheet.tsx': 1,
+  'components/zaff/PartnerOnboardingSheet.tsx': 0,
 
   // `post({ type: 'failed', description: 'Checkout failed to start: ' + e.message })`
   // — the one string inside the Razorpay checkout *webview's* inline HTML. It never

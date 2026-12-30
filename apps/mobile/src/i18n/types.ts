@@ -2692,6 +2692,63 @@ export interface TranslationDictionary {
   reuseHealthReady: string;
   trackNoActiveSub: string;
   opsExitPreview: string;
+
+  // Zaff Hub & Partner Onboarding Sheet
+  zaffHubTitle: string;
+  zaffHubCity: string;
+  zaffHubAccountChip: string;
+  zaffHubAccountChipA11y: string;
+  zaffHubCloseA11y: string;
+  zaffHubAskEyebrow: string;
+  zaffHubAskLive: string;
+  zaffHubAskPlaceholder: string;
+  zaffHubAskA11y: string;
+  zaffHubChipPrint: string;
+  zaffHubChipElectrician: string;
+  zaffHubChipPlumber: string;
+  zaffHubChipMilk: string;
+  zaffHubChipAcRepair: string;
+  zaffHubChipMedicine: string;
+  zaffHubChipWaterCan: string;
+  zaffHubChipGasKey: string;
+  zaffHubServicesLabel: string;
+  zaffHubSvcGrocery: string;
+  zaffHubSvcGrocerySub: string;
+  zaffHubSvcFood: string;
+  zaffHubSvcFoodSub: string;
+  zaffHubSvcMove: string;
+  zaffHubSvcMoveSub: string;
+  zaffHubSvcServices: string;
+  zaffHubSvcServicesSub: string;
+  zaffHubSvcReUse: string;
+  zaffHubSvcReUseSub: string;
+  zaffHubSvcProperty: string;
+  zaffHubSvcPropertySub: string;
+  zaffHubSvcResha: string;
+  zaffHubSvcReshaSub: string;
+  zaffHubSvcZaffCo: string;
+  zaffHubSvcZaffCoSub: string;
+  zaffHubSvcPartner: string;
+  zaffHubSvcPartnerSub: string;
+  zaffHubInviteTitle: string;
+  zaffHubInviteSub: string;
+  zaffHubInviteCta: string;
+  partnerSheetPill: string;
+  partnerSheetTitle: string;
+  partnerSheetSub: string;
+  partnerRoleShop: string;
+  partnerRoleService: string;
+  partnerRoleRider: string;
+  partnerFieldShop: string;
+  partnerFieldService: string;
+  partnerFieldRider: string;
+  partnerFieldName: string;
+  partnerFieldNamePlaceholder: string;
+  partnerFieldPhone: string;
+  partnerFieldPhonePlaceholder: string;
+  partnerSubmitCta: string;
+  partnerFooterNote: string;
+  partnerValidationError: string;
 }
 
 /**

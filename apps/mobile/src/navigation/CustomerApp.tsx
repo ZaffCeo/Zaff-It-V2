@@ -15,14 +15,18 @@
  */
 import React, { lazy } from 'react';
 import { View } from 'react-native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationProp,
+} from '@react-navigation/native-stack';
 import { withRouteFallback, withTabFallback } from './lazyScreens';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { useNavigationState } from '@react-navigation/native';
+import { useNavigation, useNavigationState } from '@react-navigation/native';
 
 import { useAppStore } from '@/store/useAppStore';
 import { CustomerDock } from '@/core/navigation/docks/CustomerDock';
 import { ZaffHubSheet } from '@/components/zaff/ZaffHubSheet';
+import type { ZaffHubDestination } from '@/components/zaff/zaffHubData';
 import { PartnerOnboardingSheet } from '@/components/zaff/PartnerOnboardingSheet';
 import { useCartPillModel } from '@/core/cart/pill/useCartPillModel';
 import {
@@ -354,13 +358,70 @@ export const CustomerTabs: React.FC = () => {
     if (cartItems.length > 0) setCartPulseKey((k) => k + 1);
   }, [cartItems]);
 
+  const stackNavigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+
   const navigationForCart = React.useRef<{
-    navigate: (name: 'CartTab') => void;
+    navigate: (name: 'CartTab' | 'AccountTab') => void;
   } | null>(null);
 
   const openBasket = React.useCallback(() => {
     navigationForCart.current?.navigate('CartTab');
   }, []);
+
+  const handleHubNavigate = React.useCallback(
+    (dest: ZaffHubDestination) => {
+      if (dest.kind === 'partner') {
+        setPartnerSheetOpen(true);
+        return;
+      }
+      if (dest.kind === 'account') {
+        navigationForCart.current?.navigate('AccountTab');
+        return;
+      }
+      switch (dest.route) {
+        case 'ShopByCategory':
+          stackNavigation.navigate('ShopByCategory', dest.params);
+          return;
+        case 'CategoryDeepDive':
+          stackNavigation.navigate('CategoryDeepDive', dest.params);
+          return;
+        case 'UniversalSearch':
+          stackNavigation.navigate('UniversalSearch', dest.params);
+          return;
+        case 'RequestIt':
+          stackNavigation.navigate('RequestIt', dest.params);
+          return;
+        case 'ZaffPros':
+          stackNavigation.navigate('ZaffPros', dest.params);
+          return;
+        case 'ZaffyChat':
+          stackNavigation.navigate('ZaffyChat', dest.params);
+          return;
+        case 'ZaffMove':
+          stackNavigation.navigate('ZaffMove');
+          return;
+        case 'ZaffMeds':
+          stackNavigation.navigate('ZaffMeds');
+          return;
+        case 'Services':
+          stackNavigation.navigate('Services');
+          return;
+        case 'Food':
+          stackNavigation.navigate('Food');
+          return;
+        case 'ReUse':
+          stackNavigation.navigate('ReUse');
+          return;
+        case 'Property':
+          stackNavigation.navigate('Property');
+          return;
+        case 'Invite':
+          stackNavigation.navigate('Invite');
+          return;
+      }
+    },
+    [stackNavigation],
+  );
 
   /*
    * Everything the pill draws, and whether it may exist at all.
@@ -391,7 +452,7 @@ export const CustomerTabs: React.FC = () => {
       <CustomerTab.Navigator
         tabBar={(props) => {
           navigationForCart.current = props.navigation as unknown as {
-            navigate: (name: 'CartTab') => void;
+            navigate: (name: 'CartTab' | 'AccountTab') => void;
           };
           const activeRoute = props.state.routes[props.state.index]?.name ?? '';
           if (activeRoute === 'BusinessTab' || (activeRoute === 'CartTab' && cartCount > 0)) {
@@ -507,6 +568,7 @@ export const CustomerTabs: React.FC = () => {
           setHubOpen(false);
           setPartnerSheetOpen(true);
         }}
+        onNavigate={handleHubNavigate}
       />
       <PartnerOnboardingSheet
         visible={partnerSheetOpen}

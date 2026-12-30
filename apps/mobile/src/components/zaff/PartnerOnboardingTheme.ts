@@ -12,7 +12,7 @@ export const PARTNER_ONBOARDING_COLORS = {
   fieldBorder: '#E5DEC9',
   ctaBg: '#141416',
   ctaText: '#E6B84C',
-  footer: '#A8A69E',
+  footer: '#5C5F66',
   closeBtnBg: '#F2EBDA',
   goldPillBg: '#FBF2D9',
   goldPillText: '#7A6326',
