@@ -17,7 +17,7 @@ import { ScreenBackChip } from '@/components/Chrome';
 import { ErrorRetryBanner } from '@/components/StateViews';
 import { useAppStore } from '@/store/useAppStore';
 import { useMerchantOrders } from '@/features/merchant/hooks/useMerchantOrders';
-import { MerchantOrderRejectModal } from './MerchantOrderRejectModal';
+import { MerchantOrderRejectModal } from '@/features/merchant/components/MerchantOrderRejectModal';
 import { MerchantOrderCard } from '@/features/merchant/components/MerchantOrderCard';
 
 // Shared with the data layer, which must not import from screens/ (that would
