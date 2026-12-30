@@ -811,6 +811,29 @@ test('market: an RPC failure is an error, and an empty first page is the empty s
   assert.equal(down.kind, 'error');
   assert.equal(down.kind === 'error' && down.reason, 'offline');
 
+  const undeployedLog: string[] = [];
+  const undeployedClient: CatalogueClient = {
+    from: () => {
+      throw new Error('must not read stores');
+    },
+    rpc: async (fn: string) => {
+      undeployedLog.push(fn);
+      if (fn === HOME_CATALOGUE_RPC) {
+        return {
+          data: null,
+          error: {
+            code: 'PGRST202',
+            message: 'Could not find the function public.get_home_catalogue',
+          },
+        };
+      }
+      return { data: [{ ...ROW, store_id: HOUSE, store_name: 'ZAFF-IT' }], error: null };
+    },
+  };
+  const fallback = await loadCatalogue(undeployedClient, { source: 'market' });
+  assert.equal(fallback.kind, 'ready');
+  assert.deepEqual(undeployedLog, ['get_home_catalogue', 'get_master_catalogue']);
+
   const empty = await loadCatalogue(marketClient({ rows: [] }), { source: 'market' });
   assert.equal(empty.kind, 'empty');
 });

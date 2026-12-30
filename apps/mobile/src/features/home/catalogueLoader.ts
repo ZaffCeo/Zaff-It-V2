@@ -380,6 +380,13 @@ export async function loadCatalogue(
  *
  * A failure of the single call is an error result, never a stale shelf.
  */
+const isMissingHomeRpc = (err: { code?: string; message?: string }): boolean =>
+  err.code === 'PGRST202' ||
+  err.code === '42883' ||
+  /could not find the function|function .*get_home_catalogue.* does not exist/i.test(
+    err.message ?? '',
+  );
+
 async function loadMarketCatalogue(
   client: CatalogueClient,
   opts: { isCancelled: () => boolean; limit: number; offset: number },
@@ -392,7 +399,12 @@ async function loadMarketCatalogue(
     p_offset: offset,
   });
   if (isCancelled()) return ABORTED;
-  if (error) return { kind: 'error', ...describeFailure(error.message) };
+  if (error) {
+    if (isMissingHomeRpc(error)) {
+      return loadCatalogue(client, { isCancelled, limit, offset, source: 'master' });
+    }
+    return { kind: 'error', ...describeFailure(error.message) };
+  }
 
   /* A row with no real store (placeholder or non-UUID) cannot be bought; drop it
    * instead of letting the placeholder reach cart-preview and checkout. */
