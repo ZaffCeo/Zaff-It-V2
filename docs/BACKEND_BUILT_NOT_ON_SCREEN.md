@@ -11,7 +11,7 @@ on the day it was written. Every "no caller" below is a grep of `apps/mobile/src
 | Backend | State in production | Reached by | Customer-visible today |
 | --- | --- | --- | --- |
 | `get_active_flash_sales()` | function + grants (`anon, authenticated`) | **no caller** | nothing. It returns `[]` right now — no sale is live, so there is nothing to show yet either |
-| `price_history` + `record_price_change()` | **192 rows**, 89 SKUs, all inside 30 days | merchant/admin RLS only — there is no customer RPC | nothing. Cards show the MRP strike, never "this price fell on 14 Nov" |
+| `price_history` + `record_price_change()` | **192 rows**, 89 SKUs, all inside 30 days | `get_price_drops` + `get_product_price_change` (migration 181) | the product page shows the last drop (`describePriceDrop`); Home shows a "Price drops" rail with a "₹X less" chip, hidden when there is no real recent drop |
 | `promo_campaigns` / `promo_campaign_codes` / `redeem_welcome_offer()` | **1 live campaign, 4 codes** | **no caller** | the welcome slider, which is raster art with `CODE: WELCOME` baked into the pixels |
 | `get_recommended_products(store_id, limit)` | repeat purchases, then store bestsellers | "Aapke liye" rail on Home (`useRecommendedProducts`), called only for a signed-in customer and a real store id (263) | the rail is hidden when the RPC returns no rows |
 | `reuse_deals` / `reuse_rentals` / `reuse_handshakes` | tables, RLS, PIN RPC, 48-hour pause all applied | schema only | nothing — the screens are the open half of the ReUse build |
@@ -21,8 +21,10 @@ on the day it was written. Every "no caller" below is a grep of `apps/mobile/src
 
 ## What is live and used
 
-- `get_store_catalogue`, `get_master_catalogue` — the home shelf. 295 rows on the
-  master shelf, paged 40 at a time (see the endless-feed note below).
+- `get_store_catalogue`, `get_master_catalogue`, `get_home_catalogue` — the home
+  shelf. Home asks `get_home_catalogue` (264), which merges the master shelf and
+  active seller listings into one page of 40 (see the endless-feed note below).
+  `get_store_catalogue` stays as the per-store view.
 - `reuse_listings` — 100 listings behind the home rail and the `/reuse` hub.
 - Order, cart, checkout, offers-on-order and the rider dispatch engine.
 

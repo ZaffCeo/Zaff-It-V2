@@ -13,6 +13,7 @@
  * Kept free of React so `node --test` can pin the rule.
  */
 import type { CatalogueProduct } from '@zaff-it/shared/types';
+import type { PriceDropCard } from './priceDrops.ts';
 import { dailyEssentials, under99 } from './railBuilders.ts';
 
 /** The minimal view-history row the Recently viewed shelf reads. */
@@ -32,12 +33,20 @@ export interface HomeShelvesInput {
    * callers and tests keep working; when absent it behaves as an empty rail.
    */
   recommendedProducts?: readonly CatalogueProduct[];
+  /**
+   * "Price drops" — RPC rows resolved against the live catalogue and already
+   * free of the ids shown above it. Optional so existing callers and tests keep
+   * working; when absent it behaves as an empty rail.
+   */
+  priceDropCards?: readonly PriceDropCard[];
 }
 
 export interface HomeShelvesResult {
   under99Products: CatalogueProduct[];
   essentialsProducts: CatalogueProduct[];
   recentlyViewedProducts: CatalogueProduct[];
+  /** "Price drops" rail cards, in the order the server ranked them. */
+  priceDropCards: PriceDropCard[];
   /** Product ids already shown in the header shelves — excluded from the feed. */
   railIds: Set<string>;
 }
@@ -57,6 +66,8 @@ export function buildHomeShelves(input: HomeShelvesInput): HomeShelvesResult {
   for (const product of buyAgainProducts) shownIds.add(product.product_id);
   for (const product of freshRail.items) shownIds.add(product.product_id);
   for (const product of input.recommendedProducts ?? []) shownIds.add(product.product_id);
+  const priceDropCards = [...(input.priceDropCards ?? [])];
+  for (const card of priceDropCards) shownIds.add(card.product.product_id);
 
   const under99Products = under99(products, { exclude: shownIds });
   for (const product of under99Products) shownIds.add(product.product_id);
@@ -71,6 +82,7 @@ export function buildHomeShelves(input: HomeShelvesInput): HomeShelvesResult {
     under99Products,
     essentialsProducts,
     recentlyViewedProducts: recent,
+    priceDropCards,
     railIds: shownIds,
   };
 }

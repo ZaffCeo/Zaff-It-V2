@@ -893,6 +893,11 @@ export interface TranslationDictionary {
   /** "Aapke liye" — server recommendations rail, shown only when non-empty. */
   homeForYouTitle: string;
   homeForYouSubtitle: string;
+  /** "Price drops" — get_price_drops rail, shown only when non-empty. */
+  homePriceDropsTitle: string;
+  homePriceDropsSubtitle: string;
+  /** "{amount} less" chip on a price-drop card; replace {amount} with formatPaise output. */
+  homePriceDropLess: string;
   /** Morning Essentials — only ever rendered between 06:00 and 11:00 IST. */
   homeMorningTitle: string;
   homeUnder99Title: string;

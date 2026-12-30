@@ -315,6 +315,20 @@ export const styles = StyleSheet.create({
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
+  /* "₹X less" chip under the unit row — offer terracotta on a light tint. */
+  rowCardDropChip: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    borderRadius: RADII.sm,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    backgroundColor: `${WARM.offer}14`,
+  },
+  rowCardDropText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: WARM.offer,
+  },
   rowCardPriceRow: {
     flexDirection: 'row',
     alignItems: 'center',
