@@ -1503,8 +1503,6 @@ export const hiLatn: TranslationDictionary = {
   explore2Title: 'Apna Shehar Dekho.',
   explore2Sub: 'Ride, verified karigar, dawa aur parcel — sab kuch paas me.',
   explore2SearchHint: 'Ride, karigar, dawa, parcel dhundo…',
-  explore2Ecosystem: 'Zaff Ecosystem dekho',
-  explore2Utilities: 'Makrana ke kaam',
   explore2Services: 'Ghar aur Mandi services',
   explore2NearYou: 'Aapke paas available',
   explore2Meds: 'Dawaiyan',

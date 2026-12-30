@@ -1457,8 +1457,6 @@ export const mwr: TranslationDictionary = {
   explore2Title: 'अपणो शहर देखो।',
   explore2Sub: 'राइड, सत्यापित कारीगर, दवा अर पार्सल — सगळो पास में।',
   explore2SearchHint: 'राइड, कारीगर, दवा, पार्सल…',
-  explore2Ecosystem: 'ज़ैफ इकोसिस्टम',
-  explore2Utilities: 'मकराना री ज़रूरतां',
   explore2Services: 'घर अर मंडी री सेवावां',
   explore2NearYou: 'थारे पास उपलब्ध',
   explore2Meds: 'दवाइयां',

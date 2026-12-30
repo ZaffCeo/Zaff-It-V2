@@ -20,7 +20,10 @@
  *     chrome, full mascot in empty states, and a 118dp scene in a header that the
  *     customer sees on every visit is the wrong half of that rule;
  *   - **scan is its own 44dp button** — a text label inside a text field is exactly
- *     the kind of overlap the search bar kept producing.
+ *     the kind of overlap the search bar kept producing;
+ *   - **the location pill is a label, not a hidden control** — it used to cycle the
+ *     zones on tap while the real zone chips sat far below. The zone strip now sits
+ *     directly under the hero, so the pill just says where you are.
  *
  * What is left is 358dp of width spent on three things: where you are, what this
  * screen is for, and how to search it.
@@ -60,7 +63,6 @@ export interface ExploreHeroProps {
   onOpenWallet: () => void;
   onOpenAccount: () => void;
   onScan: () => void;
-  onOpenZone: () => void;
 }
 
 export const ExploreHero: React.FC<ExploreHeroProps> = ({
@@ -76,25 +78,17 @@ export const ExploreHero: React.FC<ExploreHeroProps> = ({
   onOpenWallet,
   onOpenAccount,
   onScan,
-  onOpenZone,
 }) => (
   <View style={styles.head}>
     {/* ── row 1 · where you are ──────────────────────────────────────────── */}
     <View style={styles.row}>
       <BrandMark size={24} />
-      <Pressable
-        onPress={onOpenZone}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={subtitle}
-        style={({ pressed }) => [styles.zonePill, pressed && styles.pressed]}
-      >
+      <View style={styles.zonePill}>
         <Ionicons name="location" size={13} color={ON_GOLD} />
         <Text style={styles.zoneText} numberOfLines={1}>
           Makrana · Borawar
         </Text>
-        <Ionicons name="chevron-down" size={12} color={ON_GOLD} />
-      </Pressable>
+      </View>
       <View style={styles.spacer} />
       <Pressable
         onPress={onOpenWallet}

@@ -1713,8 +1713,6 @@ export interface TranslationDictionary {
   explore2Title: string;
   explore2Sub: string;
   explore2SearchHint: string;
-  explore2Ecosystem: string;
-  explore2Utilities: string;
   explore2Services: string;
   explore2NearYou: string;
   explore2Meds: string;

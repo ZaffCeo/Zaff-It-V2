@@ -1512,8 +1512,6 @@ export const en: TranslationDictionary = {
   explore2Title: 'Explore your city.',
   explore2Sub: 'Rides, verified karigars, medicines and parcels, all nearby.',
   explore2SearchHint: 'Search rides, karigars, meds',
-  explore2Ecosystem: 'Explore the Zaff ecosystem',
-  explore2Utilities: 'Quick Makrana utilities',
   explore2Services: 'Home and Mandi services',
   explore2NearYou: 'Available near you',
   explore2Meds: 'Medicines',

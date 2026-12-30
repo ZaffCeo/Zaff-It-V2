@@ -150,44 +150,45 @@ export const styles = StyleSheet.create({
     boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
   rowBody: { flex: 1, gap: 2, minWidth: 0 },
+  rowIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: surface.creamDeep,
+  },
 
   /**
-   * The three ecosystem "doors" — full-width rows, not three cramped columns.
+   * The services grid — every door on Explore as one 2-column set.
    *
-   * Three tiles across a 390dp phone left 108dp each, which truncated every
-   * subtitle to "Rides and c…" and wrapped the state line mid-phrase. A row gives
-   * the title its own line and the subtitle 200dp, and still shows all three
-   * without scrolling.
+   * Move, Pros and Meds used to be three full-width rows, and the quick utilities a
+   * second chip strip below them. They answer the same question ("what do you
+   * need?"), so they share one grid and one tile shape instead of two competing
+   * sections that repeated the same destinations.
    */
-  door: {
+  serviceGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm },
+  serviceTile: {
+    width: '48%',
+    flexGrow: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.md,
-    minHeight: 62,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
+    gap: SPACING.sm,
+    minHeight: 76,
+    padding: SPACING.md,
     borderRadius: RADIUS_ROLE.card,
     backgroundColor: surface.surface1,
     boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
   },
-  doorIcon: {
-    width: 42,
-    height: 42,
+  serviceTileIcon: {
+    width: 36,
+    height: 36,
     borderRadius: RADII.md,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: surface.creamDeep,
   },
-  doorTitle: { ...TYPOGRAPHY.titleMd, fontSize: 15, color: surface.textPrimary },
-  doorMeta: { flexDirection: 'row', alignItems: 'center', gap: SPACING.sm, minWidth: 0 },
-  doorState: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
-  stateDot: {
-    width: 6,
-    height: 6,
-    borderRadius: RADII.full,
-    backgroundColor: surface.greenChipText,
-  },
-  doorStateText: { ...TYPOGRAPHY.labelMd, fontSize: 11, color: surface.greenChipText },
+  serviceTileTitle: { ...TYPOGRAPHY.titleMd, fontSize: 14, color: surface.textPrimary },
   rowTitle: { ...TYPOGRAPHY.titleMd, fontSize: 15, color: surface.textPrimary },
   rowSub: { ...TYPOGRAPHY.bodySm, color: surface.textMuted, flexShrink: 1, minWidth: 0 },
 

@@ -1458,8 +1458,6 @@ export const hi: TranslationDictionary = {
   explore2Title: 'अपना शहर देखिए।',
   explore2Sub: 'राइड, सत्यापित कारीगर, दवा और पार्सल — सब पास में।',
   explore2SearchHint: 'राइड, कारीगर, दवा, पार्सल…',
-  explore2Ecosystem: 'ज़ैफ इकोसिस्टम',
-  explore2Utilities: 'मकराना की ज़रूरतें',
   explore2Services: 'घर और मंडी की सेवाएँ',
   explore2NearYou: 'आपके पास उपलब्ध',
   explore2Meds: 'दवाइयाँ',

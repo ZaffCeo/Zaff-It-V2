@@ -6,6 +6,19 @@
  * verified karigars, pharmacies, quick errands and the local directory. Home keeps
  * selling; this screen answers "what else can Zaff do in Makrana".
  *
+ * ## Arrangement
+ *
+ * One control per job, top to bottom:
+ *
+ *   1. Hero — where you are, the banner, the title and search.
+ *   2. Zone strip — the one place scope is chosen, right under the hero.
+ *   3. Services grid — Move, Pros, Meds and the quick utilities in one 2-column
+ *      set. These used to be two separate sections that repeated the same routes.
+ *   4. Preview sections — available karigars, medicines, local businesses. Each is
+ *      a short, zone- and search-filtered slice of its own screen, with its own
+ *      "See all" where a full screen exists.
+ *   5. Honesty seal and the Request-It escape hatch.
+ *
  * ## What is real on this screen today
  *
  * Two things, and the screen is built around saying which is which:
@@ -15,12 +28,9 @@
  *   - **Move, Pros and Meds** open real screens that quote, filter and explain —
  *     backed by seed data, with a visible seal saying booking is not live yet.
  *
- * The alternative was four "coming soon" tiles, which is what the old hub had. A
- * customer cannot tell you what is wrong with a product they cannot see.
- *
  * ## Scrolling
  *
- * A `ScrollView`, not a FlashList: this is a fixed set of sections, ~12 cards, and
+ * A `ScrollView`, not a FlashList: this is a fixed set of sections, and
  * virtualisation would cost more than it saves. The long lists (karigars, pharmacy
  * stock) live inside the sub-screens, where a list is honestly long.
  */
@@ -39,7 +49,6 @@ import { ScreenShell, SectionReveal } from '@/shared/ui';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
-  CARD,
   RADII,
   RADIUS_ROLE,
   SPACING,
@@ -61,6 +70,7 @@ import {
 } from '@/features/explore/ExploreKit';
 import {
   availableNowCount,
+  matchesZoneAndQuery,
   sortByAvailability,
   visibleBusinesses,
 } from '@/features/explore/exploreLogic';
@@ -72,30 +82,22 @@ import {
   quickUtilities,
   zoneLabel,
 } from '@/features/explore/exploreSeed';
-import type { ExploreZone, EcosystemCard } from '@/features/explore/exploreTypes';
+import type { EcosystemCard, ExploreZone, QuickUtility } from '@/features/explore/exploreTypes';
 import { ON_PHOTO, styles, surface } from '@/features/explore/exploreStyles';
 
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
+type ServiceRoute = EcosystemCard['route'] | QuickUtility['route'];
 
-/** Glyph per ecosystem card — the data layer stays icon-library-free. */
-/**
- * The header's location pill cycles the three zones.
- *
- * It has no picker sheet yet, and a control that opens nothing is worse than one
- * that does a small true thing: the same zones the strip below filters by, in the
- * same order, so tapping the pill is a shortcut for the strip rather than a
- * decoration. Replace this with the sheet when the sheet exists.
- */
-const ZONE_ORDER: ExploreZone[] = ['all', 'station_rd', 'marble_mandi', 'borawar'];
-function nextZone(current: ExploreZone): ExploreZone {
-  const at = ZONE_ORDER.indexOf(current);
-  return ZONE_ORDER[(at + 1) % ZONE_ORDER.length];
-}
-
+/** Glyphs for the two seed lists — the data layer stays icon-library-free. */
 const ECOSYSTEM_GLYPH: Record<EcosystemCard['glyph'], keyof typeof Ionicons.glyphMap> = {
   auto: 'car-sport',
   tools: 'construct',
   meds: 'medkit',
+};
+const UTILITY_GLYPH: Record<QuickUtility['id'], keyof typeof Ionicons.glyphMap> = {
+  send_parcel: 'cube-outline',
+  print_xerox: 'print-outline',
+  request_parchi: 'document-text-outline',
 };
 
 export const ExploreScreen: React.FC = () => {
@@ -123,30 +125,76 @@ export const ExploreScreen: React.FC = () => {
     [t],
   );
 
+  const searching = query.trim().length > 0;
+
   /*
-   * The hub's zones filter the hub's own sections, not the sub-screens: Move, Pros
-   * and Meds each carry the strip themselves so a customer who deep-links into
-   * Meds is not stuck with whatever the hub had selected.
+   * The hub's zone and search filter every preview section below the services
+   * grid, not the sub-screens: Move, Pros and Meds each carry the strip
+   * themselves so a customer who deep-links into Meds is not stuck with whatever
+   * the hub had selected.
+   *
+   * A search widens the slice instead of hiding matches behind the preview's
+   * usual 2/1/4-row cap.
    */
   const karigars = useMemo(
     () =>
-      sortByAvailability(seed.karigars.filter((k) => zone === 'all' || k.zone === zone)).slice(
+      sortByAvailability(matchesZoneAndQuery(seed.karigars, zone, query)).slice(
         0,
-        2,
+        searching ? 4 : 2,
       ),
-    [zone, seed],
+    [zone, seed, query, searching],
   );
   const pharmacies = useMemo(
-    () => seed.pharmacies.filter((p) => zone === 'all' || p.zone === zone).slice(0, 1),
-    [zone, seed],
+    () =>
+      sortByAvailability(matchesZoneAndQuery(seed.pharmacies, zone, query)).slice(
+        0,
+        searching ? 3 : 1,
+      ),
+    [seed, zone, query, searching],
   );
   const businesses = useMemo(
     () => visibleBusinesses(seed.businesses, zone, query),
     [seed, zone, query],
   );
-  const openKarigars = useMemo(() => availableNowCount(seed.karigars), [seed]);
+  const openKarigars = useMemo(
+    () => availableNowCount(matchesZoneAndQuery(seed.karigars, zone, '')),
+    [seed, zone],
+  );
 
-  const go = (route: EcosystemCard['route']) => navigation.navigate(route);
+  /* One list for the services grid: the three verticals, then the quick errands. */
+  const tiles = useMemo(
+    () => [
+      ...seed.ecosystem.map((card) => ({
+        id: card.id,
+        route: card.route as ServiceRoute,
+        icon: ECOSYSTEM_GLYPH[card.glyph],
+        title: card.title,
+        subtitle: card.subtitle,
+        a11y: translateTemplate('{x0}. {x1}. {x2}', language, {
+          x0: card.title,
+          x1: card.subtitle,
+          x2: card.stateLabel,
+        }),
+      })),
+      ...seed.quickUtilities.map((u) => ({
+        id: u.id,
+        route: u.route as ServiceRoute,
+        icon: UTILITY_GLYPH[u.id],
+        title: u.title,
+        subtitle: u.subtitle,
+        a11y: translateTemplate('{x0}. {x1}', language, {
+          x0: u.title,
+          x1: u.subtitle,
+        }),
+      })),
+    ],
+    [seed, language],
+  );
+
+  const open = (route: ServiceRoute) => {
+    if (route === 'RequestIt') navigation.navigate('RequestIt', {});
+    else navigation.navigate(route);
+  };
 
   return (
     <ScreenShell>
@@ -178,138 +226,52 @@ export const ExploreScreen: React.FC = () => {
           onOpenWallet={() => navigation.navigate('Wallet' as never)}
           onOpenAccount={() => navigation.navigate('AccountTab' as never)}
           onScan={() => navigation.navigate('RequestIt', {})}
-          onOpenZone={() => setZone(nextZone(zone))}
         />
-        {/* ── Ecosystem: three doors, all open ─────────────────────────────── */}
-        <SectionReveal index={0} style={styles.section}>
+
+        {/* ── Zone filter — one control, shared by every section below ─────── */}
+        <SectionReveal index={0} style={{ gap: SPACING.xs }}>
+          <ZoneStrip selected={zone} onSelect={setZone} t={t} />
+          <Text style={[styles.sectionSub, { paddingHorizontal: SPACING.screenPadding }]}>
+            {`${zoneLabel(t, zone)} · ${openKarigars} ${t.explore2OpenNow}`}
+          </Text>
+        </SectionReveal>
+
+        {/* ── Services: every door on the hub in one grid ──────────────────── */}
+        <SectionReveal index={1} style={styles.section}>
           <SectionHead
-            title={t.explore2Ecosystem}
-            icon="compass-outline"
+            title={t.explore2Services}
+            icon="grid-outline"
             surface={surface}
             topGap={0}
             padHorizontal={0}
           />
-          <View style={{ gap: SPACING.sm }}>
-            {seed.ecosystem.map((card) => (
+          <View style={styles.serviceGrid}>
+            {tiles.map((tile) => (
               <Pressable
-                key={card.id}
-                onPress={() => go(card.route)}
+                key={tile.id}
+                onPress={() => open(tile.route)}
                 accessibilityRole="button"
-                accessibilityLabel={translateTemplate('{x0}. {x1}. {x2}', language, {
-                  x0: card.title,
-                  x1: card.subtitle,
-                  x2: card.stateLabel,
-                })}
-                style={({ pressed }) => [styles.door, pressed && styles.btnPressed]}
+                accessibilityLabel={tile.a11y}
+                style={({ pressed }) => [styles.serviceTile, pressed && styles.btnPressed]}
               >
-                <View style={styles.doorIcon}>
-                  <Ionicons
-                    name={ECOSYSTEM_GLYPH[card.glyph]}
-                    size={21}
-                    color={BRAND_COLORS.inkDeep}
-                  />
+                <View style={styles.serviceTileIcon}>
+                  <Ionicons name={tile.icon} size={19} color={BRAND_COLORS.inkDeep} />
                 </View>
                 <View style={styles.rowBody}>
-                  <Text style={styles.doorTitle} numberOfLines={1}>
-                    {card.title}
+                  <Text style={styles.serviceTileTitle} numberOfLines={2}>
+                    {tile.title}
                   </Text>
-                  {/*
-                    Subtitle and state share one line, subtitle first and allowed to
-                    shrink. As a separate right-hand column the state line squeezed
-                    the subtitle to "Prescriptions and sto…" and then truncated
-                    itself to "3 licensed …" — two clips for one row. Inline, the
-                    subtitle keeps its width and the state degrades last.
-                  */}
-                  <View style={styles.doorMeta}>
-                    <Text style={styles.rowSub} numberOfLines={1}>
-                      {card.subtitle}
-                    </Text>
-                    <View style={styles.doorState}>
-                      <View style={styles.stateDot} />
-                      <Text style={styles.doorStateText} numberOfLines={1}>
-                        {card.stateLabel}
-                      </Text>
-                    </View>
-                  </View>
+                  <Text style={styles.rowSub} numberOfLines={2}>
+                    {tile.subtitle}
+                  </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color={surface.textMuted} />
               </Pressable>
             ))}
           </View>
         </SectionReveal>
 
-        {/* ── Quick utilities: the errands that are actually live ──────────── */}
-        <SectionReveal index={1} style={styles.section}>
-          <SectionHead
-            title={t.explore2Utilities}
-            icon="flash-outline"
-            surface={surface}
-            topGap={0}
-            padHorizontal={0}
-          />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginHorizontal: -SPACING.screenPadding }}
-            contentContainerStyle={{
-              gap: SPACING.sm,
-              paddingHorizontal: SPACING.screenPadding,
-              paddingVertical: 2,
-            }}
-          >
-            {seed.quickUtilities.map((u) => {
-              const iconName: keyof typeof Ionicons.glyphMap =
-                u.id === 'send_parcel'
-                  ? 'cube-outline'
-                  : u.id === 'print_xerox'
-                    ? 'print-outline'
-                    : u.id === 'request_parchi'
-                      ? 'document-text-outline'
-                      : 'flash-outline';
-              return (
-                <Pressable
-                  key={u.id}
-                  onPress={() => navigation.navigate(u.route, {} as never)}
-                  accessibilityRole="button"
-                  accessibilityLabel={translateTemplate('{x0}. {x1}', language, {
-                    x0: u.title,
-                    x1: u.subtitle,
-                  })}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    CARD.flat.layers.ambient,
-                    { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
-                    pressed && styles.btnPressed,
-                  ]}
-                >
-                  <Ionicons name={iconName} size={15} color={BRAND_FAMILY.brandInk} />
-                  <Text style={styles.chipText} numberOfLines={1}>
-                    {u.title}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </SectionReveal>
-
-        {/* ── Zone filter — one control, shared by every section below ─────── */}
-        <SectionReveal index={2} style={{ gap: SPACING.sm }}>
-          <SectionHead
-            title={t.explore2Services}
-            icon="location-outline"
-            surface={surface}
-            topGap={0}
-          />
-          <ZoneStrip selected={zone} onSelect={setZone} t={t} />
-          <Text style={[styles.sectionSub, { paddingHorizontal: SPACING.screenPadding }]}>
-            {zone === 'all'
-              ? `Makrana + Borawar · ${openKarigars} karigar abhi available`
-              : `${zoneLabel(t, zone)} · ${openKarigars > 0 ? t.explore2EcoProsSub : t.explore2NoKarigar}`}
-          </Text>
-        </SectionReveal>
-
         {/* ── Available near you: real people, real state ──────────────────── */}
-        <SectionReveal index={3} style={styles.section}>
+        <SectionReveal index={2} style={styles.section}>
           <SectionHead
             title={t.explore2NearYou}
             icon="construct-outline"
@@ -341,16 +303,7 @@ export const ExploreScreen: React.FC = () => {
                 })}
                 style={({ pressed }) => [styles.cardRow, pressed && styles.btnPressed]}
               >
-                <View
-                  style={{
-                    width: 42,
-                    height: 42,
-                    borderRadius: RADII.full,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: surface.creamDeep,
-                  }}
-                >
+                <View style={styles.rowIcon}>
                   <Ionicons name="construct" size={19} color={BRAND_COLORS.inkDeep} />
                 </View>
                 <View style={styles.rowBody}>
@@ -364,7 +317,7 @@ export const ExploreScreen: React.FC = () => {
                   <OpenStateLine openState={k.openState} />
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                  <Text style={styles.metaText}>Visit</Text>
+                  <Text style={styles.metaText}>{t.explore2VisitFee}</Text>
                   <Text style={styles.price}>
                     {formatINR(k.visitFeeInr * 100, { trimZeros: true })}
                   </Text>
@@ -375,7 +328,7 @@ export const ExploreScreen: React.FC = () => {
         </SectionReveal>
 
         {/* ── Meds: one store, honest licence line ─────────────────────────── */}
-        <SectionReveal index={4} style={styles.section}>
+        <SectionReveal index={3} style={styles.section}>
           <SectionHead
             title={t.explore2Meds}
             icon="medkit-outline"
@@ -393,57 +346,52 @@ export const ExploreScreen: React.FC = () => {
               </Pressable>
             }
           />
-          {pharmacies.map((p) => (
-            <Pressable
-              key={p.id}
-              onPress={() => navigation.navigate('ZaffMeds')}
-              accessibilityRole="button"
-              accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
-                x0: p.name,
-                x1: p.zoneLabel,
-              })}
-              style={({ pressed }) => [styles.cardRow, pressed && styles.btnPressed]}
-            >
-              <View
-                style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: RADII.full,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: surface.creamDeep,
-                }}
+          {pharmacies.length === 0 ? (
+            <Text style={styles.empty}>{t.explore2MedsEmpty}</Text>
+          ) : (
+            pharmacies.map((p) => (
+              <Pressable
+                key={p.id}
+                onPress={() => navigation.navigate('ZaffMeds')}
+                accessibilityRole="button"
+                accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
+                  x0: p.name,
+                  x1: p.zoneLabel,
+                })}
+                style={({ pressed }) => [styles.cardRow, pressed && styles.btnPressed]}
               >
-                <Ionicons name="medkit" size={19} color={BRAND_COLORS.inkDeep} />
-              </View>
-              <View style={styles.rowBody}>
-                <Text style={styles.rowTitle} numberOfLines={2}>
-                  {p.name}
-                </Text>
-                <Text style={styles.rowSub} numberOfLines={1}>
-                  {p.licenseLabel} · {p.zoneLabel} · {p.deliveryEtaLabel}
-                </Text>
-                {/*
-                  A shut shop on the hub has to say so. The old card showed the
-                  licence and the delivery window for a store whose door was closed —
-                  the customer found out only after tapping through. The reopening
-                  time is on the row, not buried in the sub-screen.
-                */}
-                <OpenStateLine openState={p.openState} />
-                <TrustBadges
-                  verified={p.verified}
-                  insured={false}
-                  verifiedLabel={t.explore2Licensed}
-                  t={t}
-                />
-              </View>
-              <Ionicons name="chevron-forward" size={17} color={surface.textMuted} />
-            </Pressable>
-          ))}
+                <View style={styles.rowIcon}>
+                  <Ionicons name="medkit" size={19} color={BRAND_COLORS.inkDeep} />
+                </View>
+                <View style={styles.rowBody}>
+                  <Text style={styles.rowTitle} numberOfLines={2}>
+                    {p.name}
+                  </Text>
+                  <Text style={styles.rowSub} numberOfLines={1}>
+                    {p.licenseLabel} · {p.zoneLabel} · {p.deliveryEtaLabel}
+                  </Text>
+                  {/*
+                    A shut shop on the hub has to say so. The old card showed the
+                    licence and the delivery window for a store whose door was closed —
+                    the customer found out only after tapping through. The reopening
+                    time is on the row, not buried in the sub-screen.
+                  */}
+                  <OpenStateLine openState={p.openState} />
+                  <TrustBadges
+                    verified={p.verified}
+                    insured={false}
+                    verifiedLabel={t.explore2Licensed}
+                    t={t}
+                  />
+                </View>
+                <Ionicons name="chevron-forward" size={17} color={surface.textMuted} />
+              </Pressable>
+            ))
+          )}
         </SectionReveal>
 
         {/* ── Local directory: shops, not SKUs ─────────────────────────────── */}
-        <SectionReveal index={5} style={styles.section}>
+        <SectionReveal index={4} style={styles.section}>
           <SectionHead
             title={t.explore2Businesses}
             icon="storefront-outline"
@@ -474,7 +422,7 @@ export const ExploreScreen: React.FC = () => {
                   {b.categoryLabel}
                 </Text>
                 <Text style={styles.metaText}>
-                  {b.zoneLabel} · {b.outletCount} listings
+                  {b.zoneLabel} · {t.explore2Stores.replace('{n}', String(b.outletCount))}
                 </Text>
                 <OpenStateLine openState={b.openState} />
               </Pressable>
@@ -513,7 +461,7 @@ export const ExploreScreen: React.FC = () => {
         <SampleDataNote t={t} what={t.explore2SampleWhatExplore} />
 
         {/* ── Can't find it: the honest escape hatch ──────────────────────── */}
-        <SectionReveal index={6} style={styles.section}>
+        <SectionReveal index={5} style={styles.section}>
           <Pressable
             onPress={() => navigation.navigate('RequestIt', {})}
             accessibilityRole="button"
