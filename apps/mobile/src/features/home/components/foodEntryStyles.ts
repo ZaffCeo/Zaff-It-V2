@@ -7,10 +7,10 @@
  * sand hairline (structure rule 10: tokens only, no literals). Sizes are
  * fixed — no measured dimensions anywhere.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 
 import { RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   block: {
@@ -20,7 +20,13 @@ export const styles = StyleSheet.create({
   bannerPress: {
     marginHorizontal: SPACING.screenPadding,
     borderRadius: RADII.lg,
+    borderWidth: 1,
+    borderColor: CARD_EDGE_TOKENS.border,
     overflow: 'hidden',
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   bannerImage: {
     width: '100%',
@@ -38,8 +44,12 @@ export const styles = StyleSheet.create({
     backgroundColor: WARM.surface,
     borderRadius: RADII.md,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: CARD_EDGE_TOKENS.border,
     overflow: 'hidden',
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   cardPhoto: {
     width: '100%',
@@ -77,8 +87,12 @@ export const styles = StyleSheet.create({
     backgroundColor: WARM.surface,
     borderRadius: RADII.md,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: CARD_EDGE_TOKENS.border,
     overflow: 'hidden',
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   comboMain: {
     padding: SPACING.sm,

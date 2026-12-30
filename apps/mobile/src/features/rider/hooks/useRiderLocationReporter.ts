@@ -31,6 +31,8 @@ import { useEffect, useRef } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { useAppStore } from '@/store/useAppStore';
+import { confirmPermissionDisclosure } from '@/shared/utils/permissionDisclosure';
 import {
   TRACK_WATCH_DISTANCE_M,
   TRACK_WATCH_INTERVAL_MS,
@@ -85,10 +87,13 @@ export function useRiderLocationReporter(taskId: string | null): void {
       try {
         const Location = await import('expo-location');
         const existing = await Location.getForegroundPermissionsAsync();
-        const permission =
-          existing.status === 'granted'
-            ? existing
-            : await Location.requestForegroundPermissionsAsync();
+        let permission = existing;
+        if (existing.status !== 'granted') {
+          const lang = useAppStore.getState().language;
+          const ok = await confirmPermissionDisclosure('location_rider', lang);
+          if (!ok || cancelled) return;
+          permission = await Location.requestForegroundPermissionsAsync();
+        }
         if (permission.status !== 'granted' || cancelled) return;
 
         subscription = await Location.watchPositionAsync(

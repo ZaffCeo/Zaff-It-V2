@@ -381,6 +381,9 @@ with expected(kind, name, introduced_by) as (
   ('function', 'claim_laundry_task', '259_rider_laundry_tasks.sql'),
   ('function', 'rider_set_laundry_status', '259_rider_laundry_tasks.sql'),
   ('function', 'sync_master_catalogue_house_shelf', '263_master_catalogue_house_shelf.sql'),
+  ('function', 'admin_decide_barcode_proposal', '264_launch_parity_rpcs.sql'),
+  ('function', 'public_laundry_rates', '264_launch_parity_rpcs.sql'),
+  ('function', 'get_home_catalogue', '266_home_catalogue_rpc.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),
@@ -565,7 +568,9 @@ with expected(kind, name, introduced_by) as (
   ('table', 'reuse_reviews', '253_reuse_final.sql'),
   ('table', 'reuse_inspectors', '254_reuse_certificate.sql'),
   ('table', 'reuse_certificates', '254_reuse_certificate.sql'),
-  ('table', 'reuse_revenue_ledger', '254_reuse_certificate.sql')
+  ('table', 'reuse_revenue_ledger', '254_reuse_certificate.sql'),
+  ('table', 'ugc_user_blocks', '265_ugc_user_blocks_and_reports.sql'),
+  ('table', 'ugc_content_reports', '265_ugc_user_blocks_and_reports.sql')
 )
 select e.kind, e.name, e.introduced_by
 from expected e

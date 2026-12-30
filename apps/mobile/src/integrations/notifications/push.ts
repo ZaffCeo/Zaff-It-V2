@@ -16,6 +16,7 @@ import type * as NotificationsNS from 'expo-notifications';
 
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+import { extractPushNavigationTarget, type PushNavigationTarget } from './pushRouting';
 
 const PLACEHOLDER_PROJECT_ID = 'your-expo-eas-project-uuid';
 
@@ -284,4 +285,43 @@ export function registerPushToken(): Promise<PushRegistrationStatus> {
     activeReg = { sessionKey, promise };
     return promise;
   })();
+}
+
+export type { PushNavigationTarget };
+
+/**
+ * Subscribe to cold-start and runtime system push taps on native platforms and
+ * forward resolved navigation targets to the active NavigationContainer.
+ */
+export function subscribePushResponses(
+  onTarget: (target: PushNavigationTarget) => void,
+): () => void {
+  if (Platform.OS === 'web') return () => undefined;
+  const Notifications = getNotifications();
+  if (!Notifications) return () => undefined;
+
+  let disposed = false;
+  const handleResponse = (
+    resp: {
+      notification?: { request?: { content?: { data?: unknown; title?: string | null } } };
+    } | null,
+  ) => {
+    if (disposed || !resp) return;
+    const content = resp.notification?.request?.content;
+    const target = extractPushNavigationTarget(content?.data, content?.title ?? null);
+    if (target) onTarget(target);
+  };
+
+  void Notifications.getLastNotificationResponseAsync()
+    .then((resp) => handleResponse(resp))
+    .catch(() => undefined);
+
+  const sub = Notifications.addNotificationResponseReceivedListener((resp) => {
+    handleResponse(resp);
+  });
+
+  return () => {
+    disposed = true;
+    sub?.remove();
+  };
 }

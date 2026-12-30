@@ -270,14 +270,28 @@ export function checkGrants() {
       if (!name || SERVICE_ROLE_ONLY.has(name)) continue;
       const sites = clientCalls.get(name);
       if (!sites || sites.length === 0) continue;
-      // A revoke followed by a re-grant in the same file is the normal hardening
-      // pattern. 069 revokes then grants on the next line, which a
-      // statement-local check flagged as a bug eleven times.
-      const regranted = new RegExp(
-        `GRANT\\s+EXECUTE\\s+ON\\s+FUNCTION\\s+(?:public\\.)?${name}\\b[^;]*\\bTO\\b[^;]*\\b(?:authenticated|public)\\b`,
+      // A revoke followed by a re-grant (in the same file, e.g. 069, or a later
+      // migration like 030 re-granting 028's review_ad_booking with an internal
+      // admin check) keeps the shipped client working cleanly.
+      const grantRe = new RegExp(
+        `^GRANT\\s+EXECUTE\\s+ON\\s+FUNCTION\\s+(?:public\\.)?${name}\\b[^;]*\\bTO\\b[^;]*\\b(?:authenticated|public)\\b`,
         'i',
-      ).test(sql);
-      if (regranted) continue;
+      );
+      const revokeRe = new RegExp(
+        `^REVOKE\\s+(?:ALL|EXECUTE)\\s+ON\\s+FUNCTION\\s+(?:public\\.)?${name}\\b[^;]*\\bFROM\\b[^;]*\\b(?:authenticated|public)\\b`,
+        'i',
+      );
+      const stmtRe = /(?:GRANT|REVOKE)\s+(?:ALL|EXECUTE)\s+ON\s+FUNCTION[^;]*;/gi;
+      const tailFiles = files.slice(files.indexOf(f));
+      let effectiveGranted = false;
+      for (const tf of tailFiles) {
+        const tSql = tf === f ? sql : strip(readFileSync(join(DIR, tf), 'utf8'));
+        for (const stmt of tSql.match(stmtRe) ?? []) {
+          if (grantRe.test(stmt)) effectiveGranted = true;
+          else if (revokeRe.test(stmt)) effectiveGranted = false;
+        }
+      }
+      if (effectiveGranted) continue;
       problems.push(
         `${f}: revokes EXECUTE on ${name}() and never re-grants it, but a client ` +
           `calls it with .rpc() (${sites[0]}) — that screen gets "permission denied". ` +

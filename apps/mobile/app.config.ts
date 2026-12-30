@@ -248,9 +248,15 @@ export default ({ config }: ConfigContext): ExpoConfig => {
         ? {
             /* Play treats background location as a restricted permission: it must
              * be declared and justified, or the listing is rejected. */
-            blockedPermissions: [] as string[],
+            blockedPermissions: ['android.permission.RECORD_AUDIO'],
           }
-        : {}),
+        : {
+            blockedPermissions: [
+              'android.permission.RECORD_AUDIO',
+              'android.permission.READ_EXTERNAL_STORAGE',
+              'android.permission.WRITE_EXTERNAL_STORAGE',
+            ],
+          }),
     },
     extra: {
       ...(config.extra ?? {}),
@@ -258,6 +264,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       /** Read by `core/config/variant.ts` at bundle time, and by the build log. */
       appVariant: variant,
       appVariantLabel: v.label,
+      legal: {
+        privacyPolicyUrl: 'https://zaff-it-v2.ripplebitceo.workers.dev/privacy-policy',
+        termsUrl: 'https://zaff-it-v2.ripplebitceo.workers.dev/terms',
+        accountDeletionUrl: 'https://zaff-it-v2.ripplebitceo.workers.dev/account-deletion',
+        refundPolicyUrl: 'https://zaff-it-v2.ripplebitceo.workers.dev/refund-policy',
+        supportUrl: 'https://zaff-it-v2.ripplebitceo.workers.dev/support',
+      },
     },
     plugins: [...(config.plugins ?? [])],
   };

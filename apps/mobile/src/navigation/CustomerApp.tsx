@@ -394,7 +394,7 @@ export const CustomerTabs: React.FC = () => {
             navigate: (name: 'CartTab') => void;
           };
           const activeRoute = props.state.routes[props.state.index]?.name ?? '';
-          if (activeRoute === 'CartTab' && cartCount > 0) {
+          if (activeRoute === 'BusinessTab' || (activeRoute === 'CartTab' && cartCount > 0)) {
             return null;
           }
           return (

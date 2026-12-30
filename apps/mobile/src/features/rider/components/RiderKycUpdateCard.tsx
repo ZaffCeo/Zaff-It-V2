@@ -53,6 +53,11 @@ export const RiderKycUpdateCard: React.FC<RiderKycUpdateCardProps> = ({
       setFeedback({ ok: false, msg: t.raErrAadhaar });
       return;
     }
+    const cleanUpi = upiId.trim();
+    if (cleanUpi.length > 0 && !/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(cleanUpi)) {
+      setFeedback({ ok: false, msg: t.rkErrUpi });
+      return;
+    }
     const result = await withBusy(setSaving, async () =>
       onSubmitUpdate({
         fullName: fullName.trim() || profile.riderName,

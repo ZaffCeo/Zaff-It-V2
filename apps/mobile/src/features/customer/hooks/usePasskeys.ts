@@ -10,7 +10,7 @@
  * screen because the destructive-action wording belongs with the action.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
@@ -32,9 +32,13 @@ export type PasskeysHook = {
   busy: boolean;
   /** The passkey currently being removed, so its row can show a spinner. */
   deletingId: string | null;
+  /** Passkey queued for confirmation inside ConfirmSheet. */
+  pendingDeleteId: string | null;
   message: string | null;
   register: () => Promise<void>;
   remove: (passkeyId: string) => void;
+  cancelRemove: () => void;
+  confirmRemove: () => Promise<void>;
   reload: () => Promise<void>;
 };
 
@@ -43,6 +47,7 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
@@ -73,7 +78,6 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
     if (busy) return;
     setMessage(null);
 
-    // WebAuthn needs a real secure-context browser; native builds cannot do it.
     if (Platform.OS !== 'web') {
       setMessage('Passkeys are only supported in the web browser. Use OTP sign-in on this device.');
       return;
@@ -102,7 +106,6 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
     } finally {
       setBusy(false);
     }
-    // Refresh the list after a successful registration.
     if (isSupabaseConfigured()) {
       void reload();
     }
@@ -110,35 +113,49 @@ export function usePasskeys({ userId }: { userId: string | null }): PasskeysHook
 
   const remove = (passkeyId: string) => {
     if (deletingId !== null) return;
-    Alert.alert('Remove passkey?', 'You will no longer be able to sign in with this passkey.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: async () => {
-          setDeletingId(passkeyId);
-          setMessage(null);
-          try {
-            const { error } = await withTimeout(supabase.auth.passkey.delete({ passkeyId }));
-            if (error) {
-              /* `AuthError` carries a `code`; a plain `Error` (a timeout) does not. */
-              const code = 'code' in error ? String(error.code) : undefined;
-              setMessage(friendlyPasskeyError(error.message, code));
-              return;
-            }
-            setPasskeys((prev) => prev.filter((p) => p.id !== passkeyId));
-            setMessage('Passkey removed.');
-          } catch (e) {
-            setMessage(
-              e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not remove passkey.',
-            );
-          } finally {
-            setDeletingId(null);
-          }
-        },
-      },
-    ]);
+    setPendingDeleteId(passkeyId);
   };
 
-  return { passkeys, loading, busy, deletingId, message, register, remove, reload };
+  const cancelRemove = () => {
+    if (deletingId !== null) return;
+    setPendingDeleteId(null);
+  };
+
+  const confirmRemove = async () => {
+    const passkeyId = pendingDeleteId;
+    if (!passkeyId || deletingId !== null) return;
+    setDeletingId(passkeyId);
+    setPendingDeleteId(null);
+    setMessage(null);
+    try {
+      const { error } = await withTimeout(supabase.auth.passkey.delete({ passkeyId }));
+      if (error) {
+        const code = 'code' in error ? String(error.code) : undefined;
+        setMessage(friendlyPasskeyError(error.message, code));
+        return;
+      }
+      setPasskeys((prev) => prev.filter((p) => p.id !== passkeyId));
+      setMessage('Passkey removed.');
+    } catch (e) {
+      setMessage(
+        e instanceof Error ? friendlyPasskeyError(e.message) : 'Could not remove passkey.',
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  return {
+    passkeys,
+    loading,
+    busy,
+    deletingId,
+    pendingDeleteId,
+    message,
+    register,
+    remove,
+    cancelRemove,
+    confirmRemove,
+    reload,
+  };
 }

@@ -9,13 +9,12 @@
 import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 
 import { Text } from '@/components/LocalizedText';
 import { OrderPlacedCelebration } from '@/components/Celebration';
-import type { CustomerStackParamList } from '@/navigation/types';
+import type { RazorpayCheckoutParams } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { getRazorpayKeyId, isCheckoutConfigured } from '@/integrations/razorpay/checkout';
 import { verifyRazorpayPayment } from '@/core/api/payments';
@@ -45,7 +44,14 @@ import {
   WARM,
 } from '@zaff-it/shared/warm';
 
-type Props = NativeStackScreenProps<CustomerStackParamList, 'RazorpayCheckout'>;
+type Props = {
+  navigation: {
+    canGoBack: () => boolean;
+    goBack: () => void;
+    navigate: (screen: string, params?: Record<string, unknown>) => void;
+  };
+  route: { params?: RazorpayCheckoutParams };
+};
 
 export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) => {
   const {
@@ -54,6 +60,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     currency = 'INR',
     orderNumber = '',
     orderId = '',
+    kind = 'order',
     prefill,
   } = route.params ?? {};
   const clearCart = useAppStore((s) => s.clearCart);
@@ -98,10 +105,19 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     };
   }, []);
 
+  const goBackSafely = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate('CustomerTabs');
+  };
+
   const finishToTracking = () => {
-    clearCart();
-    if (orderId) navigation.navigate('OrderTracking', { orderId });
-    else navigation.goBack();
+    if (kind === 'order') {
+      clearCart();
+      if (orderId) navigation.navigate('OrderTracking', { orderId });
+      else goBackSafely();
+      return;
+    }
+    goBackSafely();
   };
 
   const onMessage = (event: WebViewMessageEvent) => {
@@ -127,6 +143,10 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
 
     if (data.type === 'success') {
       setWebLoading(false);
+      if (kind !== 'order') {
+        goBackSafely();
+        return;
+      }
       setConfirmingPending(true);
       void (async () => {
         const verifyPayload = {
@@ -197,7 +217,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
       <View style={styles.header}>
         <Pressable
           hitSlop={TOUCH_TARGETS.hitSlopDefault}
-          onPress={() => navigation.goBack()}
+          onPress={goBackSafely}
           style={({ pressed }) => [styles.headerBtn, pressed && styles.pressed]}
           accessibilityRole="button"
           accessibilityLabel={t.a11yBack}
@@ -482,8 +502,8 @@ const styles = StyleSheet.create({
     color: WARM.mintInk,
   },
   headerBtn: {
-    width: TOUCH_TARGETS.iconButtonSize,
-    height: TOUCH_TARGETS.iconButtonSize,
+    width: 44,
+    height: 44,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',

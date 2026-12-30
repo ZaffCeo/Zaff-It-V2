@@ -6,12 +6,20 @@
  * placement or ZAFF-IT's Payment Page without accidental drag failures.
  */
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/LocalizedText';
+import { FrostedSurface } from '@/shared/ui';
 import {
   BRAND_COLORS,
   BRAND_GRADIENTS,
@@ -20,7 +28,7 @@ import {
   TOUCH_TARGETS,
   type SURFACE_CREAM,
 } from '@zaff-it/shared/tokens';
-import { PILL_RADIUS, PILL_SHADOW, TABULAR, WARM } from '@zaff-it/shared/warm';
+import { GLASS_SURFACE, PILL_RADIUS, PILL_SHADOW, TABULAR, WARM } from '@zaff-it/shared/warm';
 
 import { PriceDriftBanner } from './PriceDriftBanner';
 import { styles } from './styles';
@@ -70,7 +78,7 @@ export function CheckoutFooter({
   bottomInset = 0,
   blockedReason = null,
   onHeight,
-  surface,
+  surface: _surface,
 }: CheckoutFooterProps): React.ReactElement {
   const insets = useSafeAreaInsets();
   const isDisabled = blocked || submitting || paid;
@@ -86,15 +94,15 @@ export function CheckoutFooter({
           styles.bottomBar,
           localStyles.footerShell,
           {
-            backgroundColor: surface.surface1,
-            borderTopColor: WARM.sandBorder,
+            backgroundColor: GLASS_SURFACE.light.fillStrong,
+            borderTopColor: GLASS_SURFACE.light.border,
             marginBottom: bottomInset,
             paddingBottom: Math.max(SPACING.md, insets.bottom),
           },
         ]}
       >
         {blocked && blockedReason ? (
-          <View style={localStyles.reasonPill}>
+          <FrostedSurface tone="warm" style={localStyles.reasonPill} showSpecularTop={false}>
             <Ionicons
               name="information-circle-outline"
               size={15}
@@ -103,7 +111,7 @@ export function CheckoutFooter({
             <Text style={localStyles.reasonText} numberOfLines={2}>
               {blockedReason}
             </Text>
-          </View>
+          </FrostedSurface>
         ) : null}
 
         <View style={styles.bottomCtaWrap}>
@@ -184,10 +192,17 @@ export function CheckoutFooter({
 const localStyles = StyleSheet.create({
   footerShell: {
     shadowColor: WARM.shadow,
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: -4 },
-    elevation: 6,
+    shadowOpacity: 0.085,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: -5 },
+    elevation: 8,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blur,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blur,
+          boxShadow: '0 -8px 26px rgba(24, 26, 32, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.96)',
+        } as unknown as ViewStyle)
+      : null),
   },
   reasonPill: {
     flexDirection: 'row',

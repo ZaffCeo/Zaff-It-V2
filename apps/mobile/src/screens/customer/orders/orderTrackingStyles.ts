@@ -4,9 +4,15 @@
  * Keeps Screen 5 styling separate from state/telemetry logic so the screen stays
  * scannable and every card matches the shared Warm Cream tokens.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { BRAND_COLORS, RADII, SPACING, TOUCH_TARGETS, TYPOGRAPHY } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
+import {
+  CARD_EDGE_TOKENS,
+  CARD_RADIUS,
+  CARD_SHADOW,
+  GLASS_SURFACE,
+  WARM,
+} from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -32,12 +38,19 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: SPACING.sm,
-    backgroundColor: WARM.mintBg,
+    backgroundColor: GLASS_SURFACE.light.fillMintTint,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: GLASS_SURFACE.light.border,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   noticeText: {
     flex: 1,
@@ -50,21 +63,25 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: SPACING.sm,
-    backgroundColor: WARM.surface,
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
     borderColor: BRAND_COLORS.goldenYellow,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
+    ...CARD_SHADOW,
   },
   card: {
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: CARD_EDGE_TOKENS.border,
     padding: SPACING.lg,
     gap: SPACING.md,
     ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   escalationCard: {
     borderColor: BRAND_COLORS.goldenYellow,

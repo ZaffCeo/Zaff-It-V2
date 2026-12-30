@@ -2,11 +2,14 @@
  * Styles for `PaymentMethodsPage` — light warm-cream cards paired with Obsidian &
  * brushed-gold primary controls using shared tokens only (0 hex literals).
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import {
+  CARD_EDGE_TOKENS,
+  CARD_ELEVATION_STRONG,
   CARD_RADIUS,
   CARD_SHADOW,
+  GLASS_SURFACE,
   PILL_RADIUS,
   PILL_SHADOW,
   TABULAR,
@@ -24,19 +27,32 @@ export const paymentPageStyles = StyleSheet.create({
     gap: SPACING.sm,
     paddingHorizontal: SPACING.screenPadding,
     paddingVertical: SPACING.sm,
-    backgroundColor: WARM.surface,
+    backgroundColor: GLASS_SURFACE.light.fillStrong,
     borderBottomWidth: 1,
-    borderBottomColor: WARM.sandBorder,
+    borderBottomColor: GLASS_SURFACE.light.border,
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blur,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blur,
+        } as unknown as ViewStyle)
+      : null),
   },
   backBtn: {
     width: TOUCH_TARGETS.iconButtonSize,
     height: TOUCH_TARGETS.iconButtonSize,
     borderRadius: RADII.full,
-    backgroundColor: WARM.canvas,
+    backgroundColor: GLASS_SURFACE.light.fillPill,
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
+    borderColor: GLASS_SURFACE.light.border,
     alignItems: 'center',
     justifyContent: 'center',
+    ...(Platform.OS === 'web'
+      ? ({
+          backdropFilter: GLASS_SURFACE.light.blurSubtle,
+          WebkitBackdropFilter: GLASS_SURFACE.light.blurSubtle,
+          boxShadow: CARD_EDGE_TOKENS.webGlassShadow,
+        } as unknown as ViewStyle)
+      : null),
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
   brandMark: { width: 28, height: 18 },
@@ -45,7 +61,7 @@ export const paymentPageStyles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: PILL_RADIUS,
-    backgroundColor: WARM.sandTint,
+    backgroundColor: GLASS_SURFACE.light.fillWarmTint,
     borderWidth: 1,
     borderColor: BRAND_COLORS.goldBorder,
   },
@@ -64,8 +80,11 @@ export const paymentPageStyles = StyleSheet.create({
     borderRadius: CARD_RADIUS,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: WARM.sandBorder,
-    ...CARD_SHADOW,
+    borderColor: CARD_EDGE_TOKENS.border,
+    ...CARD_ELEVATION_STRONG,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadowStrong } as unknown as ViewStyle)
+      : null),
   },
   heroArt: { width: '100%', height: '100%' },
   bubble: {
@@ -156,6 +175,9 @@ export const paymentPageStyles = StyleSheet.create({
     borderColor: BRAND_COLORS.goldBorder,
     backgroundColor: WARM.surface,
     ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   coinDisc: { width: 24, height: 26 },
   noteIcon: { width: 14, height: 14 },
@@ -185,9 +207,12 @@ export const paymentPageStyles = StyleSheet.create({
     padding: 14,
     borderRadius: CARD_RADIUS,
     borderWidth: 1.5,
-    borderColor: WARM.sandBorder,
+    borderColor: CARD_EDGE_TOKENS.border,
     backgroundColor: WARM.surface,
     ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   upiBlockActive: {
     borderColor: WARM.gold,

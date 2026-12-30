@@ -162,6 +162,7 @@ export type MerchantOrdersFeed = {
   loading: boolean;
   error: string | null;
   actionError: string | null;
+  clearActionError: () => void;
   /** True while any status write is in flight. */
   busy: boolean;
   reload: () => Promise<void>;
@@ -303,6 +304,7 @@ export function useMerchantOrders(): MerchantOrdersFeed {
       loading: feed.loading,
       error: feed.error,
       actionError: feed.actionError,
+      clearActionError: feed.clearActionError,
       busy: feed.actionBusy,
       reload: feed.reload,
       accept,
@@ -314,6 +316,7 @@ export function useMerchantOrders(): MerchantOrdersFeed {
       feed.loading,
       feed.error,
       feed.actionError,
+      feed.clearActionError,
       feed.actionBusy,
       feed.reload,
       accept,

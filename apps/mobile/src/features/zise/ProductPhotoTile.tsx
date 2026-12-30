@@ -18,7 +18,14 @@ import Pencil from 'lucide-react-native/icons/pencil';
 import RotateCcw from 'lucide-react-native/icons/rotate-ccw';
 
 import { ProductStage } from '@/shared/ui';
-import { BRAND_COLORS, RADII, SPACING, STATUS_COLORS, SURFACE_LIGHT } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  STATUS_COLORS,
+  SURFACE_DARK,
+  SURFACE_LIGHT,
+} from '@zaff-it/shared/tokens';
 
 import type { PhotoPhase } from './useProductPhoto';
 
@@ -32,6 +39,7 @@ export interface ProductPhotoTileProps {
   /** Shown under the tile in the empty state, e.g. "Add photo". */
   hint?: string;
   accessibilityLabel?: string;
+  tone?: 'light' | 'dark';
 }
 
 /**
@@ -49,10 +57,12 @@ export function ProductPhotoTile({
   onPress,
   hint,
   accessibilityLabel,
+  tone = 'light',
 }: ProductPhotoTileProps) {
   const busy = phase === 'preparing' || phase === 'uploading' || phase === 'confirming';
   const isError = phase === 'error';
   const hasPhoto = Boolean(uri) && phase !== 'error';
+  const surface = tone === 'dark' ? SURFACE_DARK : SURFACE_LIGHT;
 
   return (
     <View style={styles.wrap}>
@@ -66,17 +76,34 @@ export function ProductPhotoTile({
         accessibilityState={{ busy, disabled: busy }}
         style={({ pressed }) => [
           styles.tile,
-          { width: size, height: size, borderRadius: Math.round(size * 0.22) },
-          !hasPhoto && styles.tileEmpty,
-          isError && styles.tileError,
+          {
+            width: size,
+            height: size,
+            borderRadius: Math.round(size * 0.22),
+            backgroundColor: surface.background,
+          },
+          !hasPhoto && {
+            borderWidth: 1.5,
+            borderStyle: 'dashed',
+            borderColor: surface.borderStrong,
+            backgroundColor: surface.surface2,
+          },
+          isError &&
+            (tone === 'dark'
+              ? {
+                  borderStyle: 'solid',
+                  borderColor: STATUS_COLORS.warningBright,
+                  backgroundColor: STATUS_COLORS.warningBgDark,
+                }
+              : styles.tileError),
           pressed && styles.pressed,
         ]}
       >
         {hasPhoto ? (
           <ProductStage
             source={{ uri: uri as string }}
-            surfaceColor={SURFACE_LIGHT.background}
-            fallbackColor={SURFACE_LIGHT.surface2}
+            surfaceColor={surface.background}
+            fallbackColor={surface.surface2}
             inset={0}
             blurRadius={12}
             hasShadow={false}
@@ -87,10 +114,24 @@ export function ProductPhotoTile({
           <View style={styles.placeholder}>
             <Camera
               size={Math.round(size * 0.34)}
-              color={isError ? STATUS_COLORS.warning : SURFACE_LIGHT.textMuted}
+              color={
+                isError
+                  ? tone === 'dark'
+                    ? STATUS_COLORS.warningBright
+                    : STATUS_COLORS.warning
+                  : surface.textMuted
+              }
             />
             {size >= 56 && (
-              <Text style={[styles.emptyLabel, isError && styles.errorLabel]}>
+              <Text
+                style={[
+                  styles.emptyLabel,
+                  { color: surface.textMuted },
+                  isError && {
+                    color: tone === 'dark' ? STATUS_COLORS.warningBright : STATUS_COLORS.warning,
+                  },
+                ]}
+              >
                 {isError ? 'Retry' : 'Add'}
               </Text>
             )}
@@ -104,8 +145,19 @@ export function ProductPhotoTile({
         )}
 
         {busy && (
-          <View style={[StyleSheet.absoluteFill, styles.busyVeil]}>
-            <View style={[styles.progressTrack, { width: size - SPACING.xs * 2 }]}>
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              styles.busyVeil,
+              { backgroundColor: surface.frostedGlass },
+            ]}
+          >
+            <View
+              style={[
+                styles.progressTrack,
+                { width: size - SPACING.xs * 2, backgroundColor: surface.border },
+              ]}
+            >
               <View
                 style={[
                   styles.progressFill,
@@ -124,9 +176,19 @@ export function ProductPhotoTile({
         )}
       </Pressable>
 
-      {hint && !hasPhoto && !isError && <Text style={styles.hint}>{hint}</Text>}
+      {hint && !hasPhoto && !isError && (
+        <Text style={[styles.hint, { color: surface.textMuted }]}>{hint}</Text>
+      )}
       {isError && failure ? (
-        <Text style={styles.errorText} numberOfLines={3}>
+        <Text
+          style={[
+            styles.errorText,
+            {
+              color: tone === 'dark' ? STATUS_COLORS.warningBright : STATUS_COLORS.warningTextLight,
+            },
+          ]}
+          numberOfLines={3}
+        >
           {failure}
         </Text>
       ) : null}
@@ -142,12 +204,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: SURFACE_LIGHT.background,
   },
-  tileEmpty: {
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: SURFACE_LIGHT.borderStrong,
-    backgroundColor: SURFACE_LIGHT.surface2,
-  },
   tileError: {
     borderStyle: 'solid',
     borderColor: STATUS_COLORS.warning,
@@ -162,7 +218,6 @@ const styles = StyleSheet.create({
     color: SURFACE_LIGHT.textMuted,
     textTransform: 'uppercase',
   },
-  errorLabel: { color: STATUS_COLORS.warning },
   badge: {
     position: 'absolute',
     right: 3,

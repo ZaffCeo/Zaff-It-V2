@@ -54,6 +54,7 @@ import {
   type PropertyListing,
 } from '@/features/property/propertyModel';
 import { useProperties } from '@/features/property/useProperties';
+import { useUserBlocksStore } from '@/features/ugc/userBlocksStore';
 import { crossLinksFor } from '@/features/verticals/crossLinks';
 import {
   describeFilters,
@@ -81,9 +82,14 @@ const SERVICES: Array<{
 
 export const PropertyScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
+  const blockedUserIds = useUserBlocksStore((s) => s.blockedUserIds);
   const t = getTranslation(language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
-  const { data, loading, error, reload } = useProperties();
+  const { data: rawData, loading, error, reload } = useProperties();
+  const data = useMemo(
+    () => rawData.filter((item) => !blockedUserIds.includes(item.owner_id)),
+    [rawData, blockedUserIds],
+  );
   const route = useRoute<RouteProp<CustomerStackParamList, 'Property'>>();
 
   /* A cross-link from Food ("cloud kitchen ki dukaan") or ReUse ("kiraye ka ghar")
@@ -172,10 +178,12 @@ export const PropertyScreen: React.FC = () => {
       >
         <View style={styles.topRow}>
           <Pressable
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (navigation.canGoBack()) navigation.goBack();
+              else navigation.navigate('CustomerTabs');
+            }}
             accessibilityRole="button"
             accessibilityLabel={t.a11yBack}
-            hitSlop={10}
             style={styles.backBtn}
           >
             <Ionicons name="arrow-back" size={20} color={WARM.ink} />
@@ -335,13 +343,13 @@ export const PropertyScreen: React.FC = () => {
         )}
         {saveState === 'failed' && <Text style={styles.errorNote}>{t.saveSearchFailed}</Text>}
 
-        {visible.length === 0 && !loading ? (
+        {visible.length === 0 && !loading && (error === null || data.length > 0) ? (
           <View style={styles.emptyBox}>
             <Ionicons name="home-outline" size={28} color={WARM.faint} />
             <Text style={styles.emptyTitle}>{t.propertyEmpty}</Text>
             <Text style={styles.emptyBody}>{t.propertyEmptyBody}</Text>
           </View>
-        ) : (
+        ) : visible.length > 0 ? (
           visible.map((listing) => {
             const money = moneyLines(listing, formatINR, t.propertyRentSuffix);
             return (
@@ -400,7 +408,7 @@ export const PropertyScreen: React.FC = () => {
               </Pressable>
             );
           })
-        )}
+        ) : null}
 
         <Text style={styles.sectionTitle}>{t.propertyServicesTitle}</Text>
         <Text style={styles.sectionSub}>{t.propertyServicesSub}</Text>

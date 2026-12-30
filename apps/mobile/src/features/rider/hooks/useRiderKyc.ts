@@ -19,6 +19,7 @@ import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import { useProductPhoto } from '@/features/zise/useProductPhoto';
 import type { RiderKycProfile } from '@/features/rider/kyc-types';
 import { buildRiderKycDocuments, strField, type RiderVerificationRow } from '../kyc-documents.ts';
+import { loadTodayShiftSelfie, saveTodayShiftSelfie } from '@/features/rider/shiftSelfieStore';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
 
 const EMPTY_PROFILE: RiderKycProfile = {
@@ -52,6 +53,7 @@ export type RiderKycFeed = {
   profile: RiderKycProfile;
   loading: boolean;
   error: string | null;
+  actionError: string | null;
   selfieError: string | null;
   reload: () => Promise<void>;
   captureSelfie: () => Promise<{
@@ -78,15 +80,22 @@ export function useRiderKyc(): RiderKycFeed {
       const uid = sess.session?.user.id ?? null;
       if (uid === null) return EMPTY_PROFILE;
 
-      const [{ data: profileRow }, { data: verifications }, { data: duty }] = await Promise.all([
-        supabase.from('profiles').select('full_name').eq('id', uid).maybeSingle(),
-        supabase
-          .from('verification_requests')
-          .select('id, kind, status, display_name, payload, review_note, created_at')
-          .eq('user_id', uid)
-          .order('created_at', { ascending: false }),
-        supabase.from('rider_duty_state').select('is_on_duty').eq('rider_id', uid).maybeSingle(),
-      ]);
+      const [storedSelfie, { data: profileRow }, { data: verifications }, { data: duty }] =
+        await Promise.all([
+          selfieVerifiedAt ? Promise.resolve(selfieVerifiedAt) : loadTodayShiftSelfie(uid),
+          supabase.from('profiles').select('full_name').eq('id', uid).maybeSingle(),
+          supabase
+            .from('verification_requests')
+            .select('id, kind, status, display_name, payload, review_note, created_at')
+            .eq('user_id', uid)
+            .order('created_at', { ascending: false }),
+          supabase.from('rider_duty_state').select('is_on_duty').eq('rider_id', uid).maybeSingle(),
+        ]);
+
+      const effectiveSelfieStamp = selfieVerifiedAt ?? storedSelfie;
+      if (effectiveSelfieStamp && !selfieVerifiedAt) {
+        setSelfieVerifiedAt(effectiveSelfieStamp);
+      }
 
       const rows = (verifications ?? []) as unknown as RiderVerificationRow[];
       const latestRider = rows.find((r) => r.kind === 'rider') ?? rows[0];
@@ -120,8 +129,8 @@ export function useRiderKyc(): RiderKycFeed {
         latestRequestStatus,
         reviewNote: latestRider?.review_note ?? null,
         documents: buildRiderKycDocuments(rows),
-        shiftSelfieVerified: selfieVerifiedAt !== null,
-        shiftSelfieTimestamp: selfieVerifiedAt,
+        shiftSelfieVerified: effectiveSelfieStamp !== null,
+        shiftSelfieTimestamp: effectiveSelfieStamp,
         isOnline: Boolean((duty as { is_on_duty?: boolean } | null)?.is_on_duty),
       };
     }, [selfieVerifiedAt]),
@@ -150,6 +159,9 @@ export function useRiderKyc(): RiderKycFeed {
       timeZone: 'Asia/Kolkata',
     });
     setSelfieVerifiedAt(stamp);
+    if (feed.data.riderId) {
+      await saveTodayShiftSelfie(feed.data.riderId, stamp);
+    }
     await feed.reload();
     return { verified: true, timestamp: stamp };
   }, [feed, selfiePhoto]);
@@ -206,6 +218,7 @@ export function useRiderKyc(): RiderKycFeed {
     profile: feed.data,
     loading: feed.loading,
     error: feed.error,
+    actionError: feed.actionError,
     selfieError: selfieError ?? selfiePhoto.failure,
     reload: feed.reload,
     captureSelfie,

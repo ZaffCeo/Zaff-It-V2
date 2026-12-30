@@ -77,10 +77,10 @@ export interface HeaderPalette {
 }
 
 export const HEADER_LIGHT: HeaderPalette = {
-  ambient: ['#FBECC6', '#FDF6E2', 'rgba(253,251,247,0)'],
-  glow: 'rgba(245,166,35,0.16)',
-  glass: '#FFFDF9',
-  hairline: WARM.sandBorder,
+  ambient: ['#FAE7B8', '#FDF3D7', 'rgba(253,251,247,0)'],
+  glow: 'rgba(245,166,35,0.22)',
+  glass: 'rgba(255, 255, 255, 0.76)',
+  hairline: 'rgba(218, 207, 189, 0.90)',
   menu: WARM.surface,
   menuEdge: WARM.sandBorder,
   menuShadow: 'rgba(24,26,32,0.12)',

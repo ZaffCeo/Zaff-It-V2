@@ -49,6 +49,7 @@ export interface ExploreHeroProps {
   /** The bilingual subtitle line already in the phrase catalogue. */
   title: string;
   subtitle: string;
+  zoneName?: string;
   searchHint: string;
   scanLabel: string;
   /** Dictionary string for the clear button — no literal accessibility labels. */
@@ -66,6 +67,7 @@ export interface ExploreHeroProps {
 export const ExploreHero: React.FC<ExploreHeroProps> = ({
   title,
   subtitle,
+  zoneName,
   searchHint,
   scanLabel,
   clearLabel,
@@ -86,12 +88,12 @@ export const ExploreHero: React.FC<ExploreHeroProps> = ({
         onPress={onOpenZone}
         hitSlop={8}
         accessibilityRole="button"
-        accessibilityLabel={subtitle}
+        accessibilityLabel={zoneName ?? subtitle}
         style={({ pressed }) => [styles.zonePill, pressed && styles.pressed]}
       >
         <Ionicons name="location" size={13} color={ON_GOLD} />
         <Text style={styles.zoneText} numberOfLines={1}>
-          Makrana · Borawar
+          {zoneName ?? subtitle}
         </Text>
         <Ionicons name="chevron-down" size={12} color={ON_GOLD} />
       </Pressable>
@@ -206,8 +208,8 @@ const styles = StyleSheet.create({
   zoneText: { ...TYPOGRAPHY.labelMd, fontSize: 12, color: ON_GOLD, flexShrink: 1, minWidth: 0 },
   spacer: { flex: 1 },
   iconBtn: {
-    width: 38,
-    height: 38,
+    width: 44,
+    height: 44,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -274,7 +276,7 @@ const styles = StyleSheet.create({
     color: surface.textPrimary,
     paddingVertical: SPACING.sm,
   },
-  clearBtn: { padding: 2 },
+  clearBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   scanBtn: {
     width: 44,
     height: 44,

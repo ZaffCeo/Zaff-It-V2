@@ -11,7 +11,7 @@
  * rating, or a booking button. The RERA line says who typed the number and that
  * we did not check it — the disclaimer sits next to the number, not in a footer.
  */
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
@@ -36,6 +36,7 @@ import {
 } from '@/features/property/useProperties';
 
 import { propertyStyles as styles } from './propertyStyles';
+import { UgcSafetyBar } from '@/features/ugc/UgcSafetyControls';
 
 interface Props {
   listing: PropertyListing | null;
@@ -48,6 +49,12 @@ export const PropertyItemSheet: React.FC<Props> = ({ listing, onClose }) => {
   const [visitState, setVisitState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   const [reportOpen, setReportOpen] = useState(false);
   const [reportState, setReportState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+
+  useEffect(() => {
+    setVisitState('idle');
+    setReportOpen(false);
+    setReportState('idle');
+  }, [listing?.id]);
 
   const lines = useMemo(
     () => (listing ? moneyLines(listing, formatINR, t.propertyRentSuffix) : null),
@@ -238,6 +245,14 @@ export const PropertyItemSheet: React.FC<Props> = ({ listing, onClose }) => {
             {reportState === 'failed' ? (
               <Text style={styles.errorText}>{t.reportFailed}</Text>
             ) : null}
+
+            <UgcSafetyBar
+              surface="property_listing"
+              targetRefId={listing.id}
+              targetUserId={listing.owner_id}
+              compact
+              onBlocked={onClose}
+            />
 
             <Text style={styles.note}>{t.propertyNoMoneyNote}</Text>
           </ScrollView>

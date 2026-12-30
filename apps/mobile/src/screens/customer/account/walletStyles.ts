@@ -12,6 +12,7 @@ import {
   RADII,
   STATUS_COLORS,
 } from '@zaff-it/shared/tokens';
+import { CARD_SHADOW } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   celeRoot: {
@@ -101,7 +102,12 @@ export const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: RADII.full,
   },
-  headerChipText: { fontSize: 11, fontWeight: '700', color: BRAND_FAMILY.onBrand },
+  headerChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: BRAND_FAMILY.onBrand,
+    fontVariant: ['tabular-nums'],
+  },
   scroll: { paddingBottom: 96 },
   rewardCoinInner: {
     flexDirection: 'row',
@@ -118,6 +124,7 @@ export const styles = StyleSheet.create({
     marginTop: 14,
     borderRadius: 16,
     padding: 14,
+    ...CARD_SHADOW,
   },
   tierRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   tierTitle: { fontSize: 15, fontWeight: '800' },
@@ -128,9 +135,10 @@ export const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
+    minHeight: 44,
     paddingVertical: 4,
   },
-  tierRetryText: { fontSize: 12, fontWeight: '800', color: BRAND_COLORS.goldenYellowPressed },
+  tierRetryText: { fontSize: 12, fontWeight: '800', color: BRAND_COLORS.goldInkDeep },
   tierTrack: {
     height: 10,
     borderRadius: RADII.full,
@@ -179,11 +187,12 @@ export const styles = StyleSheet.create({
   ledgerMid: { flex: 1 },
   ledgerLabel: { fontSize: 13.5, fontWeight: '600' },
   ledgerWhen: { fontSize: 11, marginTop: 2 },
-  ledgerCoins: { fontSize: 15, fontWeight: '900' },
+  ledgerCoins: { fontSize: 15, fontWeight: '900', fontVariant: ['tabular-nums'] },
   faqRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 44,
     paddingVertical: 12,
   },
   faqQ: { fontSize: 13.5, fontWeight: '700', flex: 1, paddingRight: 8 },
@@ -191,11 +200,11 @@ export const styles = StyleSheet.create({
   footNote: { fontSize: 11, textAlign: 'center', marginTop: 16, paddingHorizontal: 24 },
   // ---- Stitch wallet: header ----
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 6,
+    marginRight: 4,
   },
   headerTitleWrap: { flex: 1 },
   headerKicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1 },
@@ -284,7 +293,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  missionHintText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.goldenYellowPressed },
+  missionHintText: { fontSize: 11, fontWeight: '800', color: BRAND_COLORS.goldInkDeep },
   missionCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -314,19 +323,23 @@ export const styles = StyleSheet.create({
   missionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 5,
+    minHeight: 44,
     backgroundColor: BRAND_COLORS.goldenYellow,
     borderRadius: 12,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 8,
   },
   missionBtnText: { fontSize: 12, fontWeight: '900', color: BRAND_COLORS.charcoalBlack },
   // ---- Bazaar ----
   bazaarChips: { gap: 8, paddingBottom: 8, paddingRight: 16 },
   bazaarChip: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderRadius: RADII.full,
-    paddingHorizontal: 13,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
   bazaarChipText: { fontSize: 12, fontWeight: '800' },
   rewardTagRow: { marginBottom: 3 },

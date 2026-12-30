@@ -82,7 +82,10 @@ export const ZaffProsScreen: React.FC = () => {
       <ExploreHeader
         title={t.explore2ProsTitle}
         subtitle={t.explore2ProsSub}
-        onBack={() => navigation.goBack()}
+        onBack={() => {
+          if (navigation.canGoBack()) navigation.goBack();
+          else navigation.navigate('CustomerTabs');
+        }}
         right={
           <View style={styles.zonePill}>
             <Ionicons name="shield-checkmark" size={11} color={BRAND_COLORS.goldInkDeep} />
@@ -220,7 +223,7 @@ export const ZaffProsScreen: React.FC = () => {
                 >
                   <View>
                     <Text style={styles.metaText}>{t.explore2VisitFee}</Text>
-                    <Text style={styles.price}>
+                    <Text style={[styles.price, { fontVariant: ['tabular-nums'] }]}>
                       {formatINR(k.visitFeeInr * 100, { trimZeros: true })}
                     </Text>
                   </View>
@@ -267,7 +270,7 @@ const TradeChip: React.FC<{
     accessibilityRole="button"
     accessibilityState={{ selected: on }}
     accessibilityLabel={a11yLabel}
-    style={[styles.chip, { minHeight: 36 }, on && styles.chipOn]}
+    style={[styles.chip, { minHeight: 44, justifyContent: 'center' }, on && styles.chipOn]}
   >
     <Text style={[styles.chipText, { fontSize: 13 }, on && styles.chipTextOn]} numberOfLines={1}>
       {label}

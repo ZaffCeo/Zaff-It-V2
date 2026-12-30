@@ -32,12 +32,12 @@
 
 import { WARM } from '@zaff-it/shared/warm';
 
-/** The capsule's fill: pure white, elevated cleanly over the warm gold wash. */
-export const GLASS_FILL = WARM.surface;
-/** The 1dp hairline border. */
-export const GLASS_EDGE = WARM.sandBorder;
-export const GLASS_WASH_FROM = WARM.surface;
-export const GLASS_WASH_TO = '#FFFDF9';
+/** The capsule's fill: frosted warm cream translucent glass floating over the header aurora. */
+export const GLASS_FILL = 'rgba(255, 253, 249, 0.84)';
+/** The 1dp crisp stone glass edge. */
+export const GLASS_EDGE = 'rgba(214, 203, 184, 0.94)';
+export const GLASS_WASH_FROM = 'rgba(255, 255, 255, 0.92)';
+export const GLASS_WASH_TO = 'rgba(255, 253, 249, 0.72)';
 
 /** Warm subtle ambient shadow under the search capsule. */
 export const FIELD_SHADOW_TINT = WARM.shadow;
@@ -54,9 +54,9 @@ export const ACTIVE_FROM = WARM.cta;
 export const ACTIVE_TO = WARM.cta;
 export const ACTIVE_GLOW = WARM.shadow;
 
-/** Inactive filter pill: pure white with hairline border. */
-export const PILL_FILL = WARM.surface;
-export const PILL_EDGE = WARM.sandBorder;
+/** Inactive filter pill: frosted translucent glass pill with crisp hairline border. */
+export const PILL_FILL = 'rgba(255, 255, 255, 0.76)';
+export const PILL_EDGE = 'rgba(214, 203, 184, 0.92)';
 export const BADGE_INK = WARM.muted;
 
 /* ─────────────────────────────── metrics ─────────────────────────────── */

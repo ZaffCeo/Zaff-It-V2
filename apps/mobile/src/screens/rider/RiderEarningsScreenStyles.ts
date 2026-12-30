@@ -51,7 +51,12 @@ export const styles = StyleSheet.create({
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
-  heroAmount: { ...TYPOGRAPHY.displayLg, color: SURFACE_DARK.textPrimary, marginTop: SPACING.xs },
+  heroAmount: {
+    ...TYPOGRAPHY.displayLg,
+    color: SURFACE_DARK.textPrimary,
+    marginTop: SPACING.xs,
+    fontVariant: ['tabular-nums'],
+  },
   heroMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -71,7 +76,11 @@ export const styles = StyleSheet.create({
     borderColor: SURFACE_DARK.border,
     gap: SPACING.xxs,
   },
-  statValue: { ...TYPOGRAPHY.headlineMd, color: SURFACE_DARK.textPrimary },
+  statValue: {
+    ...TYPOGRAPHY.headlineMd,
+    color: SURFACE_DARK.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
   statLabel: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.textMuted },
 
   card: {
@@ -99,7 +108,11 @@ export const styles = StyleSheet.create({
     borderColor: STATUS_COLORS.errorBright,
   },
   codBannerTitle: { ...TYPOGRAPHY.labelLg, color: SURFACE_DARK.textPrimary },
-  codAmount: { ...TYPOGRAPHY.headlineLg, color: SURFACE_DARK.textPrimary },
+  codAmount: {
+    ...TYPOGRAPHY.headlineLg,
+    color: SURFACE_DARK.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
 
   /* The one place on this screen that shouts. A shortfall is money the platform has
    * already counted as collected; it blocks new COD orders, so it earns the loudest
@@ -138,9 +151,17 @@ export const styles = StyleSheet.create({
     borderColor: SURFACE_DARK.brandOnDark,
   },
   orderText: { flex: 1, gap: SPACING.xxs },
-  orderCode: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.textPrimary },
+  orderCode: {
+    ...TYPOGRAPHY.labelMd,
+    color: SURFACE_DARK.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
   orderTime: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.textMuted },
-  orderAmount: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.textPrimary },
+  orderAmount: {
+    ...TYPOGRAPHY.labelMd,
+    color: SURFACE_DARK.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
 
   totalRow: {
     flexDirection: 'row',
@@ -151,7 +172,11 @@ export const styles = StyleSheet.create({
     borderTopColor: SURFACE_DARK.border,
   },
   totalLabel: { ...TYPOGRAPHY.bodyMd, color: SURFACE_DARK.textSecondary },
-  totalValue: { ...TYPOGRAPHY.headlineMd, color: SURFACE_DARK.textPrimary },
+  totalValue: {
+    ...TYPOGRAPHY.headlineMd,
+    color: SURFACE_DARK.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
 
   depositRow: {
     flexDirection: 'row',
@@ -162,19 +187,14 @@ export const styles = StyleSheet.create({
     borderBottomColor: SURFACE_DARK.border,
   },
   depositBody: { flex: 1, gap: SPACING.xxs },
-  depositAmount: { ...TYPOGRAPHY.labelMd, color: SURFACE_DARK.textPrimary },
+  depositAmount: {
+    ...TYPOGRAPHY.labelMd,
+    color: SURFACE_DARK.textPrimary,
+    fontVariant: ['tabular-nums'],
+  },
   depositMeta: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.textMuted },
   chip: { paddingHorizontal: SPACING.sm, paddingVertical: SPACING.xxs, borderRadius: RADII.sm },
   chipText: { ...TYPOGRAPHY.captionMin },
 
-  emptyBox: { alignItems: 'center', gap: SPACING.sm, paddingVertical: SPACING.xl },
-  emptyTitle: { ...TYPOGRAPHY.titleMd, color: SURFACE_DARK.textPrimary, textAlign: 'center' },
-  emptyBody: {
-    ...TYPOGRAPHY.bodySm,
-    color: SURFACE_DARK.textSecondary,
-    textAlign: 'center',
-    paddingHorizontal: SPACING.lg,
-  },
   footnote: { ...TYPOGRAPHY.captionMin, color: SURFACE_DARK.textMuted, textAlign: 'center' },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: SPACING.md },
 });

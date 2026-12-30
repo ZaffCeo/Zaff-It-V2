@@ -20,19 +20,25 @@ import * as Location from 'expo-location';
 export type Origin = { lat: number; lng: number } | null;
 
 let cache: Origin = null;
-let asked = false;
+let checked = false;
 
+/**
+ * Reads the device's coarse position silently ONLY if location permission was
+ * already granted by the customer (e.g. during delivery address setup). Calling
+ * `requestForegroundPermissionsAsync()` unprompted on Home mount violates Play Store
+ * contextual permission guidelines.
+ */
 export function useNearbyOrigin(): Origin {
   const [origin, setOrigin] = useState<Origin>(cache);
 
   useEffect(() => {
-    if (asked) return;
-    asked = true;
+    if (checked) return;
+    checked = true;
     let live = true;
     void (async () => {
       try {
-        const permission = await Location.requestForegroundPermissionsAsync();
-        if (permission.status !== 'granted') return;
+        const existing = await Location.getForegroundPermissionsAsync();
+        if (existing.status !== 'granted') return;
         const position = await Location.getCurrentPositionAsync({
           accuracy: Location.Accuracy.Low,
         });

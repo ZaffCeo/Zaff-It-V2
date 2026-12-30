@@ -158,6 +158,8 @@ export interface AppState {
   /** bump to make Home open the Parchi list modal (cross-screen trigger) */
   parchiRequestTick: number;
   activeOrderId: string | null;
+  /** Temporary admin preview toggle for browsing as a customer on web without signing out. */
+  adminPreviewCustomer: boolean;
 
   // Actions
   setSession: (
@@ -171,6 +173,7 @@ export interface AppState {
   setRoles: (roles: UserRole[]) => void;
   /** Switch persona. Ignored unless the role is actually held. */
   setActivePersona: (persona: PersonaRole) => void;
+  setAdminPreviewCustomer: (preview: boolean) => void;
   setLanguage: (language: AppLanguage) => void;
   setColorScheme: (mode: ColorSchemeMode) => void;
   completeOnboarding: () => void;
@@ -308,6 +311,7 @@ export const useAppStore = create<AppState>()(
       promoCode: null,
       activeOrderId: null,
       parchiRequestTick: 0,
+      adminPreviewCustomer: false,
 
       setSession: (userId, phone, role, opts) =>
         set((state) => ({
@@ -323,6 +327,7 @@ export const useAppStore = create<AppState>()(
         })),
 
       setRole: (role) => set({ role }),
+      setAdminPreviewCustomer: (preview) => set({ adminPreviewCustomer: preview }),
 
       setRoles: (roles) =>
         set((state) => {
@@ -547,6 +552,7 @@ export const useAppStore = create<AppState>()(
            */
           roles: [],
           activePersona: 'customer',
+          adminPreviewCustomer: false,
           activeOrderId: null,
           selectedAddressId: null,
           selectedAddressLabel: '',

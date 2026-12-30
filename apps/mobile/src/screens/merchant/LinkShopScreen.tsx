@@ -35,6 +35,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { PartnerComplianceFooter } from '@/shared/ui';
 
 type Nav = NativeStackNavigationProp<MerchantStackParamList, 'LinkShop'>;
 
@@ -306,6 +307,7 @@ export const LinkShopScreen: React.FC = () => {
           </Pressable>
         </View>
 
+        <PartnerComplianceFooter mode="dark" />
         <Text style={[styles.footnote, { color: surface.textMuted }]}>{t.lsForCustomers}</Text>
       </ScrollView>
     </SafeAreaView>

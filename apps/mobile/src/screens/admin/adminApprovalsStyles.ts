@@ -5,7 +5,14 @@
  */
 import { StyleSheet } from 'react-native';
 
-import { BRAND_COLORS, RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  RADII,
+  SPACING,
+  SURFACE_DARK,
+  SURFACE_LIGHT,
+  TYPOGRAPHY,
+} from '@zaff-it/shared/tokens';
 
 export const styles = StyleSheet.create({
   safe: { flex: 1 },
@@ -66,7 +73,7 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.full,
   },
   segBtnActive: { backgroundColor: BRAND_COLORS.goldenYellow },
-  segText: { fontSize: 12.5, fontWeight: '700', color: '#475569' },
+  segText: { fontSize: 12.5, fontWeight: '700', color: SURFACE_LIGHT.textSecondary },
   segTextActive: { color: BRAND_COLORS.charcoalBlack },
   segCount: {
     backgroundColor: 'rgba(18,20,22,0.10)',
@@ -76,7 +83,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 1,
     alignItems: 'center',
   },
-  segCountText: { fontSize: 11, fontWeight: '900', color: '#475569' },
+  segCountText: { fontSize: 11, fontWeight: '900', color: SURFACE_LIGHT.textSecondary },
   kindHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -178,11 +185,16 @@ export const styles = StyleSheet.create({
     bottom: 34,
     left: 20,
     right: 20,
-    backgroundColor: '#121416',
+    backgroundColor: SURFACE_DARK.background,
     borderRadius: RADII.md,
     paddingVertical: 11,
     paddingHorizontal: 14,
     elevation: 6,
   },
-  toastText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '700', textAlign: 'center' },
+  toastText: {
+    color: BRAND_COLORS.pureWhite,
+    fontSize: 12.5,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
 });

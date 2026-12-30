@@ -16,6 +16,8 @@
 import * as ImagePicker from 'expo-image-picker';
 
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
+import { confirmPermissionDisclosure } from '@/shared/utils/permissionDisclosure';
+import { useAppStore } from '@/store/useAppStore';
 
 function decodeBase64(input: string): Uint8Array {
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -44,8 +46,13 @@ export type PhotoOutcome =
 export async function pickAndUploadPropertyPhoto(): Promise<PhotoOutcome> {
   if (!isSupabaseConfigured()) return { status: 'failed' };
 
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) return { status: 'cancelled' };
+  const existing = await ImagePicker.getMediaLibraryPermissionsAsync();
+  if (!existing.granted) {
+    const ok = await confirmPermissionDisclosure('library', useAppStore.getState().language);
+    if (!ok) return { status: 'cancelled' };
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) return { status: 'cancelled' };
+  }
 
   const picked = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],

@@ -29,14 +29,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import {
   BRAND_COLORS,
-  BRAND_FAMILY,
   MOTION,
   RADII,
+  SEMANTIC_RAMPS,
   SPACING,
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
-import { WARM } from '@zaff-it/shared/warm';
+import { CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 
 import { formatPaise } from '@zaff-it/shared/money';
 
@@ -148,6 +148,7 @@ export const PriceText: React.FC<{
           fontWeight: '900',
           color: SURFACE_CREAM.textPrimary,
           letterSpacing: -0.3,
+          fontVariant: ['tabular-nums'],
         }}
         {...textProps}
       >
@@ -179,9 +180,9 @@ export const StatusChip: React.FC<{
     tone === 'success'
       ? SURFACE_CREAM.greenChipBg
       : tone === 'gold'
-        ? BRAND_COLORS.goldenYellowGlow
+        ? BRAND_COLORS.goldSoft
         : tone === 'danger'
-          ? '#FEE2E2'
+          ? SEMANTIC_RAMPS.danger.surface
           : tone === 'cream'
             ? SURFACE_CREAM.cream
             : SURFACE_CREAM.surface2;
@@ -189,7 +190,7 @@ export const StatusChip: React.FC<{
     tone === 'success'
       ? SURFACE_CREAM.greenChipText
       : tone === 'gold'
-        ? BRAND_COLORS.goldenYellow
+        ? BRAND_COLORS.goldInkDeep
         : tone === 'danger'
           ? SURFACE_CREAM.dangerText
           : tone === 'cream'
@@ -430,7 +431,12 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: RADII.sm,
   },
-  offBadgeText: { fontSize: 11, fontWeight: '900', color: BRAND_FAMILY.onBrand },
+  offBadgeText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: BRAND_COLORS.pureWhite,
+    fontVariant: ['tabular-nums'],
+  },
   statusChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -454,6 +460,7 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.titleMd.fontSize,
     fontWeight: '900',
     color: SURFACE_CREAM.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
   shopRow: {
     flexDirection: 'row',
@@ -465,6 +472,7 @@ const styles = StyleSheet.create({
     padding: SPACING.sm,
     marginBottom: SPACING.sm,
     gap: 10,
+    ...CARD_SHADOW,
   },
   shopIcon: {
     width: 40,
@@ -486,8 +494,11 @@ const styles = StyleSheet.create({
     fontSize: TYPOGRAPHY.titleMd.fontSize,
     fontWeight: '900',
     color: SURFACE_CREAM.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
   shopSelect: {
+    minHeight: 44,
+    justifyContent: 'center',
     borderWidth: 1,
     borderColor: SURFACE_CREAM.selectBorder,
     borderRadius: RADII.full,
@@ -522,7 +533,10 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: RADII.full,
     backgroundColor: SURFACE_CREAM.surface1,
+    borderWidth: 1,
+    borderColor: SURFACE_CREAM.border,
     alignItems: 'center',
     justifyContent: 'center',
+    ...CARD_SHADOW,
   },
 });

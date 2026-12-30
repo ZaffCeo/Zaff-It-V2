@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/LocalizedText';
 import { getTranslation } from '@/i18n';
-import { SavingsChip } from '@/shared/ui';
+import { SavingsChip, elevatedCardSurface } from '@/shared/ui';
 import { RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { CARD_RADIUS, TABULAR, WARM } from '@zaff-it/shared/warm';
 
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     borderRadius: CARD_RADIUS,
     padding: SPACING.lg,
     gap: SPACING.md,
-    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
+    ...elevatedCardSurface('card'),
   },
   headerRow: {
     flexDirection: 'row',

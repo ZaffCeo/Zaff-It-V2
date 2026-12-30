@@ -26,6 +26,7 @@ import { brandAlpha, BRAND_COLORS } from '@zaff-it/shared/tokens';
 import { styles } from './servicesStyles';
 import type { ServiceCategory, SurfaceTokens } from './serviceTypes';
 import { useOverlayPresence } from '@/core/overlays/overlayPresence';
+import { UgcGuidelinesNote } from '@/features/ugc/UgcSafetyControls';
 
 interface Props {
   visible: boolean;
@@ -159,6 +160,8 @@ export const PostJobModal: React.FC<Props> = ({
           </View>
 
           {!!error && <Text style={styles.postErr}>{error}</Text>}
+
+          <UgcGuidelinesNote tone={dark ? 'dark' : 'cream'} />
 
           <Pressable
             onPress={onSubmit}

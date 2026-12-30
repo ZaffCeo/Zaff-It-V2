@@ -31,7 +31,7 @@ interface ProStatus {
  */
 export const ProScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
-  const role = useAppStore((s) => s.role);
+  const role = useAppStore((s) => s.activePersona);
   const userId = useAppStore((s) => s.userId);
   const t = getTranslation(useAppStore((s) => s.language));
   const surface = SURFACE_CREAM; // W29: customer surfaces = light-cream
@@ -112,14 +112,20 @@ export const ProScreen: React.FC = () => {
     );
   }, []);
 
+  const pendingNativePayRef = React.useRef(false);
+
+  React.useEffect(() => {
+    const unsub = navigation.addListener?.('focus', () => {
+      if (!pendingNativePayRef.current) return;
+      pendingNativePayRef.current = false;
+      setNotice(t.proSuccessNotice);
+      void pollActivation();
+    });
+    return unsub;
+  }, [navigation, pollActivation, t.proSuccessNotice]);
+
   const handleBuyCustomerPro = useCallback(async () => {
     if (buying || !isSupabaseConfigured()) return;
-    if (Platform.OS !== 'web') {
-      setNotice(
-        'In-app purchase is not available on this device yet. Please buy Zaff Pro on the website for now.',
-      );
-      return;
-    }
     setBuying(true);
     setNotice(null);
     setErrorMsg(null);
@@ -142,6 +148,19 @@ export const ProScreen: React.FC = () => {
         return;
       }
 
+      if (Platform.OS !== 'web') {
+        pendingNativePayRef.current = true;
+        navigation.navigate('RazorpayCheckout', {
+          razorpayOrderId: json.razorpay_order_id,
+          amountPaise: json.amount_paise ?? 0,
+          currency: 'INR',
+          orderNumber: 'Zaff Pro',
+          orderId: '',
+          kind: 'pro',
+        });
+        return;
+      }
+
       const result = await openRazorpayCheckout({
         razorpayOrderId: json.razorpay_order_id,
         amountPaise: json.amount_paise ?? 0,
@@ -149,7 +168,7 @@ export const ProScreen: React.FC = () => {
       });
 
       if (result.outcome === 'success') {
-        setNotice('Payment done. Pro activates after server-side verification…');
+        setNotice(t.proSuccessNotice);
         void pollActivation();
       } else if (result.outcome === 'failed') {
         setErrorMsg(result.description ?? 'Payment failed');
@@ -161,7 +180,7 @@ export const ProScreen: React.FC = () => {
     } finally {
       setBuying(false);
     }
-  }, [buying, pollActivation, t.errorGeneric]);
+  }, [buying, navigation, pollActivation, t.errorGeneric, t.proSuccessNotice]);
 
   // Role-scoped plans (founder spec): sirf apne persona ka plan dikhta hai
   const plans =
@@ -193,7 +212,7 @@ export const ProScreen: React.FC = () => {
               perks: [
                 'Priority dispatch queue',
                 'Payout instant top-up access',
-                'Activated from the rider console after launch',
+                'Managed from the Rider app when enabled in your zone',
               ],
               buyable: false,
             },
@@ -220,15 +239,18 @@ export const ProScreen: React.FC = () => {
   return (
     <SafeAreaView
       style={[styles.screen, { backgroundColor: surface.background }]}
-      edges={['top', 'left', 'right']}
+      edges={['top', 'bottom', 'left', 'right']}
     >
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <Pressable
-          hitSlop={3}
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
+          hitSlop={8}
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else navigation.navigate('CustomerTabs');
+          }}
+          style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.65 : 1 }]}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t.a11yBack}
         >
           <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
         </Pressable>
@@ -262,7 +284,7 @@ export const ProScreen: React.FC = () => {
           </Text>
           <Text style={styles.heroSub}>
             {status?.customer_pro_active
-              ? `Valid till ${status.expires_at ? new Date(status.expires_at).toLocaleDateString('en-IN') : '—'} · Free delivery + ₹0 handling har order pe`
+              ? `Valid till ${status.expires_at ? new Date(status.expires_at).toLocaleDateString('en-IN') : '—'} · Free delivery and zero handling fee on every order`
               : 'Free delivery and free handling on every order, in one monthly plan.'}
           </Text>
         </LinearGradient>
@@ -271,10 +293,21 @@ export const ProScreen: React.FC = () => {
           <View
             style={[
               styles.card,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
+              { backgroundColor: surface.surface1, borderColor: surface.borderStrong },
             ]}
           >
             <Text style={[styles.bodyText, { color: surface.textSecondary }]}>{errorMsg}</Text>
+            <Pressable
+              onPress={() => void load()}
+              accessibilityRole="button"
+              accessibilityLabel={t.retryBtn}
+              style={({ pressed }) => [
+                styles.buyBtn,
+                { backgroundColor: surface.surface2, opacity: pressed ? 0.78 : 1 },
+              ]}
+            >
+              <Text style={[styles.buyBtnText, { color: surface.textPrimary }]}>{t.retryBtn}</Text>
+            </Pressable>
           </View>
         ) : null}
 
@@ -304,7 +337,12 @@ export const ProScreen: React.FC = () => {
               ]}
             >
               <Ionicons name="wallet" size={18} color={BRAND_COLORS.goldInkDeep} />
-              <Text style={[styles.moneyValue, { color: BRAND_COLORS.goldPressedText }]}>
+              <Text
+                style={[
+                  styles.moneyValue,
+                  { color: BRAND_COLORS.goldPressedText, fontVariant: ['tabular-nums'] },
+                ]}
+              >
                 {walletCoins === null ? '—' : formatPaise(walletCoins * 10)}
               </Text>
               <Text style={[styles.moneyLabel, { color: BRAND_COLORS.goldPressedText }]}>
@@ -321,7 +359,12 @@ export const ProScreen: React.FC = () => {
               ]}
             >
               <Ionicons name="people" size={18} color={BRAND_COLORS.electricGreen} />
-              <Text style={[styles.moneyValue, { color: BRAND_COLORS.electricGreen }]}>
+              <Text
+                style={[
+                  styles.moneyValue,
+                  { color: BRAND_COLORS.electricGreen, fontVariant: ['tabular-nums'] },
+                ]}
+              >
                 {refSummary?.total_referrals != null ? String(refSummary.total_referrals) : '0'}
               </Text>
               <Text style={[styles.moneyLabel, { color: BRAND_COLORS.electricGreen }]}>
@@ -329,19 +372,26 @@ export const ProScreen: React.FC = () => {
               </Text>
             </View>
           </View>
-          <View
-            style={[
+          <Pressable
+            onPress={() => navigation.navigate('Invite')}
+            accessibilityRole="button"
+            accessibilityLabel={t.inviteTitle}
+            style={({ pressed }) => [
               styles.rewardStrip,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
+              {
+                backgroundColor: surface.surface1,
+                borderColor: surface.borderStrong,
+                opacity: pressed ? 0.78 : 1,
+              },
             ]}
           >
-            <Ionicons name="gift" size={15} color={BRAND_COLORS.goldenYellow} />
+            <Ionicons name="gift" size={15} color={BRAND_COLORS.goldInkDeep} />
             <Text style={[styles.rewardText, { color: surface.textPrimary }]} numberOfLines={1}>
               Referral code {refSummary?.code ? refSummary.code : '—'} · you and your friend both
               earn coins
             </Text>
             <Ionicons name="chevron-forward" size={14} color={surface.textMuted} />
-          </View>
+          </Pressable>
         </View>
 
         {plans.map((plan) => (
@@ -488,7 +538,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
-  backBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '900' },
   scroll: { padding: 16, paddingBottom: 40, gap: 14 },
   hero: { borderRadius: RADII.lg, padding: 18, gap: 8 },
@@ -523,10 +573,12 @@ const styles = StyleSheet.create({
   perkRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, paddingLeft: 2 },
   buyBtn: {
     marginTop: 12,
+    minHeight: 44,
     paddingVertical: 12,
     borderRadius: RADII.md,
     backgroundColor: BRAND_COLORS.charcoalBlack,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   buyBtnText: {
     color: BRAND_COLORS.pureWhite,

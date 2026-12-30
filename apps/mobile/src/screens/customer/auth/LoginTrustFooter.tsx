@@ -14,14 +14,17 @@
  * is worth noticing. Today it renders the same three sentences everywhere, so it
  * takes none.
  */
-import React from 'react';
-import { View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import Svg, { Path } from 'react-native-svg';
+import { TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { GOLD_DEEP, GREEN, INK_SOFT } from './authPalette';
 import { styles } from './loginStyles';
 import { getTranslation } from '@/i18n';
+import { getPolicyCopy } from '@/i18n/policyCopy';
 import { useAppStore } from '@/store/useAppStore';
+import { LegalModal, type LegalDoc } from '@/screens/customer/account/LegalModal';
 
 const ShieldCheckIcon: React.FC<{ size?: number; color?: string }> = ({
   size = 16,
@@ -64,9 +67,58 @@ const PinIcon: React.FC<{ size?: number; color?: string }> = ({ size = 14, color
 );
 
 export const LoginTrustFooter: React.FC = () => {
-  const t = getTranslation(useAppStore((s) => s.language));
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
+  const pCopy = getPolicyCopy(language);
+  const [legalDoc, setLegalDoc] = useState<LegalDoc | null>(null);
+
   return (
     <>
+      {/* ── Legal consent row (Terms + Privacy) ────────────────────── */}
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginTop: 10,
+          gap: 2,
+        }}
+      >
+        <Text style={[styles.footerText, { fontSize: 12 }]}>{pCopy.loginTermsPrefix}</Text>
+        <Pressable
+          onPress={() => setLegalDoc('terms')}
+          accessibilityRole="link"
+          accessibilityLabel={pCopy.loginTermsLink}
+          hitSlop={8}
+          style={({ pressed }) => ({
+            minHeight: TOUCH_TARGETS.minSize,
+            justifyContent: 'center',
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <Text style={[styles.footerStrong, { fontSize: 12, textDecorationLine: 'underline' }]}>
+            {pCopy.loginTermsLink}
+          </Text>
+        </Pressable>
+        <Text style={[styles.footerText, { fontSize: 12 }]}>{pCopy.loginTermsAnd}</Text>
+        <Pressable
+          onPress={() => setLegalDoc('privacy')}
+          accessibilityRole="link"
+          accessibilityLabel={pCopy.loginPrivacyLink}
+          hitSlop={8}
+          style={({ pressed }) => ({
+            minHeight: TOUCH_TARGETS.minSize,
+            justifyContent: 'center',
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <Text style={[styles.footerStrong, { fontSize: 12, textDecorationLine: 'underline' }]}>
+            {pCopy.loginPrivacyLink}
+          </Text>
+        </Pressable>
+      </View>
+
       {/* ── Trust strip ─────────────────────────────────────────────── */}
       <View style={styles.trustStrip}>
         <View style={styles.trustShield}>
@@ -98,6 +150,18 @@ export const LoginTrustFooter: React.FC = () => {
           </Svg>
         </View>
       </View>
+
+      <LegalModal
+        doc={legalDoc}
+        onClose={() => setLegalDoc(null)}
+        t={t}
+        labels={{
+          privacyPolicyTitle: t.privacyPolicyTitle,
+          termsOfServiceTitle: t.termsOfServiceTitle,
+          confirmBtn: t.confirmBtn,
+          a11yClosePolicy: t.a11yClosePolicy,
+        }}
+      />
     </>
   );
 };

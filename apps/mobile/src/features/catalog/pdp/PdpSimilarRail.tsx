@@ -19,6 +19,7 @@ export type RailItem = {
   productId: string;
   /** The shop that fulfils it — routing detail, never rendered. */
   storeId: string;
+  storeName?: string;
   name: string;
   unitLabel: string;
   sellingPricePaise: number;

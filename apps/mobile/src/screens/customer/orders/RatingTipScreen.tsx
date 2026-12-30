@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -12,6 +19,7 @@ import { withTimeout } from '@/core/api/withTimeout';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { formatPaise } from '@zaff-it/shared/money';
+import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import { styles } from './RatingTipScreenStyles';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'RatingTip'>;
@@ -216,9 +224,12 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
     >
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <Pressable
-          hitSlop={4}
-          onPress={() => navigation.goBack()}
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else goHome();
+          }}
           style={styles.backBtn}
+          accessibilityRole="button"
           accessibilityLabel={t.a11yBack}
         >
           <Ionicons name="arrow-back" size={20} color={surface.textPrimary} />
@@ -255,7 +266,7 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
       ) : done !== null ? (
         <View style={styles.centerWrap}>
           <View style={styles.doneCoinBadge}>
-            <Ionicons name="sparkles" size={22} color={BRAND_COLORS.charcoalBlack} />
+            <ZaffyMark size={20} color={BRAND_COLORS.charcoalBlack} />
             <Text style={styles.doneCoinText}>+{done.coins} Z-Coins Unlocked!</Text>
           </View>
           <Text style={[styles.doneTitle, { color: surface.textPrimary }]}>{t.rtThankYou}</Text>
@@ -291,303 +302,316 @@ export const RatingTipScreen: React.FC<Props> = ({ navigation, route }) => {
           </Pressable>
         </View>
       ) : info !== null ? (
-        <ScrollView contentContainerStyle={styles.scroll}>
-          {/* Delivered banner + rider */}
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <View style={styles.deliveredRow}>
-              <View style={styles.deliveredIcon}>
-                <Ionicons name="checkmark" size={18} color={BRAND_COLORS.electricGreen} />
-              </View>
-              <View style={styles.flex1}>
-                <Text style={[styles.deliveredLabel, { color: BRAND_COLORS.electricGreen }]}>
-                  DELIVERED
-                  {info.deliveredAt !== null
-                    ? ` · ${new Date(info.deliveredAt).toLocaleString()}`
-                    : ''}
-                </Text>
-                <Text style={[styles.deliveredTitle, { color: surface.textPrimary }]}>
-                  {t.rtOrderDelivered}
-                </Text>
-              </View>
-            </View>
-            <View style={[styles.riderRow, { backgroundColor: surface.surface2 }]}>
-              <View style={styles.riderAvatar}>
-                <Text style={styles.riderAvatarText}>
-                  {(info.riderName ?? 'R').slice(0, 1).toUpperCase()}
-                </Text>
-              </View>
-              <View style={styles.flex1}>
-                <Text style={[styles.riderName, { color: surface.textPrimary }]}>
-                  {info.riderName ?? 'Zaff Rider'}
-                </Text>
-                <Text style={[styles.riderMeta, { color: surface.textMuted }]}>
-                  {info.riderDeliveries !== null
-                    ? `${info.riderDeliveries}+ swift deliveries · Makrana zone`
-                    : 'Zaff delivery captain'}
-                </Text>
-              </View>
-              {info.riderAvgStars !== null ? (
-                <View style={styles.riderAvgBadge}>
-                  <Ionicons name="star" size={12} color={BRAND_COLORS.goldenYellow} />
-                  <Text style={styles.riderAvgText}>{info.riderAvgStars.toFixed(1)}</Text>
-                </View>
-              ) : null}
-            </View>
-          </View>
-
-          {/* STEP 1 — stars + tags */}
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Text style={[styles.stepLabel, { color: surface.textMuted }]}>STEP 1 OF 2</Text>
-            <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>{t.rtRateHero}</Text>
-            <View style={styles.starsRow}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <Pressable
-                  key={n}
-                  onPress={() => setStars(n)}
-                  accessibilityLabel={translateTemplate('{x0} star', language, { x0: n })}
-                >
-                  <Ionicons
-                    name={n <= stars ? 'star' : 'star-outline'}
-                    size={36}
-                    color={BRAND_COLORS.goldenYellow}
-                  />
-                </Pressable>
-              ))}
-            </View>
-            {stars > 0 ? (
-              <View style={styles.quickLabelWrap}>
-                <Text style={styles.quickLabelText}>{QUICK_LABEL[stars]}</Text>
-              </View>
-            ) : null}
-            <Text style={[styles.sectionQ, { color: surface.textSecondary }]}>
-              {t.rtWhatMadeItAwesome}
-            </Text>
-            <View style={styles.tagWrap}>
-              {TAGS.map((tag) => {
-                const active = tags.includes(tag.key);
-                return (
-                  <Pressable
-                    key={tag.key}
-                    onPress={() => toggleTag(tag.key)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    accessibilityLabel={`${tag.emoji} ${t[tag.labelKey]}`}
-                    style={[
-                      styles.tagChip,
-                      { backgroundColor: active ? BRAND_COLORS.charcoalBlack : surface.surface2 },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.tagText,
-                        { color: active ? BRAND_COLORS.pureWhite : surface.textSecondary },
-                      ]}
-                    >
-                      {tag.emoji} {t[tag.labelKey]} {active ? '✓' : ''}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <TextInput
-              value={comment}
-              onChangeText={setComment}
-              placeholder={t.rtAnythingToAdd}
-              placeholderTextColor={surface.textMuted}
-              style={[
-                styles.commentInput,
-                {
-                  backgroundColor: surface.surface2,
-                  color: surface.textPrimary,
-                  borderColor: surface.border,
-                },
-              ]}
-              multiline
-              maxLength={300}
-            />
-          </View>
-
-          {/* STEP 2 — tip */}
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <View style={styles.tipHeadRow}>
-              <View style={styles.flex1}>
-                <Text style={[styles.stepLabel, { color: surface.textMuted }]}>STEP 2 OF 2</Text>
-                <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>
-                  {t.rtSayThanksTip}
-                </Text>
-              </View>
-              <View style={styles.toRiderBadge}>
-                <Text style={styles.toRiderText}>100% to Rider</Text>
-              </View>
-            </View>
-            <Text style={[styles.tipNote, { color: surface.textSecondary }]}>
-              The tip goes straight into the rider weekly settlement with no platform fee.
-            </Text>
-            <View style={styles.tipGrid}>
-              {TIP_PRESETS.map((preset) => {
-                const active = tipPaise === preset.paise && customTip === '';
-                return (
-                  <Pressable
-                    key={preset.paise}
-                    onPress={() => pickTip(preset.paise)}
-                    style={[
-                      styles.tipCard,
-                      {
-                        backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface2,
-                        borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
-                      },
-                    ]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    accessibilityLabel={translateTemplate(t.rtTipAmount, language, {
-                      amount: formatPaise(preset.paise),
-                    })}
-                  >
-                    {preset.popular ? (
-                      <View style={styles.popularBadge}>
-                        <Text style={styles.popularText}>{t.rtPopular}</Text>
-                      </View>
-                    ) : null}
-                    <Text
-                      style={[
-                        styles.tipAmount,
-                        { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
-                      ]}
-                    >
-                      {preset.label}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.tipSub,
-                        { color: active ? 'rgba(18,20,22,0.7)' : surface.textMuted },
-                      ]}
-                    >
-                      {preset.sub}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+        <KeyboardAvoidingView
+          style={styles.flex1}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+            {/* Delivered banner + rider */}
             <View
               style={[
-                styles.customTipRow,
-                { backgroundColor: surface.surface2, borderColor: surface.border },
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
               ]}
             >
-              <Ionicons name="pencil" size={14} color={surface.textMuted} />
+              <View style={styles.deliveredRow}>
+                <View style={styles.deliveredIcon}>
+                  <Ionicons name="checkmark" size={18} color={BRAND_COLORS.electricGreen} />
+                </View>
+                <View style={styles.flex1}>
+                  <Text style={[styles.deliveredLabel, { color: BRAND_COLORS.electricGreen }]}>
+                    DELIVERED
+                    {info.deliveredAt !== null
+                      ? ` · ${new Date(info.deliveredAt).toLocaleString()}`
+                      : ''}
+                  </Text>
+                  <Text style={[styles.deliveredTitle, { color: surface.textPrimary }]}>
+                    {t.rtOrderDelivered}
+                  </Text>
+                </View>
+              </View>
+              <View style={[styles.riderRow, { backgroundColor: surface.surface2 }]}>
+                <View style={styles.riderAvatar}>
+                  <Text style={styles.riderAvatarText}>
+                    {(info.riderName ?? 'R').slice(0, 1).toUpperCase()}
+                  </Text>
+                </View>
+                <View style={styles.flex1}>
+                  <Text style={[styles.riderName, { color: surface.textPrimary }]}>
+                    {info.riderName ?? 'Zaff Rider'}
+                  </Text>
+                  <Text style={[styles.riderMeta, { color: surface.textMuted }]}>
+                    {info.riderDeliveries !== null
+                      ? `${info.riderDeliveries}+ swift deliveries · Makrana zone`
+                      : 'Zaff delivery captain'}
+                  </Text>
+                </View>
+                {info.riderAvgStars !== null ? (
+                  <View style={styles.riderAvgBadge}>
+                    <Ionicons name="star" size={12} color={BRAND_COLORS.goldenYellow} />
+                    <Text style={styles.riderAvgText}>{info.riderAvgStars.toFixed(1)}</Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+
+            {/* STEP 1 — stars + tags */}
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
+              <Text style={[styles.stepLabel, { color: surface.textMuted }]}>STEP 1 OF 2</Text>
+              <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>{t.rtRateHero}</Text>
+              <View style={styles.starsRow}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <Pressable
+                    key={n}
+                    onPress={() => setStars(n)}
+                    accessibilityRole="button"
+                    accessibilityLabel={translateTemplate('{x0} star', language, { x0: n })}
+                    style={styles.starBtn}
+                  >
+                    <Ionicons
+                      name={n <= stars ? 'star' : 'star-outline'}
+                      size={34}
+                      color={BRAND_COLORS.goldenYellow}
+                    />
+                  </Pressable>
+                ))}
+              </View>
+              {stars > 0 ? (
+                <View style={styles.quickLabelWrap}>
+                  <Text style={styles.quickLabelText}>{QUICK_LABEL[stars]}</Text>
+                </View>
+              ) : null}
+              <Text style={[styles.sectionQ, { color: surface.textSecondary }]}>
+                {t.rtWhatMadeItAwesome}
+              </Text>
+              <View style={styles.tagWrap}>
+                {TAGS.map((tag) => {
+                  const active = tags.includes(tag.key);
+                  return (
+                    <Pressable
+                      key={tag.key}
+                      onPress={() => toggleTag(tag.key)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={`${tag.emoji} ${t[tag.labelKey]}`}
+                      style={[
+                        styles.tagChip,
+                        { backgroundColor: active ? BRAND_COLORS.charcoalBlack : surface.surface2 },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.tagText,
+                          { color: active ? BRAND_COLORS.pureWhite : surface.textSecondary },
+                        ]}
+                      >
+                        {tag.emoji} {t[tag.labelKey]} {active ? '✓' : ''}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
               <TextInput
-                value={customTip}
-                onChangeText={onCustomTip}
-                placeholder={t.rtCustomAmount}
+                value={comment}
+                onChangeText={setComment}
+                placeholder={t.rtAnythingToAdd}
                 placeholderTextColor={surface.textMuted}
-                keyboardType="number-pad"
-                style={[styles.customTipInput, { color: surface.textPrimary }]}
-                maxLength={6}
+                style={[
+                  styles.commentInput,
+                  {
+                    backgroundColor: surface.surface2,
+                    color: surface.textPrimary,
+                    borderColor: surface.border,
+                  },
+                ]}
+                multiline
+                maxLength={300}
               />
-              <Text style={[styles.customTipUnit, { color: surface.textMuted }]}>Other</Text>
             </View>
-            <View style={styles.settleNoteRow}>
-              <Ionicons name="bulb-outline" size={13} color={surface.textMuted} />
-              <Text style={[styles.settleNote, { color: surface.textMuted }]}>
-                The tip is settled with the rider payout; on cash-on-delivery orders the rider
-                collects it.
-              </Text>
-            </View>
-          </View>
 
-          {/* Store thumbs */}
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Ionicons name="storefront-outline" size={18} color={surface.textPrimary} />
-            <View style={styles.flex1}>
-              <Text style={[styles.storeName, { color: surface.textPrimary }]}>
-                {info.storeName ?? 'Store'}
-              </Text>
-              <Text style={[styles.storeQ, { color: surface.textMuted }]}>
-                {t.rtStoreExperience}
-              </Text>
-            </View>
-            <Pressable
-              hitSlop={3}
-              onPress={() => setThumbsUp(true)}
-              style={[styles.thumbBtn, thumbsUp === true && styles.thumbActive]}
-              accessibilityLabel={t.rtStoreLiked}
+            {/* STEP 2 — tip */}
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
             >
-              <Ionicons
-                name="thumbs-up"
-                size={18}
-                color={thumbsUp === true ? BRAND_COLORS.electricGreen : surface.textMuted}
-              />
-            </Pressable>
-            <Pressable
-              hitSlop={3}
-              onPress={() => setThumbsUp(false)}
-              style={[styles.thumbBtn, thumbsUp === false && styles.thumbActive]}
-              accessibilityLabel={t.rtStoreDisliked}
-            >
-              <Ionicons
-                name="thumbs-down"
-                size={18}
-                color={thumbsUp === false ? BRAND_COLORS.coralRed : surface.textMuted}
-              />
-            </Pressable>
-          </View>
-
-          {error !== null ? <Text style={styles.submitError}>{error}</Text> : null}
-
-          {/* Submit */}
-          <Pressable
-            onPress={() => void submit()}
-            disabled={submitting || stars === 0}
-            accessibilityState={{ disabled: submitting || stars === 0 }}
-            style={({ pressed }) => [
-              styles.submitBtn,
-              {
-                backgroundColor: BRAND_COLORS.goldenYellow,
-                opacity: pressed || submitting || stars === 0 ? 0.6 : 1,
-              },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel={t.rtSubmit}
-          >
-            {submitting ? (
-              <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
-            ) : (
-              <>
-                <Text style={styles.submitText}>
-                  {tipPaise > 0
-                    ? `Submit Review & Send ${formatPaise(tipPaise)} Tip`
-                    : 'Submit Review'}
+              <View style={styles.tipHeadRow}>
+                <View style={styles.flex1}>
+                  <Text style={[styles.stepLabel, { color: surface.textMuted }]}>STEP 2 OF 2</Text>
+                  <Text style={[styles.stepTitle, { color: surface.textPrimary }]}>
+                    {t.rtSayThanksTip}
+                  </Text>
+                </View>
+                <View style={styles.toRiderBadge}>
+                  <Text style={styles.toRiderText}>100% to Rider</Text>
+                </View>
+              </View>
+              <Text style={[styles.tipNote, { color: surface.textSecondary }]}>
+                The tip goes straight into the rider weekly settlement with no platform fee.
+              </Text>
+              <View style={styles.tipGrid}>
+                {TIP_PRESETS.map((preset) => {
+                  const active = tipPaise === preset.paise && customTip === '';
+                  return (
+                    <Pressable
+                      key={preset.paise}
+                      onPress={() => pickTip(preset.paise)}
+                      style={[
+                        styles.tipCard,
+                        {
+                          backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface2,
+                          borderColor: active ? BRAND_COLORS.goldenYellow : surface.border,
+                        },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={translateTemplate(t.rtTipAmount, language, {
+                        amount: formatPaise(preset.paise),
+                      })}
+                    >
+                      {preset.popular ? (
+                        <View style={styles.popularBadge}>
+                          <Text style={styles.popularText}>{t.rtPopular}</Text>
+                        </View>
+                      ) : null}
+                      <Text
+                        style={[
+                          styles.tipAmount,
+                          { color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary },
+                        ]}
+                      >
+                        {preset.label}
+                      </Text>
+                      <Text
+                        style={[
+                          styles.tipSub,
+                          { color: active ? 'rgba(18,20,22,0.7)' : surface.textMuted },
+                        ]}
+                      >
+                        {preset.sub}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View
+                style={[
+                  styles.customTipRow,
+                  { backgroundColor: surface.surface2, borderColor: surface.border },
+                ]}
+              >
+                <Ionicons name="pencil" size={14} color={surface.textMuted} />
+                <TextInput
+                  value={customTip}
+                  onChangeText={onCustomTip}
+                  placeholder={t.rtCustomAmount}
+                  placeholderTextColor={surface.textMuted}
+                  keyboardType="number-pad"
+                  style={[styles.customTipInput, { color: surface.textPrimary }]}
+                  maxLength={6}
+                />
+                <Text style={[styles.customTipUnit, { color: surface.textMuted }]}>Other</Text>
+              </View>
+              <View style={styles.settleNoteRow}>
+                <Ionicons name="bulb-outline" size={13} color={surface.textMuted} />
+                <Text style={[styles.settleNote, { color: surface.textMuted }]}>
+                  The tip is settled with the rider payout; on cash-on-delivery orders the rider
+                  collects it.
                 </Text>
-                <Ionicons name="arrow-forward" size={16} color={BRAND_COLORS.charcoalBlack} />
-              </>
-            )}
-          </Pressable>
-          <Pressable onPress={goHome} style={styles.skipBtn} accessibilityLabel="Skip">
-            <Text style={[styles.skipText, { color: surface.textMuted }]}>
-              Maybe Later / Skip to Home
-            </Text>
-          </Pressable>
-        </ScrollView>
+              </View>
+            </View>
+
+            {/* Store thumbs */}
+            <View
+              style={[
+                styles.card,
+                styles.storeRowCard,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
+              <Ionicons name="storefront-outline" size={18} color={surface.textPrimary} />
+              <View style={styles.flex1}>
+                <Text style={[styles.storeName, { color: surface.textPrimary }]}>
+                  {info.storeName ?? 'Store'}
+                </Text>
+                <Text style={[styles.storeQ, { color: surface.textMuted }]}>
+                  {t.rtStoreExperience}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setThumbsUp(true)}
+                style={[styles.thumbBtn, thumbsUp === true && styles.thumbActive]}
+                accessibilityRole="button"
+                accessibilityLabel={t.rtStoreLiked}
+              >
+                <Ionicons
+                  name="thumbs-up"
+                  size={18}
+                  color={thumbsUp === true ? BRAND_COLORS.electricGreen : surface.textMuted}
+                />
+              </Pressable>
+              <Pressable
+                onPress={() => setThumbsUp(false)}
+                style={[styles.thumbBtn, thumbsUp === false && styles.thumbActive]}
+                accessibilityRole="button"
+                accessibilityLabel={t.rtStoreDisliked}
+              >
+                <Ionicons
+                  name="thumbs-down"
+                  size={18}
+                  color={thumbsUp === false ? BRAND_COLORS.coralRed : surface.textMuted}
+                />
+              </Pressable>
+            </View>
+
+            {error !== null ? <Text style={styles.submitError}>{error}</Text> : null}
+
+            {/* Submit */}
+            <Pressable
+              onPress={() => void submit()}
+              disabled={submitting || stars === 0}
+              accessibilityState={{ disabled: submitting || stars === 0 }}
+              style={({ pressed }) => [
+                styles.submitBtn,
+                {
+                  backgroundColor: BRAND_COLORS.goldenYellow,
+                  opacity: pressed || submitting || stars === 0 ? 0.6 : 1,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={t.rtSubmit}
+            >
+              {submitting ? (
+                <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+              ) : (
+                <>
+                  <Text style={styles.submitText}>
+                    {tipPaise > 0
+                      ? `Submit Review & Send ${formatPaise(tipPaise)} Tip`
+                      : 'Submit Review'}
+                  </Text>
+                  <Ionicons name="arrow-forward" size={16} color={BRAND_COLORS.charcoalBlack} />
+                </>
+              )}
+            </Pressable>
+            <Pressable
+              onPress={goHome}
+              style={styles.skipBtn}
+              accessibilityRole="button"
+              accessibilityLabel={t.rtGoHome}
+            >
+              <Text style={[styles.skipText, { color: surface.textMuted }]}>
+                Maybe Later / Skip to Home
+              </Text>
+            </Pressable>
+          </ScrollView>
+        </KeyboardAvoidingView>
       ) : null}
     </SafeAreaView>
   );

@@ -8,12 +8,12 @@
  * has to pick one — so they live here rather than in the caller.
  */
 import React from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View, type ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/LocalizedText';
 import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_RADIUS, WARM } from '@zaff-it/shared/warm';
 
 import { styles } from './styles';
 
@@ -50,11 +50,15 @@ export const AddressCard: React.FC<AddressCardProps> = ({
       styles.addressCard,
       {
         backgroundColor: WARM.surface,
-        borderColor: BRAND_COLORS.goldenYellow,
+        borderColor: hasAddress ? CARD_EDGE_TOKENS.border : BRAND_COLORS.goldenYellow,
         borderRadius: CARD_RADIUS,
-        borderWidth: hasAddress ? 0 : 1.5,
-        opacity: pressed ? 0.9 : 1,
+        borderWidth: hasAddress ? 1 : 1.5,
+        opacity: pressed ? 0.94 : 1,
+        transform: [{ scale: pressed ? 0.985 : 1 }],
       },
+      Platform.OS === 'web'
+        ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+        : null,
     ]}
   >
     <View style={styles.addressIconCircle}>

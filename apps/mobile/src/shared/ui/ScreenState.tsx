@@ -24,12 +24,54 @@ import {
   RADII,
   SPACING,
   STATUS_COLORS,
+  SURFACE_CREAM,
   SURFACE_DARK,
+  SURFACE_LIGHT,
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
 
 const backToCustomer = () => useAppStore.getState().setRole('customer');
+
+export type ScreenStateMode = 'dark' | 'light' | 'cream';
+
+function statePalette(mode: ScreenStateMode) {
+  if (mode === 'dark') {
+    return {
+      safeBg: SURFACE_DARK.background,
+      cardBg: SURFACE_DARK.surface2,
+      cardBorder: SURFACE_DARK.border,
+      textPrimary: SURFACE_DARK.textPrimary,
+      textSecondary: SURFACE_DARK.textSecondary,
+      errBg: STATUS_COLORS.errorBgDark,
+      errFg: STATUS_COLORS.errorBright,
+      goldBg: BRAND_COLORS.goldenYellowGlow,
+      goldFg: SURFACE_DARK.brandOnDark,
+      goldIcon: BRAND_COLORS.goldenYellow,
+      ctaBorder: BRAND_COLORS.goldBorder,
+      ctaText: SURFACE_DARK.brandOnDark,
+      retryText: SURFACE_DARK.onPrimary,
+      chipTone: 'dark' as const,
+    };
+  }
+  const s = mode === 'cream' ? SURFACE_CREAM : SURFACE_LIGHT;
+  return {
+    safeBg: s.background,
+    cardBg: s.surface1,
+    cardBorder: s.border,
+    textPrimary: s.textPrimary,
+    textSecondary: s.textSecondary,
+    errBg: STATUS_COLORS.errorBgLight,
+    errFg: STATUS_COLORS.errorTextLight,
+    goldBg: BRAND_COLORS.goldSoft,
+    goldFg: BRAND_COLORS.goldInkDeep,
+    goldIcon: BRAND_COLORS.goldInkDeep,
+    ctaBorder: s.borderStrong,
+    ctaText: s.textPrimary,
+    retryText: BRAND_COLORS.charcoalBlack,
+    chipTone: 'light' as const,
+  };
+}
 
 export interface ScreenErrorStateProps {
   title: string;
@@ -44,6 +86,8 @@ export interface ScreenErrorStateProps {
   icon?: keyof typeof Ionicons.glyphMap;
   /** Pass `false` on a screen with nowhere to go back to. */
   back?: boolean;
+  /** Surface mode (`dark` default for partner shells; `cream` / `light` for customer). */
+  mode?: ScreenStateMode;
 }
 
 export const ScreenErrorState: React.FC<ScreenErrorStateProps> = ({
@@ -55,32 +99,36 @@ export const ScreenErrorState: React.FC<ScreenErrorStateProps> = ({
   badge,
   icon = 'cloud-offline-outline',
   back = true,
-}) => (
-  <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-    {back ? <ScreenBackChip fallback={backToCustomer} /> : null}
-    <View style={styles.container}>
-      <View style={styles.disc}>
-        <Ionicons name={icon} size={26} color={STATUS_COLORS.errorBright} />
-      </View>
-      {badge ? (
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>{badge}</Text>
+  mode = 'dark',
+}) => {
+  const p = statePalette(mode);
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: p.safeBg }]} edges={['top', 'bottom']}>
+      {back ? <ScreenBackChip fallback={backToCustomer} tone={p.chipTone} /> : null}
+      <View style={styles.container}>
+        <View style={[styles.disc, { backgroundColor: p.errBg }]}>
+          <Ionicons name={icon} size={26} color={p.errFg} />
         </View>
-      ) : null}
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.body}>{body}</Text>
-      <TouchableOpacity
-        style={styles.retry}
-        onPress={onRetry}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        accessibilityLabel={retryA11yLabel ?? retryLabel}
-      >
-        <Text style={styles.retryText}>{retryLabel}</Text>
-      </TouchableOpacity>
-    </View>
-  </SafeAreaView>
-);
+        {badge ? (
+          <View style={[styles.badge, { backgroundColor: p.errBg }]}>
+            <Text style={[styles.badgeText, { color: p.errFg }]}>{badge}</Text>
+          </View>
+        ) : null}
+        <Text style={[styles.title, { color: p.textPrimary }]}>{title}</Text>
+        <Text style={[styles.body, { color: p.textSecondary }]}>{body}</Text>
+        <TouchableOpacity
+          style={styles.retry}
+          onPress={onRetry}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={retryA11yLabel ?? retryLabel}
+        >
+          <Text style={[styles.retryText, { color: p.retryText }]}>{retryLabel}</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+};
 
 /**
  * The third state of the same screens: loaded, and there is nothing in it.
@@ -101,6 +149,8 @@ export interface ScreenEmptyStateProps {
   ctaA11yLabel?: string;
   onCtaPress?: () => void;
   back?: boolean;
+  /** Surface mode (`dark` default for partner shells; `cream` / `light` for customer). */
+  mode?: ScreenStateMode;
 }
 
 export const ScreenEmptyState: React.FC<ScreenEmptyStateProps> = ({
@@ -112,34 +162,38 @@ export const ScreenEmptyState: React.FC<ScreenEmptyStateProps> = ({
   ctaA11yLabel,
   onCtaPress,
   back = true,
-}) => (
-  <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
-    {back ? <ScreenBackChip fallback={backToCustomer} /> : null}
-    <View style={styles.container}>
-      <View style={styles.goldDisc}>
-        <Ionicons name={icon} size={26} color={BRAND_COLORS.goldenYellow} />
-      </View>
-      {badge ? (
-        <View style={styles.goldBadge}>
-          <Text style={styles.goldBadgeText}>{badge}</Text>
+  mode = 'dark',
+}) => {
+  const p = statePalette(mode);
+  return (
+    <SafeAreaView style={[styles.safe, { backgroundColor: p.safeBg }]} edges={['top', 'bottom']}>
+      {back ? <ScreenBackChip fallback={backToCustomer} tone={p.chipTone} /> : null}
+      <View style={styles.container}>
+        <View style={[styles.goldDisc, { backgroundColor: p.goldBg }]}>
+          <Ionicons name={icon} size={26} color={p.goldIcon} />
         </View>
-      ) : null}
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.body}>{body}</Text>
-      {ctaLabel && onCtaPress ? (
-        <TouchableOpacity
-          style={styles.retry}
-          onPress={onCtaPress}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          accessibilityLabel={ctaA11yLabel ?? ctaLabel}
-        >
-          <Text style={styles.retryText}>{ctaLabel}</Text>
-        </TouchableOpacity>
-      ) : null}
-    </View>
-  </SafeAreaView>
-);
+        {badge ? (
+          <View style={[styles.goldBadge, { backgroundColor: p.goldBg }]}>
+            <Text style={[styles.goldBadgeText, { color: p.goldFg }]}>{badge}</Text>
+          </View>
+        ) : null}
+        <Text style={[styles.title, { color: p.textPrimary }]}>{title}</Text>
+        <Text style={[styles.body, { color: p.textSecondary }]}>{body}</Text>
+        {ctaLabel && onCtaPress ? (
+          <TouchableOpacity
+            style={styles.retry}
+            onPress={onCtaPress}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel={ctaA11yLabel ?? ctaLabel}
+          >
+            <Text style={[styles.retryText, { color: p.retryText }]}>{ctaLabel}</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    </SafeAreaView>
+  );
+};
 
 /**
  * The same empty, where there is no room to take over the screen: inside a
@@ -156,6 +210,7 @@ export interface InlineEmptyCardProps {
   /** Announced instead of `ctaLabel` where the visible word is too short. */
   ctaA11yLabel?: string;
   onCtaPress?: () => void;
+  mode?: ScreenStateMode;
 }
 
 export const InlineEmptyCard: React.FC<InlineEmptyCardProps> = ({
@@ -165,26 +220,30 @@ export const InlineEmptyCard: React.FC<InlineEmptyCardProps> = ({
   ctaLabel,
   ctaA11yLabel,
   onCtaPress,
-}) => (
-  <View style={styles.inlineCard}>
-    <View style={styles.inlineDisc}>
-      <Ionicons name={icon} size={22} color={BRAND_COLORS.goldenYellow} />
+  mode = 'dark',
+}) => {
+  const p = statePalette(mode);
+  return (
+    <View style={[styles.inlineCard, { backgroundColor: p.cardBg, borderColor: p.cardBorder }]}>
+      <View style={[styles.inlineDisc, { backgroundColor: p.goldBg }]}>
+        <Ionicons name={icon} size={22} color={p.goldIcon} />
+      </View>
+      <Text style={[styles.inlineTitle, { color: p.textPrimary }]}>{title}</Text>
+      <Text style={[styles.inlineBody, { color: p.textSecondary }]}>{body}</Text>
+      {ctaLabel && onCtaPress ? (
+        <TouchableOpacity
+          style={[styles.inlineCta, { borderColor: p.ctaBorder }]}
+          onPress={onCtaPress}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={ctaA11yLabel ?? ctaLabel}
+        >
+          <Text style={[styles.inlineCtaText, { color: p.ctaText }]}>{ctaLabel}</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
-    <Text style={styles.inlineTitle}>{title}</Text>
-    <Text style={styles.inlineBody}>{body}</Text>
-    {ctaLabel && onCtaPress ? (
-      <TouchableOpacity
-        style={styles.inlineCta}
-        onPress={onCtaPress}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        accessibilityLabel={ctaA11yLabel ?? ctaLabel}
-      >
-        <Text style={styles.inlineCtaText}>{ctaLabel}</Text>
-      </TouchableOpacity>
-    ) : null}
-  </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: SURFACE_DARK.background },

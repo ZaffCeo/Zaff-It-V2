@@ -29,6 +29,8 @@ import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useCartFlight } from '@/core/cart/useCartFlight';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import { getTranslation } from '@/i18n';
+import { translateTemplate } from '@/i18n/phrases';
+import { useWishlist } from '@/features/catalogue/wishlistStore';
 import { bannerForWidth, categoryBannerFor } from '@/features/catalogue/categoryBanners';
 import { FALLBACK_PRODUCTS } from '@/features/home/homeData';
 import { ProductCard } from '@/features/home/components/ProductCard';
@@ -41,6 +43,7 @@ import {
   ALL_AISLES,
   buildAisleIndex,
   buildAisles,
+  mergeStoreOffers,
   orderAisleItems,
   type AisleRow,
 } from '@/screens/customer/discovery/exploreAisles';
@@ -89,13 +92,13 @@ export const CategoryDeepDiveScreen: React.FC = () => {
   const [activeAisle, setActiveAisle] = useState<string>(arrivalCategory || ALL_AISLES);
   const [localQuery, setLocalQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
-  const [vegOnly, setVegOnly] = useState(true);
+  const [vegOnly, setVegOnly] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>('featured');
-  const [under250, setUnder250] = useState(true);
-  const [fast25, setFast25] = useState(true);
+  const [under250, setUnder250] = useState(false);
+  const [fast25, setFast25] = useState(false);
   const [offersOnly, setOffersOnly] = useState(false);
   const [topRatedOnly, setTopRatedOnly] = useState(false);
-  const [wishlistIds, setWishlistIds] = useState<Record<string, boolean>>({});
+  const { wishlistIds, toggleWishlist } = useWishlist();
 
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
@@ -114,6 +117,9 @@ export const CategoryDeepDiveScreen: React.FC = () => {
         selling_price_paise: p.selling_price_paise,
         available_to_sell: p.available_to_sell,
         dietary: p.dietary ?? null,
+        eta_min_minutes: p.eta_min_minutes,
+        eta_max_minutes: p.eta_max_minutes,
+        shop_count: 1,
       })),
     [],
   );
@@ -122,56 +128,77 @@ export const CategoryDeepDiveScreen: React.FC = () => {
     initial: { rows: [], offlineFallback: false },
     load: useCallback(async () => {
       if (!isSupabaseConfigured()) {
-        return { rows: fallbackRows, offlineFallback: true };
+        return { rows: mergeStoreOffers(fallbackRows), offlineFallback: true };
       }
 
       const { data: storesData } = await supabase
         .from('stores')
         .select('id, name, is_open, prep_time_minutes')
         .eq('is_active', true)
+        .order('is_open', { ascending: false })
         .order('created_at', { ascending: true })
-        .limit(1);
+        .limit(8);
 
-      const primaryStore = (storesData ?? [])[0] as
-        | { id: string; name: string; is_open: boolean; prep_time_minutes: number | null }
-        | undefined;
-      if (!primaryStore) return { rows: fallbackRows, offlineFallback: true };
+      const activeStores = (storesData ?? []) as Array<{
+        id: string;
+        name: string;
+        is_open: boolean;
+        prep_time_minutes: number | null;
+      }>;
+      if (activeStores.length === 0) {
+        return { rows: mergeStoreOffers(fallbackRows), offlineFallback: true };
+      }
 
-      const { data: rpcData } = await supabase
-        .rpc('get_store_catalogue', {
-          p_store_id: primaryStore.id,
-          p_category_id: null,
-          /* Scope to the shelf we arrived on. The RPC caps at 60 rows ordered by
-           * category, so on a shop with more than 60 listings a shelf further down
-           * the order returned nothing and the grid looked empty. Searching by the
-           * category name returns that shelf's rows only, so every tile opens into
-           * its own products however large the catalogue grows. */
-          p_search: arrivalCategory.length > 0 ? arrivalCategory : null,
-          p_limit: 60,
-          p_offset: 0,
-        })
-        .throwOnError();
+      const settled = await Promise.allSettled(
+        activeStores.map(async (store) => {
+          const { data: rpcData } = await supabase
+            .rpc('get_store_catalogue', {
+              p_store_id: store.id,
+              p_category_id: null,
+              p_search: arrivalCategory.length > 0 ? arrivalCategory : null,
+              p_limit: 60,
+              p_offset: 0,
+            })
+            .throwOnError();
+          const prep = typeof store.prep_time_minutes === 'number' ? store.prep_time_minutes : 10;
+          const etaMin = Math.round(prep) + 15;
+          const etaMax = etaMin + 5;
+          return ((rpcData ?? []) as Array<Record<string, unknown>>).map((row) => ({
+            product_id: String(row.product_id),
+            store_id: store.id,
+            store_name: store.name,
+            name: String(row.name),
+            brand: typeof row.brand === 'string' ? row.brand : null,
+            image_url:
+              typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
+            category_name: String(row.category_name ?? ''),
+            unit_label: String(row.unit_label ?? '1 unit'),
+            mrp_paise: Math.trunc(Number(row.mrp_paise ?? 0)),
+            selling_price_paise: Math.trunc(Number(row.selling_price_paise ?? 0)),
+            available_to_sell: Math.trunc(Number(row.available_to_sell ?? 0)),
+            dietary:
+              row.dietary === 'veg' || row.dietary === 'non_veg' || row.dietary === 'egg'
+                ? row.dietary
+                : null,
+            eta_min_minutes: etaMin,
+            eta_max_minutes: etaMax,
+          })) satisfies AisleRow[];
+        }),
+      );
+
+      const fulfilledRows: AisleRow[] = [];
+      let rejectedErr: unknown = null;
+      for (const entry of settled) {
+        if (entry.status === 'fulfilled') fulfilledRows.push(...entry.value);
+        else if (!rejectedErr) rejectedErr = entry.reason;
+      }
+      if (fulfilledRows.length === 0 && rejectedErr) {
+        throw rejectedErr instanceof Error ? rejectedErr : new Error('Failed to load catalogue');
+      }
 
       return {
         offlineFallback: false,
-        rows: ((rpcData ?? []) as Array<Record<string, unknown>>).map((row) => ({
-          product_id: String(row.product_id),
-          store_id: primaryStore.id,
-          store_name: primaryStore.name,
-          name: String(row.name),
-          brand: typeof row.brand === 'string' ? row.brand : null,
-          image_url:
-            typeof row.image_url === 'string' && row.image_url.length > 0 ? row.image_url : null,
-          category_name: String(row.category_name ?? ''),
-          unit_label: String(row.unit_label ?? '1 unit'),
-          mrp_paise: Math.trunc(Number(row.mrp_paise ?? 0)),
-          selling_price_paise: Math.trunc(Number(row.selling_price_paise ?? 0)),
-          available_to_sell: Math.trunc(Number(row.available_to_sell ?? 0)),
-          dietary:
-            row.dietary === 'veg' || row.dietary === 'non_veg' || row.dietary === 'egg'
-              ? row.dietary
-              : null,
-        })),
+        rows: mergeStoreOffers(fulfilledRows),
       };
     }, [fallbackRows, arrivalCategory]),
   });
@@ -199,6 +226,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
     const base = orderAisleItems(aisles.flatMap((a) => a.items)).filter((row) => {
       if (vegOnly && (row.dietary === 'non_veg' || row.dietary === 'egg')) return false;
       if (under250 && row.selling_price_paise > 25000) return false;
+      if (fast25 && (row.eta_min_minutes ?? 25) > 25) return false;
       if (offersOnly && row.mrp_paise <= row.selling_price_paise) return false;
       if (topRatedOnly && row.available_to_sell <= 0) return false;
       return true;
@@ -214,8 +242,11 @@ export const CategoryDeepDiveScreen: React.FC = () => {
         return db - da;
       });
     }
+    if (topRatedOnly) {
+      return [...base].sort((a, b) => b.available_to_sell - a.available_to_sell);
+    }
     return base;
-  }, [aisles, offersOnly, sortMode, topRatedOnly, under250, vegOnly]);
+  }, [aisles, fast25, offersOnly, sortMode, topRatedOnly, under250, vegOnly]);
 
   const productRows = useMemo(() => {
     const pairs: Array<[CatalogueProduct, CatalogueProduct | null]> = [];
@@ -234,9 +265,11 @@ export const CategoryDeepDiveScreen: React.FC = () => {
     return map;
   }, [cartItems]);
 
-  const toggleWishlist = (productId: string) => {
-    setWishlistIds((prev) => ({ ...prev, [productId]: !prev[productId] }));
-  };
+  const shopCountById = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const row of filteredProducts) map.set(row.product_id, row.shop_count ?? 1);
+    return map;
+  }, [filteredProducts]);
 
   const handleAddProduct = (item: CatalogueProduct) => {
     const payload: Omit<CartItem, 'quantity'> = {
@@ -321,19 +354,18 @@ export const CategoryDeepDiveScreen: React.FC = () => {
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]}>
       {/* ── Top Bar: Back + Bold Title + Search Icon + Veg Only Mint Pill ──── */}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
-        {navigation.canGoBack() ? (
-          <Pressable
-            onPress={() => {
-              if (navigation.canGoBack()) navigation.goBack();
-            }}
-            hitSlop={TOUCH_TARGETS.hitSlopDefault}
-            accessibilityRole="button"
-            accessibilityLabel={t.a11yBack}
-            style={styles.iconAction}
-          >
-            <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
-          </Pressable>
-        ) : null}
+        <Pressable
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else navigation.navigate('CustomerTabs' as never);
+          }}
+          hitSlop={TOUCH_TARGETS.hitSlopDefault}
+          accessibilityRole="button"
+          accessibilityLabel={t.a11yBack}
+          style={styles.iconAction}
+        >
+          <Ionicons name="arrow-back" size={22} color={surface.textPrimary} />
+        </Pressable>
 
         <Text style={[styles.headerTitle, { color: surface.textPrimary }]} numberOfLines={1}>
           {titleLabel}
@@ -543,6 +575,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                 <Pressable
                   key={chip.id}
                   onPress={() => {
+                    if (localQuery.length > 0) setLocalQuery('');
                     setActiveAisle(chip.id);
                     scrollRef.current?.scrollTo({ y: 0, animated: false });
                   }}
@@ -558,7 +591,7 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                     numberOfLines={1}
                     style={[
                       styles.indexChipText,
-                      { color: active ? BRAND_COLORS.goldenYellow : surface.textPrimary },
+                      { color: active ? BRAND_COLORS.pureWhite : surface.textPrimary },
                     ]}
                   >
                     {chip.label}
@@ -637,9 +670,11 @@ export const CategoryDeepDiveScreen: React.FC = () => {
           </View>
         ) : (
           <View style={styles.gridWrap}>
-            {productRows.map(([left, right], rowIndex) => {
+            {productRows.map(([left, right]) => {
               const leftQty = cartQtyById.get(left.product_id);
               const rightQty = right ? cartQtyById.get(right.product_id) : undefined;
+              const leftShops = shopCountById.get(left.product_id) ?? 1;
+              const rightShops = right ? (shopCountById.get(right.product_id) ?? 1) : 1;
               return (
                 <View
                   key={`${left.product_id}-${right?.product_id ?? 'solo'}`}
@@ -656,7 +691,11 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                     cartFlight={cartFlight}
                     t={t}
                     surface={surface}
-                    compareLabel={rowIndex === 0 ? t.cdCompareShops : null}
+                    compareLabel={
+                      leftShops > 1
+                        ? translateTemplate(t.cdCompareNShops, language, { n: String(leftShops) })
+                        : null
+                    }
                   />
                   {right ? (
                     <ProductCard
@@ -670,6 +709,13 @@ export const CategoryDeepDiveScreen: React.FC = () => {
                       cartFlight={cartFlight}
                       t={t}
                       surface={surface}
+                      compareLabel={
+                        rightShops > 1
+                          ? translateTemplate(t.cdCompareNShops, language, {
+                              n: String(rightShops),
+                            })
+                          : null
+                      }
                     />
                   ) : (
                     <View style={styles.gridSpacer} />

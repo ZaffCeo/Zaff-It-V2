@@ -45,6 +45,11 @@ const AddProductSheet = lazy(async () => {
   return { default: mod.AddProductSheet };
 });
 
+const PackSpecsScannerCard = lazy(async () => {
+  const mod = await import('@/features/merchant/components/PackSpecsScannerCard');
+  return { default: mod.PackSpecsScannerCard };
+});
+
 export type InventoryLoadState = 'ready' | 'loading' | 'empty' | 'error';
 // Shared with the data layer (features -> screens would be a cycle).
 export type { StockFilter, StoreProductItem } from '@/features/merchant/types';
@@ -57,7 +62,10 @@ export interface MerchantInventoryScreenProps {
   t: ReturnType<typeof getTranslation>;
   initialState?: InventoryLoadState;
   initialProducts?: StoreProductItem[];
+  actionError?: string | null;
   onAdjustStock?: (productId: string, nextOnHand: number) => Promise<void> | void;
+  onAttachPhoto?: (storeProductId: string, assetId: string) => Promise<boolean> | void;
+  onDetachPhoto?: (storeProductId: string) => Promise<boolean> | void;
   onRefresh?: () => Promise<StoreProductItem[] | void> | void;
 }
 
@@ -73,7 +81,10 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
   t,
   initialState = 'ready',
   initialProducts = [],
+  actionError = null,
   onAdjustStock,
+  onAttachPhoto,
+  onDetachPhoto,
   onRefresh,
 }) => {
   const navigation = useNavigation<any>();
@@ -86,18 +97,6 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
   const [barcodeInput, setBarcodeInput] = useState('');
   const [barcodeLoading, setBarcodeLoading] = useState(false);
   const [barcodeStatus, setBarcodeStatus] = useState<string | null>(null);
-  /**
-   * Photos uploaded during this session, keyed by product.
-   *
-   * Deliberately session-local: until the catalogue API can attach an asset to a
-   * store product, remembering the URL here is honest — the picture really is in
-   * storage and really is the one the merchant just chose. Persisting it to
-   * `store_products` needs a column that does not exist yet, and inventing one
-   * from the client would be the kind of fake integration this repo does not do.
-   */
-  /* Photo URLs and their credits move as one: the credit used to sit in
-   * `barcodeStatus`, which the next scan overwrites, while the photograph stayed on
-   * the row. `photoAttribution.ts` owns that rule and is tested without a screen. */
   const [photos, setPhotos] = useState<PhotoState>(EMPTY_PHOTOS);
   /** The add-product sheet: the one write this screen can perform on the shelf. */
   const [addOpen, setAddOpen] = useState(false);
@@ -108,13 +107,24 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
     setLoadState(initialState);
     setProducts(initialProducts);
   }, [initialState, initialProducts]);
-  const handlePhotoUploaded = useCallback((productId: string, url: string | null) => {
-    setPhotos((prev) => photosAfterUpload(prev, productId, url));
-  }, []);
+  const handlePhotoUploaded = useCallback(
+    (productId: string, url: string | null, assetId: string) => {
+      setPhotos((prev) => photosAfterUpload(prev, productId, url));
+      const row = products.find((p) => p.id === productId);
+      if (row?.storeProductId && assetId && onAttachPhoto) {
+        void onAttachPhoto(row.storeProductId, assetId);
+      }
+    },
+    [onAttachPhoto, products],
+  );
 
   const handleBarcodeLookup = useCallback(async () => {
     const code = barcodeInput.trim();
     if (!code) return;
+    if (!/^\d{8,14}$/.test(code)) {
+      setBarcodeStatus('Enter a valid 8 to 14 digit EAN or UPC barcode.');
+      return;
+    }
     setBarcodeLoading(true);
     setBarcodeStatus(null);
     try {
@@ -291,6 +301,11 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
           </TouchableOpacity>
         </View>
         {barcodeStatus ? <Text style={styles.barcodeStatusText}>{barcodeStatus}</Text> : null}
+        {actionError ? (
+          <View style={styles.actionErrorBanner}>
+            <Text style={styles.actionErrorText}>{actionError}</Text>
+          </View>
+        ) : null}
 
         <View style={styles.filterRow}>
           {(
@@ -358,8 +373,9 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
                   <Suspense fallback={<View style={styles.photoSlotFallback} />}>
                     <InventoryPhotoSlot
                       productId={item.id}
+                      storeProductId={item.storeProductId}
                       productName={item.name}
-                      existingUrl={photos.urls[item.id] ?? null}
+                      existingUrl={photos.urls[item.id] ?? item.imageUrl ?? null}
                       onUploaded={handlePhotoUploaded}
                     />
                   </Suspense>
@@ -369,10 +385,35 @@ export const MerchantInventoryView: React.FC<MerchantInventoryScreenProps> = ({
                     <Text style={styles.unitPriceText}>
                       {item.unitLabel} · {formatPaiseToINR(item.pricePaise)}
                     </Text>
+                    {(photos.urls[item.id] ?? item.imageUrl) &&
+                    item.storeProductId &&
+                    onDetachPhoto ? (
+                      <TouchableOpacity
+                        style={styles.removePhotoBtn}
+                        hitSlop={TOUCH_TARGETS.hitSlopDefault}
+                        onPress={() => {
+                          handlePhotoUploaded(item.id, null, '');
+                          void onDetachPhoto(item.storeProductId!);
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t.miRemovePhoto} — ${item.name}`}
+                      >
+                        <Text style={styles.removePhotoText}>{t.miRemovePhoto}</Text>
+                      </TouchableOpacity>
+                    ) : null}
                     {photos.credits[item.id] ? (
                       <Text style={styles.photoCreditText} numberOfLines={2}>
                         {photos.credits[item.id]}
                       </Text>
+                    ) : null}
+                    {item.productId ? (
+                      <Suspense fallback={null}>
+                        <PackSpecsScannerCard
+                          productId={item.productId}
+                          productName={item.name}
+                          t={t}
+                        />
+                      </Suspense>
                     ) : null}
                   </View>
 
@@ -507,9 +548,12 @@ export const MerchantInventoryScreen: React.FC = () => {
               : 'ready'
       }
       initialProducts={feed.products}
+      actionError={feed.actionError}
       onAdjustStock={async (inventoryId, nextOnHand) => {
         await feed.adjustStock(inventoryId, nextOnHand);
       }}
+      onAttachPhoto={async (storeProductId, assetId) => feed.attachPhoto(storeProductId, assetId)}
+      onDetachPhoto={async (storeProductId) => feed.detachPhoto(storeProductId)}
       onRefresh={async () => {
         await feed.reload();
       }}

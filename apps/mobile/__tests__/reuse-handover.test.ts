@@ -153,7 +153,7 @@ test('the chat screen delegates the deal strip to the handover component', () =>
   assert.match(screen, /onRefresh=\{refreshStrip\}/);
   assert.match(
     screen,
-    /const refreshStrip = async \(\) => \{\s+setStrip\(await fetchDealStrip\(threadId, userId\)\);/,
+    /const refreshStrip = async \(\) => \{\s+const next = await fetchDealStrip\(threadId, userId\);\s+setStrip\(next\.strip\);/,
   );
 });
 

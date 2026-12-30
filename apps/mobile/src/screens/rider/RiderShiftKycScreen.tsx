@@ -196,15 +196,20 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
   const handleGoOnline = useCallback(async () => {
     if (!canGoOnline) return;
     setGoingOnline(true);
+    setLocalSelfieErr(null);
     try {
-      if (onGoOnline) await onGoOnline();
-      setProfile((prev) => ({ ...prev, isOnline: true }));
+      const ok = onGoOnline ? await onGoOnline() : true;
+      if (ok !== false) {
+        setProfile((prev) => ({ ...prev, isOnline: true }));
+      } else {
+        setLocalSelfieErr(t.rtDutySaveFailedBody);
+      }
     } catch {
-      setLoadState('error');
+      setLocalSelfieErr(t.rtDutySaveFailedBody);
     } finally {
       setGoingOnline(false);
     }
-  }, [canGoOnline, onGoOnline]);
+  }, [canGoOnline, onGoOnline, t.rtDutySaveFailedBody]);
 
   const backChipFallback = () => {
     if (APP_VARIANT === 'rider') {
@@ -425,7 +430,9 @@ export const RiderShiftKycView: React.FC<RiderShiftKycScreenProps> = ({
                     ? t.rkOnlineReady
                     : canGoOnline
                       ? t.rkGoOnlineShift
-                      : t.rkLockedSelfie}
+                      : !allDocsVerified
+                        ? t.rkBadgeActionNeeded
+                        : t.rkLockedSelfie}
                 </Text>
               </>
             )}

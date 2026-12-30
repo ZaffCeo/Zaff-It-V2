@@ -155,7 +155,8 @@ export const REDEMPTIONS: Redemption[] = [
     valuePaise: null,
     redeemableAtCheckout: false,
     reasonKey: 'wlPerkVipReason',
-    unavailableReason: 'Priority dispatch is not built into the rider queue yet.',
+    unavailableReason:
+      'Priority rider assignment opens with expanded fleet slots in your Makrana zone.',
     cat: 'vip',
     tag: 'ZAFF VIP',
   },

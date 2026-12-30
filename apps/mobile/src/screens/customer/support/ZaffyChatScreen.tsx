@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
@@ -16,10 +15,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { BRAND_COLORS } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation, type TranslationDictionary } from '@/i18n';
+import { FLAGS } from '@/core/flags/flagNames';
+import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 import {
   zaffyApi,
   ZaffyApiError,
@@ -31,22 +32,13 @@ import {
 } from '@/integrations/ai/zaffy';
 import { ZaffyThinkingBubble } from '@/components/ZaffyThinkingBubble';
 import { ZaffyMark } from '@/features/search/components/ZaffyMark';
+import { ZaffyPausedView } from './ZaffyPausedView';
 import { styles } from './zaffyChatStyles';
 import { formatPaise } from '@zaff-it/shared/money';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'ZaffyChat'>;
 
-/**
- * Zaffy's screen vocabulary → real routes (charter §3).
- *
- * A closed map, not a template string: only these screens can ever be opened
- * from a chat reply, so a model that hallucinates a route name cannot push the
- * user somewhere arbitrary. `RequestIt` takes `initialRequest`, which is how the
- * prefill reaches the screen — the same param VIP Concierge quick-runs use.
- */
 const NAVIGABLE: Record<string, { screen: keyof CustomerStackParamList; label: string }> = {
-  /* `label` is the English name only for logging/debug; what the user reads is
-   * translated at the call site (see `zaffyOpeningScreen`). */
   home: { screen: 'CustomerTabs', label: 'Home' },
   search: { screen: 'UniversalSearch', label: 'Search' },
   basket: { screen: 'CustomerTabs', label: 'Basket' },
@@ -63,17 +55,11 @@ interface ChatBubble {
   text: string;
   tools?: Array<{ tool: string; ok: boolean; write: boolean }>;
   proposals?: ZaffyProposal[];
-  /** Sab AI providers down the — honest "busy" reply (edge v17 ai_degraded). */
   degraded?: boolean;
-  /** New preference saved this turn, shown with approve/delete where it was created. */
   memory?: ZaffyPendingMemory;
   memoryResolved?: 'approved' | 'deleted';
 }
 
-/**
- * The pill's glyph. An icon, not an emoji: emoji are banned in source, and a
- * font glyph renders identically on every platform the app ships to.
- */
 const PERSONALITY_ICON: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
   merchant: 'storefront-outline',
   complaints: 'heart-outline',
@@ -82,11 +68,6 @@ const PERSONALITY_ICON: Record<string, React.ComponentProps<typeof Ionicons>['na
   professional: 'bag-handle-outline',
 };
 
-/**
- * Turn the server's detected tone into the header pill. A switch, not a lookup
- * table keyed by raw strings: an unknown mode falls back to Chat instead of
- * rendering `undefined` next to the Zaffy name.
- */
 function personalityLabel(personality: string, t: TranslationDictionary): string {
   switch (personality) {
     case 'merchant':
@@ -107,14 +88,6 @@ function uid(): string {
   return `b-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 }
 
-/**
- * The confirmation card's headline, in the customer's language.
- *
- * Takes the dictionary rather than importing `getTranslation` and reading the store:
- * this is a formatting function, and a formatter that reaches into global state is a
- * formatter that renders in the wrong language for one frame after a switch. The one
- * call site already has `tr` in scope.
- */
 function proposalTitle(p: ZaffyProposal, t: TranslationDictionary): string {
   switch (p.action_type) {
     case 'place_order': {
@@ -191,8 +164,11 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
   const [waitlistBusy, setWaitlistBusy] = useState(false);
   // Tone the server detected for the latest reply. Starts at Shopping because
   // that is what a new chat almost always is; every reply updates it.
+  const flags = useFeatureFlags();
+  const zaffyEnabled = flags.isEnabled(FLAGS.zaffyChat);
   const [personality, setPersonality] = useState<string>('professional');
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [confirmClearMem, setConfirmClearMem] = useState(false);
   const listRef = useRef<FlatList<ChatBubble>>(null);
   const autoSent = useRef(false);
 
@@ -574,7 +550,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       return (
         <View style={styles.zaffyRow}>
           <View style={styles.errorBubble}>
-            <Ionicons name="alert-circle" size={14} color={BRAND_COLORS.charcoalBlack} />
+            <Ionicons name="alert-circle" size={14} color={STATUS_COLORS.errorBright} />
             <Text style={styles.errorText}>{item.text}</Text>
             {isLatestError && (
               <Pressable
@@ -702,7 +678,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                   <Ionicons
                     name={t.write ? 'construct' : 'search'}
                     size={10}
-                    color={BRAND_COLORS.charcoalBlack}
+                    color={BRAND_COLORS.goldSoftStrong}
                   />
                   <Text style={styles.toolChipText}>
                     {t.tool} {t.ok ? '✓' : '✗'}
@@ -738,7 +714,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 accessibilityLabel={tr.zaffyChatConfirmA11y}
               >
                 {confirmingId === p.id ? (
-                  <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+                  <ActivityIndicator size="small" color={BRAND_COLORS.goldenYellow} />
                 ) : (
                   <Text style={styles.proposalConfirmText}>{tr.zaffyConfirmBtn}</Text>
                 )}
@@ -765,6 +741,21 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
     );
   };
 
+  if (!zaffyEnabled) {
+    return (
+      <ZaffyPausedView
+        title={tr.zaffyPausedTitle}
+        body={tr.zaffyPausedBody}
+        backLabel={tr.cancelBtn}
+        backA11y={tr.a11yBack}
+        onBack={() => {
+          if (navigation.canGoBack()) navigation.goBack();
+          else navigation.navigate('CustomerTabs' as never);
+        }}
+      />
+    );
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
       <KeyboardAvoidingView
@@ -779,8 +770,10 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
           style={styles.header}
         >
           <Pressable
-            hitSlop={4}
-            onPress={() => navigation.goBack()}
+            onPress={() => {
+              if (navigation.canGoBack()) navigation.goBack();
+              else navigation.navigate('CustomerTabs' as never);
+            }}
             style={styles.headerBtn}
             accessibilityRole="button"
             accessibilityLabel={tr.a11yBack}
@@ -791,7 +784,7 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <Text style={styles.headerTitle}>Zaffy AI</Text>
             <Text style={styles.headerSub}>
               <Ionicons
-                name={PERSONALITY_ICON[personality] ?? 'sparkles-outline'}
+                name={PERSONALITY_ICON[personality] ?? 'chatbubble-ellipses-outline'}
                 size={10}
                 color="rgba(14,42,22,0.75)"
               />{' '}
@@ -799,7 +792,6 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             </Text>
           </View>
           <Pressable
-            hitSlop={4}
             onPress={() => setHelpOpen(true)}
             style={styles.headerBtn}
             accessibilityRole="button"
@@ -808,17 +800,17 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
             <Ionicons name="help-circle-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <Pressable
-            hitSlop={4}
             onPress={() => void openHistory()}
             style={styles.headerBtn}
+            accessibilityRole="button"
             accessibilityLabel={tr.zaffyChatHistory}
           >
             <Ionicons name="time-outline" size={20} color={BRAND_COLORS.charcoalBlack} />
           </Pressable>
           <Pressable
-            hitSlop={4}
             onPress={() => void openSettings()}
             style={styles.headerBtn}
+            accessibilityRole="button"
             accessibilityLabel={tr.zaffyChatSettings}
           >
             <Ionicons name="settings-outline" size={19} color={BRAND_COLORS.charcoalBlack} />
@@ -960,9 +952,10 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                           .catch(() => undefined);
                       }}
                       style={styles.historyDelete}
+                      accessibilityRole="button"
                       accessibilityLabel={tr.zaffyChatDeleteA11y}
                     >
-                      <Ionicons name="trash-outline" size={16} color={BRAND_COLORS.charcoalBlack} />
+                      <Ionicons name="trash-outline" size={16} color={SURFACE_DARK.textSecondary} />
                     </Pressable>
                   </View>
                 ))}
@@ -1066,25 +1059,29 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
                 <Switch value={memoryEnabled} onValueChange={(v) => void toggleMemory(v)} />
               </View>
               <Text style={styles.memoryNote}>
-                Zaffy remembers only the preferences you approve, and you can delete them anytime.
+                {confirmClearMem
+                  ? tr.zaffyMemoryClearAllConfirm
+                  : 'Zaffy remembers only the preferences you approve, and you can delete them anytime.'}
               </Text>
               {memories.length > 0 ? (
                 <Pressable
                   onPress={() => {
-                    Alert.alert(tr.zaffyMemoryClearAll, tr.zaffyMemoryClearAllConfirm, [
-                      { text: tr.cancelBtn, style: 'cancel' },
-                      {
-                        text: tr.zaffyMemoryClearAll,
-                        style: 'destructive',
-                        onPress: () => void clearAllMemories(),
-                      },
-                    ]);
+                    if (!confirmClearMem) {
+                      setConfirmClearMem(true);
+                      return;
+                    }
+                    setConfirmClearMem(false);
+                    void clearAllMemories();
                   }}
                   style={styles.memoryClearBtn}
                   accessibilityRole="button"
-                  accessibilityLabel={tr.zaffyMemoryClearAll}
+                  accessibilityLabel={
+                    confirmClearMem ? tr.zaffyMemoryConfirmTap : tr.zaffyMemoryClearAll
+                  }
                 >
-                  <Text style={styles.memoryBtnText}>{tr.zaffyMemoryClearAll}</Text>
+                  <Text style={styles.memoryClearText}>
+                    {confirmClearMem ? tr.zaffyMemoryConfirmTap : tr.zaffyMemoryClearAll}
+                  </Text>
                 </Pressable>
               ) : null}
               {memories.map((m) => (

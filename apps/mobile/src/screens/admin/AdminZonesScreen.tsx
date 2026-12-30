@@ -9,7 +9,7 @@ import { useNavigation } from '@react-navigation/native';
  * owns the write, and every flip lands in `audit_logs` with its reason.
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -19,20 +19,30 @@ import {
   SPACING,
   SURFACE_DARK,
   SURFACE_LIGHT,
+  TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { TABULAR } from '@zaff-it/shared/warm';
 import { useAppStore } from '@/store/useAppStore';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { ScreenHeader, SectionCard, StatusChip, type ChromeMode } from '@/components/Chrome';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
+import { ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
 import { formatPaise } from '@zaff-it/shared/money';
 import { getTranslation } from '@/i18n';
 import { KillSwitchPanel } from '@/features/admin/components/KillSwitchPanel';
+import {
+  AdminZoneEditorCard,
+  type EditableZoneValues,
+} from '@/features/admin/components/AdminZoneEditorCard';
 
 type ZoneRow = {
   id: string;
   code: string;
   name: string | null;
   city: string | null;
+  center_lat: number | null;
+  center_lng: number | null;
   radius_meters: number | null;
   base_delivery_fee_paise: number | null;
   free_delivery_threshold_paise: number | null;
@@ -58,6 +68,7 @@ export const AdminZonesScreen: React.FC = () => {
 
   const [load, setLoad] = useState<'idle' | 'loading' | 'error'>('idle');
   const [zones, setZones] = useState<ZoneRow[]>([]);
+  const [editingZone, setEditingZone] = useState<EditableZoneValues | null>(null);
 
   const loadData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -66,7 +77,7 @@ export const AdminZonesScreen: React.FC = () => {
       const { data, error } = await supabase
         .from('service_zones')
         .select(
-          'id, code, name, city, radius_meters, base_delivery_fee_paise, free_delivery_threshold_paise, launch_free_delivery, service_open_time, service_close_time, night_close_time, is_active',
+          'id, code, name, city, center_lat, center_lng, radius_meters, base_delivery_fee_paise, free_delivery_threshold_paise, launch_free_delivery, service_open_time, service_close_time, night_close_time, is_active',
         )
         .order('code');
       if (error !== null) {
@@ -84,6 +95,8 @@ export const AdminZonesScreen: React.FC = () => {
     void loadData();
   }, [loadData]);
 
+  const bottomBarHeight = useBottomBarHeight();
+
   return (
     <SafeAreaView
       style={[styles.safe, { backgroundColor: surface.background }]}
@@ -94,27 +107,74 @@ export const AdminZonesScreen: React.FC = () => {
         title="Geofence Zones"
         subtitle={`${zones.length} service zones · Makrana & expansion`}
         onBack={() => navigation.goBack()}
-      />
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {load === 'error' ? (
+        right={
           <Pressable
-            onPress={() => void loadData()}
+            onPress={() =>
+              setEditingZone({
+                code: '',
+                name: '',
+                city: 'Makrana',
+                centerLat: '27.0418',
+                centerLng: '74.7186',
+                radiusMeters: '5000',
+                baseFeePaise: '1500',
+                freeThresholdPaise: '29900',
+                isActive: true,
+              })
+            }
             accessibilityRole="button"
-            accessibilityLabel={t.a11yRetryZones}
-            style={[
-              styles.retryBox,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
+            accessibilityLabel={t.opsZoneAddBtn}
+            style={{
+              paddingHorizontal: 12,
+              minHeight: TOUCH_TARGETS.minSize,
+              borderRadius: RADII.md,
+              backgroundColor: BRAND_COLORS.goldenYellow,
+              justifyContent: 'center',
+            }}
+            hitSlop={8}
           >
-            <Ionicons name="refresh" size={18} color={BRAND_COLORS.goldenYellow} />
-            <Text style={[styles.retryText, { color: surface.textPrimary }]}>
-              Load failed — tap to retry
+            <Text
+              style={{
+                ...TYPOGRAPHY.captionMin,
+                color: BRAND_COLORS.charcoalBlack,
+                fontWeight: '900',
+              }}
+            >
+              + {t.opsZoneAddBtn}
             </Text>
           </Pressable>
+        }
+      />
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: bottomBarHeight }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={load === 'loading'}
+            onRefresh={() => void loadData()}
+            tintColor={BRAND_COLORS.goldenYellow}
+          />
+        }
+      >
+        <AdminZoneEditorCard
+          mode={mode}
+          t={t}
+          editing={editingZone}
+          onCancel={() => setEditingZone(null)}
+          onSaved={() => {
+            setEditingZone(null);
+            void loadData();
+          }}
+        />
+        {load === 'error' ? (
+          <ScreenErrorState
+            title={t.errorGeneric}
+            body={t.a11yRetryZones}
+            retryLabel={t.retryBtn}
+            onRetry={() => void loadData()}
+            mode={mode}
+          />
         ) : null}
-        {load === 'loading' ? (
-          <Text style={[styles.loadingText, { color: surface.textMuted }]}>Loading zones…</Text>
-        ) : null}
+        {load === 'loading' ? <ScreenSkeleton rows={3} rowHeight={110} /> : null}
         <KillSwitchPanel mode={mode} zones={zones.map((z) => ({ id: z.id, code: z.code }))} t={t} />
         {zones.map((z) => (
           <SectionCard mode={mode} key={z.id} style={styles.zoneCard}>
@@ -132,6 +192,40 @@ export const AdminZonesScreen: React.FC = () => {
                   label={z.is_active === false ? 'DARK' : 'LIVE'}
                   tone={z.is_active === false ? 'warning' : 'success'}
                 />
+                <Pressable
+                  onPress={() =>
+                    setEditingZone({
+                      code: z.code,
+                      name: z.name ?? '',
+                      city: z.city ?? 'Makrana',
+                      centerLat: String(z.center_lat ?? '27.0418'),
+                      centerLng: String(z.center_lng ?? '74.7186'),
+                      radiusMeters: String(z.radius_meters ?? 5000),
+                      baseFeePaise: String(z.base_delivery_fee_paise ?? 1500),
+                      freeThresholdPaise: String(z.free_delivery_threshold_paise ?? 29900),
+                      isActive: z.is_active !== false,
+                    })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.opsZoneEditBtn} ${z.code}`}
+                  hitSlop={8}
+                  style={{
+                    paddingHorizontal: 8,
+                    paddingVertical: 4,
+                    borderRadius: RADII.sm,
+                    backgroundColor: surface.surface2,
+                  }}
+                >
+                  <Text
+                    style={{
+                      ...TYPOGRAPHY.captionMin,
+                      color: surface.textPrimary,
+                      fontWeight: '700',
+                    }}
+                  >
+                    {t.opsZoneEditBtn}
+                  </Text>
+                </Pressable>
               </View>
             </View>
             <Text style={[styles.zoneName, { color: surface.textPrimary }]}>
@@ -184,21 +278,6 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingBottom: SPACING.xxxl,
   },
-  retryBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    borderRadius: RADII.md,
-    borderWidth: 1,
-    padding: SPACING.md,
-  },
-  retryText: {
-    ...TYPOGRAPHY.bodyMd,
-    fontWeight: '600',
-  },
-  loadingText: {
-    ...TYPOGRAPHY.bodySm,
-  },
   zoneCard: {
     gap: SPACING.sm,
   },
@@ -245,6 +324,7 @@ const styles = StyleSheet.create({
   },
   zoneStatValue: {
     ...TYPOGRAPHY.labelMd,
+    ...TABULAR,
   },
   zoneStatLabel: {
     ...TYPOGRAPHY.captionMin,

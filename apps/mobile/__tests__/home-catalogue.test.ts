@@ -856,7 +856,7 @@ test('home and its paging hook use the market source and the single RPC', () => 
   assert.ok(!loader.includes('MARKET_STORE_LIMIT'), 'the per-store seller loop must be gone');
 });
 
-test('migration 264 defines get_home_catalogue with master + live seller merge and grants', () => {
+test('migration 266 defines get_home_catalogue with master + live seller merge and grants', () => {
   const sql = readFileSync(
     join(
       import.meta.dirname,
@@ -865,7 +865,7 @@ test('migration 264 defines get_home_catalogue with master + live seller merge a
       '..',
       'infrastructure',
       'database',
-      '264_home_catalogue_rpc.sql',
+      '266_home_catalogue_rpc.sql',
     ),
     'utf8',
   );
