@@ -119,7 +119,7 @@ export const WELCOME_BANNER_SIZE = { width: 1056, height: 594 } as const;
  */
 export const WELCOME_CAMPAIGN_ID = 'WELCOME_FIRST_ORDER';
 
-const WELCOME_BANNERS: Record<WelcomeOfferId, number> = {
+export const WELCOME_BANNERS: Record<WelcomeOfferId, number> = {
   WELCOME30: require('../../assets/banners/welcome30.webp'),
   WELCOME50: require('../../assets/banners/welcome50.webp'),
   'WELCOME FREE': require('../../assets/banners/welcome_free.webp'),

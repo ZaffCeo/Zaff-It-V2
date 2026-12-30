@@ -24,9 +24,8 @@ import { getTranslation } from '@/i18n';
 import { registerPushToken } from '@/integrations/notifications/push';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
-import { WELCOME_OFFERS, useWelcomeSelect } from '@/components/welcomeOffersConfig';
+import { useWelcomeSelect } from '@/components/welcomeOffersConfig';
 import { useWelcomeOffers } from '@/features/home/hooks/useWelcomeOffers';
-import { filterWelcomeOffersByCodes } from '@/features/home/logic/welcomeOffers';
 import { shouldShowWelcomeOffers } from '@/features/home/logic/welcomeVisibility';
 import {
   FALLBACK_STORES,
@@ -497,11 +496,7 @@ export const CustomerHomeScreen: React.FC = () => {
     setHomeToast,
   });
 
-  const { liveCodes: welcomeLiveCodes, eligible: welcomeEligible } = useWelcomeOffers(userId);
-  const welcomeOffers = useMemo(
-    () => filterWelcomeOffersByCodes(WELCOME_OFFERS, welcomeLiveCodes),
-    [welcomeLiveCodes],
-  );
+  const { eligible: welcomeEligible, offers: welcomeOffers } = useWelcomeOffers(userId);
   const showWelcomeOffers = shouldShowWelcomeOffers({
     configured: isSupabaseConfigured(),
     isFirstTimeCustomer: welcomeEligible,

@@ -10,6 +10,8 @@
 import { useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { isUuid } from '@/store/useAppStore';
+import { WELCOME_BANNERS, WELCOME_OFFERS, type WelcomeOfferSlide } from '@/components/welcomeOffersConfig';
+import { buildWelcomeOfferData } from '../logic/welcomeOffers';
 
 export interface WelcomeOffersState {
   /** Codes the campaign currently offers. Empty means "nothing to show". */
@@ -18,6 +20,8 @@ export interface WelcomeOffersState {
   eligible: boolean;
   /** True until the first read finishes. */
   loading: boolean;
+  /** Live offer slides, with DB discount/threshold/benefit and shipped artwork. */
+  offers: WelcomeOfferSlide[];
 }
 
 const FALLBACK_CODES = ['WELCOME30', 'WELCOME50', 'WELCOMEFREE'];
@@ -26,6 +30,7 @@ export function useWelcomeOffers(userId: string | null): WelcomeOffersState {
   const [liveCodes, setLiveCodes] = useState<string[]>([]);
   const [eligible, setEligible] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [offers, setOffers] = useState<WelcomeOfferSlide[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,41 +38,41 @@ export function useWelcomeOffers(userId: string | null): WelcomeOffersState {
     if (!isSupabaseConfigured()) {
       setLiveCodes(FALLBACK_CODES);
       setEligible(true);
+      setOffers([...WELCOME_OFFERS]);
       setLoading(false);
       return;
     }
 
     const load = async () => {
       try {
-        const { data: campaign } = await supabase
-          .from('promo_campaigns')
-          .select('id, is_active, ends_at')
-          .eq('id', 'WELCOME_FIRST_ORDER')
-          .maybeSingle();
-
-        const active =
-          campaign?.is_active === true &&
-          (!campaign?.ends_at || new Date(campaign.ends_at).getTime() > Date.now());
-
-        let codes: string[] = [];
-        if (active) {
-          const { data } = await supabase
-            .from('promo_campaign_codes')
-            .select('code')
-            .eq('campaign_id', 'WELCOME_FIRST_ORDER');
-          codes = (data ?? [])
-            .map((row: { code?: unknown }) => (typeof row.code === 'string' ? row.code : ''))
-            .filter((code) => code.length > 0);
-        }
+        const { data: rows } = await supabase.rpc('get_welcome_offers');
 
         if (cancelled) return;
-        setLiveCodes(active ? codes : []);
+
+        const list = Array.isArray(rows) ? rows : [];
+        const campaignActive =
+          list.length === 0 ? true : list[0]?.campaign_active !== false;
+
+        const data = campaignActive
+          ? buildWelcomeOfferData(list as any)
+          : [];
+        const slides: WelcomeOfferSlide[] = data.map((offer) => ({
+          ...offer,
+          bannerImage:
+            WELCOME_BANNERS[offer.id] ??
+            WELCOME_BANNERS[offer.code as keyof typeof WELCOME_BANNERS] ??
+            0,
+        }));
+
+        const finalSlides = slides.length > 0 ? slides : campaignActive ? [...WELCOME_OFFERS] : [];
+        setOffers(finalSlides);
+        setLiveCodes(finalSlides.map((slide) => slide.code));
 
         if (isUuid(userId)) {
-          const { data } = await supabase.rpc('welcome_offer_eligible', {
+          const { data: elig } = await supabase.rpc('welcome_offer_eligible', {
             p_customer: userId,
           });
-          if (!cancelled) setEligible(data?.eligible === true);
+          if (!cancelled) setEligible(elig?.eligible === true);
         } else {
           if (!cancelled) setEligible(true);
         }
@@ -75,6 +80,7 @@ export function useWelcomeOffers(userId: string | null): WelcomeOffersState {
         if (!cancelled) {
           setLiveCodes([]);
           setEligible(false);
+          setOffers([]);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -87,5 +93,5 @@ export function useWelcomeOffers(userId: string | null): WelcomeOffersState {
     };
   }, [userId]);
 
-  return { liveCodes, eligible, loading };
+  return { liveCodes, eligible, loading, offers };
 }
