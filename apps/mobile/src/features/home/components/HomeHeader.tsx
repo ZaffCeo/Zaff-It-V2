@@ -21,6 +21,7 @@ import SearchBar from '@/components/SearchBar';
 import type { SearchItem } from '@/components/SearchBar';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
+import type { WelcomeOfferSlide } from '@/components/welcomeOffersConfig';
 import { PeekingBannerCarousel } from './banner/PeekingBannerCarousel';
 import { SectionHead } from './SectionHead';
 import { ZaffyPromptRail } from './ZaffyPromptRail';
@@ -73,6 +74,8 @@ type Props = {
   ) => React.ReactElement;
   totals: { subtotalPaise: number };
   showWelcomeOffers: boolean;
+  /** Live welcome offers to show (filtered to the campaign's live codes). */
+  welcomeOffers?: readonly WelcomeOfferSlide[];
   loading: boolean;
   errorMsg: string | null;
   loadCatalogue: () => void;
@@ -157,6 +160,7 @@ type Props = {
   renderThemedRow,
   totals,
   showWelcomeOffers,
+  welcomeOffers,
   loading,
   errorMsg,
   selectedCategory,
@@ -359,6 +363,7 @@ type Props = {
           <WelcomeOffersSlider
             selectedCode={selectedWelcomeCode}
             onSelect={(_id, code) => handleWelcomeSelect(code)}
+            offers={welcomeOffers}
             subtotalPaise={totals.subtotalPaise}
           />
         </View>

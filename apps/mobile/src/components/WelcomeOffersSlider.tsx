@@ -28,6 +28,7 @@ import {
   WELCOME_OFFERS,
   meetsWelcomeThreshold,
   type WelcomeOfferId,
+  type WelcomeOfferSlide,
 } from './welcomeOffersConfig';
 import { formatPaise } from '@zaff-it/shared/money';
 import { hitSlopFor } from '@zaff-it/shared/premium';
@@ -74,6 +75,8 @@ interface WelcomeOffersSliderProps {
   selectedCode: string | null;
   /** Called with the offer when the user taps a slide. */
   onSelect: (offer: WelcomeOfferId, code: string) => void;
+  /** Live offers to show. Defaults to the three shipped offers. */
+  offers?: readonly WelcomeOfferSlide[];
   /** Set false to hide entirely (e.g. not a first-time customer). */
   visible?: boolean;
   /**
@@ -136,9 +139,11 @@ function WELCOME_RULES(t: ReturnType<typeof getTranslation>): string[] {
 export function WelcomeOffersSlider({
   selectedCode,
   onSelect,
+  offers,
   visible = true,
   subtotalPaise = 0,
 }: WelcomeOffersSliderProps): React.ReactElement | null {
+  const slides = offers && offers.length > 0 ? offers : WELCOME_OFFERS;
   const { width: windowWidth } = useWindowDimensions();
   /* Every word in this slider is customer copy — rules, status tags, the lot. */
   const language = useAppStore((st) => st.language);
@@ -260,7 +265,7 @@ export function WelcomeOffersSlider({
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (pageStep <= 0) return;
       const next = Math.round(e.nativeEvent.contentOffset.x / pageStep);
-      const clamped = Math.min(Math.max(next, 0), WELCOME_OFFERS.length - 1);
+      const clamped = Math.min(Math.max(next, 0), slides.length - 1);
       setIndex(clamped);
     },
     [pageStep],
@@ -278,7 +283,7 @@ export function WelcomeOffersSlider({
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (pageStep <= 0) return;
       const next = Math.round(e.nativeEvent.contentOffset.x / pageStep);
-      const clamped = Math.min(Math.max(next, 0), WELCOME_OFFERS.length - 1);
+      const clamped = Math.min(Math.max(next, 0), slides.length - 1);
       setIndex((current) => (current === clamped ? current : clamped));
     },
     [pageStep],
@@ -304,7 +309,7 @@ export function WelcomeOffersSlider({
     const tick = setInterval(() => {
       if (Date.now() - lastTouchAtRef.current < RESUME_AFTER_TOUCH_MS) return;
       setIndex((current) => {
-        const next = (current + 1) % WELCOME_OFFERS.length;
+        const next = (current + 1) % slides.length;
         /*
          * Wrapping from the last poster to the first used to be animated, so the strip
          * visibly rewound through every card at speed once per cycle — the thing that
@@ -332,7 +337,7 @@ export function WelcomeOffersSlider({
 
   const handlePress = useCallback(
     (offerIndex: number) => {
-      const offer = WELCOME_OFFERS[offerIndex];
+      const offer = slides[offerIndex];
       if (!offer) return;
       lastTouchAtRef.current = Date.now();
       onSelect(offer.id, offer.code);
@@ -370,7 +375,7 @@ export function WelcomeOffersSlider({
         onScrollEndDrag={handleScrollEndDrag}
         style={styles.scroll}
       >
-        {WELCOME_OFFERS.map((offer, i) => {
+        {slides.map((offer, i) => {
           const selected = selectedCode === offer.code;
           return (
             <Pressable
@@ -448,7 +453,7 @@ export function WelcomeOffersSlider({
           a mouse, a screen reader and a thumb.
         */}
         <View style={styles.dots}>
-          {WELCOME_OFFERS.map((offer, i) => (
+          {slides.map((offer, i) => (
             <Pressable
               key={offer.id}
               onPress={() => {
@@ -457,7 +462,7 @@ export function WelcomeOffersSlider({
                 scrollRef.current?.scrollTo({ x: i * pageStep, animated: !reduceMotion });
               }}
               accessibilityRole="button"
-              accessibilityLabel={`${i + 1} / ${WELCOME_OFFERS.length}`}
+              accessibilityLabel={`${i + 1} / ${slides.length}`}
 
               accessibilityState={{ selected: i === index }}
               /*
@@ -538,7 +543,7 @@ export function WelcomeOffersSlider({
                 {t.woBasket}
                 {formatShort(subtotalPaise)}
               </Text>
-              {WELCOME_OFFERS.map((offer) => {
+              {slides.map((offer) => {
                 const ok = meetsWelcomeThreshold(offer, subtotalPaise);
                 return (
                   <View key={offer.id} style={styles.termsStatusRow}>

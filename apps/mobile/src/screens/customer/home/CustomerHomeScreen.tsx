@@ -25,6 +25,8 @@ import { registerPushToken } from '@/integrations/notifications/push';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { WELCOME_OFFERS, useWelcomeSelect } from '@/components/welcomeOffersConfig';
+import { useWelcomeOffers } from '@/features/home/hooks/useWelcomeOffers';
+import { filterWelcomeOffersByCodes } from '@/features/home/logic/welcomeOffers';
 import { shouldShowWelcomeOffers } from '@/features/home/logic/welcomeVisibility';
 import {
   FALLBACK_STORES,
@@ -129,41 +131,6 @@ export const CustomerHomeScreen: React.FC = () => {
    * Guests (no session) count as eligible: they cannot have ordered yet, and
    * the CTA path leads through sign-in where the server check runs anyway.
    */
-  const [isFirstTimeCustomer, setIsFirstTimeCustomer] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    if (!isSupabaseConfigured()) {
-      setIsFirstTimeCustomer(false);
-      return;
-    }
-    if (!isUuid(userId)) {
-      // Guest — cannot have a prior order.
-      setIsFirstTimeCustomer(true);
-      return;
-    }
-    const check = async () => {
-      /* Bounded: the first-order banner waits on this, and a host that never
-         answers used to leave it undecided rather than deciding "show nothing". */
-      const { count, error } = await withTimeout(
-        supabase
-          .from('orders')
-          .select('id', { count: 'exact', head: true })
-          .eq('customer_id', userId)
-          .limit(1),
-      ).catch(() => ({ count: null, error: new Error('timeout') }));
-      if (cancelled) return;
-      if (error) {
-        // Fail closed: do not advertise a first-order discount we cannot verify.
-        setIsFirstTimeCustomer(false);
-        return;
-      }
-      setIsFirstTimeCustomer((count ?? 0) === 0);
-    };
-    void check();
-    return () => {
-      cancelled = true;
-    };
-  }, [userId]);
   const [products, setProducts] = useState<CatalogueProduct[]>(FALLBACK_PRODUCTS);
 
   // W33 Phase 1: "Your Usuals" — past orders ke snapshot se repeat rail.
@@ -530,10 +497,15 @@ export const CustomerHomeScreen: React.FC = () => {
     setHomeToast,
   });
 
+  const { liveCodes: welcomeLiveCodes, eligible: welcomeEligible } = useWelcomeOffers(userId);
+  const welcomeOffers = useMemo(
+    () => filterWelcomeOffersByCodes(WELCOME_OFFERS, welcomeLiveCodes),
+    [welcomeLiveCodes],
+  );
   const showWelcomeOffers = shouldShowWelcomeOffers({
     configured: isSupabaseConfigured(),
-    isFirstTimeCustomer,
-    offerCount: WELCOME_OFFERS.length,
+    isFirstTimeCustomer: welcomeEligible,
+    offerCount: welcomeOffers.length,
   });
 
   /* Choosing a code writes it locally; the discount is the checkout's arithmetic. */
@@ -668,6 +640,7 @@ export const CustomerHomeScreen: React.FC = () => {
       renderThemedRow={renderThemedRow}
       totals={totals}
       showWelcomeOffers={showWelcomeOffers}
+      welcomeOffers={welcomeOffers}
       /* A skeleton is for an empty screen, not for a shelf that already has cards. */
       loading={loading && products.length === 0}
       errorMsg={errorMsg}
