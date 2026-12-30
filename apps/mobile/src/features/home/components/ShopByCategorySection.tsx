@@ -55,12 +55,12 @@ import { Text } from '@/components/LocalizedText';
 import type { TranslationDictionary } from '@/i18n';
 import { RADII, SPACING, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { CategoryGrid, TIER_ACCENTS } from '@/features/catalogue/components/CategoryGrid';
+import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
 import {
   KWICK_CATEGORIES,
   SAME_DAY_CATEGORIES,
   type CategoryTile,
 } from '@/features/catalogue/categoryTiles';
-import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
@@ -135,14 +135,6 @@ export function ShopByCategorySection({
     navigation.navigate('CategoryDeepDive', { category });
   };
 
-  /* Home lists only the shelves a customer can buy from today. A tile with no
-   * catalogue yet (pharmacy, beauty, the whole Same-Day tier) wears a "Soon" pill
-   * on the full Shop By Category screen, but on the fastest screen it reads as an
-   * unfinished shop. The full screen still lists every shelf, so discovery is kept
-   * and the promise stays honest. */
-  const kwickLive = KWICK_CATEGORIES.filter((tile) => !NOT_LIVE_TILE_IDS.has(tile.id));
-  const sameDayLive = SAME_DAY_CATEGORIES.filter((tile) => !NOT_LIVE_TILE_IDS.has(tile.id));
-
   return (
     <>
       <SectionHead
@@ -173,39 +165,37 @@ export function ShopByCategorySection({
       />
 
       <CategoryGrid
-        tiles={kwickLive}
+        tiles={KWICK_CATEGORIES}
         density="compact"
         layout="row"
         bleed
         t={t}
         accent={TIER_ACCENTS.kwick}
         soonLabel={t.shopSoonChip}
-        showSoonBadge={false}
+        showSoonBadge={true}
         onSelectTile={onTile}
       />
 
       {/* ── 2. Same Day Delivery ────────────────────────────────────────── */}
-      {sameDayLive.length > 0 ? (
-        <>
-          <TierHeading
-            title={t.homeTierSameDayTitle}
-            badge={t.tierSameDayBadge}
-            a11y={`${t.homeTierSameDayTitle}, ${t.tierSameDayBadge}`}
-          />
+      <>
+        <TierHeading
+          title={t.homeTierSameDayTitle}
+          badge={t.tierSameDayBadge}
+          a11y={`${t.homeTierSameDayTitle}, ${t.tierSameDayBadge}`}
+        />
 
-          <CategoryGrid
-            tiles={sameDayLive}
-            density="compact"
-            layout="row"
-            bleed
-            t={t}
-            accent={TIER_ACCENTS['same-day']}
-            soonLabel={t.shopSoonChip}
-            showSoonBadge={false}
-            onSelectTile={onTile}
-          />
-        </>
-      ) : null}
+        <CategoryGrid
+          tiles={SAME_DAY_CATEGORIES}
+          density="compact"
+          layout="row"
+          bleed
+          t={t}
+          accent={TIER_ACCENTS['same-day']}
+          soonLabel={t.shopSoonChip}
+          showSoonBadge={true}
+          onSelectTile={onTile}
+        />
+      </>
     </>
   );
 }
