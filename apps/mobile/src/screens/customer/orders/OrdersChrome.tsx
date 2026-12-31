@@ -35,7 +35,7 @@ export const OrdersHeader: React.FC<{
   return (
     <View style={styles.header}>
       <View style={styles.headerRow}>
-        {canGoBack ? <ScreenBackChip /> : null}
+        {canGoBack ? <ScreenBackChip tone="light" /> : null}
         <View style={styles.headerTextWrap}>
           <OrdersHeaderTitle
             title={title}
@@ -65,7 +65,7 @@ export const ordersEmptyActions = (
     ? [
         {
           key: 'askZaffy',
-          icon: 'sparkles-outline' as const,
+          icon: 'chatbubble-ellipses-outline' as const,
           label: labels.askZaffy,
           onPress: on.askZaffy,
         },

@@ -91,8 +91,8 @@ test('the block is after the catalogue rails, not above the category grid', () =
 });
 
 test('used and rented are two rails, in that order, with no second door above them', () => {
-  const used = ENTRY.indexOf("filterListings(items, 'buy')");
-  const rent = ENTRY.indexOf("filterListings(items, 'rent')");
+  const used = ENTRY.indexOf("filterListings(visibleItems, 'buy')");
+  const rent = ENTRY.indexOf("filterListings(visibleItems, 'rent')");
   assert.ok(used > 0 && rent > 0, 'both rails are rendered');
   assert.ok(used < rent, 'used items first, rentals second — the founder asked for that order');
 

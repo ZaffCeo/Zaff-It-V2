@@ -43,6 +43,8 @@ export interface UseHomeFeedPlanArgs {
   hasMore: boolean;
   /** Only an unfiltered feed may continue into the next page. */
   isUnfiltered: boolean;
+  /** Feature-flag gate for Ask Zaffy cards in the feed. */
+  includeAskZaffy?: boolean;
   t: TranslationDictionary;
 }
 
@@ -58,15 +60,10 @@ export function useHomeFeedPlan({
   sponsored,
   hasMore,
   isUnfiltered,
+  includeAskZaffy = true,
   t,
 }: UseHomeFeedPlanArgs): UseHomeFeedPlanResult {
   const categoryChips = useMemo<CategoryChip[]>(
-    /*
-     * The strip is derived from the very tiles the header grid renders — same
-     * ids, same icons, same translated labels. Deriving it (instead of keeping a
-     * second hand-written list) means a category added to the catalogue shows up
-     * in both places without a second edit, and the two can never drift.
-     */
     () =>
       KWICK_CATEGORIES.slice(0, 8).map((tile) => ({
         id: tile.id,
@@ -87,12 +84,12 @@ export function useHomeFeedPlan({
         /* 0: the mid-feed category strip repeated the Shop By Category grid at
            the top of the screen. Removed as a duplicate. */
         editorial: 0,
-        includeAskZaffy: products.length > 0,
+        includeAskZaffy: products.length > 0 && includeAskZaffy,
         // A filtered feed is finite: the customer asked for one category, so the
         // end card is true there even while the unfiltered feed has more pages.
         hasMore: hasMore && isUnfiltered,
       }),
-    [products, banners, sponsored, hasMore, isUnfiltered],
+    [products, banners, sponsored, hasMore, isUnfiltered, includeAskZaffy],
   );
 
   return { slots, categoryChips };

@@ -60,6 +60,7 @@ const lifecycleSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('ready_for_pickup'), order_id: z.string().uuid() }),
   // Rider actions
   z.object({ action: z.literal('assign'), order_id: z.string().uuid() }),
+  z.object({ action: z.literal('admin_reassign'), order_id: z.string().uuid() }),
   z.object({ action: z.literal('picked_up'), order_id: z.string().uuid() }),
   z.object({ action: z.literal('out_for_delivery'), order_id: z.string().uuid() }),
   /*
@@ -155,6 +156,7 @@ async function notifyCustomer(
   customerId: string,
   status: OrderStatus,
   orderNumber: string,
+  orderId: string,
 ): Promise<void> {
   const copy = STATUS_NOTIFY[status];
   if (!copy) return;
@@ -164,10 +166,16 @@ async function notifyCustomer(
       kind: 'order',
       title: copy.title,
       body: copy.body,
-      data: { order_number: orderNumber, status },
+      data: {
+        order_id: orderId,
+        order_number: orderNumber,
+        status,
+        event: status,
+        screen: 'OrderTracking',
+      },
     });
   } catch {
-    // notification failures are non-fatal
+    // notification failures are non-fatal (includes unique idx collisions on cancelled)
   }
 }
 
@@ -422,7 +430,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         );
       }
 
-      await notifyCustomer(adminClient, order.customer_id, 'cancelled', order.order_number);
+      await notifyCustomer(adminClient, order.customer_id, 'cancelled', order.order_number, order.id);
       return jsonResponse(200, {
         order_id: order.id,
         order_number: order.order_number,
@@ -503,7 +511,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
 
-    await notifyCustomer(adminClient, order.customer_id, nextStatus, order.order_number);
+    await notifyCustomer(adminClient, order.customer_id, nextStatus, order.order_number, order.id);
 
     await adminClient.from('audit_logs').insert({
       actor_id: actorId,
@@ -522,6 +530,106 @@ Deno.serve(async (req: Request): Promise<Response> => {
       previous_status: currentStatus,
       status: nextStatus,
       updated_at: nowIso,
+    });
+  }
+
+  if (payload.action === 'admin_reassign') {
+    if (!isAdmin) {
+      return jsonError(403, 'FORBIDDEN', 'Admin role required', requestId);
+    }
+    if (
+      ['picked_up', 'out_for_delivery', 'delivered', 'cancelled', 'rejected', 'refunded'].includes(
+        currentStatus,
+      )
+    ) {
+      return jsonError(
+        400,
+        'VALIDATION_ERROR',
+        `Cannot reassign order from status '${currentStatus}'`,
+        requestId,
+      );
+    }
+
+    const { data: existingTask, error: taskReadErr } = await adminClient
+      .from('delivery_tasks')
+      .select('id, rider_id, status')
+      .eq('order_id', order.id)
+      .maybeSingle();
+
+    if (taskReadErr) {
+      return jsonError(500, 'INTERNAL_ERROR', taskReadErr.message, requestId);
+    }
+
+    let targetTaskId: string;
+    if (existingTask) {
+      const { error: resetErr } = await adminClient
+        .from('delivery_tasks')
+        .update({ rider_id: null, status: 'unassigned', assigned_at: null })
+        .eq('id', existingTask.id);
+      if (resetErr) {
+        return jsonError(500, 'INTERNAL_ERROR', resetErr.message, requestId);
+      }
+      targetTaskId = existingTask.id;
+    } else {
+      const pickupOtp = generateFourDigitOtp();
+      const deliveryOtp = generateFourDigitOtp();
+      const { data: newTask, error: taskInsErr } = await adminClient
+        .from('delivery_tasks')
+        .insert({
+          order_id: order.id,
+          store_id: order.store_id,
+          status: 'unassigned',
+        })
+        .select('id')
+        .single();
+      if (taskInsErr || !newTask) {
+        return jsonError(500, 'INTERNAL_ERROR', 'Failed to create delivery task', requestId);
+      }
+      const { error: otpInsErr } = await adminClient
+        .from('delivery_handover_otps')
+        .upsert(
+          {
+            task_id: newTask.id,
+            pickup_otp: pickupOtp,
+            delivery_otp: deliveryOtp,
+            updated_at: nowIso,
+          },
+          { onConflict: 'task_id' },
+        );
+      if (otpInsErr) {
+        return jsonError(500, 'INTERNAL_ERROR', 'Failed to store handover OTPs', requestId);
+      }
+      targetTaskId = newTask.id;
+    }
+
+    const { data: autoRes, error: autoErr } = await adminClient.rpc('auto_assign_delivery_task', {
+      p_task_id: targetTaskId,
+    });
+
+    await adminClient.from('audit_logs').insert({
+      actor_id: actorId,
+      actor_role: 'admin',
+      action: 'order.admin_reassign',
+      entity_type: 'orders',
+      entity_id: order.id,
+      old_data: {
+        status: currentStatus,
+        rider_id: existingTask?.rider_id ?? null,
+        task_status: existingTask?.status ?? null,
+      },
+      new_data: {
+        task_id: targetTaskId,
+        auto_assign_result: autoRes ?? null,
+        auto_assign_error: autoErr?.message ?? null,
+      },
+      metadata: { request_id: requestId },
+    });
+
+    return jsonResponse(200, {
+      ok: !autoErr,
+      order_id: order.id,
+      task_id: targetTaskId,
+      result: autoRes ?? null,
     });
   }
 
@@ -624,7 +732,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
         return jsonError(500, 'INTERNAL_ERROR', updErr.message, requestId);
       }
 
-      await notifyCustomer(adminClient, order.customer_id, 'rider_assigned', order.order_number);
+      await notifyCustomer(adminClient, order.customer_id, 'rider_assigned', order.order_number, order.id);
 
       await adminClient.from('audit_logs').insert({
         actor_id: actorId,
@@ -860,7 +968,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       }
     }
 
-    await notifyCustomer(adminClient, order.customer_id, riderNextStatus, order.order_number);
+    await notifyCustomer(adminClient, order.customer_id, riderNextStatus, order.order_number, order.id);
 
     if (payload.action === 'delivered') {
       // ZaffCoin earn rule: 1 coin per Rs 10 spent (founder blueprint).
@@ -958,7 +1066,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       );
     }
 
-    await notifyCustomer(adminClient, order.customer_id, 'cancelled', order.order_number);
+    await notifyCustomer(adminClient, order.customer_id, 'cancelled', order.order_number, order.id);
 
     return jsonResponse(200, {
       order_id: order.id,

@@ -1,14 +1,5 @@
-import { translateTemplate } from '@/i18n/phrases';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Linking,
-  RefreshControl,
-  ScrollView,
-  Switch,
-  TouchableOpacity,
-  View,
-  Alert,
-} from 'react-native';
+import { Linking, RefreshControl, ScrollView, Switch, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,7 +38,10 @@ import type { RiderAssignment, RiderTasksLoadState } from '@/features/rider/type
 import { styles } from './riderTasksStyles';
 import { RiderQuickEntries } from '@/features/rider/components/RiderQuickEntries';
 import { formatPaise } from '@zaff-it/shared/money';
-import { InlineEmptyCard, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { ConfirmSheet, InlineEmptyCard, ScreenErrorState, ScreenSkeleton } from '@/shared/ui';
+import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
+import { ErrorRetryBanner } from '@/components/StateViews';
+import { useRiderTaskAction } from '@/features/rider/hooks/useRiderTaskAction';
 
 export interface RiderTasksScreenProps {
   /** Dictionary — presentational view, no store read inside. */
@@ -70,6 +64,8 @@ export interface RiderTasksScreenProps {
    * or a cold fix draws the map exactly as before, just without the dot.
    */
   riderPosition?: LatLng | null;
+  actionError?: string | null;
+  onClearActionError?: () => void;
 }
 
 function formatPaiseToINR(paise: number): string {
@@ -94,25 +90,19 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
   onOpenZaffy,
   onOpenLaundry,
   onRefresh,
+  actionError = null,
+  onClearActionError,
 }) => {
   const navigation = useNavigation<any>();
+  const dockHeight = useBottomBarHeight();
   const [loadState, setLoadState] = useState<RiderTasksLoadState>(initialState);
-  // CR-W22 r3: stored duty state is the truth — start Offline when a real
-  // session is possible (missing row = Offline, matching the allocator);
-  // demo builds keep the initialOnline prop.
   const [isOnline, setIsOnline] = useState(isSupabaseConfigured() ? false : initialOnline);
+  const [dutyAlertOpen, setDutyAlertOpen] = useState(false);
   const [sosSending, setSosSending] = useState(false);
-  // Wave 28: SOS confirm + result live in a real Modal (Alert.alert is a
-  // no-op on react-native-web — an emergency flow must work everywhere)
   const [sosOpen, setSosOpen] = useState(false);
   const [sosResult, setSosResult] = useState<SosResultUi | null>(null);
-  // CR-W22 r2: a refresh that started before SOS can resolve with the released
-  // task — remember it and never let that result back on screen.
   const releasedTaskIdRef = useRef<string | null>(null);
-  // CR-W22 r3: serialize duty writes so the LAST toggle is persisted last.
   const dutyWriteChainRef = useRef<Promise<void>>(Promise.resolve());
-  // CR-W22 r4: a toggle made while the mount read is pending must win — the
-  // late read result is skipped.
   const dutyToggledRef = useRef(false);
 
   // CR-W22 r3: load stored duty state on mount before showing any status.
@@ -201,14 +191,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         if (!sess.session?.user?.id) return;
         const { error } = await withTimeout(supabase.rpc('rider_set_duty', { p_on_duty: nextVal }));
         if (error) {
-          Alert.alert(
-            translateTemplate('Could not save duty status', useAppStore.getState().language, {}),
-            translateTemplate(
-              'You may appear offline to backup dispatch. Restart the app and try again.',
-              useAppStore.getState().language,
-              {},
-            ),
-          );
+          setDutyAlertOpen(true);
         }
       })();
       dutyWriteChainRef.current = write.catch(() => undefined);
@@ -216,17 +199,15 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
     [onToggleOnline],
   );
 
-  const handleAccept = useCallback(() => {
-    if (!assignment) return;
-    setAssignment({ ...assignment, phase: 'pickup_en_route' });
-    if (onAcceptOffer) void onAcceptOffer(assignment.taskId);
-  }, [assignment, onAcceptOffer]);
-
-  const handleDecline = useCallback(() => {
-    if (!assignment) return;
-    if (onDeclineOffer) void onDeclineOffer(assignment.taskId);
-    setAssignment(null);
-  }, [assignment, onDeclineOffer]);
+  const { actionBusy, handleAccept, handleDecline, handleConfirmPickup } = useRiderTaskAction({
+    assignment,
+    setAssignment,
+    actionError,
+    onClearActionError,
+    onAcceptOffer,
+    onDeclineOffer,
+    onConfirmPickup,
+  });
 
   const handleOpenOsmNavigation = useCallback(() => {
     if (!assignment) return;
@@ -236,12 +217,6 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
     const url = `https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=${destLat}%2C${destLng}`;
     void Linking.openURL(url);
   }, [assignment]);
-
-  const handleConfirmPickup = useCallback(() => {
-    if (!assignment) return;
-    setAssignment({ ...assignment, phase: 'picked_up' });
-    if (onConfirmPickup) void onConfirmPickup(assignment.taskId);
-  }, [assignment, onConfirmPickup]);
 
   const handleSos = () => {
     setSosResult(null);
@@ -351,7 +326,7 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       {/* Floating SOS — emergency alert to control room */}
       <TouchableOpacity
-        style={[styles.sosFab, sosSending && { opacity: 0.6 }]}
+        style={[styles.sosFab, { bottom: dockHeight + 16 }, sosSending && { opacity: 0.6 }]}
         onPress={handleSos}
         disabled={sosSending}
         accessibilityState={{ disabled: sosSending, busy: sosSending }}
@@ -360,6 +335,14 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
       >
         <Text style={styles.sosFabText}>SOS</Text>
       </TouchableOpacity>
+      {actionError ? (
+        <ErrorRetryBanner
+          mode="dark"
+          message={actionError}
+          retryLabel={t.closeLabel}
+          onRetry={() => onClearActionError?.()}
+        />
+      ) : null}
       <ScrollView
         contentContainerStyle={styles.container}
         refreshControl={
@@ -507,16 +490,20 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
             {assignment.phase === 'offer' ? (
               <View style={styles.offerCtaRow}>
                 <TouchableOpacity
-                  style={styles.declineBtn56}
+                  style={[styles.declineBtn56, actionBusy && { opacity: 0.55 }]}
                   onPress={handleDecline}
+                  disabled={actionBusy}
+                  accessibilityState={{ disabled: actionBusy, busy: actionBusy }}
                   accessibilityRole="button"
                   accessibilityLabel={t.rtDeclineOffer}
                 >
                   <Text style={styles.declineBtn56Text}>{t.rtDeclineOffer}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={styles.acceptBtn56}
+                  style={[styles.acceptBtn56, actionBusy && { opacity: 0.55 }]}
                   onPress={handleAccept}
+                  disabled={actionBusy}
+                  accessibilityState={{ disabled: actionBusy, busy: actionBusy }}
                   accessibilityRole="button"
                   accessibilityLabel={t.rtAcceptOffer}
                 >
@@ -541,8 +528,10 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
 
                 {assignment.phase === 'pickup_en_route' ? (
                   <TouchableOpacity
-                    style={styles.acceptBtn56}
+                    style={[styles.acceptBtn56, actionBusy && { opacity: 0.55 }]}
                     onPress={handleConfirmPickup}
+                    disabled={actionBusy}
+                    accessibilityState={{ disabled: actionBusy, busy: actionBusy }}
                     accessibilityRole="button"
                     accessibilityLabel={t.rtConfirmPickup}
                   >
@@ -569,6 +558,18 @@ export const RiderTasksView: React.FC<RiderTasksScreenProps> = ({
         result={sosResult}
         onClose={closeSos}
         onSend={(note) => void sendSos(note)}
+      />
+      <ConfirmSheet
+        visible={dutyAlertOpen}
+        mode="dark"
+        tone="danger"
+        hideCancel
+        title={t.rtDutySaveFailedTitle}
+        body={t.rtDutySaveFailedBody}
+        confirmLabel={t.retryBtn}
+        closeLabel={t.cancelBtn}
+        onConfirm={() => setDutyAlertOpen(false)}
+        onCancel={() => setDutyAlertOpen(false)}
       />
     </SafeAreaView>
   );
@@ -604,6 +605,8 @@ export const RiderTasksScreen: React.FC<{
     <RiderTasksView
       t={t}
       riderPosition={riderPosition}
+      actionError={feed.actionError}
+      onClearActionError={feed.clearActionError}
       initialState={
         feed.loading
           ? 'loading'
@@ -634,12 +637,8 @@ export const RiderTasksScreen: React.FC<{
       onDeclineOffer={async (id) => {
         await feed.declineOffer(id);
       }}
-      onConfirmPickup={async (id) => {
-        await feed.confirmPickup(id);
-      }}
-      onRefresh={async () => {
-        await feed.reload();
-      }}
+      onConfirmPickup={(id) => feed.confirmPickup(id).then(() => undefined)}
+      onRefresh={feed.reload}
     />
   );
 };

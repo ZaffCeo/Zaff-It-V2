@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -8,13 +8,13 @@ import { Text } from '@/components/LocalizedText';
 import {
   BRAND_FAMILY,
   BRAND_COLORS,
-  CARD,
   RADII,
   RADIUS_ROLE,
   SPACING,
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { CARD_EDGE_TOKENS, CARD_SHADOW } from '@zaff-it/shared/warm';
 import { SectionHead } from '@/features/home/components/SectionHead';
 import { formatPaise, useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
@@ -186,13 +186,16 @@ const styles = StyleSheet.create({
     backgroundColor: SURFACE_CREAM.surface1,
     borderRadius: RADIUS_ROLE.card,
     borderWidth: 1,
-    borderColor: SURFACE_CREAM.border,
+    borderColor: SURFACE_CREAM.borderStrong,
     padding: SPACING.sm,
-    ...CARD.flat.layers.ambient,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   cardPressed: {
-    opacity: 0.92,
-    transform: [{ scale: 0.985 }],
+    opacity: 0.94,
+    transform: [{ scale: 0.975 }],
   },
   art: {
     height: 64,

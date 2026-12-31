@@ -7,7 +7,7 @@
  * drift from the validation the hook enforces.
  */
 import React from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -81,91 +81,99 @@ export const SupportTicketModal: React.FC<SupportTicketModalProps> = ({ state })
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
           >
-            <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-              {t.stIssueCategory}
-            </Text>
-            <View style={styles.chipWrap}>
-              {TICKET_CATEGORIES.map((cat) => {
-                const selected = supportTicket.category === cat.id;
-                return (
-                  <Pressable
-                    key={cat.id}
-                    onPress={() => supportTicket.setCategory(cat.id)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: selected }}
-                    accessibilityLabel={t[cat.labelKey]}
-                    style={[
-                      styles.catChip,
-                      {
-                        backgroundColor: selected ? BRAND_COLORS.goldenYellow : surface.surface2,
-                        borderColor: selected ? BRAND_COLORS.goldenYellowPressed : surface.border,
-                      },
-                    ]}
-                  >
-                    <Text
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
+              <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
+                {t.stIssueCategory}
+              </Text>
+              <View style={styles.chipWrap}>
+                {TICKET_CATEGORIES.map((cat) => {
+                  const selected = supportTicket.category === cat.id;
+                  return (
+                    <Pressable
+                      key={cat.id}
+                      onPress={() => supportTicket.setCategory(cat.id)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: selected }}
+                      accessibilityLabel={t[cat.labelKey]}
                       style={[
-                        styles.catChipText,
+                        styles.catChip,
                         {
-                          color: selected ? BRAND_COLORS.charcoalBlack : surface.textPrimary,
+                          backgroundColor: selected ? BRAND_COLORS.goldenYellow : surface.surface2,
+                          borderColor: selected ? BRAND_COLORS.goldenYellowPressed : surface.border,
                         },
                       ]}
                     >
-                      {t[cat.labelKey]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                      <Text
+                        style={[
+                          styles.catChipText,
+                          {
+                            color: selected ? BRAND_COLORS.charcoalBlack : surface.textPrimary,
+                          },
+                        ]}
+                      >
+                        {t[cat.labelKey]}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <TextInput
+                value={supportTicket.subject}
+                onChangeText={supportTicket.setSubject}
+                placeholder={t.stSubjectPlaceholder}
+                placeholderTextColor={surface.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                  },
+                ]}
+              />
+              <TextInput
+                value={supportTicket.description}
+                onChangeText={supportTicket.setDescription}
+                placeholder={t.stDescribePlaceholder}
+                placeholderTextColor={surface.textMuted}
+                multiline
+                numberOfLines={4}
+                textAlignVertical="top"
+                style={[
+                  styles.textArea,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                  },
+                ]}
+              />
             </View>
 
-            <TextInput
-              value={supportTicket.subject}
-              onChangeText={supportTicket.setSubject}
-              placeholder={t.stSubjectPlaceholder}
-              placeholderTextColor={surface.textMuted}
-              style={[
-                styles.input,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: surface.border,
-                  color: surface.textPrimary,
-                },
-              ]}
+            <PrimaryButton
+              label={t.stSubmit}
+              onPress={supportTicket.submit}
+              loading={supportTicket.submitting}
+              variant="success"
+              icon="send-outline"
+              mode="light"
             />
-            <TextInput
-              value={supportTicket.description}
-              onChangeText={supportTicket.setDescription}
-              placeholder={t.stDescribePlaceholder}
-              placeholderTextColor={surface.textMuted}
-              multiline
-              numberOfLines={4}
-              textAlignVertical="top"
-              style={[
-                styles.textArea,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: surface.border,
-                  color: surface.textPrimary,
-                },
-              ]}
-            />
-          </View>
-
-          <PrimaryButton
-            label={t.stSubmit}
-            onPress={supportTicket.submit}
-            loading={supportTicket.submitting}
-            variant="success"
-            icon="send-outline"
-            mode="light"
-          />
-        </ScrollView>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

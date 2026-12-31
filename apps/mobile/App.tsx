@@ -21,7 +21,7 @@
  * The seller and rider roots are typechecked as roots of their own (`tsc` on
  * their entry files), so a full app can never be unchecked.
  */
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 import Constants from 'expo-constants';
@@ -74,13 +74,21 @@ track('app_open', {
  */
 installAnalyticsRelay(Constants?.expoConfig?.version ?? null);
 import { AppLockGate } from './src/core/security/AppLockGate';
-import { NavigationContainer } from '@react-navigation/native';
+import {
+  CommonActions,
+  createNavigationContainerRef,
+  NavigationContainer,
+} from '@react-navigation/native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { APP_VARIANT, VARIANT_LABEL } from '@/core/config/variant';
 import AppRoot from 'variant-root';
 import { CUSTOMER_LINKING } from '@/core/navigation/deepLinks';
+import {
+  subscribePushResponses,
+  type PushNavigationTarget,
+} from '@/integrations/notifications/push';
 import { supabase } from '@/core/api/supabase';
 import { useAppStore, type UserRole } from '@/store/useAppStore';
 import { useIndicFonts } from '@/i18n/fonts';
@@ -126,7 +134,37 @@ export default function App(): React.JSX.Element {
   }, []);
 
   const colorScheme = useAppStore((s) => s.colorScheme);
+  const hasCompletedOnboarding = useAppStore((s) => s.hasCompletedOnboarding);
   const setSession = useAppStore((s) => s.setSession);
+  const [navigationRef] = useState(() =>
+    createNavigationContainerRef<Record<string, object | undefined>>(),
+  );
+  const pendingPushTargetRef = useRef<PushNavigationTarget | null>(null);
+
+  const dispatchPushTarget = (target: PushNavigationTarget) => {
+    if (navigationRef.isReady() && useAppStore.getState().hasCompletedOnboarding) {
+      navigationRef.dispatch(CommonActions.navigate(target.name, target.params));
+    } else {
+      pendingPushTargetRef.current = target;
+    }
+  };
+
+  useEffect(() => {
+    if (APP_VARIANT !== 'customer') return;
+    return subscribePushResponses((target) => {
+      dispatchPushTarget(target);
+    });
+    // navigationRef is stable across renders
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!hasCompletedOnboarding || !pendingPushTargetRef.current) return;
+    if (!navigationRef.isReady()) return;
+    const target = pendingPushTargetRef.current;
+    pendingPushTargetRef.current = null;
+    navigationRef.dispatch(CommonActions.navigate(target.name, target.params));
+  }, [hasCompletedOnboarding, navigationRef]);
 
   /*
    * Which personas this person may use, straight from `public.my_roles()`.
@@ -203,7 +241,17 @@ export default function App(): React.JSX.Element {
         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
         <View style={isWeb ? styles.webFrame : styles.root}>
           <ErrorBoundary>
-            <NavigationContainer linking={linking}>
+            <NavigationContainer
+              ref={navigationRef}
+              linking={linking}
+              onReady={() => {
+                const pending = pendingPushTargetRef.current;
+                if (pending && useAppStore.getState().hasCompletedOnboarding) {
+                  pendingPushTargetRef.current = null;
+                  navigationRef.dispatch(CommonActions.navigate(pending.name, pending.params));
+                }
+              }}
+            >
               {/*
                * Exactly one root is in this build. `variant-root` is resolved by
                * Metro to `src/variants/<APP_VARIANT>/index.ts`, so a customer APK

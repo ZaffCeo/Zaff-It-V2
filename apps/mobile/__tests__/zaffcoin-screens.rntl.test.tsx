@@ -25,6 +25,29 @@ import { CampaignComposer } from '@/features/zaffcoin/components/CampaignCompose
 import { AdminCoinVaultScreen } from '@/screens/admin/AdminCoinVaultScreen';
 import { SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
+// AdminCoinVaultScreen imports from `@/shared/ui` (which re-exports PremiumKit / Reanimated);
+// Reanimated's package mock pulls native worklets in Node unless stubbed like infinity-slider.
+jest.mock('react-native-reanimated', () => {
+  const { Text, View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: { View, Text, ScrollView: View, Image: View },
+    Extrapolation: { CLAMP: 'clamp', EXTEND: 'extend', IDENTITY: 'identity' },
+    interpolate: (value: number) => value,
+    interpolateColor: (value: number) => `rgba(0,0,0,${String(value)})`,
+    runOnJS: (fn: () => void) => fn,
+    useAnimatedStyle: (factory: () => object) => factory(),
+    useSharedValue: (initial: unknown) => ({ value: initial }),
+    withSpring: (to: unknown) => to,
+    withTiming: (to: unknown) => to,
+  };
+});
+
+jest.mock(
+  'react-native-safe-area-context',
+  () => jest.requireActual('react-native-safe-area-context/jest/mock').default,
+);
+
 /*
  * The styles that moved out of walletStyles.ts and into CoinHeroCard. If a key
  * did not survive the move, React Native throws on the undefined style object at

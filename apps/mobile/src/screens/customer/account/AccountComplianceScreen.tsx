@@ -13,7 +13,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
-import { ScreenShell } from '@/shared/ui';
+import { ConfirmSheet, ScreenShell } from '@/shared/ui';
+import { FLAGS } from '@/core/flags/flagNames';
+import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 
 import { styles } from './styles';
 import { AccountHeader } from './AccountHeader';
@@ -31,8 +33,10 @@ import { usePasskeys } from '@/features/customer/hooks/usePasskeys';
 import { useProfileName } from '@/features/customer/hooks/useProfileName';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation, LANGUAGE_LABELS } from '@/i18n';
-import { isSupabaseConfigured, supabase, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
+import { getPolicyCopy } from '@/i18n/policyCopy';
+import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { registerPushToken, unregisterPushToken } from '@/integrations/notifications/push';
+import { useAccountDeletion } from '@/shared/hooks/useAccountDeletion';
 import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
@@ -62,16 +66,17 @@ export const AccountComplianceScreen: React.FC = () => {
   const setActivePersona = useAppStore((s) => s.setActivePersona);
   const signOutReset = useAppStore((s) => s.signOutReset);
   const t = getTranslation(language);
+  const pCopy = getPolicyCopy(language);
   const mode: ChromeMode = 'light'; // W29: customer surfaces = light-cream
   const surface = SURFACE_CREAM;
+  const flags = useFeatureFlags();
+  const zaffyEnabled = flags.isEnabled(FLAGS.zaffyChat);
 
   const [legalModal, setLegalModal] = useState<LegalDoc | null>(null);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
   const [partnerSheetOpen, setPartnerSheetOpen] = useState(false);
 
-  const [deleting, setDeleting] = useState(false);
-  const [deleteDone, setDeleteDone] = useState(false);
+  const deletion = useAccountDeletion();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [myMerchantName, setMyMerchantName] = useState<string | null>(null);
@@ -114,6 +119,9 @@ export const AccountComplianceScreen: React.FC = () => {
   const passkeyDeletingId = passkeysHook.deletingId;
   const handleRegisterPasskey = passkeysHook.register;
   const handleDeletePasskey = passkeysHook.remove;
+  const pendingPasskeyDeleteId = passkeysHook.pendingDeleteId;
+  const cancelDeletePasskey = passkeysHook.cancelRemove;
+  const confirmDeletePasskey = passkeysHook.confirmRemove;
 
   const loadProfileData = useCallback(async () => {
     if (!isSupabaseConfigured()) return;
@@ -235,55 +243,17 @@ export const AccountComplianceScreen: React.FC = () => {
 
   const handleLanguageChange = useLanguagePreference().change;
 
-  const handleDeleteAccount = async () => {
-    setErrorMsg(null);
-    if (!isSupabaseConfigured()) {
-      setDeleteDone(true);
-      setDeleteModalOpen(false);
-      return;
-    }
-
-    setDeleting(true);
-    try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const token = sessionData.session?.access_token ?? '';
-      const response = await fetch(`${SUPABASE_FUNCTIONS_URL}/auth-delete-account`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      if (!response.ok) {
-        setErrorMsg(t.errorGeneric);
-        return;
-      }
-      setDeleteDone(true);
-      setDeleteModalOpen(false);
-    } catch {
-      setErrorMsg(t.errorGeneric);
-    } finally {
-      setDeleting(false);
-    }
-  };
-
   // CR fix: which operation the visible error belongs to ('profile' default).
   // Ref (not state/let) — survives the re-render the error triggers.
   const failedOpRef = useRef<'profile' | 'signout'>('profile');
 
   const handleSignOut = async () => {
     if (isSupabaseConfigured()) {
-      // Push token unlink happens while the session is still alive (RLS) —
-      // best-effort, never blocks sign-out itself.
       await unregisterPushToken().catch(() => null);
       const { error } = await supabase.auth.signOut();
-      // CR fix: if server sign-out fails (network), the refresh token is still
-      // valid — wiping local state would silently re-hydrate a half-signed-out
-      // device. Keep session + basket and surface the error instead.
       if (error) {
         failedOpRef.current = 'signout';
-        setErrorMsg('Sign out failed. Check your network and try again.');
-        // session is retained — restore push registration for it (CR r1)
+        setErrorMsg(pCopy.signOutNetworkError);
         registerPushToken().catch(() => null);
         return;
       }
@@ -315,14 +285,12 @@ export const AccountComplianceScreen: React.FC = () => {
         onScroll={onScrollChrome}
         scrollEventThrottle={16}
       >
-        {errorMsg !== null ? (
+        {errorMsg !== null || deletion.errorMsg !== null ? (
           <ErrorRetryBanner
-            message={errorMsg}
+            message={deletion.errorMsg ?? errorMsg ?? t.errorGeneric}
             retryLabel={t.retryBtn}
             onRetry={() => {
               setErrorMsg(null);
-              // CR fix: retry the operation that FAILED — a failed sign-out
-              // must re-attempt sign-out, not the profile loader.
               if (failedOpRef.current === 'signout') {
                 void handleSignOut();
               } else {
@@ -333,7 +301,7 @@ export const AccountComplianceScreen: React.FC = () => {
           />
         ) : null}
 
-        {deleteDone ? (
+        {deletion.deleteDone ? (
           <View style={[styles.successBanner, { backgroundColor: STATUS_COLORS.successBgLight }]}>
             <Text style={[styles.successBannerText, { color: STATUS_COLORS.successTextLight }]}>
               {t.deleteAccountSuccess}
@@ -417,16 +385,19 @@ export const AccountComplianceScreen: React.FC = () => {
             subtitle={t.accAddressSub}
             tint={BRAND_COLORS.goldenYellow}
             onPress={() => navigation.navigate('AddressBook')}
+            last={!zaffyEnabled}
           />
-          <LinkRow
-            mode={mode}
-            icon="chatbubble-ellipses-outline"
-            title={t.accHelpTitle}
-            subtitle={t.accHelpSub}
-            tint={BRAND_COLORS.goldenYellow}
-            onPress={() => navigation.navigate('ZaffyChat')}
-            last
-          />
+          {zaffyEnabled ? (
+            <LinkRow
+              mode={mode}
+              icon="chatbubble-ellipses-outline"
+              title={t.accHelpTitle}
+              subtitle={t.accHelpSub}
+              tint={BRAND_COLORS.goldenYellow}
+              onPress={() => navigation.navigate('ZaffyChat')}
+              last
+            />
+          ) : null}
         </SectionCard>
 
         {/* ── Account & essentials ─────────────────────────────────── */}
@@ -435,13 +406,6 @@ export const AccountComplianceScreen: React.FC = () => {
             {t.accGroupAccount.toUpperCase()}
           </Text>
 
-          {/*
-            ZaffID as one row, not a card (round 43). It used to be ~150px of
-            brand chip + explainer + status pill, fifth from the top, for a
-            product nobody can claim yet. The honesty rules are unchanged and
-            still pinned by zaffid-coming-soon.test.ts: a real ID shows as the
-            ID, no claim CTA, no placeholder.
-          */}
           <ZaffIdRow
             zaffPublicId={zaffPublicId}
             zaffStatus={zaffStatus}
@@ -452,13 +416,6 @@ export const AccountComplianceScreen: React.FC = () => {
             }
           />
 
-          {/*
-            Round 43 — passkeys in guest mode were three lines of noise ("Add a
-            passkey for faster sign-in", "No passkeys registered yet.", and a
-            register handler that could only fail: `usePasskeys.register` returns
-            early when userId is null). A guest gets one row that goes where the
-            action actually is.
-          */}
           {isGuest ? (
             <LinkRow
               mode={mode}
@@ -697,12 +654,12 @@ export const AccountComplianceScreen: React.FC = () => {
               <PrimaryButton
                 label={t.deleteAccountTitle}
                 variant="danger"
-                onPress={() => setDeleteModalOpen(true)}
+                onPress={deletion.openModal}
                 mode="light"
                 icon="trash-outline"
               />
               <Text style={[styles.deleteFoot, { color: surface.textMuted }]}>
-                Deletion is immediate — wallet coins and your ZaffID are removed as well
+                {pCopy.deleteAccountDoneBody}
               </Text>
             </View>
           )}
@@ -744,10 +701,11 @@ export const AccountComplianceScreen: React.FC = () => {
         }}
       />
       <DeleteAccountModal
-        visible={deleteModalOpen}
-        deleting={deleting}
-        onCancel={() => setDeleteModalOpen(false)}
-        onConfirm={() => void handleDeleteAccount()}
+        visible={deletion.modalOpen}
+        deleting={deletion.deleting}
+        errorMsg={deletion.errorMsg}
+        onCancel={deletion.closeModal}
+        onConfirm={() => void deletion.confirmDelete()}
         labels={{
           deleteAccountTitle: t.deleteAccountTitle,
           cancelBtn: t.cancelBtn,
@@ -756,6 +714,19 @@ export const AccountComplianceScreen: React.FC = () => {
           a11yCancel: t.a11yCancelDeleteAccount,
           a11yConfirm: t.a11yConfirmDeleteAccount,
         }}
+      />
+      <ConfirmSheet
+        visible={pendingPasskeyDeleteId !== null}
+        mode={mode}
+        tone="danger"
+        title={t.accPasskeyRemoveTitle}
+        body={t.accPasskeyRemoveBody}
+        confirmLabel={t.accPasskeyRemoveBtn}
+        cancelLabel={t.cancelBtn}
+        closeLabel={t.a11yCloseSheet}
+        loading={passkeyDeletingId !== null}
+        onConfirm={() => void confirmDeletePasskey()}
+        onCancel={cancelDeletePasskey}
       />
       <PartnerOnboardingSheet
         visible={partnerSheetOpen}

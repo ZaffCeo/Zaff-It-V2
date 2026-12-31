@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { CARD_SHADOW } from '@zaff-it/shared/warm';
 
 export const shoppingListStyles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: SURFACE_CREAM.background },
@@ -11,7 +12,16 @@ export const shoppingListStyles = StyleSheet.create({
     paddingVertical: SPACING.md,
   },
   headerTitle: { ...TYPOGRAPHY.titleMd, color: BRAND_COLORS.charcoalBlack, flex: 1 },
+  backButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: -8,
+  },
   clearButton: {
+    minHeight: 44,
+    justifyContent: 'center',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderRadius: RADII.full,
@@ -58,6 +68,7 @@ export const shoppingListStyles = StyleSheet.create({
     backgroundColor: SURFACE_CREAM.surface1,
     borderWidth: 1,
     borderColor: SURFACE_CREAM.border,
+    ...CARD_SHADOW,
   },
   check: {
     width: 28,
@@ -74,21 +85,34 @@ export const shoppingListStyles = StyleSheet.create({
   },
   rowBody: { flex: 1 },
   rowName: { ...TYPOGRAPHY.bodyMd, color: BRAND_COLORS.charcoalBlack },
-  rowNameDone: { color: SURFACE_CREAM.borderStrong, textDecorationLine: 'line-through' },
-  rowQty: { ...TYPOGRAPHY.captionMin, color: SURFACE_CREAM.borderStrong },
-  deleteButton: { padding: SPACING.sm },
+  rowNameDone: { color: SURFACE_CREAM.textMuted, textDecorationLine: 'line-through' },
+  rowQty: {
+    ...TYPOGRAPHY.captionMin,
+    color: SURFACE_CREAM.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
+  deleteButton: {
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   footer: {
     paddingHorizontal: SPACING.lg,
     paddingBottom: SPACING.xl,
     gap: SPACING.sm,
   },
-  count: { ...TYPOGRAPHY.captionMin, color: SURFACE_CREAM.borderStrong },
+  count: {
+    ...TYPOGRAPHY.captionMin,
+    color: SURFACE_CREAM.textMuted,
+    fontVariant: ['tabular-nums'],
+  },
   cartButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.xs,
-    minHeight: 44,
+    minHeight: 48,
     paddingHorizontal: SPACING.lg,
     borderRadius: RADII.lg,
     backgroundColor: BRAND_COLORS.goldenYellow,

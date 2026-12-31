@@ -5,7 +5,7 @@
  * reads component state, so this is a pure move: the only way it can change
  * behaviour is if a token changes, which is the point of keeping it separate.
  */
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 
 import {
   BRAND_COLORS,
@@ -16,6 +16,7 @@ import {
   TOUCH_TARGETS,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { CARD_EDGE_TOKENS, CARD_SHADOW, TABULAR } from '@zaff-it/shared/warm';
 
 export const styles = StyleSheet.create({
   safe: {
@@ -107,7 +108,12 @@ export const styles = StyleSheet.create({
     padding: SPACING.lg,
     borderRadius: RADIUS_ROLE.card,
     gap: SPACING.sm,
-    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
+    borderWidth: 1,
+    borderColor: CARD_EDGE_TOKENS.border,
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   orderTopRow: {
     flexDirection: 'row',
@@ -240,7 +246,7 @@ export const styles = StyleSheet.create({
     gap: 8,
   },
   billUnit: { fontSize: 11, marginTop: 1 },
-  billCellNum: { fontSize: 12, width: 62, textAlign: 'right' },
+  billCellNum: { fontSize: 12, width: 62, textAlign: 'right', ...TABULAR },
   billGrandRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -262,6 +268,7 @@ export const styles = StyleSheet.create({
   invoiceVal: {
     fontSize: TYPOGRAPHY.bodyMd.fontSize,
     fontWeight: '700',
+    ...TABULAR,
   },
   grandLabel: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,
@@ -270,6 +277,7 @@ export const styles = StyleSheet.create({
   grandVal: {
     fontSize: TYPOGRAPHY.headlineMd.fontSize,
     fontWeight: '800',
+    ...TABULAR,
   },
   sectionLabel: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,

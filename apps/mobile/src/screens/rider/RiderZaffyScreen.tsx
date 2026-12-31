@@ -22,10 +22,10 @@ import {
   View,
 } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { BRAND_COLORS, BRAND_FAMILY } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, BRAND_FAMILY, SPACING, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import type { RiderStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
@@ -45,6 +45,7 @@ function uid(): string {
 }
 
 export const RiderZaffyScreen: React.FC<Props> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);
   /* Marwari has no server locale; it reads Hindi (same script). */
@@ -127,7 +128,6 @@ export const RiderZaffyScreen: React.FC<Props> = ({ navigation }) => {
       >
         <View style={styles.header}>
           <Pressable
-            hitSlop={4}
             onPress={() => navigation.goBack()}
             style={styles.headerBtn}
             accessibilityRole="button"
@@ -169,12 +169,12 @@ export const RiderZaffyScreen: React.FC<Props> = ({ navigation }) => {
           }
         />
 
-        <View style={styles.inputBar}>
+        <View style={[styles.inputBar, { paddingBottom: Math.max(SPACING.sm, insets.bottom) }]}>
           <TextInput
             value={input}
             onChangeText={setInput}
             placeholder={t.rzPlaceholder}
-            placeholderTextColor="rgba(255,255,255,0.45)"
+            placeholderTextColor={SURFACE_DARK.textMuted}
             style={styles.input}
             multiline
             maxLength={500}

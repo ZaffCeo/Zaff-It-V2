@@ -1,5 +1,12 @@
-import React, { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  BackHandler,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { Image } from 'expo-image';
 import Animated, {
   useAnimatedStyle,
@@ -8,65 +15,183 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useWindowDimensions } from 'react-native';
-import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
-import { RADII } from '@zaff-it/shared/tokens';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { formatPaise } from '@zaff-it/shared/money';
+import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import { Text, TextInput } from '@/components/LocalizedText';
+import { PressableScale } from '@/shared/ui';
+import { ZaffyMark } from '@/features/search/components/ZaffyMark';
+import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
+import { getTranslation } from '@/i18n';
+import { translateTemplate } from '@/i18n/phrases';
+import { useAppStore } from '@/store/useAppStore';
 import { ZAFF_HUB_COLORS as C } from './ZaffHubTheme';
+import { zaffHubStyles as styles } from './ZaffHubStyles';
+import {
+  ZAFF_HUB_INVITE_REWARD_PAISE,
+  ZAFF_HUB_QUICK_CHIPS,
+  ZAFF_HUB_SERVICES,
+  type ZaffHubDestination,
+  type ZaffHubTileTone,
+} from './zaffHubData';
 
 const LOGO = require('../../../assets/brand/zaff-infinity-mark.png');
+const EXIT_MS = 190;
+const REDUCED_EXIT_MS = 120;
 
 export interface ZaffHubSheetProps {
   visible: boolean;
   onClose: () => void;
   onOpenPartner?: () => void;
+  onNavigate?: (destination: ZaffHubDestination) => void;
+}
+
+function tileIconContainerStyle(tone: ZaffHubTileTone) {
+  if (tone === 'mint') return styles.gridIconMint;
+  if (tone === 'amber') return styles.gridIconAmber;
+  if (tone === 'gold') return styles.gridIconGold;
+  return undefined;
+}
+
+function tileIconColor(tone: ZaffHubTileTone): string {
+  if (tone === 'mint') return SURFACE_CREAM.greenChipText;
+  if (tone === 'amber') return SURFACE_CREAM.amberChipText;
+  return C.gridTitle;
 }
 
 export function ZaffHubSheet({
   visible,
   onClose,
   onOpenPartner,
+  onNavigate,
 }: ZaffHubSheetProps): React.ReactElement | null {
+  const language = useAppStore((s) => s.language);
+  const t = getTranslation(language);
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   const reduced = usePrefersReducedMotion();
-  const sheetHeight = Math.min(screenHeight * 0.75, 640);
-  const translateY = useSharedValue(screenHeight);
-  const backdrop = useSharedValue(0);
+
+  const [rendered, setRendered] = useState(visible);
+  const [askQuery, setAskQuery] = useState('');
+  const unmountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const sheetHeight = Math.min(Math.max(screenHeight * 0.78, 460), 660);
+  const translateY = useSharedValue(visible ? 0 : screenHeight);
+  const backdrop = useSharedValue(visible ? 0.44 : 0);
 
   useEffect(() => {
-    if (visible) {
-      backdrop.value = withTiming(0.42, { duration: 180 });
-      translateY.value = reduced
-        ? withTiming(0, { duration: 120 })
-        : withSpring(0, { damping: 20, stiffness: 220, mass: 0.9 });
-    } else {
-      backdrop.value = withTiming(0, { duration: 180 });
-      translateY.value = reduced
-        ? withTiming(screenHeight, { duration: 120 })
-        : withSpring(screenHeight, { damping: 20, stiffness: 220, mass: 0.9 });
+    if (unmountTimerRef.current) {
+      clearTimeout(unmountTimerRef.current);
+      unmountTimerRef.current = null;
     }
-  }, [visible, reduced, screenHeight, backdrop, translateY]);
+
+    if (visible) {
+      setRendered(true);
+      backdrop.value = withTiming(0.44, { duration: reduced ? REDUCED_EXIT_MS : 180 });
+      translateY.value = reduced
+        ? withTiming(0, { duration: REDUCED_EXIT_MS })
+        : withSpring(0, { damping: 22, stiffness: 240, mass: 0.9 });
+      return;
+    }
+
+    if (!rendered) return;
+
+    const exitDuration = reduced ? REDUCED_EXIT_MS : EXIT_MS;
+    backdrop.value = withTiming(0, { duration: exitDuration });
+    translateY.value = withTiming(screenHeight, { duration: exitDuration });
+    unmountTimerRef.current = setTimeout(() => {
+      setRendered(false);
+    }, exitDuration);
+
+    return () => {
+      if (unmountTimerRef.current) {
+        clearTimeout(unmountTimerRef.current);
+        unmountTimerRef.current = null;
+      }
+    };
+  }, [visible, rendered, reduced, screenHeight, backdrop, translateY]);
+
+  useEffect(() => {
+    if (!visible) setAskQuery('');
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible, onClose]);
+
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [visible, onClose]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
 
-  if (!visible) return null;
+  if (!rendered) return null;
+
+  const rewardAmount = formatPaise(ZAFF_HUB_INVITE_REWARD_PAISE, { trimZeros: true });
+  const inviteTitle = translateTemplate(t.zaffHubInviteTitle, language, { amount: rewardAmount });
+  const inviteSub = translateTemplate(t.zaffHubInviteSub, language, { amount: rewardAmount });
+
+  const handleDestination = (dest: ZaffHubDestination) => {
+    if (dest.kind === 'partner') {
+      if (onOpenPartner) {
+        onOpenPartner();
+      } else {
+        onClose();
+        onNavigate?.(dest);
+      }
+      return;
+    }
+    onClose();
+    onNavigate?.(dest);
+  };
+
+  const openZaffy = () =>
+    handleDestination({
+      kind: 'route',
+      route: 'ZaffyChat',
+      params: { fromScreen: 'home' },
+    });
+
+  const submitAsk = () => {
+    const query = askQuery.trim();
+    setAskQuery('');
+    handleDestination({
+      kind: 'route',
+      route: 'ZaffyChat',
+      params: query ? { initialQuery: query, fromScreen: 'home' } : { fromScreen: 'home' },
+    });
+  };
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    <View style={StyleSheetAbs.fill} pointerEvents={visible ? 'box-none' : 'none'}>
       <Animated.View style={[styles.backdrop, backdropStyle]}>
         <Pressable
-          style={StyleSheet.absoluteFill}
+          style={StyleSheetAbs.fill}
           onPress={onClose}
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t.zaffHubCloseA11y}
         />
       </Animated.View>
+
       <Animated.View
+        testID="zaff-hub-sheet"
+        accessibilityViewIsModal
         style={[
           styles.sheet,
-          { height: sheetHeight, paddingBottom: insets.bottom + 8 },
+          { height: sheetHeight, paddingBottom: Math.max(insets.bottom, 12) + 8 },
           sheetStyle,
         ]}
       >
@@ -76,293 +201,199 @@ export function ZaffHubSheet({
           bounces={false}
           contentContainerStyle={styles.scrollContent}
         >
-          {/* Section A */}
+          {/* Section A: Header */}
           <View style={styles.headerRow}>
             <View style={styles.headerLeft}>
-              <Image source={LOGO} style={styles.logo} contentFit="contain" />
-              <View style={{ marginLeft: 10 }}>
-                <Text style={styles.hubTitle}>Zaff Hub</Text>
-                <Text style={styles.hubSub}>Makrana</Text>
-              </View>
-            </View>
-            <Pressable
-              onPress={onClose}
-              hitSlop={8}
-              style={styles.closeBtn}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-            >
-              <Text style={styles.closeIcon}>×</Text>
-            </Pressable>
-          </View>
-
-          {/* Section B */}
-          <View style={styles.askCard}>
-            <View style={styles.askRight}>
-              <Text style={styles.eyebrow}>ASK ZAFFY</Text>
-              <View style={styles.inputBar}>
-                <Text style={styles.placeholder}>Bolo ya likho: 2 kg aloo, doodh...</Text>
-                <Ionicons
-                  name="pulse-outline"
-                  size={16}
-                  color={C.headerSub}
-                  style={styles.waveIcon}
+              <View style={styles.logoBadge}>
+                <Image
+                  source={LOGO}
+                  style={styles.logo}
+                  contentFit="contain"
+                  accessibilityIgnoresInvertColors
+                  accessible={false}
                 />
-                <View style={styles.micBtn}>
-                  <Ionicons name="mic" size={14} color={C.backdrop} />
-                </View>
               </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.chipsRow}
+              <View style={styles.headerTitleCol}>
+                <Text style={styles.hubTitle} numberOfLines={1}>
+                  {t.zaffHubTitle}
+                </Text>
+                <Text style={styles.hubSub} numberOfLines={1}>
+                  {t.zaffHubCity}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.headerActions}>
+              <PressableScale
+                testID="zaff-hub-account"
+                onPress={() => handleDestination({ kind: 'account' })}
+                containerStyle={styles.accountChip}
+                accessibilityRole="button"
+                accessibilityLabel={t.zaffHubAccountChipA11y}
               >
-                {(
-                  [
-                    ['print-outline', 'Xerox / Print'],
-                    ['flash-outline', 'Electrician'],
-                    ['construct-outline', 'Plumber'],
-                    ['cafe-outline', '+ 1L Milk'],
-                    ['snow-outline', 'AC Rep'],
-                    ['medical-outline', 'Medicine'],
-                    ['water-outline', 'Water Can'],
-                    ['flame-outline', 'Gas / Key'],
-                  ] as Array<[keyof typeof Ionicons.glyphMap, string]>
-                ).map(([icon, c], i) => (
-                  <View key={c} style={[styles.chip, i === 0 && styles.chipHighlight]}>
-                    <Ionicons name={icon} size={13} color={C.backdrop} />
-                    <Text style={styles.chipText}>{c}</Text>
-                  </View>
-                ))}
-              </ScrollView>
+                <Ionicons name="person-circle-outline" size={18} color={C.headerTitle} />
+                <Text style={styles.accountChipText}>{t.zaffHubAccountChip}</Text>
+              </PressableScale>
+              <Pressable
+                testID="zaff-hub-close"
+                onPress={onClose}
+                style={styles.closeBtn}
+                accessibilityRole="button"
+                accessibilityLabel={t.zaffHubCloseA11y}
+              >
+                <Ionicons name="close" size={20} color={C.closeIcon} />
+              </Pressable>
             </View>
           </View>
 
-          {/* Section C */}
-          <View style={styles.grid}>
-            {(
-              [
-                ['cart-outline', 'Grocery', '25–30 min'],
-                ['restaurant-outline', 'Food', 'Hot local'],
-                ['bicycle-outline', 'Zaff Move', 'Parcel & drop'],
-                ['construct-outline', 'Services', 'Home repair'],
-                ['refresh-outline', 'ReUse', 'Buy & sell'],
-                ['home-outline', 'Property', 'Plots & rent'],
-                ['sparkles-outline', 'ReSha', 'Modest wear'],
-                ['shirt-outline', 'ZAFF & CO.', 'Streetwear'],
-                ['people-outline', 'Partner', '100% kamai'],
-              ] as Array<[keyof typeof Ionicons.glyphMap, string, string]>
-            ).map(([icon, t, s]) => {
-              const isPartner = t === 'Partner';
-              const card = (
-                <View style={styles.gridCard}>
-                  <View style={styles.gridIcon}>
-                    <Ionicons name={icon} size={18} color={C.backdrop} />
-                  </View>
-                  <Text
-                    style={styles.gridTitle}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.85}
-                  >
-                    {t}
-                  </Text>
-                  <Text style={styles.gridSub} numberOfLines={1}>
-                    {s}
-                  </Text>
-                </View>
-              );
-              if (isPartner) {
+          {/* Section B: Ask Zaffy AI + Quick-Ask Chips */}
+          <View style={styles.askCard}>
+            <View style={styles.askTopRow}>
+              <View style={styles.askBrandRow}>
+                <ZaffyMark size={16} color={C.eyebrow} />
+                <Text style={styles.eyebrow}>{t.zaffHubAskEyebrow}</Text>
+              </View>
+              <View style={styles.liveBadge}>
+                <View style={styles.liveDot} />
+                <Text style={styles.liveBadgeText}>{t.zaffHubAskLive}</Text>
+              </View>
+            </View>
+
+            <View testID="zaff-hub-ask-input" style={styles.inputBar}>
+              <TextInput
+                testID="zaff-hub-ask-field"
+                value={askQuery}
+                onChangeText={setAskQuery}
+                placeholder={t.zaffHubAskPlaceholder}
+                placeholderTextColor={C.placeholder}
+                style={styles.inputField}
+                returnKeyType="search"
+                onSubmitEditing={submitAsk}
+                accessibilityLabel={t.zaffHubAskA11y}
+                autoCorrect={false}
+              />
+              <Ionicons
+                name="pulse-outline"
+                size={16}
+                color={C.headerSub}
+                style={styles.waveIcon}
+              />
+              <PressableScale
+                testID="zaff-hub-ask-action"
+                onPress={askQuery.trim() ? submitAsk : openZaffy}
+                hitSlop={6}
+                containerStyle={styles.micBtn}
+                accessibilityRole="button"
+                accessibilityLabel={askQuery.trim() ? t.zaffyChatSendA11y : t.zaffHubAskA11y}
+              >
+                <Ionicons
+                  name={askQuery.trim() ? 'arrow-up' : 'mic'}
+                  size={15}
+                  color={BRAND_COLORS.charcoalBlack}
+                />
+              </PressableScale>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsRow}
+            >
+              {ZAFF_HUB_QUICK_CHIPS.map((chip) => {
+                const label = t[chip.labelKey];
                 return (
-                  <Pressable
-                    key={t}
-                    onPress={onOpenPartner}
-                    style={{ width: '31%' }}
+                  <PressableScale
+                    key={chip.id}
+                    testID={`zaff-hub-chip-${chip.id}`}
+                    onPress={() => handleDestination(chip.destination)}
+                    hitSlop={4}
+                    style={styles.chipWrap}
+                    containerStyle={
+                      chip.highlight ? [styles.chip, styles.chipHighlight] : styles.chip
+                    }
                     accessibilityRole="button"
-                    accessibilityLabel={t}
+                    accessibilityLabel={label}
                   >
-                    {card}
-                  </Pressable>
+                    <Ionicons name={chip.icon} size={14} color={C.chipText} />
+                    <Text style={styles.chipText}>{label}</Text>
+                  </PressableScale>
                 );
-              }
+              })}
+            </ScrollView>
+          </View>
+
+          {/* Section C: Services & Verticals Grid */}
+          <Text style={styles.sectionLabel}>{t.zaffHubServicesLabel}</Text>
+          <View style={styles.grid}>
+            {ZAFF_HUB_SERVICES.map((svc) => {
+              const title = t[svc.titleKey];
+              const sub = t[svc.subKey];
+              const isPartner = svc.tone === 'gold';
               return (
-                <View key={t} style={{ width: '31%' }}>
-                  {card}
-                </View>
+                <PressableScale
+                  key={svc.id}
+                  testID={`zaff-hub-service-${svc.id}`}
+                  onPress={() => handleDestination(svc.destination)}
+                  style={styles.gridItemWrap}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${title}, ${sub}`}
+                >
+                  <View style={[styles.gridCard, isPartner && styles.gridCardPartner]}>
+                    <View style={[styles.gridIcon, tileIconContainerStyle(svc.tone)]}>
+                      <Ionicons name={svc.icon} size={19} color={tileIconColor(svc.tone)} />
+                    </View>
+                    <Text
+                      style={styles.gridTitle}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.85}
+                    >
+                      {title}
+                    </Text>
+                    <Text style={styles.gridSub} numberOfLines={1}>
+                      {sub}
+                    </Text>
+                  </View>
+                </PressableScale>
               );
             })}
           </View>
 
-          {/* Section D */}
-          <View style={styles.referral}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-              <Ionicons name="gift-outline" size={22} color={C.micBg} />
-              <View style={{ marginLeft: 10 }}>
-                <Text style={styles.refTitle}>Invite & Earn ₹50</Text>
-                <Text style={styles.refSub}>Dost ko bhi ₹50 off · Pehle order pe</Text>
-              </View>
+          {/* Section D: Invite & Earn Banner */}
+          <PressableScale
+            testID="zaff-hub-invite"
+            onPress={() => handleDestination({ kind: 'route', route: 'Invite' })}
+            containerStyle={styles.referral}
+            accessibilityRole="button"
+            accessibilityLabel={`${inviteTitle}. ${inviteSub}`}
+          >
+            <View style={styles.referralIconCircle}>
+              <Ionicons name="gift-outline" size={20} color={C.gift} />
+            </View>
+            <View style={styles.referralCopy}>
+              <Text style={styles.refTitle} numberOfLines={1}>
+                {inviteTitle}
+              </Text>
+              <Text style={styles.refSub} numberOfLines={1}>
+                {inviteSub}
+              </Text>
             </View>
             <View style={styles.inviteBtn}>
-              <Text style={styles.inviteText}>Invite →</Text>
+              <Text style={styles.inviteText}>{t.zaffHubInviteCta}</Text>
+              <Ionicons name="arrow-forward" size={14} color={C.inviteText} />
             </View>
-          </View>
+          </PressableScale>
         </ScrollView>
       </Animated.View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: C.backdrop,
-  },
-  sheet: {
-    position: 'absolute',
+const StyleSheetAbs = {
+  fill: {
+    position: 'absolute' as const,
+    top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: C.sheet,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 16,
-    paddingTop: 10,
   },
-  scrollContent: {
-    paddingBottom: 16,
-  },
-  handle: {
-    width: 36,
-    height: 4,
-    borderRadius: RADII.full,
-    backgroundColor: C.handle,
-    alignSelf: 'center',
-    marginBottom: 12,
-  },
-  headerRow: {
-    height: 36,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  headerLeft: { flexDirection: 'row', alignItems: 'center' },
-  logo: { width: 34, height: 20 },
-  hubTitle: { fontSize: 19, fontWeight: '700', color: C.backdrop },
-  hubSub: { fontSize: 12, color: C.headerSub },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: C.closeBtnBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  closeIcon: { fontSize: 18, color: C.backdrop },
-  askCard: {
-    backgroundColor: C.askCardBg,
-    borderWidth: 1,
-    borderColor: C.askCardBorder,
-    borderRadius: 16,
-    padding: 12,
-    marginBottom: 14,
-    overflow: 'visible',
-  },
-  askRight: { flex: 1 },
-  eyebrow: {
-    fontSize: 11,
-    fontWeight: '600',
-    letterSpacing: 0.8,
-    color: C.eyebrow,
-    marginBottom: 6,
-  },
-  inputBar: {
-    height: 44,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: C.inputBorder,
-    backgroundColor: C.inputBg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-  },
-  placeholder: { flex: 1, fontSize: 13, color: C.headerSub },
-  waveIcon: { marginRight: 8 },
-  micBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: C.micBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipsRow: { flexDirection: 'row', gap: 8, marginTop: 10, paddingRight: 16 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 16,
-    backgroundColor: C.inputBg,
-    borderWidth: 1,
-    borderColor: C.chipBorder,
-  },
-  chipHighlight: {
-    backgroundColor: C.chipHighlightBg,
-    borderColor: C.micBg,
-  },
-  chipText: { fontSize: 12, color: C.backdrop, fontWeight: '600' },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 14,
-  },
-  gridCard: {
-    width: '100%',
-    height: 78,
-    borderRadius: 16,
-    backgroundColor: C.inputBg,
-    borderWidth: 1,
-    borderColor: C.chipBorder,
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    paddingVertical: 6,
-    gap: 4,
-  },
-  gridIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 12,
-    backgroundColor: C.gridIconBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  gridTitle: { fontSize: 12, fontWeight: '700', color: C.backdrop, textAlign: 'center' },
-  gridSub: { fontSize: 11, color: C.headerSub, textAlign: 'center' },
-  referral: {
-    height: 48,
-    backgroundColor: C.backdrop,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.referralBorder,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    marginBottom: 12,
-  },
-  refTitle: { fontSize: 14, fontWeight: '700', color: C.inputBg },
-  refSub: { fontSize: 11, color: C.refSub },
-  inviteBtn: {
-    height: 34,
-    paddingHorizontal: 14,
-    borderRadius: 16,
-    backgroundColor: C.micBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  inviteText: { fontSize: 13, fontWeight: '700', color: C.backdrop },
-});
+};

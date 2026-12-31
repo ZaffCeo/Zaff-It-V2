@@ -89,3 +89,68 @@ export function promoFeedback(input: {
   }
   return `${code} applied — ${formatPaise(flat)} off.`;
 }
+
+export interface ValidateCouponRpcResult {
+  valid?: boolean;
+  code?: string;
+  description?: string;
+  discount_paise?: number;
+  benefit_kind?: string;
+  free_delivery?: boolean;
+  coins?: number;
+  reason?: string;
+  min_order_paise?: number;
+}
+
+export function formatCouponRpcFeedback(
+  result: ValidateCouponRpcResult | null | undefined,
+  requestedCode: string,
+  labels: {
+    promoValidCoins: string;
+    promoValidFreeDelivery: string;
+    promoValidDiscount: string;
+    promoInvalidExpired: string;
+    promoMinOrderReason: string;
+    promoLimitReached: string;
+  },
+): { valid: boolean; message: string } {
+  const code = (result?.code || requestedCode).trim().toUpperCase();
+  if (!result || result.valid !== true) {
+    const reason = result?.reason ?? 'invalid_or_expired';
+    if (reason === 'min_order_not_met' && typeof result?.min_order_paise === 'number') {
+      return {
+        valid: false,
+        message: labels.promoMinOrderReason.replace(
+          '{amount}',
+          formatPaise(result.min_order_paise),
+        ),
+      };
+    }
+    if (reason === 'per_user_limit_reached' || reason === 'not_eligible') {
+      return { valid: false, message: labels.promoLimitReached };
+    }
+    return { valid: false, message: labels.promoInvalidExpired };
+  }
+
+  if (result.benefit_kind === 'free_delivery' || result.free_delivery === true) {
+    return { valid: true, message: labels.promoValidFreeDelivery.replace('{code}', code) };
+  }
+  if (result.benefit_kind === 'coins' && typeof result.coins === 'number' && result.coins > 0) {
+    return {
+      valid: true,
+      message: labels.promoValidCoins
+        .replace('{code}', code)
+        .replace('{coins}', String(result.coins)),
+    };
+  }
+  const discountPaise = Math.trunc(Number(result.discount_paise ?? 0));
+  if (discountPaise > 0) {
+    return {
+      valid: true,
+      message: labels.promoValidDiscount
+        .replace('{code}', code)
+        .replace('{amount}', formatPaise(discountPaise)),
+    };
+  }
+  return { valid: true, message: result.description || code };
+}

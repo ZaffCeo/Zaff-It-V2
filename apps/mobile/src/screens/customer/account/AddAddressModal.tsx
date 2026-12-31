@@ -25,7 +25,15 @@
  */
 import React from 'react';
 import { Text, TextInput } from '@/components/LocalizedText';
-import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { BRAND_COLORS, STATUS_COLORS } from '@zaff-it/shared/tokens';
@@ -133,231 +141,176 @@ export const AddAddressModal: React.FC<Props> = ({
           </View>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* OSM Nominatim Search */}
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-              Search Area (OpenStreetMap Nominatim)
-            </Text>
-            <View style={styles.searchRow}>
-              <TextInput
-                value={query}
-                onChangeText={onQuery}
-                placeholder="e.g. Station Road, Marble Mandi, Borawar"
-                placeholderTextColor={surface.textMuted}
-                returnKeyType="search"
-                onSubmitEditing={onSearch}
-                style={[
-                  styles.input,
-                  styles.searchInput,
-                  {
-                    backgroundColor: surface.surface2,
-                    borderColor: surface.border,
-                    color: surface.textPrimary,
-                  },
-                ]}
-              />
-              <Pressable
-                onPress={onSearch}
-                disabled={searching}
-                accessibilityState={{ disabled: searching }}
-                accessibilityRole="button"
-                accessibilityLabel={t.addrSearchOsm}
-                style={styles.searchBtn}
-              >
-                {searching ? (
-                  <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
-                ) : (
-                  <Ionicons name="search" size={20} color={BRAND_COLORS.charcoalBlack} />
-                )}
-              </Pressable>
-            </View>
-
-            {error !== null ? (
-              <Text style={[styles.errorText, { color: STATUS_COLORS.error }]}>{error}</Text>
-            ) : null}
-
-            {results.length > 0 ? (
-              <View style={styles.geoList}>
-                {results.map((item, idx) => (
-                  <Pressable
-                    key={`${item.name}-${idx}`}
-                    onPress={() => onPickResult(item)}
-                    accessibilityRole="button"
-                    accessibilityLabel={item.name}
-                    style={[
-                      styles.geoRow,
-                      {
-                        backgroundColor: surface.surface2,
-                        borderColor: surface.border,
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name={item.type === 'store' ? 'storefront-outline' : 'pin-outline'}
-                      size={18}
-                      color={BRAND_COLORS.electricGreen}
-                    />
-                    <View style={{ flex: 1 }}>
-                      <Text
-                        style={[styles.geoText, { color: surface.textPrimary }]}
-                        numberOfLines={1}
-                      >
-                        {item.name}
-                      </Text>
-                      <Text
-                        style={[styles.geoTextSub, { color: surface.textMuted }]}
-                        numberOfLines={1}
-                      >
-                        {item.full}
-                      </Text>
-                    </View>
-                  </Pressable>
-                ))}
-              </View>
-            ) : null}
-          </View>
-
-          {/* Address Form */}
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: surface.surface1, borderColor: surface.border },
-            ]}
-          >
-            <View style={styles.addrTopRow}>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ScrollView contentContainerStyle={styles.scrollContent}>
+            {/* OSM Nominatim Search */}
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
+              ]}
+            >
               <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
-                {t.addrDetails}
+                Search Area (OpenStreetMap Nominatim)
               </Text>
-              <View
-                style={[
-                  styles.serviceBadge,
-                  {
-                    backgroundColor: serviceable
-                      ? STATUS_COLORS.successBgLight
-                      : STATUS_COLORS.warningBgLight,
-                  },
-                ]}
-              >
-                <Text
+              <View style={styles.searchRow}>
+                <TextInput
+                  value={query}
+                  onChangeText={onQuery}
+                  placeholder="e.g. Station Road, Marble Mandi, Borawar"
+                  placeholderTextColor={surface.textMuted}
+                  returnKeyType="search"
+                  onSubmitEditing={onSearch}
                   style={[
-                    styles.serviceBadgeText,
+                    styles.input,
+                    styles.searchInput,
                     {
-                      color: serviceable
-                        ? STATUS_COLORS.successTextLight
-                        : STATUS_COLORS.warningTextLight,
+                      backgroundColor: surface.surface2,
+                      borderColor: surface.border,
+                      color: surface.textPrimary,
                     },
                   ]}
+                />
+                <Pressable
+                  onPress={onSearch}
+                  disabled={searching}
+                  accessibilityState={{ disabled: searching }}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.addrSearchOsm}
+                  style={styles.searchBtn}
                 >
-                  {serviceable ? 'Makrana Serviceable' : 'Check Zone'}
-                </Text>
+                  {searching ? (
+                    <ActivityIndicator size="small" color={BRAND_COLORS.charcoalBlack} />
+                  ) : (
+                    <Ionicons name="search" size={20} color={BRAND_COLORS.charcoalBlack} />
+                  )}
+                </Pressable>
               </View>
-            </View>
 
-            <View style={styles.chipRow}>
-              {(['Home', 'Work', 'Other'] as const).map((lbl) => {
-                const active = form.label === lbl;
-                return (
-                  <Pressable
-                    key={lbl}
-                    onPress={() => form.setLabel(lbl)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: active }}
-                    accessibilityLabel={lbl}
-                    style={[
-                      styles.labelChip,
-                      {
-                        backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface2,
-                        borderColor: active ? BRAND_COLORS.goldenYellowPressed : surface.border,
-                      },
-                    ]}
-                  >
-                    <Text
+              {error !== null ? (
+                <Text style={[styles.errorText, { color: STATUS_COLORS.error }]}>{error}</Text>
+              ) : null}
+
+              {results.length > 0 ? (
+                <View style={styles.geoList}>
+                  {results.map((item, idx) => (
+                    <Pressable
+                      key={`${item.name}-${idx}`}
+                      onPress={() => onPickResult(item)}
+                      accessibilityRole="button"
+                      accessibilityLabel={item.name}
                       style={[
-                        styles.labelChipText,
+                        styles.geoRow,
                         {
-                          color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary,
+                          backgroundColor: surface.surface2,
+                          borderColor: surface.border,
                         },
                       ]}
                     >
-                      {lbl}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+                      <Ionicons
+                        name={item.type === 'store' ? 'storefront-outline' : 'pin-outline'}
+                        size={18}
+                        color={BRAND_COLORS.electricGreen}
+                      />
+                      <View style={{ flex: 1 }}>
+                        <Text
+                          style={[styles.geoText, { color: surface.textPrimary }]}
+                          numberOfLines={1}
+                        >
+                          {item.name}
+                        </Text>
+                        <Text
+                          style={[styles.geoTextSub, { color: surface.textMuted }]}
+                          numberOfLines={1}
+                        >
+                          {item.full}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
             </View>
 
-            <TextInput
-              value={form.recipient}
-              onChangeText={form.setRecipient}
-              placeholder={t.addrRecipient}
-              placeholderTextColor={surface.textMuted}
+            {/* Address Form */}
+            <View
               style={[
-                styles.input,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: surface.border,
-                  color: surface.textPrimary,
-                },
+                styles.card,
+                { backgroundColor: surface.surface1, borderColor: surface.border },
               ]}
-            />
-            <TextInput
-              value={form.phone}
-              onChangeText={form.setPhone}
-              placeholder={t.addrPhone}
-              placeholderTextColor={surface.textMuted}
-              keyboardType="phone-pad"
-              style={[
-                styles.input,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: surface.border,
-                  color: surface.textPrimary,
-                },
-              ]}
-            />
-            <TextInput
-              value={form.line1}
-              onChangeText={form.setLine1}
-              placeholder={t.addrHouse}
-              placeholderTextColor={surface.textMuted}
-              style={[
-                styles.input,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: surface.border,
-                  color: surface.textPrimary,
-                },
-              ]}
-            />
-            <TextInput
-              value={form.landmark}
-              onChangeText={form.setLandmark}
-              placeholder={t.addrLandmark}
-              placeholderTextColor={surface.textMuted}
-              style={[
-                styles.input,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: surface.border,
-                  color: surface.textPrimary,
-                },
-              ]}
-            />
-            <View style={styles.splitRow}>
+            >
+              <View style={styles.addrTopRow}>
+                <Text style={[styles.sectionLabel, { color: surface.textPrimary }]}>
+                  {t.addrDetails}
+                </Text>
+                <View
+                  style={[
+                    styles.serviceBadge,
+                    {
+                      backgroundColor: serviceable
+                        ? STATUS_COLORS.successBgLight
+                        : STATUS_COLORS.warningBgLight,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.serviceBadgeText,
+                      {
+                        color: serviceable
+                          ? STATUS_COLORS.successTextLight
+                          : STATUS_COLORS.warningTextLight,
+                      },
+                    ]}
+                  >
+                    {serviceable ? 'Makrana Serviceable' : 'Check Zone'}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.chipRow}>
+                {(['Home', 'Work', 'Other'] as const).map((lbl) => {
+                  const active = form.label === lbl;
+                  return (
+                    <Pressable
+                      key={lbl}
+                      onPress={() => form.setLabel(lbl)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active }}
+                      accessibilityLabel={lbl}
+                      style={[
+                        styles.labelChip,
+                        {
+                          backgroundColor: active ? BRAND_COLORS.goldenYellow : surface.surface2,
+                          borderColor: active ? BRAND_COLORS.goldenYellowPressed : surface.border,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.labelChipText,
+                          {
+                            color: active ? BRAND_COLORS.charcoalBlack : surface.textPrimary,
+                          },
+                        ]}
+                      >
+                        {lbl}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
               <TextInput
-                value={form.city}
-                onChangeText={form.setCity}
-                placeholder="City"
+                value={form.recipient}
+                onChangeText={form.setRecipient}
+                placeholder={t.addrRecipient}
                 placeholderTextColor={surface.textMuted}
                 style={[
                   styles.input,
-                  styles.splitInput,
                   {
                     backgroundColor: surface.surface2,
                     borderColor: surface.border,
@@ -366,15 +319,89 @@ export const AddAddressModal: React.FC<Props> = ({
                 ]}
               />
               <TextInput
-                value={form.pincode}
-                onChangeText={form.setPincode}
-                placeholder="Pincode"
+                value={form.phone}
+                onChangeText={form.setPhone}
+                placeholder={t.addrPhone}
                 placeholderTextColor={surface.textMuted}
-                keyboardType="number-pad"
-                maxLength={6}
+                keyboardType="phone-pad"
                 style={[
                   styles.input,
-                  styles.splitInput,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                  },
+                ]}
+              />
+              <TextInput
+                value={form.line1}
+                onChangeText={form.setLine1}
+                placeholder={t.addrHouse}
+                placeholderTextColor={surface.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                  },
+                ]}
+              />
+              <TextInput
+                value={form.landmark}
+                onChangeText={form.setLandmark}
+                placeholder={t.addrLandmark}
+                placeholderTextColor={surface.textMuted}
+                style={[
+                  styles.input,
+                  {
+                    backgroundColor: surface.surface2,
+                    borderColor: surface.border,
+                    color: surface.textPrimary,
+                  },
+                ]}
+              />
+              <View style={styles.splitRow}>
+                <TextInput
+                  value={form.city}
+                  onChangeText={form.setCity}
+                  placeholder="City"
+                  placeholderTextColor={surface.textMuted}
+                  style={[
+                    styles.input,
+                    styles.splitInput,
+                    {
+                      backgroundColor: surface.surface2,
+                      borderColor: surface.border,
+                      color: surface.textPrimary,
+                    },
+                  ]}
+                />
+                <TextInput
+                  value={form.pincode}
+                  onChangeText={form.setPincode}
+                  placeholder="Pincode"
+                  placeholderTextColor={surface.textMuted}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  style={[
+                    styles.input,
+                    styles.splitInput,
+                    {
+                      backgroundColor: surface.surface2,
+                      borderColor: surface.border,
+                      color: surface.textPrimary,
+                    },
+                  ]}
+                />
+              </View>
+              <TextInput
+                value={form.instructions}
+                onChangeText={form.setInstructions}
+                placeholder={t.addrInstructions}
+                placeholderTextColor={surface.textMuted}
+                style={[
+                  styles.input,
                   {
                     backgroundColor: surface.surface2,
                     borderColor: surface.border,
@@ -383,31 +410,17 @@ export const AddAddressModal: React.FC<Props> = ({
                 ]}
               />
             </View>
-            <TextInput
-              value={form.instructions}
-              onChangeText={form.setInstructions}
-              placeholder={t.addrInstructions}
-              placeholderTextColor={surface.textMuted}
-              style={[
-                styles.input,
-                {
-                  backgroundColor: surface.surface2,
-                  borderColor: surface.border,
-                  color: surface.textPrimary,
-                },
-              ]}
-            />
-          </View>
 
-          <PrimaryButton
-            label="Save & Use Address"
-            onPress={onSave}
-            loading={saving}
-            variant="success"
-            icon="checkmark-circle-outline"
-            mode="light"
-          />
-        </ScrollView>
+            <PrimaryButton
+              label="Save & Use Address"
+              onPress={onSave}
+              loading={saving}
+              variant="success"
+              icon="checkmark-circle-outline"
+              mode="light"
+            />
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </Modal>
   );

@@ -36,6 +36,7 @@ type ProcT = ReturnType<typeof getTranslation>;
 export interface MerchantOrderCardProps {
   item: MerchantOrderRecord;
   t: ProcT;
+  busy?: boolean;
   onRejectRequest: (orderId: string) => void;
   onAccept: (orderId: string) => void;
   onTransition: (orderId: string, next: 'packing' | 'ready_for_pickup') => void;
@@ -44,10 +45,13 @@ export interface MerchantOrderCardProps {
 export const MerchantOrderCard = ({
   item,
   t,
+  busy = false,
   onRejectRequest,
   onAccept,
   onTransition,
 }: MerchantOrderCardProps) => {
+  const isBusy = Boolean(busy);
+  const busyOpacity = isBusy ? 0.55 : 1;
   const statusToken =
     item.status === 'ready_for_pickup'
       ? ORDER_STATUS_TOKENS.dispatched
@@ -109,17 +113,21 @@ export const MerchantOrderCard = ({
       {item.status === 'placed' && (
         <View style={styles.ctaRow}>
           <TouchableOpacity
-            style={styles.rejectBtn}
+            style={[styles.rejectBtn, { opacity: busyOpacity }]}
             onPress={() => onRejectRequest(item.id)}
+            disabled={isBusy}
             accessibilityRole="button"
+            accessibilityState={{ disabled: isBusy, busy: isBusy }}
             accessibilityLabel={`Reject order ${item.orderCode ?? ''}`.trim()}
           >
             <Text style={styles.rejectBtnText}>Reject</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.acceptBtn}
+            style={[styles.acceptBtn, { opacity: busyOpacity }]}
             onPress={() => onAccept(item.id)}
+            disabled={isBusy}
             accessibilityRole="button"
+            accessibilityState={{ disabled: isBusy, busy: isBusy }}
             accessibilityLabel={`${t.moAcceptOrder} ${item.orderCode ?? ''}`.trim()}
           >
             <Text style={styles.acceptBtnText}>{t.moAcceptOrder}</Text>
@@ -133,9 +141,11 @@ export const MerchantOrderCard = ({
 
       {item.status === 'accepted' && (
         <TouchableOpacity
-          style={styles.primaryBtn}
+          style={[styles.primaryBtn, { opacity: busyOpacity }]}
           onPress={() => onTransition(item.id, 'packing')}
+          disabled={isBusy}
           accessibilityRole="button"
+          accessibilityState={{ disabled: isBusy, busy: isBusy }}
           accessibilityLabel={`${t.moStartPacking} ${item.orderCode ?? ''}`.trim()}
         >
           <Text style={styles.primaryBtnText}>{t.moStartPacking}</Text>
@@ -144,9 +154,11 @@ export const MerchantOrderCard = ({
 
       {item.status === 'packing' && (
         <TouchableOpacity
-          style={styles.readyBtn}
+          style={[styles.readyBtn, { opacity: busyOpacity }]}
           onPress={() => onTransition(item.id, 'ready_for_pickup')}
+          disabled={isBusy}
           accessibilityRole="button"
+          accessibilityState={{ disabled: isBusy, busy: isBusy }}
           accessibilityLabel={`${t.moMarkReady} ${item.orderCode ?? ''}`.trim()}
         >
           <Text style={styles.readyBtnText}>{t.moMarkReady}</Text>

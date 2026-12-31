@@ -68,8 +68,9 @@ export const SearchResultCard: React.FC<SearchResultCardProps> = React.memo(
           styles.resultCard,
           {
             backgroundColor: surface.surface1,
-            borderColor: surface.border,
-            opacity: pressed ? 0.92 : 1,
+            borderColor: surface.borderStrong,
+            opacity: pressed ? 0.94 : 1,
+            transform: [{ scale: pressed ? 0.985 : 1 }],
           },
         ]}
       >
@@ -96,6 +97,7 @@ export const SearchResultCard: React.FC<SearchResultCardProps> = React.memo(
           </View>
           <Pressable
             onPress={onOpenStore}
+            hitSlop={6}
             accessibilityRole="button"
             accessibilityLabel={`Browse ${row.store_name}`}
             style={styles.storeTap}

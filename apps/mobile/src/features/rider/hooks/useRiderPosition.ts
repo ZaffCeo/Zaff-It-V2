@@ -30,9 +30,12 @@
 import { useEffect, useRef, useState } from 'react';
 
 import type { LatLng } from '@/features/map/zaffMapConfig';
+import { confirmPermissionDisclosure } from '@/shared/utils/permissionDisclosure';
+import { useAppStore } from '@/store/useAppStore';
 
 /** Long enough for a cold GPS fix, short enough that nobody waits on it. */
 const FIX_TIMEOUT_MS = 6000;
+let positionDisclosurePrompted = false;
 
 export function useRiderPosition(enabled = true): LatLng | null {
   const [position, setPosition] = useState<LatLng | null>(null);
@@ -58,10 +61,17 @@ export function useRiderPosition(enabled = true): LatLng | null {
         const Location = await import('expo-location');
 
         const existing = await Location.getForegroundPermissionsAsync();
-        const permission =
-          existing.status === 'granted'
-            ? existing
-            : await Location.requestForegroundPermissionsAsync();
+        let permission = existing;
+        if (existing.status !== 'granted') {
+          if (positionDisclosurePrompted) return;
+          positionDisclosurePrompted = true;
+          const ok = await confirmPermissionDisclosure(
+            'location_rider',
+            useAppStore.getState().language,
+          );
+          if (!ok || cancelled) return;
+          permission = await Location.requestForegroundPermissionsAsync();
+        }
         if (permission.status !== 'granted') return;
 
         const fix = await Promise.race([

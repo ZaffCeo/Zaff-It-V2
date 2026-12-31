@@ -125,15 +125,21 @@ const appSources = [
   ...walk(SRC),
   join(ROOT, 'apps/mobile/App.tsx'),
   ...walk('supabase/functions'),
+  ...walk('worker'),
   ...walk('workers'),
 ]
   .filter(existsSync)
   .map((f) => readFileSync(f, 'utf8'))
   .join('\n');
 
-const rpcCalls = new Set(
-  [...appSources.matchAll(/\.rpc\(\s*['"]([a-z_][a-z0-9_]*)['"]/gi)].map((m) => m[1].toLowerCase()),
-);
+const rpcCalls = new Set([
+  ...[...appSources.matchAll(/\.rpc\(\s*['"]([a-z_][a-z0-9_]*)['"]/gi)].map((m) =>
+    m[1].toLowerCase(),
+  ),
+  ...[...appSources.matchAll(/\b[A-Z0-9_]*_RPC\s*=\s*['"]([a-z_][a-z0-9_]*)['"]/g)].map((m) =>
+    m[1].toLowerCase(),
+  ),
+]);
 const rpcMissing = [...rpcCalls].filter((r) => !sqlFunctions.has(r)).sort();
 
 // ── 4. Unused database surface ─────────────────────────────────────────────
@@ -245,18 +251,31 @@ const invoked = new Set([
     m[1].toLowerCase(),
   ),
   ...[...appSources.matchAll(/FUNCTIONS_URL\}\/([a-z0-9-]+)/gi)].map((m) => m[1].toLowerCase()),
+  ...[...appSources.matchAll(/\b[A-Z0-9_]*_FN\s*=\s*['"]([a-z0-9-]+)['"]/g)].map((m) =>
+    m[1].toLowerCase(),
+  ),
   ...[...appSources.matchAll(/functions\/v1\/([a-z0-9-]+)/gi)].map((m) => m[1].toLowerCase()),
 ]);
 
 /* Server-to-server endpoints have no app caller by design: webhooks (Razorpay, SMS,
- * catalog ingest) and the cron-driven sweeps. The deploy script marks them with
- * `--no-verify-jwt`, which is the same signal the platform uses. */
+ * catalog ingest) and the cron-driven sweeps. Parse both package.json and
+ * deploy-functions.yml OPEN="--no-verify-jwt" list so neither drifts. */
 const deployScript = readFileSync('package.json', 'utf8');
 const serverToServer = new Set(
   [...deployScript.matchAll(/functions deploy ([a-z0-9-]+)[^&]*--no-verify-jwt/gi)].map((m) =>
     m[1].toLowerCase(),
   ),
 );
+const deployWorkflowPath = '.github/workflows/deploy-functions.yml';
+if (existsSync(deployWorkflowPath)) {
+  const wf = readFileSync(deployWorkflowPath, 'utf8');
+  const openBlock = wf.match(/OPEN="([^"]*)"/s);
+  if (openBlock) {
+    for (const token of openBlock[1].replace(/\\/g, ' ').split(/\s+/)) {
+      if (token && /^[a-z0-9-]+$/i.test(token)) serverToServer.add(token.toLowerCase());
+    }
+  }
+}
 const edgeUncalled = edgeDirs
   .filter((name) => !invoked.has(name.toLowerCase()) && !serverToServer.has(name.toLowerCase()))
   .sort();

@@ -1,5 +1,5 @@
-import React, { useCallback } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -17,6 +17,7 @@ import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { EmptyState, ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
+import { elevatedCardSurface } from '@/shared/ui';
 import { useAsyncData } from '@/shared/hooks/useAsyncData';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
@@ -176,12 +177,24 @@ export const NotificationCenterScreen: React.FC = () => {
   };
 
   const unread = rows.filter((r) => r.read_at === null).length;
+  const [refreshing, setRefreshing] = useState(false);
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await notifications.reload();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [notifications]);
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]}>
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <Pressable
-          onPress={() => navigation.goBack()}
+          onPress={() => {
+            if (navigation.canGoBack()) navigation.goBack();
+            else navigation.navigate('CustomerTabs');
+          }}
           accessibilityRole="button"
           accessibilityLabel={t.a11yBack}
           style={styles.backBtn}
@@ -196,7 +209,7 @@ export const NotificationCenterScreen: React.FC = () => {
             accessibilityLabel={t.notifMarkAll}
             style={styles.markAllBtn}
           >
-            <Text style={[styles.markAllText, { color: BRAND_COLORS.goldenYellow }]}>
+            <Text style={[styles.markAllText, { color: BRAND_COLORS.goldInkDeep }]}>
               I have read this
             </Text>
           </Pressable>
@@ -212,7 +225,17 @@ export const NotificationCenterScreen: React.FC = () => {
         />
       ) : null}
 
-      <ScrollView contentContainerStyle={styles.listWrap} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.listWrap}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void handleRefresh()}
+            tintColor={BRAND_COLORS.goldInkDeep}
+          />
+        }
+      >
         {loading ? (
           <LoadingSkeleton rows={5} mode="light" />
         ) : rows.length === 0 ? (
@@ -262,7 +285,7 @@ export const NotificationCenterScreen: React.FC = () => {
                   <Ionicons
                     name={iconForKind(row.kind)}
                     size={20}
-                    color={isUnread ? BRAND_COLORS.goldenYellow : surface.textSecondary}
+                    color={isUnread ? BRAND_COLORS.goldInkDeep : surface.textSecondary}
                   />
                 </View>
                 <View style={styles.itemBody}>
@@ -306,9 +329,18 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.sm,
     borderBottomWidth: 1,
   },
-  backBtn: { padding: SPACING.xs },
+  backBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   headerTitle: { fontSize: TYPOGRAPHY.headlineMd.fontSize, fontWeight: '800', flex: 1 },
-  markAllBtn: { padding: SPACING.xs },
+  markAllBtn: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: SPACING.sm,
+  },
   markAllText: { fontSize: TYPOGRAPHY.bodySm.fontSize, fontWeight: '700' },
   listWrap: { padding: SPACING.screenPadding, paddingBottom: SPACING.xxl, gap: SPACING.sm },
   item: {
@@ -318,6 +350,7 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     borderRadius: RADII.lg,
     borderWidth: 1,
+    ...elevatedCardSurface('card'),
   },
   iconBox: {
     width: 44,

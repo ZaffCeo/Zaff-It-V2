@@ -56,6 +56,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { pharmacies as pharmacyRows } from '@/features/explore/exploreSeed';
 import type { ExploreZone } from '@/features/explore/exploreTypes';
 import { ON_GOLD, styles, surface } from '@/features/explore/exploreStyles';
+import { confirmPermissionDisclosure } from '@/shared/utils/permissionDisclosure';
 
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
 
@@ -86,10 +87,26 @@ export const ZaffMedsScreen: React.FC = () => {
     setPickError(null);
     try {
       if (from === 'camera') {
-        const perm = await ImagePicker.requestCameraPermissionsAsync();
-        if (!perm.granted) {
-          setPickError(t.explore2MedsCameraDenied);
-          return;
+        const existing = await ImagePicker.getCameraPermissionsAsync();
+        if (!existing.granted) {
+          const ok = await confirmPermissionDisclosure('camera', language);
+          if (!ok) return;
+          const perm = await ImagePicker.requestCameraPermissionsAsync();
+          if (!perm.granted) {
+            setPickError(t.explore2MedsCameraDenied);
+            return;
+          }
+        }
+      } else {
+        const existing = await ImagePicker.getMediaLibraryPermissionsAsync();
+        if (!existing.granted) {
+          const ok = await confirmPermissionDisclosure('library', language);
+          if (!ok) return;
+          const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (!perm.granted) {
+            setPickError(t.explore2MedsCameraDenied);
+            return;
+          }
         }
       }
       const result =
@@ -135,7 +152,10 @@ export const ZaffMedsScreen: React.FC = () => {
       <ExploreHeader
         title={t.explore2MedsTitle}
         subtitle={t.explore2MedsSub}
-        onBack={() => navigation.goBack()}
+        onBack={() => {
+          if (navigation.canGoBack()) navigation.goBack();
+          else navigation.navigate('CustomerTabs');
+        }}
         right={
           <View style={styles.zonePill}>
             <Ionicons name="medkit" size={11} color={ON_GOLD} />

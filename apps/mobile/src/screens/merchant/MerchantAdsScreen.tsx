@@ -1,7 +1,15 @@
 import React, { useCallback, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
 import { useNavigation } from '@react-navigation/native';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  View,
+} from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -122,6 +130,8 @@ export const MerchantAdsScreen: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [bookMsg, setBookMsg] = useState<string | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
+  const [payNotice, setPayNotice] = useState<string | null>(null);
+  const pendingAdPayRef = React.useRef(false);
 
   const rateFor = useCallback(
     (placement: string, bannerSlot: number | null): PricingRow | undefined => {
@@ -173,6 +183,16 @@ export const MerchantAdsScreen: React.FC = () => {
   React.useEffect(() => {
     void load();
   }, [load]);
+
+  React.useEffect(() => {
+    const unsub = navigation.addListener?.('focus', () => {
+      if (!pendingAdPayRef.current) return;
+      pendingAdPayRef.current = false;
+      setPayNotice(t.adsPaySentNotice);
+      void load();
+    });
+    return unsub;
+  }, [load, navigation, t.adsPaySentNotice]);
 
   const handleBook = useCallback(async () => {
     if (busy) return;
@@ -249,6 +269,7 @@ export const MerchantAdsScreen: React.FC = () => {
     async (campaign: AdCampaign) => {
       if (payingId !== null) return;
       setPayingId(campaign.id);
+      setPayNotice(null);
       try {
         const { data: session } = await withTimeout(supabase.auth.getSession()).catch(() => ({
           data: null,
@@ -276,6 +297,18 @@ export const MerchantAdsScreen: React.FC = () => {
           setErrorMsg(json.error?.message ?? 'Could not create the payment order');
           return;
         }
+        if (Platform.OS !== 'web') {
+          pendingAdPayRef.current = true;
+          navigation.navigate('RazorpayCheckout', {
+            razorpayOrderId: json.razorpay_order_id,
+            amountPaise: json.amount_paise ?? campaign.budget_paise,
+            currency: 'INR',
+            orderNumber: 'Zaff Ads',
+            orderId: campaign.id,
+            kind: 'ad',
+          });
+          return;
+        }
         const result = await openRazorpayCheckout({
           razorpayOrderId: json.razorpay_order_id,
           amountPaise: json.amount_paise ?? campaign.budget_paise,
@@ -283,6 +316,7 @@ export const MerchantAdsScreen: React.FC = () => {
         });
         if (result.outcome === 'success') {
           setErrorMsg(null);
+          setPayNotice(t.adsPaySentNotice);
         } else if (result.outcome === 'failed') {
           setErrorMsg(result.description ?? 'Payment failed');
         }
@@ -294,7 +328,7 @@ export const MerchantAdsScreen: React.FC = () => {
         void load();
       }
     },
-    [payingId, load],
+    [load, navigation, payingId, t.adsPaySentNotice],
   );
 
   const totals = payload?.totals;
@@ -336,7 +370,32 @@ export const MerchantAdsScreen: React.FC = () => {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading}
+            onRefresh={() => void load()}
+            tintColor={SURFACE_DARK.brandOnDark}
+          />
+        }
+      >
+        {payNotice !== null ? (
+          <View
+            style={[
+              styles.card,
+              { backgroundColor: surface.surface1, borderColor: BRAND_COLORS.electricGreen },
+            ]}
+          >
+            <Text
+              style={[styles.bodyText, { color: BRAND_COLORS.electricGreen, fontWeight: '700' }]}
+            >
+              {payNotice}
+            </Text>
+          </View>
+        ) : null}
+
         {errorMsg !== null ? (
           <View
             style={[
@@ -384,7 +443,7 @@ export const MerchantAdsScreen: React.FC = () => {
             </View>
           </View>
           <Text style={[styles.bodyText, { color: surface.textMuted }]}>
-            Spend ₹0 — CPC and CPM pricing is set before launch; the budget is only a prepaid cap.
+            Your campaign budget acts as a prepaid spending cap at the daily rates shown below.
           </Text>
         </View>
 
@@ -602,8 +661,14 @@ export const MerchantAdsScreen: React.FC = () => {
         transparent
         onRequestClose={() => setBookOpen(false)}
       >
-        <View style={styles.modalBackdrop}>
-          <ScrollView contentContainerStyle={styles.modalSheetScroll}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={styles.modalBackdrop}
+        >
+          <ScrollView
+            contentContainerStyle={styles.modalSheetScroll}
+            keyboardShouldPersistTaps="handled"
+          >
             <View
               style={[
                 styles.modalSheet,
@@ -820,7 +885,7 @@ export const MerchantAdsScreen: React.FC = () => {
               </View>
             </View>
           </ScrollView>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );

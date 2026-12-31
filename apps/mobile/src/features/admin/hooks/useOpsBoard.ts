@@ -30,7 +30,12 @@
  */
 import { useCallback } from 'react';
 
-import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
+import {
+  ensureFreshSession,
+  isSupabaseConfigured,
+  supabase,
+  SUPABASE_FUNCTIONS_URL,
+} from '@/core/api/supabase';
 import { useScreenLoad } from '@/shared/hooks/useScreenLoad';
 import type {
   AdminLoadState,
@@ -39,7 +44,11 @@ import type {
   OrderExceptionItem,
 } from '@/features/admin/types';
 import { OFFLINE_MESSAGE } from '@/core/errors/userFacingErrors';
-import { buildExceptions, type OpsOrderRow } from '../opsBoardExceptions';
+import {
+  buildExceptions,
+  extractOrderIdFromException,
+  type OpsOrderRow,
+} from '../opsBoardExceptions';
 import { istStartOfDayIso } from '@zaff-it/shared/time';
 
 export type OpsBoardData = {
@@ -90,6 +99,12 @@ export type OpsBoardFeed = {
   reload: () => Promise<void>;
   saveZoneRules: (rules: MakranaZoneRules) => Promise<boolean>;
   toggleFlag: (flag: 'enableDarkStore' | 'enableP1Verticals', next: boolean) => Promise<boolean>;
+  resolveException: (
+    exceptionId: string,
+    decision?: 'allow' | 'confirm_required' | 'manual_review' | 'restrict_cod',
+    note?: string,
+  ) => Promise<boolean>;
+  reassignRider: (exceptionId: string) => Promise<boolean>;
 };
 
 const FLAG_KEYS = {
@@ -248,6 +263,73 @@ export function useOpsBoard(): OpsBoardFeed {
     [feed],
   );
 
+  const resolveException = useCallback(
+    async (
+      exceptionId: string,
+      decision: 'allow' | 'confirm_required' | 'manual_review' | 'restrict_cod' = 'allow',
+    ): Promise<boolean> => {
+      if (!isSupabaseConfigured()) return true;
+      const orderId = extractOrderIdFromException(exceptionId);
+      if (!orderId) {
+        await feed.run(async () => {
+          throw new Error('Could not resolve order reference for exception.');
+        });
+        return false;
+      }
+      const result = await feed.run(async () => {
+        const { error } = await supabase.rpc('admin_resolve_risk', {
+          p_order_id: orderId,
+          p_decision: decision,
+          p_note: 'admin_control_tower_resolved',
+        });
+        if (error) throw new Error(error.message);
+        await feed.reload();
+      });
+      return result.ok;
+    },
+    [feed],
+  );
+
+  const reassignRider = useCallback(
+    async (exceptionId: string): Promise<boolean> => {
+      if (!isSupabaseConfigured()) return true;
+      const orderId = extractOrderIdFromException(exceptionId);
+      if (!orderId) {
+        await feed.run(async () => {
+          throw new Error('Could not resolve order reference for exception.');
+        });
+        return false;
+      }
+      const result = await feed.run(async () => {
+        const session = await ensureFreshSession();
+        if (session.needsReauth) {
+          throw new Error('Please sign in again to reassign a rider.');
+        }
+        const res = await fetch(`${SUPABASE_FUNCTIONS_URL}/order-lifecycle`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.token}`,
+          },
+          body: JSON.stringify({ action: 'admin_reassign', order_id: orderId }),
+        });
+        const json = (await res.json().catch(() => ({}))) as {
+          ok?: boolean;
+          error?: { message?: string };
+        };
+        if (!res.ok) {
+          throw new Error(json.error?.message ?? 'Could not reassign rider right now.');
+        }
+        if (json.ok === false) {
+          throw new Error('No nearby rider is available right now.');
+        }
+        await feed.reload();
+      });
+      return result.ok;
+    },
+    [feed],
+  );
+
   return {
     data: feed.data,
     loading: feed.loading,
@@ -256,6 +338,8 @@ export function useOpsBoard(): OpsBoardFeed {
     reload: feed.reload,
     saveZoneRules,
     toggleFlag,
+    resolveException,
+    reassignRider,
   };
 }
 

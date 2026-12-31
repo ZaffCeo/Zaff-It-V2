@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { translateTemplate } from '@/i18n/phrases';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -65,6 +65,9 @@ export const AddressBookScreen: React.FC = () => {
    * the only choice whose failure mode is "the customer is asked".
    */
   const [handoverPreference, setHandoverPreference] = useState<HandoverPreference>('hand_to_me');
+  const [handoverTouched, setHandoverTouched] = useState(false);
+  const [savingNote, setSavingNote] = useState(false);
+  const [noteNotice, setNoteNotice] = useState<string | null>(null);
 
   // Add Address Modal + OSM Nominatim Search
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -106,7 +109,7 @@ export const AddressBookScreen: React.FC = () => {
       const { data } = await supabase
         .from('addresses')
         .select(
-          'id, label, recipient_name, phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default',
+          'id, label, recipient_name, phone, line1, line2, landmark, city, state, pincode, lat, lng, is_default, handover_preference, delivery_instructions',
         )
         .eq('user_id', uuidOk ? userId : '00000000-0000-0000-0000-000000000000')
         .order('is_default', { ascending: false })
@@ -124,17 +127,56 @@ export const AddressBookScreen: React.FC = () => {
   const { setData: setAddresses } = book;
   const loadAddresses = book.reload;
 
-  const handleSelectAddress = (addr: SavedAddress) => {
+  React.useEffect(() => {
+    if (handoverTouched || addresses.length === 0) return;
+    const current = addresses.find((a) => a.id === selectedAddressId) ?? addresses[0];
+    if (!current) return;
+    setHandoverPreference(current.handover_preference ?? 'hand_to_me');
+    setDeliveryInstructions(current.delivery_instructions ?? '');
+  }, [addresses, handoverTouched, selectedAddressId]);
+
+  const persistHandoverFor = useCallback(
+    async (addressId: string, pref: HandoverPreference, note: string | null): Promise<void> => {
+      setAddresses((prev) =>
+        prev.map((a) =>
+          a.id === addressId ? { ...a, handover_preference: pref, delivery_instructions: note } : a,
+        ),
+      );
+      if (!isSupabaseConfigured() || userId === null) return;
+      const uuidOk = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId);
+      if (!uuidOk) return;
+      await supabase
+        .from('addresses')
+        .update({ handover_preference: pref, delivery_instructions: note })
+        .eq('id', addressId)
+        .eq('user_id', userId);
+    },
+    [setAddresses, userId],
+  );
+
+  const handleSelectAddress = async (addr: SavedAddress) => {
     const serviceable = isMakranaServiceable({
       city: addr.city,
       pincode: addr.pincode,
       lat: addr.lat,
       lng: addr.lng,
     });
+    const nextPref = handoverTouched
+      ? handoverPreference
+      : (addr.handover_preference ?? 'hand_to_me');
+    const trimmedNote = handoverTouched
+      ? deliveryInstructions.trim()
+      : (addr.delivery_instructions ?? '').trim();
+    const nextNote = trimmedNote.length > 0 ? trimmedNote : null;
+    if (handoverTouched) {
+      await persistHandoverFor(addr.id, nextPref, nextNote).catch(() => undefined);
+      setHandoverTouched(false);
+    } else {
+      setHandoverPreference(nextPref);
+      setDeliveryInstructions(nextNote ?? '');
+    }
     const labelWithInstructions =
-      deliveryInstructions.trim().length > 0
-        ? `${formatAddressLabel(addr)} (${deliveryInstructions.trim()})`
-        : formatAddressLabel(addr);
+      nextNote !== null ? `${formatAddressLabel(addr)} (${nextNote})` : formatAddressLabel(addr);
 
     setSelectedAddress(addr.id, labelWithInstructions);
     setZone({
@@ -355,7 +397,16 @@ export const AddressBookScreen: React.FC = () => {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading && addresses.length > 0}
+            onRefresh={() => void loadAddresses()}
+            tintColor={BRAND_COLORS.goldInkDeep}
+          />
+        }
+      >
         {errorMsg !== null ? (
           <ErrorRetryBanner
             message={errorMsg}
@@ -381,7 +432,11 @@ export const AddressBookScreen: React.FC = () => {
               return (
                 <Pressable
                   key={choice.value}
-                  onPress={() => setHandoverPreference(choice.value)}
+                  onPress={() => {
+                    setHandoverPreference(choice.value);
+                    setHandoverTouched(true);
+                    setNoteNotice(null);
+                  }}
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
                   accessibilityLabel={t[choice.copyKey]}
@@ -410,7 +465,11 @@ export const AddressBookScreen: React.FC = () => {
           </Text>
           <TextInput
             value={deliveryInstructions}
-            onChangeText={setDeliveryInstructions}
+            onChangeText={(txt) => {
+              setDeliveryInstructions(txt);
+              setHandoverTouched(true);
+              setNoteNotice(null);
+            }}
             placeholder="e.g. Call on arrival, leave at gate, near Jama Masjid"
             placeholderTextColor={surface.textMuted}
             maxLength={300}
@@ -423,6 +482,57 @@ export const AddressBookScreen: React.FC = () => {
               },
             ]}
           />
+          {selectedAddressId && handoverTouched ? (
+            <Pressable
+              disabled={savingNote}
+              accessibilityState={{ disabled: savingNote }}
+              accessibilityRole="button"
+              accessibilityLabel={t.addrSaveNote}
+              onPress={async () => {
+                const target = addresses.find((a) => a.id === selectedAddressId);
+                if (!target || savingNote) return;
+                setSavingNote(true);
+                try {
+                  const trimmed = deliveryInstructions.trim();
+                  const nextNote = trimmed.length > 0 ? trimmed : null;
+                  await persistHandoverFor(target.id, handoverPreference, nextNote);
+                  setSelectedAddress(
+                    target.id,
+                    nextNote
+                      ? `${formatAddressLabel(target)} (${nextNote})`
+                      : formatAddressLabel(target),
+                  );
+                  setHandoverTouched(false);
+                  setNoteNotice(t.addrNoteSaved);
+                } finally {
+                  setSavingNote(false);
+                }
+              }}
+              style={({ pressed }) => [
+                styles.selectBtn,
+                {
+                  marginTop: 10,
+                  backgroundColor: BRAND_COLORS.goldenYellow,
+                  opacity: pressed || savingNote ? 0.85 : 1,
+                },
+              ]}
+            >
+              <Ionicons
+                name="checkmark-circle-outline"
+                size={16}
+                color={BRAND_COLORS.charcoalBlack}
+              />
+              <Text style={[styles.selectBtnText, { color: BRAND_COLORS.charcoalBlack }]}>
+                {t.addrSaveNote}
+              </Text>
+            </Pressable>
+          ) : noteNotice ? (
+            <Text
+              style={[styles.addrMeta, { color: STATUS_COLORS.successTextLight, marginTop: 8 }]}
+            >
+              {noteNotice}
+            </Text>
+          ) : null}
         </View>
 
         {loading ? (

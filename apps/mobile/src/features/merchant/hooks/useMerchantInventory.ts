@@ -44,6 +44,7 @@ type InventoryRow = {
   store_product_id: string;
   store_products: {
     id: string;
+    product_id: string | null;
     primary_image_asset_id?: string | null;
     mrp_paise: number | null;
     selling_price_paise: number | null;
@@ -65,6 +66,7 @@ function mapRow(row: InventoryRow): StoreProductItem | null {
     // would have written to the wrong table.
     id: row.id,
     storeProductId: sp.id,
+    productId: sp.product_id ?? null,
     imageAssetId: sp.primary_image_asset_id ?? null,
     sku: sp.products?.sku ?? '—',
     name: sp.products?.name ?? 'Unnamed product',
@@ -93,6 +95,7 @@ export type InventoryFeed = {
    * card" is a support call nobody can answer.
    */
   attachPhoto: (storeProductId: string, assetId: string) => Promise<boolean>;
+  detachPhoto: (storeProductId: string) => Promise<boolean>;
 };
 
 export function useMerchantInventory(): InventoryFeed {
@@ -136,6 +139,7 @@ export function useMerchantInventory(): InventoryFeed {
           store_product_id,
           store_products (
             id,
+            product_id,
             primary_image_asset_id,
             mrp_paise,
             selling_price_paise,
@@ -193,6 +197,20 @@ export function useMerchantInventory(): InventoryFeed {
         const { error } = await supabase.rpc('attach_store_product_photo', {
           p_store_product_id: storeProductId,
           p_asset_id: assetId,
+        });
+        if (error) throw new Error(error.message);
+      });
+      if (result.ok) await feed.reload();
+      return result.ok;
+    },
+    [feed],
+  );
+
+  const detachPhoto = useCallback(
+    async (storeProductId: string): Promise<boolean> => {
+      const result = await feed.run(async () => {
+        const { error } = await supabase.rpc('detach_store_product_photo', {
+          p_store_product_id: storeProductId,
         });
         if (error) throw new Error(error.message);
       });
@@ -273,5 +291,6 @@ export function useMerchantInventory(): InventoryFeed {
     reload: feed.reload,
     adjustStock,
     attachPhoto,
+    detachPhoto,
   };
 }

@@ -5,7 +5,15 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Zaff-It to check Makrana delivery serviceability and nearby stores."
+          "locationWhenInUsePermission": "Allow ZAFF-IT to check nearby store availability, calculate delivery ETAs, and pin your drop address while the app is open."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow ZAFF-IT to attach photos you explicitly select for handwritten lists, listings, prescriptions, or partner verification.",
+          "cameraPermission": "Allow ZAFF-IT to use your camera when you scan a handwritten list, barcode, or capture a verification photo.",
+          "microphonePermission": false
         }
       ],
       [
@@ -24,7 +32,7 @@
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Allow Zaff-It to use Face ID to unlock the app."
+          "faceIDPermission": "Allow ZAFF-IT to use Face ID to unlock the app."
         }
       ]
     ],

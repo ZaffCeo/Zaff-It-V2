@@ -33,6 +33,7 @@ import { AppSwitcher } from './header/AppSwitcher';
 import { BuyAgainRail } from './BuyAgainRail';
 import { PriceDropRail } from './PriceDropRail';
 import type { PriceDropCard } from '../priceDrops';
+import { FlashSalesRail } from './FlashSalesRail';
 import { ShopByCategorySection } from './ShopByCategorySection';
 import { StoresNearbySection } from './StoresNearbySection';
 import { MorningEssentialsRail } from './MorningEssentialsRail';
@@ -132,16 +133,15 @@ type Props = {
   startVoice: (onText: (value: string) => void, onFail?: (message: string) => void) => void;
   setParchiTab: (tab: 'photo' | 'text') => void;
   setParchiOpen: (open: boolean) => void;
+  zaffyEnabled?: boolean;
 };
 
 /**
  * Everything above the product feed: brand row, address pill, search, the
  * category grid, Zaff Fresh / mandi / store rails, the promo carousel, the
  * coming-soon strip and the trending header.
- *
- * Extracted verbatim from CustomerHomeScreen; it stays a pure pass-through of
- * the screen's state so rendering is byte-identical.
- */ export function HomeHeader({
+ */
+export function HomeHeader({
   navigation,
   t,
   railPaused = false,
@@ -181,6 +181,7 @@ type Props = {
   setParchiTab,
   setParchiOpen,
   loadCatalogue,
+  zaffyEnabled = true,
 }: Props) {
   /*
    * Which delivery promise the category grid is showing. Local to the header on
@@ -318,8 +319,9 @@ type Props = {
         />
       </View>
 
-      {/* The four questions Zaffy answers for free, one tap from the field. */}
-      <ZaffyPromptRail t={t} surface={surface} onAsk={openZaffyWithPrompt} />
+      {zaffyEnabled ? (
+        <ZaffyPromptRail t={t} surface={surface} onAsk={openZaffyWithPrompt} />
+      ) : null}
 
       {/* Active text filter chip — searchbar removed, but store/sponsored taps
                 still set a hidden catalogue filter; isko clear karna zaroori hai. */}
@@ -588,6 +590,14 @@ type Props = {
         `homeBefore7Badge` is now unused and removed from the dictionary; the
         honest "Daily Essentials" rail is built from the full catalogue above.
       */}
+
+      <FlashSalesRail
+        products={products}
+        onAddToBasket={onAddToBasket}
+        onOpenProduct={onOpenProduct}
+        t={t}
+        surface={surface}
+      />
 
       {/*
         The sliding promo carousel is gone (founder, 2026-12-18: "green sliding banner

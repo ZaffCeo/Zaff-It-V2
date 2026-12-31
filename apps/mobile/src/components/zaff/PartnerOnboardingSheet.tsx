@@ -1,14 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  BackHandler,
   KeyboardAvoidingView,
   Linking,
   Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -17,9 +17,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useWindowDimensions } from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Text, TextInput } from '@/components/LocalizedText';
+import { PressableScale } from '@/shared/ui';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
-import { RADII } from '@zaff-it/shared/tokens';
+import { RADII, SURFACE_CREAM, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { translateTemplate } from '@/i18n/phrases';
 import { useAppStore } from '@/store/useAppStore';
@@ -33,11 +35,8 @@ export interface PartnerOnboardingSheetProps {
 
 type Role = 'Dukaan' | 'Service' | 'Rider';
 
-const THIRD_FIELD: Record<Role, string> = {
-  Dukaan: 'Dukaan ka Naam & Area',
-  Service: 'Kaam / Service & Area',
-  Rider: 'Vehicle Type (Bike/Scooty) & Area',
-};
+const EXIT_MS = 180;
+const REDUCED_EXIT_MS = 120;
 
 export function PartnerOnboardingSheet({
   visible,
@@ -49,43 +48,104 @@ export function PartnerOnboardingSheet({
   const insets = useSafeAreaInsets();
   const { height: screenHeight } = useWindowDimensions();
   const reduced = usePrefersReducedMotion();
-  const sheetHeight = Math.min(screenHeight * 0.85, 560);
-  const translateY = useSharedValue(screenHeight);
-  const backdrop = useSharedValue(0);
+
+  const [rendered, setRendered] = useState(visible);
+  const unmountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const sheetHeight = Math.min(screenHeight * 0.85, 580);
+  const translateY = useSharedValue(visible ? 0 : screenHeight);
+  const backdrop = useSharedValue(visible ? 0.42 : 0);
 
   const [role, setRole] = useState<Role>('Dukaan');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [detail, setDetail] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    if (visible) {
-      backdrop.value = withTiming(0.42, { duration: 180 });
-      translateY.value = reduced
-        ? withTiming(0, { duration: 120 })
-        : withSpring(0, { damping: 20, stiffness: 220, mass: 0.9 });
-    } else {
-      backdrop.value = withTiming(0, { duration: 180 });
-      translateY.value = reduced
-        ? withTiming(screenHeight, { duration: 120 })
-        : withSpring(screenHeight, { damping: 20, stiffness: 220, mass: 0.9 });
+    if (unmountTimerRef.current) {
+      clearTimeout(unmountTimerRef.current);
+      unmountTimerRef.current = null;
     }
-  }, [visible, reduced, screenHeight, backdrop, translateY]);
+
+    if (visible) {
+      setRendered(true);
+      setErrorMsg('');
+      backdrop.value = withTiming(0.42, { duration: reduced ? REDUCED_EXIT_MS : 180 });
+      translateY.value = reduced
+        ? withTiming(0, { duration: REDUCED_EXIT_MS })
+        : withSpring(0, { damping: 20, stiffness: 220, mass: 0.9 });
+      return;
+    }
+
+    if (!rendered) return;
+
+    const exitDuration = reduced ? REDUCED_EXIT_MS : EXIT_MS;
+    backdrop.value = withTiming(0, { duration: exitDuration });
+    translateY.value = withTiming(screenHeight, { duration: exitDuration });
+    unmountTimerRef.current = setTimeout(() => {
+      setRendered(false);
+    }, exitDuration);
+
+    return () => {
+      if (unmountTimerRef.current) {
+        clearTimeout(unmountTimerRef.current);
+        unmountTimerRef.current = null;
+      }
+    };
+  }, [visible, rendered, reduced, screenHeight, backdrop, translateY]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [visible, onClose]);
+
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [visible, onClose]);
 
   const backdropStyle = useAnimatedStyle(() => ({ opacity: backdrop.value }));
   const sheetStyle = useAnimatedStyle(() => ({ transform: [{ translateY: translateY.value }] }));
 
-  if (!visible) return null;
+  if (!rendered) return null;
+
+  const roleLabels: Record<Role, string> = {
+    Dukaan: t.partnerRoleShop,
+    Service: t.partnerRoleService,
+    Rider: t.partnerRoleRider,
+  };
+
+  const detailLabels: Record<Role, string> = {
+    Dukaan: t.partnerFieldShop,
+    Service: t.partnerFieldService,
+    Rider: t.partnerFieldRider,
+  };
 
   const handleSubmit = () => {
-    const msg = `Zaff-It Partner Lead\nSource: ${source}\nRole: ${role}\nName: ${name}\nPhone: ${phone}\nDetail: ${detail}`;
+    const cleanName = name.trim();
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (cleanName.length < 2 || cleanPhone.length < 10) {
+      setErrorMsg(t.partnerValidationError);
+      return;
+    }
+    setErrorMsg('');
+    const msg = `Zaff-It Partner Lead\nSource: ${source}\nRole: ${role}\nName: ${cleanName}\nPhone: ${cleanPhone}\nDetail: ${detail.trim()}`;
     const url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
     void Linking.openURL(url);
     onClose();
   };
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+    <View style={StyleSheet.absoluteFill} pointerEvents={visible ? 'box-none' : 'none'}>
       <Animated.View style={[styles.backdrop, backdropStyle]}>
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -99,6 +159,7 @@ export function PartnerOnboardingSheet({
         style={styles.kav}
       >
         <Animated.View
+          accessibilityViewIsModal
           style={[
             styles.sheet,
             { height: sheetHeight, paddingBottom: insets.bottom + 16 },
@@ -109,82 +170,96 @@ export function PartnerOnboardingSheet({
             <View style={styles.handle} />
             <View style={styles.header}>
               <View style={styles.goldPill}>
-                <Text style={styles.goldPillText}>0% COMMISSION · 2 MIN SETUP</Text>
+                <Text style={styles.goldPillText}>{t.partnerSheetPill}</Text>
               </View>
               <Pressable
                 onPress={onClose}
-                hitSlop={8}
                 style={styles.closeBtn}
                 accessibilityRole="button"
                 accessibilityLabel={t.a11yDismissSheet}
               >
-                <Text style={styles.closeIcon}>×</Text>
+                <Ionicons name="close" size={20} color={C.title} />
               </Pressable>
             </View>
-            <Text style={styles.title}>Zaff-It Partner Banein</Text>
-            <Text style={styles.sub}>Sirf 3 details daalein — team WhatsApp par baat karegi</Text>
+            <Text style={styles.title}>{t.partnerSheetTitle}</Text>
+            <Text style={styles.sub}>{t.partnerSheetSub}</Text>
 
             <View style={styles.roleRow}>
               {(['Dukaan', 'Service', 'Rider'] as Role[]).map((r) => {
                 const selected = role === r;
+                const roleLabel = roleLabels[r];
                 return (
-                  <Pressable
+                  <PressableScale
                     key={r}
                     onPress={() => setRole(r)}
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
-                    accessibilityLabel={translateTemplate(t.a11yPartnerRole, language, { role: r })}
-                    style={[styles.roleChip, selected && styles.roleChipSelected]}
+                    accessibilityLabel={translateTemplate(t.a11yPartnerRole, language, {
+                      role: roleLabel,
+                    })}
+                    style={styles.roleFlex}
+                    containerStyle={
+                      selected ? [styles.roleChip, styles.roleChipSelected] : styles.roleChip
+                    }
                   >
                     <Text style={[styles.roleChipText, selected && styles.roleChipTextSelected]}>
-                      {r}
+                      {roleLabel}
                     </Text>
-                  </Pressable>
+                  </PressableScale>
                 );
               })}
             </View>
 
             <View style={styles.field}>
-              <Text style={styles.fieldLabel}>{'Aapka Naam'}</Text>
+              <Text style={styles.fieldLabel}>{t.partnerFieldName}</Text>
               <TextInput
                 value={name}
-                onChangeText={setName}
+                onChangeText={(v) => {
+                  setName(v);
+                  if (errorMsg) setErrorMsg('');
+                }}
                 style={styles.input}
-                placeholder="Naam"
+                placeholder={t.partnerFieldNamePlaceholder}
               />
             </View>
             <View style={styles.field}>
-              <Text style={styles.fieldLabel}>WhatsApp / Mobile Number</Text>
+              <Text style={styles.fieldLabel}>{t.partnerFieldPhone}</Text>
               <View style={styles.phoneRow}>
                 <Text style={styles.prefix}>+91</Text>
                 <TextInput
                   value={phone}
-                  onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, 10))}
+                  onChangeText={(v) => {
+                    setPhone(v.replace(/\D/g, '').slice(0, 10));
+                    if (errorMsg) setErrorMsg('');
+                  }}
                   style={styles.inputFlex}
-                  placeholder="10-digit number"
+                  placeholder={t.partnerFieldPhonePlaceholder}
                   keyboardType="phone-pad"
                 />
               </View>
             </View>
             <View style={styles.field}>
-              <Text style={styles.fieldLabel}>{THIRD_FIELD[role]}</Text>
+              <Text style={styles.fieldLabel}>{detailLabels[role]}</Text>
               <TextInput
                 value={detail}
                 onChangeText={setDetail}
                 style={styles.input}
-                placeholder={THIRD_FIELD[role]}
+                placeholder={detailLabels[role]}
               />
             </View>
 
-            <Pressable
+            {errorMsg ? <Text style={styles.errorText}>{errorMsg}</Text> : null}
+
+            <PressableScale
               onPress={handleSubmit}
-              style={styles.cta}
+              containerStyle={styles.cta}
               accessibilityRole="button"
               accessibilityLabel={t.a11yPartnerSubmit}
             >
-              <Text style={styles.ctaText}>Submit Karein →</Text>
-            </Pressable>
-            <Text style={styles.footer}>Koi joining fee nahi · Documents baad me</Text>
+              <Text style={styles.ctaText}>{t.partnerSubmitCta}</Text>
+              <Ionicons name="arrow-forward" size={16} color={C.ctaText} />
+            </PressableScale>
+            <Text style={styles.footer}>{t.partnerFooterNote}</Text>
           </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
@@ -203,7 +278,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
   },
   handle: {
-    width: 36,
+    width: 40,
     height: 4,
     borderRadius: RADII.full,
     backgroundColor: C.handle,
@@ -219,25 +294,25 @@ const styles = StyleSheet.create({
   goldPill: {
     backgroundColor: C.goldPillBg,
     paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingVertical: 5,
+    borderRadius: RADII.md,
   },
   goldPillText: { fontSize: 11, fontWeight: '700', color: C.goldPillText, letterSpacing: 0.6 },
   closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: TOUCH_TARGETS.minSize,
+    height: TOUCH_TARGETS.minSize,
+    borderRadius: RADII.full,
     backgroundColor: C.closeBtnBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  closeIcon: { fontSize: 18, color: C.title },
   title: { fontSize: 20, fontWeight: '700', color: C.title, marginBottom: 4 },
   sub: { fontSize: 12, color: C.sub, marginBottom: 14 },
   roleRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
+  roleFlex: { flex: 1 },
   roleChip: {
-    flex: 1,
-    height: 40,
+    width: '100%',
+    minHeight: TOUCH_TARGETS.minSize,
     borderRadius: RADII.full,
     backgroundColor: C.chipBg,
     borderWidth: 1,
@@ -252,7 +327,7 @@ const styles = StyleSheet.create({
   fieldLabel: { fontSize: 12, fontWeight: '600', color: C.sub, marginBottom: 6 },
   input: {
     height: 48,
-    borderRadius: 12,
+    borderRadius: RADII.md,
     borderWidth: 1,
     borderColor: C.fieldBorder,
     backgroundColor: C.fieldBg,
@@ -262,7 +337,7 @@ const styles = StyleSheet.create({
   },
   phoneRow: {
     height: 48,
-    borderRadius: 12,
+    borderRadius: RADII.md,
     borderWidth: 1,
     borderColor: C.fieldBorder,
     backgroundColor: C.fieldBg,
@@ -272,12 +347,20 @@ const styles = StyleSheet.create({
   },
   prefix: { fontSize: 14, color: C.sub, marginRight: 8 },
   inputFlex: { flex: 1, fontSize: 14, color: C.title },
+  errorText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: SURFACE_CREAM.dangerText,
+    marginBottom: 8,
+  },
   cta: {
     height: 52,
-    borderRadius: 16,
+    borderRadius: RADII.lg,
     backgroundColor: C.ctaBg,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
     marginTop: 8,
   },
   ctaText: { fontSize: 15, fontWeight: '700', color: C.ctaText },

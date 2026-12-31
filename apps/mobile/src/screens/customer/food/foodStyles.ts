@@ -15,6 +15,7 @@ import {
   SURFACE_CREAM,
   TYPOGRAPHY,
 } from '@zaff-it/shared/tokens';
+import { CARD_SHADOW } from '@zaff-it/shared/warm';
 
 const GOLD_INK = BRAND_COLORS.goldInkDeep;
 
@@ -31,8 +32,8 @@ export const foodStyles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   backBtn: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
@@ -75,7 +76,9 @@ export const foodStyles = StyleSheet.create({
     marginTop: SPACING.xs,
   },
   chip: {
-    paddingHorizontal: 14,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: RADII.full,
     backgroundColor: SURFACE_CREAM.surface1,
@@ -111,6 +114,7 @@ export const foodStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: SURFACE_CREAM.border,
     overflow: 'hidden',
+    ...CARD_SHADOW,
   },
   comboInfo: {
     padding: SPACING.md,
@@ -147,8 +151,10 @@ export const foodStyles = StyleSheet.create({
     fontSize: TYPOGRAPHY.headlineMd.fontSize,
     fontWeight: '900',
     color: SURFACE_CREAM.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
   comboAddBtn: {
+    minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -172,6 +178,7 @@ export const foodStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: SURFACE_CREAM.border,
     padding: SPACING.sm,
+    ...CARD_SHADOW,
   },
   dishPhoto: {
     width: 72,
@@ -201,6 +208,7 @@ export const foodStyles = StyleSheet.create({
     fontSize: TYPOGRAPHY.labelMd.fontSize,
     fontWeight: '800',
     color: SURFACE_CREAM.textPrimary,
+    fontVariant: ['tabular-nums'],
   },
   dishStore: {
     fontSize: TYPOGRAPHY.bodySm.fontSize,
@@ -230,6 +238,7 @@ export const foodStyles = StyleSheet.create({
     borderColor: SURFACE_CREAM.border,
     overflow: 'hidden',
     paddingBottom: SPACING.xs,
+    ...CARD_SHADOW,
   },
   kitchenCardActive: { borderColor: BRAND_COLORS.charcoalBlack, borderWidth: 2 },
   kitchenPhoto: { width: '100%', height: 72, backgroundColor: SURFACE_CREAM.creamDeep },

@@ -42,6 +42,7 @@ import {
   type SellerProfile,
 } from '@/core/reuse/final/reuseFinal';
 import { sellerStyles as S } from './reuseSellerStyles';
+import { UgcSafetyBar } from '@/features/ugc/UgcSafetyControls';
 
 const LISTING_COLUMNS =
   'id, seller_id, title, category_slug, deal, area, condition, price_paise, rent_per_day_paise, deposit_paise, image_url, image_paths, verified_neighbor, doorstep_check, delivery_mode, created_at';
@@ -61,6 +62,7 @@ export const ReuseSellerSheet: React.FC<ReuseSellerSheetProps> = ({
   onPick,
 }) => {
   const language = useAppStore((s) => s.language);
+  const userId = useAppStore((s) => s.userId);
   const t = getTranslation(language);
   const [profile, setProfile] = useState<SellerProfile | null>(null);
   const [listings, setListings] = useState<ReuseListing[]>([]);
@@ -183,6 +185,14 @@ export const ReuseSellerSheet: React.FC<ReuseSellerSheetProps> = ({
               ) : (
                 <Text style={S.profileMeta}>{t.reuseSellerNoReviews}</Text>
               )}
+              {userId && sellerId && sellerId !== userId ? (
+                <UgcSafetyBar
+                  surface="reuse_seller"
+                  targetRefId={sellerId}
+                  targetUserId={sellerId}
+                  onBlocked={onClose}
+                />
+              ) : null}
             </View>
 
             {(profile.review_count ?? 0) > 0 ? (

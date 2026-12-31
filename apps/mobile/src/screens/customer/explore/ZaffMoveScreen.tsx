@@ -148,7 +148,10 @@ export const ZaffMoveScreen: React.FC = () => {
       <ExploreHeader
         title={t.explore2MoveTitle}
         subtitle="Makrana · Borawar"
-        onBack={() => navigation.goBack()}
+        onBack={() => {
+          if (navigation.canGoBack()) navigation.goBack();
+          else navigation.navigate('CustomerTabs');
+        }}
         right={
           <View style={styles.zonePill}>
             <Ionicons name="radio-button-on" size={11} color={ON_GOLD} />
@@ -195,13 +198,12 @@ export const ZaffMoveScreen: React.FC = () => {
                 onPress={swap}
                 accessibilityRole="button"
                 accessibilityLabel={t.a11ySwapTrip}
-                hitSlop={8}
                 style={{
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 4,
                   paddingHorizontal: SPACING.md,
-                  minHeight: 36,
+                  minHeight: 44,
                   borderRadius: RADII.full,
                   borderWidth: 1,
                   borderColor: surface.border,

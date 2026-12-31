@@ -811,6 +811,29 @@ test('market: an RPC failure is an error, and an empty first page is the empty s
   assert.equal(down.kind, 'error');
   assert.equal(down.kind === 'error' && down.reason, 'offline');
 
+  const undeployedLog: string[] = [];
+  const undeployedClient: CatalogueClient = {
+    from: () => {
+      throw new Error('must not read stores');
+    },
+    rpc: async (fn: string) => {
+      undeployedLog.push(fn);
+      if (fn === HOME_CATALOGUE_RPC) {
+        return {
+          data: null,
+          error: {
+            code: 'PGRST202',
+            message: 'Could not find the function public.get_home_catalogue',
+          },
+        };
+      }
+      return { data: [{ ...ROW, store_id: HOUSE, store_name: 'ZAFF-IT' }], error: null };
+    },
+  };
+  const fallback = await loadCatalogue(undeployedClient, { source: 'market' });
+  assert.equal(fallback.kind, 'ready');
+  assert.deepEqual(undeployedLog, ['get_home_catalogue', 'get_master_catalogue']);
+
   const empty = await loadCatalogue(marketClient({ rows: [] }), { source: 'market' });
   assert.equal(empty.kind, 'empty');
 });
@@ -856,7 +879,7 @@ test('home and its paging hook use the market source and the single RPC', () => 
   assert.ok(!loader.includes('MARKET_STORE_LIMIT'), 'the per-store seller loop must be gone');
 });
 
-test('migration 264 defines get_home_catalogue with master + live seller merge and grants', () => {
+test('migration 266 defines get_home_catalogue with master + live seller merge and grants', () => {
   const sql = readFileSync(
     join(
       import.meta.dirname,
@@ -865,7 +888,7 @@ test('migration 264 defines get_home_catalogue with master + live seller merge a
       '..',
       'infrastructure',
       'database',
-      '264_home_catalogue_rpc.sql',
+      '266_home_catalogue_rpc.sql',
     ),
     'utf8',
   );

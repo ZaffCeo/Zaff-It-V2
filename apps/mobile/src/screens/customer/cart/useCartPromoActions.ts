@@ -7,14 +7,20 @@
  * `cartPromo`, which is what actually applies the discount locally;
  * retyping them here is how the feedback ends up disagreeing with the bill.
  */
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import {
   computeLocalCartTotalsPaise,
+  useAppStore,
   type CartItem,
   type MakranaZoneInfo,
 } from '@/store/useAppStore';
-import { isSupabaseConfigured, SUPABASE_FUNCTIONS_URL } from '@/core/api/supabase';
-import { promoFeedback as promoFeedbackFor } from './cartPromo';
+import { isSupabaseConfigured, SUPABASE_FUNCTIONS_URL, supabase } from '@/core/api/supabase';
+import { getTranslation } from '@/i18n';
+import {
+  formatCouponRpcFeedback,
+  promoFeedback as promoFeedbackFor,
+  type ValidateCouponRpcResult,
+} from './cartPromo';
 
 export interface CartPreviewResponse {
   subtotal_paise?: number;
@@ -66,24 +72,46 @@ export function useCartPromoActions(deps: {
   setPromoFeedback: (value: string | null) => void;
 }) {
   const { promoInput, cartItems, zone, setPromoInput, setPromoCode, setPromoFeedback } = deps;
+  const seqRef = useRef(0);
 
   const handleApplyPromo = useCallback(() => {
     const cleaned = promoInput.trim().toUpperCase();
+    const seq = ++seqRef.current;
     if (cleaned.length === 0) {
       setPromoCode(null);
       setPromoFeedback(null);
       return;
     }
     setPromoCode(cleaned);
+    const base = computeLocalCartTotalsPaise(cartItems, zone);
     if (!isSupabaseConfigured()) {
-      const base = computeLocalCartTotalsPaise(cartItems, zone);
       setPromoFeedback(promoFeedbackFor({ code: cleaned, subtotalPaise: base.subtotalPaise }));
-    } else {
-      setPromoFeedback(promoFeedbackFor({ code: cleaned }));
+      return;
     }
+    setPromoFeedback(promoFeedbackFor({ code: cleaned }));
+    const state = useAppStore.getState();
+    if (!state.userId) return;
+    const t = getTranslation(state.language);
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('validate_coupon', {
+          p_code: cleaned,
+          p_order_paise: Math.max(1, base.subtotalPaise),
+        });
+        if (seq !== seqRef.current || error || !data) return;
+        const outcome = formatCouponRpcFeedback(data as ValidateCouponRpcResult, cleaned, t);
+        if (!outcome.valid) {
+          setPromoCode(null);
+        }
+        setPromoFeedback(outcome.message);
+      } catch {
+        /* preview call on CartCheckoutScreen retries server validation */
+      }
+    })();
   }, [promoInput, cartItems, zone, setPromoCode, setPromoFeedback]);
 
   const handleRemovePromo = useCallback(() => {
+    seqRef.current += 1;
     setPromoInput('');
     setPromoCode(null);
     setPromoFeedback(null);

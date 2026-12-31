@@ -51,6 +51,7 @@ import {
 } from '@/core/reuse/listingPhotos';
 import { styles } from './reuseStyles';
 import { sellerStyles } from './reuseSellerStyles';
+import { UgcGuidelinesNote } from '@/features/ugc/UgcSafetyControls';
 
 export type ReuseComposerProps = {
   visible: boolean;
@@ -484,6 +485,8 @@ export const ReuseComposer: React.FC<ReuseComposerProps> = ({
             />
 
             <Text style={styles.note}>{t.reuseCashNote}</Text>
+
+            <UgcGuidelinesNote />
 
             <View
               style={{

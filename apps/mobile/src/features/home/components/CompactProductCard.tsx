@@ -100,7 +100,7 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
       depthEdge={RADII.lg}
       contentStyle={[
         styles.rowCard,
-        { backgroundColor: surface.surface1, borderColor: surface.border },
+        { backgroundColor: surface.surface1, borderColor: surface.borderStrong },
       ]}
       pressedContentStyle={styles.rowCardPressed}
     >
@@ -159,7 +159,10 @@ export const CompactProductCard: React.FC<CompactProductCardProps> = ({
       {priceDropRupees !== undefined && priceDropRupees >= 1 ? (
         <View style={styles.rowCardDropChip}>
           <Text style={styles.rowCardDropText}>
-            {copy.homePriceDropLess.replace('{amount}', String(priceDropRupees))}
+            {copy.homePriceDropLess.replace(
+              '{amount}',
+              formatPaise(priceDropRupees * 100, { trimZeros: true }),
+            )}
           </Text>
         </View>
       ) : null}

@@ -49,7 +49,7 @@ import React, { useState, useMemo } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
 import { getTranslation } from '@/i18n';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
@@ -63,6 +63,7 @@ import {
   TYPOGRAPHY,
   pickProductArt,
 } from '@zaff-it/shared/tokens';
+import { CARD_EDGE_TOKENS, CARD_SHADOW } from '@zaff-it/shared/warm';
 import type { CatalogueProduct } from '@zaff-it/shared/types';
 import { formatPaise } from '@zaff-it/shared/money';
 import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
@@ -377,11 +378,14 @@ const styles = StyleSheet.create({
   rail: { paddingHorizontal: SPACING.screenPadding, gap: SPACING.sm },
   card: {
     width: CARD_WIDTH,
+    borderWidth: 1,
     borderRadius: RADII.lg,
     padding: 8,
     gap: 3,
-    /* Soft-UI raised card — the same material as the new home shelves. */
-    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   cardArt: {
     height: 72,

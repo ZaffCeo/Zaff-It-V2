@@ -70,6 +70,7 @@ export function InventoryPhotoSlot({
       progress={progress}
       uri={photo?.url ?? existingUrl ?? null}
       failure={failure}
+      tone="dark"
       onPress={handlePress}
       accessibilityLabel={
         photo?.url || existingUrl

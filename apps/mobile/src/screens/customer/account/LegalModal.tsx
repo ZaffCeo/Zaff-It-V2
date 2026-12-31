@@ -42,14 +42,28 @@
  *   be seen offline, and the pilot's customers are often offline.
  */
 import React, { useMemo } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/LocalizedText';
 import { PrimaryButton } from '@/components/StateViews';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
+import {
+  BRAND_COLORS,
+  STATUS_COLORS,
+  SURFACE_CREAM,
+  SURFACE_DARK,
+  TOUCH_TARGETS,
+} from '@zaff-it/shared/tokens';
+import { getPolicyCopy } from '@/i18n/policyCopy';
+import { useAppStore } from '@/store/useAppStore';
 import { legalStyles } from './legalStyles';
-import { LEGAL_DOCS, LEGAL_KEYS, type LegalDocId, type LegalSection } from './legalDocs';
+import {
+  LEGAL_DOCS,
+  LEGAL_KEYS,
+  LEGAL_WEB_URLS,
+  type LegalDocId,
+  type LegalSection,
+} from './legalDocs';
 import type { TranslationDictionary } from '@/i18n';
 import { useOverlayPresence } from '@/core/overlays/overlayPresence';
 
@@ -61,6 +75,8 @@ export interface LegalModalProps {
   onClose: () => void;
   /** The active translation dictionary — every string in here is a key lookup. */
   t: TranslationDictionary;
+  /** Visual surface mode: 'cream' for Customer, 'dark' for Seller/Rider. */
+  mode?: 'cream' | 'dark';
   labels: {
     /** Already-translated title for the back-compat call site. */
     privacyPolicyTitle: string;
@@ -81,20 +97,24 @@ const useSections = (doc: LegalDocId | null, t: TranslationDictionary): LegalSec
     }));
   }, [doc, t]);
 
-export const LegalModal: React.FC<LegalModalProps> = ({ doc, onClose, t, labels }) => {
-  /* The Confirm bar must clear the home indicator: a button crowding scrolled legal
-   * text is the one place a customer is most likely to tap the wrong thing. */
+export const LegalModal: React.FC<LegalModalProps> = ({
+  doc,
+  onClose,
+  t,
+  mode = 'cream',
+  labels,
+}) => {
+  /* The Confirm bar and header must clear system bars cleanly. */
   const insets = useSafeAreaInsets();
   useOverlayPresence(doc !== null);
-  const surface = SURFACE_CREAM;
+  const language = useAppStore((s) => s.language);
+  const pCopy = getPolicyCopy(language);
+  const isDark = mode === 'dark';
+  const surface = isDark ? SURFACE_DARK : SURFACE_CREAM;
   const meta = doc !== null ? LEGAL_DOCS[doc] : null;
   const sections = useSections(doc, t);
+  const onlineUrl = doc !== null ? LEGAL_WEB_URLS[doc] : LEGAL_WEB_URLS.privacy;
 
-  /*
-   * The title falls back to the caller's pre-translated strings for Privacy and
-   * Terms (both already in the dictionary) and uses the doc metadata for Data
-   * Safety, which is new.
-   */
   const title =
     doc === 'privacy'
       ? labels.privacyPolicyTitle
@@ -108,7 +128,15 @@ export const LegalModal: React.FC<LegalModalProps> = ({ doc, onClose, t, labels 
     <Modal visible={doc !== null} transparent animationType="slide" onRequestClose={onClose}>
       <View style={[legalStyles.sheet, { backgroundColor: surface.background }]}>
         {/* ── Header ─────────────────────────────────────────────────── */}
-        <View style={[legalStyles.header, { borderBottomColor: surface.border }]}>
+        <View
+          style={[
+            legalStyles.header,
+            {
+              borderBottomColor: surface.border,
+              paddingTop: Math.max(insets.top + 8, 16),
+            },
+          ]}
+        >
           <View style={legalStyles.headerText}>
             <Text
               accessibilityRole="header"
@@ -143,10 +171,19 @@ export const LegalModal: React.FC<LegalModalProps> = ({ doc, onClose, t, labels 
           <View
             style={[
               legalStyles.promiseBar,
-              { backgroundColor: BRAND_COLORS.electricGreenSurface, borderColor: surface.border },
+              {
+                backgroundColor: isDark
+                  ? STATUS_COLORS.successBgDark
+                  : BRAND_COLORS.electricGreenSurface,
+                borderColor: surface.border,
+              },
             ]}
           >
-            <Ionicons name="shield-checkmark" size={15} color={BRAND_COLORS.electricGreen} />
+            <Ionicons
+              name="shield-checkmark"
+              size={15}
+              color={isDark ? STATUS_COLORS.successBright : BRAND_COLORS.electricGreen}
+            />
             <Text style={[legalStyles.promiseText, { color: surface.textPrimary }]}>
               {t[meta.promiseKey]}
             </Text>
@@ -180,7 +217,33 @@ export const LegalModal: React.FC<LegalModalProps> = ({ doc, onClose, t, labels 
             </View>
           ))}
 
-          {/* ── Contact footer ──────────────────────────────────────── */}
+          {/* ── Hosted HTTPS link + contact footer ──────────────────── */}
+          <Pressable
+            onPress={() => {
+              void Linking.openURL(onlineUrl).catch(() => null);
+            }}
+            accessibilityRole="link"
+            accessibilityLabel={pCopy.legalViewOnlineBtn}
+            style={({ pressed }) => [
+              legalStyles.promiseBar,
+              {
+                marginHorizontal: 0,
+                marginTop: 4,
+                minHeight: TOUCH_TARGETS.minSize,
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                backgroundColor: surface.surface2,
+                borderColor: surface.borderStrong,
+                opacity: pressed ? 0.78 : 1,
+              },
+            ]}
+          >
+            <Text style={[legalStyles.sectionTitle, { color: surface.textPrimary }]}>
+              {pCopy.legalViewOnlineBtn}
+            </Text>
+            <Ionicons name="open-outline" size={16} color={surface.textSecondary} />
+          </Pressable>
+
           <View style={[legalStyles.footnote, { borderTopColor: surface.border }]}>
             <Ionicons name="mail-outline" size={14} color={surface.textMuted} />
             <Text style={[legalStyles.footnoteText, { color: surface.textMuted }]}>
@@ -196,7 +259,11 @@ export const LegalModal: React.FC<LegalModalProps> = ({ doc, onClose, t, labels 
             { borderTopColor: surface.border, paddingBottom: Math.max(insets.bottom, 12) },
           ]}
         >
-          <PrimaryButton label={labels.confirmBtn} onPress={onClose} mode="light" />
+          <PrimaryButton
+            label={labels.confirmBtn}
+            onPress={onClose}
+            mode={isDark ? 'dark' : 'light'}
+          />
         </View>
       </View>
     </Modal>

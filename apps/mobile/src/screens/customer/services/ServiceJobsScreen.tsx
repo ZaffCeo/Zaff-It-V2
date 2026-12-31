@@ -32,6 +32,7 @@ import { withTimeout } from '@/core/api/withTimeout';
 import { useAppStore } from '@/store/useAppStore';
 import { translateTemplate } from '@/i18n/phrases';
 import { getTranslation } from '@/i18n';
+import { UgcSafetyBar } from '@/features/ugc/UgcSafetyControls';
 
 type OpenRequest = {
   id: string;
@@ -222,6 +223,7 @@ export const ServiceJobsScreen: React.FC = () => {
                 <Ionicons name="send-outline" size={14} color="#121416" />
                 <Text style={styles.quoteBtnText}>{t.svcSendQuote}</Text>
               </Pressable>
+              <UgcSafetyBar surface="service_provider" targetRefId={j.id} compact />
             </View>
           ))
         )}
@@ -313,8 +315,8 @@ export const ServiceJobsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   backBtn: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',

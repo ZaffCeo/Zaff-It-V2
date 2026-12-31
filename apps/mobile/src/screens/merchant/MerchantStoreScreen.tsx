@@ -6,7 +6,16 @@
 import { useNavigation } from '@react-navigation/native';
 import { translateTemplate } from '@/i18n/phrases';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Switch, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Switch,
+  View,
+} from 'react-native';
 import { Text, TextInput } from '@/components/LocalizedText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -302,7 +311,19 @@ export const MerchantStoreScreen: React.FC = () => {
           </Pressable>
         }
       />
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        refreshControl={
+          <RefreshControl
+            refreshing={load === 'loading'}
+            onRefresh={() => {
+              void loadData();
+              void onboarding.reload();
+            }}
+            tintColor={BRAND_COLORS.goldenYellow}
+          />
+        }
+      >
         {/* Store verification & onboarding readiness checklist */}
         <SellerOnboardingCard
           status={onboarding}
@@ -473,169 +494,192 @@ export const MerchantStoreScreen: React.FC = () => {
         transparent
         onRequestClose={dismissEdit}
       >
-        {/* The scrim is the sheet's close control, so it is announced as one —
-            a backdrop that only responds to a tap is invisible to a screen reader. */}
-        <Pressable
-          style={styles.editScrim}
-          onPress={dismissEdit}
-          accessibilityRole="button"
-          accessibilityLabel={t.a11yCloseSheet}
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ flex: 1 }}
         >
-          {/* Swallow the tap so a press inside the sheet does not reach the scrim.
-              Written as `stopPropagation` rather than `() => undefined` so the next
-              reader can tell a deliberate no-op from a handler nobody finished.
-              The card holds no action of its own, so it is hidden from assistive
-              tech instead of being given a label it would have to invent. */}
+          {/* The scrim is the sheet's close control, so it is announced as one —
+              a backdrop that only responds to a tap is invisible to a screen reader. */}
           <Pressable
-            accessible={false}
-            accessibilityElementsHidden
-            importantForAccessibility="no"
-            style={[
-              styles.editSheet,
-              { backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFFFFF' },
-            ]}
-            onPress={(e) => e.stopPropagation()}
+            style={styles.editScrim}
+            onPress={dismissEdit}
+            accessibilityRole="button"
+            accessibilityLabel={t.a11yCloseSheet}
           >
-            <Text style={[styles.editTitle, { color: surface.textPrimary }]}>
-              {editFor?.name ?? 'Store'} — settings edit
-            </Text>
-            <Text style={[styles.editSub, { color: surface.textMuted }]}>
-              Timings (24h HH:MM), prep time, minimum order and GSTIN
-            </Text>
-
-            <View style={styles.editRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.editLabel, { color: surface.textMuted }]}>{t.msOpenTime}</Text>
-                <TextInput
-                  value={editForm.opens}
-                  onChangeText={(t) => setEditForm((f) => ({ ...f, opens: t }))}
-                  placeholder="07:00"
-                  placeholderTextColor={surface.textMuted}
-                  keyboardType="numbers-and-punctuation"
-                  style={[
-                    styles.editInput,
-                    {
-                      borderColor: surface.border,
-                      color: surface.textPrimary,
-                      backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
-                    },
-                  ]}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.editLabel, { color: surface.textMuted }]}>
-                  {t.msCloseTime}
-                </Text>
-                <TextInput
-                  value={editForm.closes}
-                  onChangeText={(t) => setEditForm((f) => ({ ...f, closes: t }))}
-                  placeholder="22:30"
-                  placeholderTextColor={surface.textMuted}
-                  keyboardType="numbers-and-punctuation"
-                  style={[
-                    styles.editInput,
-                    {
-                      borderColor: surface.border,
-                      color: surface.textPrimary,
-                      backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
-                    },
-                  ]}
-                />
-              </View>
-            </View>
-
-            <View style={styles.editRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.editLabel, { color: surface.textMuted }]}>
-                  Prep time (min)
-                </Text>
-                <TextInput
-                  value={editForm.prep}
-                  onChangeText={(t) => setEditForm((f) => ({ ...f, prep: t }))}
-                  placeholder="10"
-                  placeholderTextColor={surface.textMuted}
-                  keyboardType="number-pad"
-                  style={[
-                    styles.editInput,
-                    {
-                      borderColor: surface.border,
-                      color: surface.textPrimary,
-                      backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
-                    },
-                  ]}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.editLabel, { color: surface.textMuted }]}>Min order (₹)</Text>
-                <TextInput
-                  value={editForm.minOrder}
-                  onChangeText={(t) => setEditForm((f) => ({ ...f, minOrder: t }))}
-                  placeholder="49"
-                  placeholderTextColor={surface.textMuted}
-                  keyboardType="number-pad"
-                  style={[
-                    styles.editInput,
-                    {
-                      borderColor: surface.border,
-                      color: surface.textPrimary,
-                      backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
-                    },
-                  ]}
-                />
-              </View>
-            </View>
-
-            <View>
-              <Text style={[styles.editLabel, { color: surface.textMuted }]}>{t.msGstinLabel}</Text>
-              <TextInput
-                value={editForm.gstin}
-                onChangeText={(txt) => setEditForm((f) => ({ ...f, gstin: txt.toUpperCase() }))}
-                placeholder="08ABCDE1234F1Z5"
-                placeholderTextColor={surface.textMuted}
-                autoCapitalize="characters"
-                style={[
-                  styles.editInput,
-                  {
-                    borderColor: surface.border,
-                    color: surface.textPrimary,
-                    backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
-                  },
-                ]}
-              />
-              <Text style={[styles.editHint, { color: surface.textMuted }]}>{t.msGstinHint}</Text>
-            </View>
-
-            {editErr !== null ? <Text style={styles.editErr}>{editErr}</Text> : null}
-
-            <View style={styles.editActions}>
-              <Pressable
-                onPress={dismissEdit}
-                accessibilityRole="button"
-                accessibilityLabel={t.msCancelEditA11y}
-                style={[styles.editCancelBtn, { borderColor: surface.border }]}
+            {/* Swallow the tap so a press inside the sheet does not reach the scrim.
+                Written as `stopPropagation` rather than `() => undefined` so the next
+                reader can tell a deliberate no-op from a handler nobody finished.
+                The card holds no action of its own, so it is hidden from assistive
+                tech instead of being given a label it would have to invent. */}
+            <Pressable
+              accessible={false}
+              accessibilityElementsHidden
+              importantForAccessibility="no"
+              style={[
+                styles.editSheet,
+                {
+                  maxHeight: '88%',
+                  backgroundColor: colorScheme === 'dark' ? surface.surface1 : '#FFFFFF',
+                },
+              ]}
+              onPress={(e) => e.stopPropagation()}
+            >
+              <ScrollView
+                bounces={false}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ gap: 10 }}
               >
-                <Text style={[styles.editCancelText, { color: surface.textSecondary }]}>
-                  {t.cancelBtn}
+                <Text style={[styles.editTitle, { color: surface.textPrimary }]}>
+                  {editFor?.name ?? 'Store'} — settings edit
                 </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => void saveEdit()}
-                disabled={savingEdit}
-                accessibilityState={{ disabled: savingEdit, busy: savingEdit }}
-                accessibilityRole="button"
-                accessibilityLabel={t.msSaveSettingsA11y}
-                style={[
-                  styles.editSaveBtn,
-                  { backgroundColor: BRAND_COLORS.goldenYellow, opacity: savingEdit ? 0.6 : 1 },
-                ]}
-              >
-                <Text style={[styles.editSaveText, { color: BRAND_COLORS.charcoalBlack }]}>
-                  {savingEdit ? t.msSavingBtn : t.msSaveBtn}
+                <Text style={[styles.editSub, { color: surface.textMuted }]}>
+                  Timings (24h HH:MM), prep time, minimum order and GSTIN
                 </Text>
-              </Pressable>
-            </View>
+
+                <View style={styles.editRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.editLabel, { color: surface.textMuted }]}>
+                      {t.msOpenTime}
+                    </Text>
+                    <TextInput
+                      value={editForm.opens}
+                      onChangeText={(txt) => setEditForm((f) => ({ ...f, opens: txt }))}
+                      placeholder="07:00"
+                      placeholderTextColor={surface.textMuted}
+                      keyboardType="numbers-and-punctuation"
+                      style={[
+                        styles.editInput,
+                        {
+                          borderColor: surface.border,
+                          color: surface.textPrimary,
+                          backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
+                        },
+                      ]}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.editLabel, { color: surface.textMuted }]}>
+                      {t.msCloseTime}
+                    </Text>
+                    <TextInput
+                      value={editForm.closes}
+                      onChangeText={(txt) => setEditForm((f) => ({ ...f, closes: txt }))}
+                      placeholder="22:30"
+                      placeholderTextColor={surface.textMuted}
+                      keyboardType="numbers-and-punctuation"
+                      style={[
+                        styles.editInput,
+                        {
+                          borderColor: surface.border,
+                          color: surface.textPrimary,
+                          backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.editRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.editLabel, { color: surface.textMuted }]}>
+                      Prep time (min)
+                    </Text>
+                    <TextInput
+                      value={editForm.prep}
+                      onChangeText={(txt) => setEditForm((f) => ({ ...f, prep: txt }))}
+                      placeholder="10"
+                      placeholderTextColor={surface.textMuted}
+                      keyboardType="number-pad"
+                      style={[
+                        styles.editInput,
+                        {
+                          borderColor: surface.border,
+                          color: surface.textPrimary,
+                          backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
+                        },
+                      ]}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.editLabel, { color: surface.textMuted }]}>
+                      Min order (₹)
+                    </Text>
+                    <TextInput
+                      value={editForm.minOrder}
+                      onChangeText={(txt) => setEditForm((f) => ({ ...f, minOrder: txt }))}
+                      placeholder="49"
+                      placeholderTextColor={surface.textMuted}
+                      keyboardType="number-pad"
+                      style={[
+                        styles.editInput,
+                        {
+                          borderColor: surface.border,
+                          color: surface.textPrimary,
+                          backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+
+                <View>
+                  <Text style={[styles.editLabel, { color: surface.textMuted }]}>
+                    {t.msGstinLabel}
+                  </Text>
+                  <TextInput
+                    value={editForm.gstin}
+                    onChangeText={(txt) => setEditForm((f) => ({ ...f, gstin: txt.toUpperCase() }))}
+                    placeholder="08ABCDE1234F1Z5"
+                    placeholderTextColor={surface.textMuted}
+                    autoCapitalize="characters"
+                    style={[
+                      styles.editInput,
+                      {
+                        borderColor: surface.border,
+                        color: surface.textPrimary,
+                        backgroundColor: colorScheme === 'dark' ? surface.surface2 : '#F6F7F9',
+                      },
+                    ]}
+                  />
+                  <Text style={[styles.editHint, { color: surface.textMuted }]}>
+                    {t.msGstinHint}
+                  </Text>
+                </View>
+
+                {editErr !== null ? <Text style={styles.editErr}>{editErr}</Text> : null}
+
+                <View style={styles.editActions}>
+                  <Pressable
+                    onPress={dismissEdit}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.msCancelEditA11y}
+                    style={[styles.editCancelBtn, { borderColor: surface.border }]}
+                  >
+                    <Text style={[styles.editCancelText, { color: surface.textSecondary }]}>
+                      {t.cancelBtn}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => void saveEdit()}
+                    disabled={savingEdit}
+                    accessibilityState={{ disabled: savingEdit, busy: savingEdit }}
+                    accessibilityRole="button"
+                    accessibilityLabel={t.msSaveSettingsA11y}
+                    style={[
+                      styles.editSaveBtn,
+                      { backgroundColor: BRAND_COLORS.goldenYellow, opacity: savingEdit ? 0.6 : 1 },
+                    ]}
+                  >
+                    <Text style={[styles.editSaveText, { color: BRAND_COLORS.charcoalBlack }]}>
+                      {savingEdit ? t.msSavingBtn : t.msSaveBtn}
+                    </Text>
+                  </Pressable>
+                </View>
+              </ScrollView>
+            </Pressable>
           </Pressable>
-        </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );

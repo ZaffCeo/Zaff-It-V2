@@ -55,6 +55,8 @@ export interface StoreProductItem {
    * is a silent no-op under RLS.
    */
   storeProductId?: string | null;
+  /** The `products` row id — used by pack-specs OCR enrichment. */
+  productId?: string | null;
   /** Registered asset id of the product photo, when one is attached. */
   imageAssetId?: string | null;
   /** Public CDN URL for that asset, resolved from the view's object key. */

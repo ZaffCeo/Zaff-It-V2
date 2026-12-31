@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Image, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Image, Platform, Pressable, StyleSheet, Switch, View, type ViewStyle } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { Text } from '@/components/LocalizedText';
@@ -15,7 +15,7 @@ import {
   TYPOGRAPHY,
   pickProductArt,
 } from '@zaff-it/shared/tokens';
-import { CARD_RADIUS, TABULAR, WARM } from '@zaff-it/shared/warm';
+import { CARD_EDGE_TOKENS, CARD_RADIUS, CARD_SHADOW, TABULAR, WARM } from '@zaff-it/shared/warm';
 
 import { CartSponsoredTile } from '@/features/cart/sponsored/CartSponsoredTile';
 
@@ -38,6 +38,7 @@ export interface CartItemsCardProps {
   onUpdateQty: (productId: string, delta: number, storeId?: string | null) => void;
   sendSimilar: boolean;
   onToggleSendSimilar: (next: boolean) => void;
+  showSubstitutionToggle?: boolean;
   formatPaise: (paise: number) => string;
   t: ReturnType<typeof getTranslation>;
   surface: typeof SURFACE_CREAM;
@@ -49,6 +50,7 @@ export const CartItemsCard: React.FC<CartItemsCardProps> = ({
   onUpdateQty,
   sendSimilar,
   onToggleSendSimilar,
+  showSubstitutionToggle = true,
   formatPaise,
   t,
   surface,
@@ -143,22 +145,24 @@ export const CartItemsCard: React.FC<CartItemsCardProps> = ({
         </View>
       ))}
 
-      <View style={styles.subRow}>
-        <Ionicons name="swap-horizontal-outline" size={18} color={WARM.muted} />
-        <View style={styles.subCopyWrap}>
-          <Text style={styles.subPrefix}>{t.cartIfUnavailable}</Text>
-          <Text style={styles.subLabel} numberOfLines={1}>
-            {t.cartSendSimilar}
-          </Text>
+      {showSubstitutionToggle ? (
+        <View style={styles.subRow}>
+          <Ionicons name="swap-horizontal-outline" size={18} color={WARM.muted} />
+          <View style={styles.subCopyWrap}>
+            <Text style={styles.subPrefix}>{t.cartIfUnavailable}</Text>
+            <Text style={styles.subLabel} numberOfLines={1}>
+              {t.cartSendSimilar}
+            </Text>
+          </View>
+          <Switch
+            value={sendSimilar}
+            onValueChange={onToggleSendSimilar}
+            trackColor={{ false: surface.borderStrong, true: BRAND_COLORS.goldenYellow }}
+            thumbColor={WARM.surface}
+            accessibilityLabel={t.cartSubToggleA11y}
+          />
         </View>
-        <Switch
-          value={sendSimilar}
-          onValueChange={onToggleSendSimilar}
-          trackColor={{ false: surface.borderStrong, true: BRAND_COLORS.goldenYellow }}
-          thumbColor={WARM.surface}
-          accessibilityLabel={t.cartSubToggleA11y}
-        />
-      </View>
+      ) : null}
 
       <View style={styles.sponsoredDivider}>
         <CartSponsoredTile />
@@ -171,9 +175,14 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: WARM.surface,
     borderRadius: CARD_RADIUS,
+    borderWidth: 1,
+    borderColor: CARD_EDGE_TOKENS.border,
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
-    boxShadow: '3px 3px 8px rgba(150, 120, 70, 0.18), -3px -3px 8px rgba(255, 255, 255, 0.95)',
+    ...CARD_SHADOW,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
+      : null),
   },
   undoBar: {
     flexDirection: 'row',

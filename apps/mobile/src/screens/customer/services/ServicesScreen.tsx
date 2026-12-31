@@ -26,6 +26,7 @@ import {
   brandAlpha,
   BRAND_COLORS,
   BRAND_GRADIENTS,
+  SEMANTIC_RAMPS,
   SPACING,
   STATUS_COLORS,
   SURFACE_CREAM,
@@ -41,6 +42,8 @@ import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { formatPaise } from '@zaff-it/shared/money';
 import { humanizeError } from '@/core/errors/userFacingErrors';
+import { UgcSafetyBar } from '@/features/ugc/UgcSafetyControls';
+import { useUserBlocksStore } from '@/features/ugc/userBlocksStore';
 
 type ServiceRequest = {
   id: string;
@@ -137,6 +140,7 @@ export const ServicesScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const navigation = useNavigation<any>();
   const userId = useAppStore((s) => s.userId);
+  const blockedUserIds = useUserBlocksStore((s) => s.blockedUserIds);
   const zone = useAppStore((s) => s.zone);
   // W29 P7: customer surfaces pinned to light-cream (delegated); dark branches resolve light
   const dark = false;
@@ -496,9 +500,7 @@ export const ServicesScreen: React.FC = () => {
               style={[
                 styles.pendingChip,
                 {
-                  backgroundColor: dark
-                    ? 'rgba(245,158,11,0.15)'
-                    : 'SEMANTIC_RAMPS.warning.surface',
+                  backgroundColor: dark ? 'rgba(245,158,11,0.15)' : SEMANTIC_RAMPS.warning.surface,
                 },
               ]}
             >
@@ -571,7 +573,9 @@ export const ServicesScreen: React.FC = () => {
         ) : (
           requests.map((r) => {
             const meta = statusMeta(t)[r.status] ?? statusMeta(t).open;
-            const openQuotes = r.quotes.filter((q) => q.status === 'open');
+            const openQuotes = r.quotes.filter(
+              (q) => q.status === 'open' && !blockedUserIds.includes(q.provider_id),
+            );
             const minPrice = openQuotes.length
               ? Math.min(...openQuotes.map((q) => q.price_paise))
               : null;
@@ -677,6 +681,13 @@ export const ServicesScreen: React.FC = () => {
                                 {q.note}
                               </Text>
                             )}
+                            <UgcSafetyBar
+                              surface="service_provider"
+                              targetRefId={q.id}
+                              targetUserId={q.provider_id}
+                              compact
+                              tone={dark ? 'dark' : 'cream'}
+                            />
                           </View>
                           <Pressable
                             onPress={() => acceptQuote(r.id, q.id)}
@@ -787,8 +798,8 @@ export const ServicesScreen: React.FC = () => {
             </View>
           ))}
           <Text style={[styles.explainerFine, { color: surface.textMuted }]}>
-            Note: if no quote arrives in 30 minutes, a ₹199 auto-assign fallback applies once the
-            scheduled worker is enabled. Quotes appear only from verified providers.
+            Note: if no quote arrives in 30 minutes, a ₹199 auto-assign fallback applies where
+            available in your zone. Quotes appear only from verified providers.
           </Text>
         </View>
       </ScrollView>

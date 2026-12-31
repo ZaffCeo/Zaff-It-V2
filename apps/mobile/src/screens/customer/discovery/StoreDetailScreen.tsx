@@ -21,7 +21,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image as ExpoImage } from 'expo-image';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BRAND_COLORS, pickProductArt, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
+import { BRAND_COLORS, SURFACE_CREAM as D } from '@zaff-it/shared/tokens';
 
 import { useAppStore, type CartItem } from '@/store/useAppStore';
 import { getTranslation } from '@/i18n';
@@ -29,9 +29,14 @@ import { supabase, isSupabaseConfigured } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { LoadingSkeleton } from '@/components/StateViews';
 import { PremiumEmptyState } from '@/components/EdgeStates';
+import { catalogueArtFor } from '@/features/catalogue/catalogueArt';
+import { thumbPlan } from '@/features/catalogue/thumbPlan';
 import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { formatPaise } from '@zaff-it/shared/money';
+import { StoreHeroCard } from './StoreHeroCard';
+import { StoreRecommendedRail } from './StoreRecommendedRail';
+import { styles } from './storeDetailStyles';
 
 type CatalogueRow = {
   product_id: string;
@@ -307,13 +312,41 @@ export const StoreDetailScreen: React.FC = () => {
           accessibilityRole="button"
           accessibilityLabel={row.name}
         >
-          <ExpoImage
-            source={row.image_url ? { uri: row.image_url } : { uri: pickProductArt(row.name) }}
-            style={[styles.cardImage, oos ? { opacity: 0.45 } : null]}
-            contentFit="cover"
-            transition={120}
-            recyclingKey={row.product_id}
-          />
+          {(() => {
+            const plan = thumbPlan(row.name, row.image_url, catalogueArtFor);
+            if (plan.kind === 'photo') {
+              return (
+                <ExpoImage
+                  source={{ uri: plan.uri }}
+                  style={[styles.cardImage, oos ? { opacity: 0.45 } : null]}
+                  contentFit="cover"
+                  transition={120}
+                  recyclingKey={row.product_id}
+                />
+              );
+            }
+            if (plan.kind === 'art') {
+              return (
+                <View
+                  style={[styles.cardImage, styles.cardGlyphStage, oos ? { opacity: 0.45 } : null]}
+                >
+                  <ExpoImage
+                    source={plan.asset}
+                    style={styles.cardArtImage}
+                    contentFit="contain"
+                    recyclingKey={row.product_id}
+                  />
+                </View>
+              );
+            }
+            return (
+              <View
+                style={[styles.cardImage, styles.cardGlyphStage, oos ? { opacity: 0.45 } : null]}
+              >
+                <Text style={styles.cardGlyph}>{plan.glyph}</Text>
+              </View>
+            );
+          })()}
           {off > 0 && (
             <View style={styles.offPill}>
               <Text style={styles.offText}>{off}% OFF</Text>
@@ -414,70 +447,23 @@ export const StoreDetailScreen: React.FC = () => {
    */
   const listHeader = (
     <>
-      {/* store hero card */}
-      <View style={[styles.heroCard, { backgroundColor: D.surface1, borderColor: D.border }]}>
-        <View style={styles.heroIcon}>
-          <Ionicons name="storefront" size={22} color={D.onPrimary} />
-        </View>
-        <View style={styles.heroInfo}>
-          <Text style={[styles.heroName, { color: D.textPrimary }]} numberOfLines={1}>
-            {displayName}
-          </Text>
-          <View style={styles.heroMeta}>
-            <Ionicons name="location-outline" size={12} color={D.faint} />
-            <Text style={[styles.heroMetaText, { color: D.textMuted }]}>
-              {store?.city ?? 'Makrana'}
-            </Text>
-            <View
-              style={[
-                styles.openChip,
-                {
-                  backgroundColor: store?.is_open ? D.greenChipBg : D.surface2,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.openChipText,
-                  { color: store?.is_open ? D.greenChipText : D.stockGreyText },
-                ]}
-              >
-                {store ? (store.is_open ? 'Open' : 'Closed') : '—'}
-              </Text>
-            </View>
-          </View>
-        </View>
-        <View style={styles.heroChips}>
-          <View style={[styles.etaChip, { backgroundColor: D.creamDeep }]}>
-            <Ionicons name="time-outline" size={12} color={BRAND_COLORS.electricGreen} />
-            <Text style={[styles.etaText, { color: D.textPrimary }]}>25–30 min</Text>
-          </View>
-          {store?.min_order_paise && store.min_order_paise > 0 ? (
-            <View style={[styles.etaChip, { backgroundColor: D.creamDeep }]}>
-              <Ionicons name="bag-outline" size={12} color={D.selectText} />
-              <Text style={[styles.etaText, { color: D.textPrimary }]}>
-                Min {formatPrice(store.min_order_paise)}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-      </View>
+      <StoreHeroCard
+        displayName={displayName}
+        city={store?.city}
+        hasStore={store !== null}
+        isOpen={Boolean(store?.is_open)}
+        minOrderPaise={store?.min_order_paise}
+        isOwnStore={isOwnStore}
+      />
 
-      {/*
-      Your own shop. Says why adding is disabled instead of leaving a row of
-      dim buttons to be interpreted — the alternative reading is "the app is
-      broken", which is what a shopkeeper will conclude at 8am.
-    */}
-      {isOwnStore ? (
-        <View
-          style={[styles.ownStoreNote, { backgroundColor: D.creamDeep, borderColor: D.border }]}
-        >
-          <Ionicons name="storefront" size={14} color={BRAND_COLORS.electricGreen} />
-          <Text style={[styles.ownStoreNoteText, { color: D.textPrimary }]}>
-            This is your store. Order from another shop — manage this one from the Business tab.
-          </Text>
-        </View>
-      ) : null}
+      <StoreRecommendedRail
+        storeId={storeId}
+        catalogRows={rows}
+        isOwnStore={isOwnStore}
+        onQuickAdd={quickAdd}
+        onOpenProduct={openProduct}
+        t={t}
+      />
 
       {/* search + sort */}
       <View style={styles.filterBar}>
@@ -559,6 +545,7 @@ export const StoreDetailScreen: React.FC = () => {
       onCtaPress={() => {
         if (localQuery.trim().length > 0) setLocalQuery('');
         else if (navigation.canGoBack()) navigation.goBack();
+        else navigation.navigate('CustomerTabs' as never);
       }}
       mode="light"
     />
@@ -584,24 +571,7 @@ export const StoreDetailScreen: React.FC = () => {
         </Text>
       </View>
 
-      {/*
-        The catalogue is a list, not a ScrollView.
-
-        A full store returns up to 60 products (`get_store_catalogue`, p_limit
-        60). Rendered with `.map()` inside a ScrollView that is 60 cards mounted
-        at once — 60 `expo-image` decoders and 120 Pressables before the customer
-        has scrolled past the third row. On the ₹8,000 Android phones this app is
-        built for that is the difference between a scroll and a slideshow.
-
-        FlashList on native, FlatList on web (react-native-web has no native
-        FlashList), which is the same split `CustomerHomeScreen` already uses.
-        Both take the same props here, so there is one shape to reason about.
-
-        Rows are chunked into pairs by `rowPairs` above rather than using
-        `numColumns`: FlashList v2 removed `columnWrapperStyle`, and without it
-        there is no way to keep the 48.5%-per-card + gap spacing this design
-        relies on.
-      */}
+      {/* FlashList on native, FlatList on web; pairs keep 48.5% / gap layout without numColumns. */}
       {Platform.OS === 'web' ? (
         <FlatList
           data={rowPairs}
@@ -626,4 +596,3 @@ export const StoreDetailScreen: React.FC = () => {
     </SafeAreaView>
   );
 };
-import { styles } from './storeDetailStyles';

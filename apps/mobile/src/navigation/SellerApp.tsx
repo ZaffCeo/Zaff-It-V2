@@ -50,6 +50,10 @@ const MerchantRegistrationScreen = lazy(async () => {
   const mod = await import('@/screens/merchant/MerchantRegistrationScreen');
   return { default: mod.MerchantRegistrationScreen };
 });
+const RazorpayCheckoutScreen = lazy(async () => {
+  const mod = await import('@/screens/customer/cart/RazorpayCheckoutScreen');
+  return { default: mod.RazorpayCheckoutScreen };
+});
 
 const MerchantTab = createBottomTabNavigator<MerchantTabParamList>();
 const SellerStackNav = createNativeStackNavigator<MerchantStackParamList>();
@@ -126,7 +130,16 @@ export const SellerApp: React.FC = () => {
           </SellerStackNav.Screen>
         </SellerStackNav.Group>
       ) : (
-        <SellerStackNav.Screen name="SellerTabs" component={SellerTabs} />
+        <SellerStackNav.Group>
+          <SellerStackNav.Screen name="SellerTabs" component={SellerTabs} />
+          <SellerStackNav.Screen name="RazorpayCheckout">
+            {(props) => (
+              <Suspense fallback={<ScreenSkeleton back={false} />}>
+                <RazorpayCheckoutScreen {...props} />
+              </Suspense>
+            )}
+          </SellerStackNav.Screen>
+        </SellerStackNav.Group>
       )}
     </SellerStackNav.Navigator>
   );
