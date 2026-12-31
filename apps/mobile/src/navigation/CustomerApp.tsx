@@ -452,6 +452,10 @@ export const CustomerTabs: React.FC = () => {
           component={AccountComplianceScreen}
           options={{
             title: 'ZAFF',
+            /* The disc opens the Zaff Hub sheet, not the Account screen, so the
+             * screen-reader label must say what the tap does. Without this it
+             * fell back to TAB_VISUALS.AccountTab.label ("Account"). */
+            tabBarAccessibilityLabel: 'Zaff Hub',
           }}
         />
         <CustomerTab.Screen
