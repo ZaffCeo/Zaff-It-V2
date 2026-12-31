@@ -28,8 +28,6 @@
 import { BRAND_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import { WARM } from '@zaff-it/shared/warm';
 
-const COIN_BG = '#2C2A26';
-
 export interface HeaderPalette {
   /** Ambient wash at the very top: [top, mid, transparent]. */
   ambient: readonly [string, string, string];
@@ -67,8 +65,7 @@ export interface HeaderPalette {
   /** Speed badge fill and its ink. */
   etaFill: string;
   etaInk: string;
-  /** Zaff Coin dark charcoal capsule fill & white label ink. */
-  coinBg: string;
+  /** Zaff Coin balance label ink — the token stands bare on the header, no capsule. */
   coinInk: string;
   /** Selected address tick. */
   tick: string;
@@ -91,8 +88,7 @@ export const HEADER_LIGHT: HeaderPalette = {
   warnInk: '#B45309',
   etaFill: WARM.mintBg,
   etaInk: WARM.mintInk,
-  coinBg: COIN_BG,
-  coinInk: WARM.surface,
+  coinInk: WARM.ink,
   tick: BRAND_COLORS.goldInkDeep,
   pressed: '#F7F4EE',
 };
@@ -112,8 +108,7 @@ export const HEADER_DARK: HeaderPalette = {
   warnInk: '#FBBF24',
   etaFill: 'rgba(255,205,120,0.18)',
   etaInk: '#FFD98A',
-  coinBg: COIN_BG,
-  coinInk: WARM.surface,
+  coinInk: '#F7F2E6',
   tick: BRAND_COLORS.goldenYellow,
   pressed: 'rgba(255,255,255,0.12)',
 };
@@ -137,10 +132,9 @@ export const HEADER_METRICS = {
   /** The address bar. 44dp is the reference's floor and the touch minimum. */
   barHeight: 46,
   barRadius: 16,
-  /** The coin pill and the avatar. */
+  /** The coin token and the avatar. The token is bare art, sized to the 34dp press box. */
   coinHeight: 34,
-  coinRadius: 17,
-  coinMark: 22,
+  coinMark: 34,
   avatar: 40,
   /** The dropdown. */
   menuRadius: 18,
