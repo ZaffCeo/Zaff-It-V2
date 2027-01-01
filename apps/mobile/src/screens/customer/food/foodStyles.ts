@@ -105,7 +105,13 @@ export const foodStyles = StyleSheet.create({
     textAlign: 'center',
   },
   mealLabelActive: { color: GOLD_INK, fontWeight: '900' },
-  dietRow: { flexDirection: 'row' },
+  dietRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+  },
+  dietTitle: { flex: 1, marginTop: 0 },
   vegPill: {
     flexDirection: 'row',
     alignItems: 'center',

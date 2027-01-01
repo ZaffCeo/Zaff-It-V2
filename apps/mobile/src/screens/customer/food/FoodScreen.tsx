@@ -214,44 +214,10 @@ export const FoodScreen: React.FC = () => {
         )}
         {loading && <LoadingSkeleton />}
 
-        {meals.length > 0 && (
-          <>
-            <Text style={styles.sectionTitle}>{t.foodWhatOnMind}</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.mealRail}
-            >
-              {meals.map((m) => {
-                const active = meal === m;
-                const label = (t as unknown as Record<string, string>)[MEAL_TITLE_KEYS[m]];
-                return (
-                  <Pressable
-                    key={m}
-                    onPress={() => setMeal(active ? null : m)}
-                    accessibilityRole="button"
-                    accessibilityLabel={label}
-                    accessibilityState={{ selected: active }}
-                    style={styles.mealTile}
-                  >
-                    <View style={[styles.mealDisc, active && styles.mealDiscActive]}>
-                      <Ionicons
-                        name={MEAL_ICONS[m]}
-                        size={22}
-                        color={active ? BRAND_COLORS.charcoalBlack : WARM.goldInk}
-                      />
-                    </View>
-                    <Text style={[styles.mealLabel, active && styles.mealLabelActive]}>
-                      {label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          </>
-        )}
-
         <View style={styles.dietRow}>
+          {meals.length > 0 && (
+            <Text style={[styles.sectionTitle, styles.dietTitle]}>{t.foodWhatOnMind}</Text>
+          )}
           <View style={styles.vegPill}>
             <DietMark dietary="veg" size={12} />
             <Text style={styles.vegPillText} numberOfLines={1}>
@@ -266,6 +232,38 @@ export const FoodScreen: React.FC = () => {
             />
           </View>
         </View>
+
+        {meals.length > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.mealRail}
+          >
+            {meals.map((m) => {
+              const active = meal === m;
+              const label = (t as unknown as Record<string, string>)[MEAL_TITLE_KEYS[m]];
+              return (
+                <Pressable
+                  key={m}
+                  onPress={() => setMeal(active ? null : m)}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected: active }}
+                  style={styles.mealTile}
+                >
+                  <View style={[styles.mealDisc, active && styles.mealDiscActive]}>
+                    <Ionicons
+                      name={MEAL_ICONS[m]}
+                      size={22}
+                      color={active ? BRAND_COLORS.charcoalBlack : WARM.goldInk}
+                    />
+                  </View>
+                  <Text style={[styles.mealLabel, active && styles.mealLabelActive]}>{label}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        )}
 
         {kitchens.length > 1 && (
           <>
