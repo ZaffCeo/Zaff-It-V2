@@ -901,6 +901,8 @@ export const PHRASES: PhraseBundle = {
     "ZAFF PICKUP • SKIP THE WAIT": "ZAFF पिकअप • इंतजार छोड़ो",
     "ZAFF Partner": "ZAFF पार्टनर",
     "ZAFF SAME DAY": "ZAFF सेम डे",
+    "ZAFF-IT FOOD": "ZAFF-IT खाणो",
+    "ZAFF-IT PARTNER": "ZAFF-IT साझेदार",
     "ZAFF-IT WALLET": "ZAFF-IT वॉलेट",
     "ZAFF-IT — Need It? Zaff-It": "ZAFF-IT — चाहीजै? Zaff-It",
     "ZYNDICATE LABS LLP · Makrana, Rajasthan": "ZYNDICATE LABS LLP · मकराना, राजस्थान",

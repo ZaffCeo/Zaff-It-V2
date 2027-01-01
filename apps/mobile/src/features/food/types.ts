@@ -14,6 +14,9 @@ export type FoodDietary = 'veg' | 'non_veg' | 'egg';
 /** The meal window a dish belongs to — menu grouping and combo timing. */
 export type FoodMeal = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'sweet' | 'drink';
 
+/** The kinds of kitchen a food partner can run (migration 267). */
+export type FoodKitchenType = 'restaurant' | 'cloud_kitchen' | 'home_kitchen';
+
 /** One store's live offer for one dish, cheapest first as the RPC sorts it. */
 export interface FoodListing {
   product_id: string;
@@ -24,6 +27,10 @@ export interface FoodListing {
   selling_price_paise: number;
   available_to_sell: number;
   image_url: string | null;
+  /** Added by migration 267; absent on an older database — treat as unknown. */
+  kitchen_type?: string | null;
+  /** Kitchen prep time in minutes (stores.prep_time_minutes). */
+  prep_time_minutes?: number | null;
 }
 
 /** A dish as the menu carries it, with its provenance for the credits list. */

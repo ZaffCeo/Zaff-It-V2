@@ -1,442 +1,258 @@
 /**
- * The food screen — a menu built the way Indian food apps do it, with text
- * placeholders instead of photos.
+ * Zaff Food — the inbuilt food mini app.
  *
- * ## What it shows
- *
- * - A search field for dishes and kitchens, plus an "Only veg" toggle (off by
- *   default, so all dishes show) — the two decisions a hungry customer makes
- *   first.
- * - "What's on your mind?" — one tile per meal (Breakfast, Lunch, Dinner,
- *   Snacks, Sweets, Drinks) that filters the list below.
- * - Kitchen cards: one per shop that can serve food now, with how many dishes
- *   it holds and its cheapest dish.
- * - Smart combos: only when ONE shop stocks every dish, priced from that
- *   shop's real listings.
- * - Dish rows: diet mark, name, price, kitchen, and an ADD button.
- * - Dishes no shop stocks yet, greyed, under their own heading.
- *
- * ## Photos
- *
- * A dish or kitchen tile shows its real photo as soon as the menu data carries
- * a usable `image_url` (listing photo first, then the dish photo). Until then,
- * or if the photo fails to load, the tile is a warm placeholder that prints the
- * name's initials — never a broken or wrong picture. The same `image_url`
- * fields still flow to the cart and product page.
+ * A dark-gold home with search, cravings, kitchens, an onboarding banner for new
+ * restaurants and kitchens, and an inline Zaffy entry. Tapping a kitchen opens
+ * its menu inside the same screen (`FoodKitchenView`); the partner banner opens
+ * `FoodPartnerScreen`.
  */
-import React, { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Switch, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { BackHandler } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { BRAND_COLORS } from '@zaff-it/shared/tokens';
-import { formatINR } from '@zaff-it/shared/money';
-import { WARM } from '@zaff-it/shared/warm';
 
-import { Text } from '@/components/LocalizedText';
-import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
-import { DietMark } from '@/features/catalogue/components/DietMark';
 import { addComboToCart } from '@/features/food/addCombo';
 import { buildComboViews } from '@/features/food/comboRail';
-import { FoodPhotoTile } from '@/features/food/FoodPhotoTile';
-import { dishesForKitchen, kitchenSummaries, listingForStore } from '@/features/food/kitchens';
-import { groupByMeal, MEAL_ORDER, MEAL_TITLE_KEYS } from '@/features/food/mealSections';
-import { useFoodMenu } from '@/features/food/useFoodMenu';
+import { photoUrl } from '@/features/food/FoodPhotoTile';
+import {
+  dishesForKitchen,
+  kitchenSummaries,
+  listingForStore,
+  type KitchenSummary,
+} from '@/features/food/kitchens';
+import { groupByMeal, MEAL_ORDER } from '@/features/food/mealSections';
 import type { FoodDish, FoodMeal } from '@/features/food/types';
-import { CrossLinkRow } from '@/components/CrossLinkRow';
-import { crossLinksFor } from '@/features/verticals/crossLinks';
+import { useFoodMenu } from '@/features/food/useFoodMenu';
 import { getTranslation } from '@/i18n';
 import type { CustomerStackParamList } from '@/navigation/types';
+import { FLAGS } from '@/core/flags/flagNames';
+import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 import { useAppStore } from '@/store/useAppStore';
 
-import { foodStyles as styles } from './foodStyles';
-
-const MEAL_ICONS: Record<FoodMeal, keyof typeof Ionicons.glyphMap> = {
-  breakfast: 'cafe-outline',
-  lunch: 'restaurant-outline',
-  dinner: 'moon-outline',
-  snack: 'fast-food-outline',
-  sweet: 'ice-cream-outline',
-  drink: 'nutrition-outline',
-};
+import { FoodHomeView, type KitchenMarks } from './FoodHomeView';
+import { FoodKitchenView } from './FoodKitchenView';
 
 export const FoodScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
+  const zone = useAppStore((s) => s.zone);
   const t = getTranslation(language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
+  const flags = useFeatureFlags();
+  const zaffyEnabled = flags.isEnabled(FLAGS.zaffyChat);
+
   const { data, loading, error, reload } = useFoodMenu();
   const [vegOnly, setVegOnly] = useState(false);
   const [meal, setMeal] = useState<FoodMeal | null>(null);
   const [query, setQuery] = useState('');
-  const [kitchen, setKitchen] = useState<string | null>(null);
+  const [kitchenId, setKitchenId] = useState<string | null>(null);
+
   const cartItems = useAppStore((s) => s.cartItems);
   const addToCart = useAppStore((s) => s.addToCart);
+  const updateItemQuantity = useAppStore((s) => s.updateItemQuantity);
 
-  const dishes = useMemo(() => {
-    const byDiet = vegOnly ? data.dishes.filter((d) => d.dietary === 'veg') : data.dishes;
-    const needle = query.trim().toLowerCase();
-    if (needle.length === 0) return byDiet;
-    return byDiet.filter(
-      (dish) =>
-        dish.name.toLowerCase().includes(needle) ||
-        dish.listings.some((listing) => listing.store_name.toLowerCase().includes(needle)),
-    );
-  }, [data.dishes, vegOnly, query]);
+  const kitchensAll = useMemo(() => kitchenSummaries(data.dishes), [data.dishes]);
+  const selectedKitchen: KitchenSummary | null =
+    kitchenId === null ? null : (kitchensAll.find((k) => k.store_id === kitchenId) ?? null);
 
-  const kitchens = useMemo(() => kitchenSummaries(data.dishes, { limit: 5 }), [data.dishes]);
+  useEffect(() => {
+    if (kitchenId === null) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setKitchenId(null);
+      return true;
+    });
+    return () => sub.remove();
+  }, [kitchenId]);
 
-  /** Meals that have at least one dish in the catalogue today. */
-  const meals = useMemo(
-    () => MEAL_ORDER.filter((m) => dishes.some((dish) => dish.meal === m)),
-    [dishes],
+  const need = query.trim().toLowerCase();
+  const byDiet = useMemo(
+    () => (vegOnly ? data.dishes.filter((d) => d.dietary === 'veg') : data.dishes),
+    [data.dishes, vegOnly],
   );
 
-  const comboViews = useMemo(() => {
-    const views = buildComboViews(data.combos, data.dishes, {
-      hour: new Date().getHours(),
-      includeUnfulfillable: false,
-    });
-    return kitchen === null ? views : views.filter((view) => view.store_id === kitchen);
-  }, [data.combos, data.dishes, kitchen]);
+  /** Meals that have at least one dish in the current diet. */
+  const meals = useMemo(
+    () => MEAL_ORDER.filter((m) => byDiet.some((dish) => dish.meal === m)),
+    [byDiet],
+  );
 
-  /** Dishes the chosen kitchen can serve; everything when no kitchen is chosen. */
-  const visible = useMemo(() => {
-    const forKitchen = dishesForKitchen(dishes, kitchen);
-    return meal === null ? forKitchen : forKitchen.filter((dish) => dish.meal === meal);
-  }, [dishes, kitchen, meal]);
+  const mealPhotos = useMemo(() => {
+    const photos: Partial<Record<FoodMeal, string>> = {};
+    for (const dish of data.dishes) {
+      if (photos[dish.meal]) continue;
+      const url = photoUrl(dish.image_url);
+      if (url) photos[dish.meal] = url;
+    }
+    return photos;
+  }, [data.dishes]);
 
-  /** Dishes no shop stocks right now — only when no kitchen filter is on. */
-  const unstocked = useMemo(
-    () => (kitchen === null ? visible.filter((dish) => dish.listings.length === 0) : []),
-    [visible, kitchen],
+  const dishesForHome = useMemo(() => {
+    if (need.length === 0) return byDiet;
+    return byDiet.filter(
+      (dish) =>
+        dish.name.toLowerCase().includes(need) ||
+        dish.listings.some((listing) => listing.store_name.toLowerCase().includes(need)),
+    );
+  }, [byDiet, need]);
+
+  const visible = useMemo(
+    () => (meal === null ? dishesForHome : dishesForHome.filter((dish) => dish.meal === meal)),
+    [dishesForHome, meal],
   );
 
   const sections = useMemo(
     () => groupByMeal(visible, { hour: new Date().getHours(), inStockOnly: true }),
     [visible],
   );
+  const unstocked = useMemo(() => visible.filter((dish) => dish.listings.length === 0), [visible]);
 
-  const inCart = (productId: string) => cartItems.some((item) => item.productId === productId);
+  const kitchens = useMemo(() => {
+    if (need.length === 0) return kitchensAll;
+    return kitchensAll.filter(
+      (kitchen) =>
+        kitchen.store_name.toLowerCase().includes(need) ||
+        data.dishes.some(
+          (dish) =>
+            dish.name.toLowerCase().includes(need) &&
+            dish.listings.some(
+              (listing) => listing.store_id === kitchen.store_id && listing.available_to_sell > 0,
+            ),
+        ),
+    );
+  }, [kitchensAll, data.dishes, need]);
 
-  const addDish = (dish: FoodDish) => {
-    const listing = listingForStore(dish, kitchen);
-    if (!listing) return;
-    addToCart({
-      productId: listing.product_id,
-      storeId: listing.store_id,
-      storeName: listing.store_name,
-      name: dish.name,
-      unitLabel: listing.unit_label,
-      unitPricePaise: listing.selling_price_paise,
-      mrpPaise: listing.mrp_paise,
-      imageUrl: listing.image_url ?? dish.image_url,
+  const kitchenMarks = useMemo(() => {
+    const marks: Record<string, KitchenMarks> = {};
+    for (const kitchen of kitchensAll) {
+      const dishes = dishesForKitchen(data.dishes, kitchen.store_id);
+      marks[kitchen.store_id] = {
+        veg: dishes.some((dish) => dish.dietary === 'veg'),
+        nonVeg: dishes.some((dish) => dish.dietary !== 'veg'),
+      };
+    }
+    return marks;
+  }, [kitchensAll, data.dishes]);
+
+  const comboViews = useMemo(() => {
+    const views = buildComboViews(data.combos, data.dishes, {
+      hour: new Date().getHours(),
+      includeUnfulfillable: false,
     });
-  };
+    return vegOnly
+      ? views.filter((view) => view.items.every((item) => item.dish.dietary === 'veg'))
+      : views;
+  }, [data.combos, data.dishes, vegOnly]);
 
-  const openDish = (dish: FoodDish) => {
-    const listing = listingForStore(dish, kitchen);
-    if (!listing) return;
-    navigation.navigate('ProductDetail', {
-      productId: listing.product_id,
-      product: {
-        product_id: listing.product_id,
-        store_id: listing.store_id,
-        store_name: listing.store_name,
+  const addDish = useCallback(
+    (dish: FoodDish, storeId: string | null) => {
+      const listing = listingForStore(dish, storeId);
+      if (!listing) return;
+      addToCart({
+        productId: listing.product_id,
+        storeId: listing.store_id,
+        storeName: listing.store_name,
         name: dish.name,
-        unit_label: listing.unit_label,
-        mrp_paise: listing.mrp_paise,
-        selling_price_paise: listing.selling_price_paise,
-        available_to_sell: listing.available_to_sell,
-        image_url: listing.image_url ?? dish.image_url,
-      },
-    });
-  };
+        unitLabel: listing.unit_label,
+        unitPricePaise: listing.selling_price_paise,
+        mrpPaise: listing.mrp_paise,
+        imageUrl: listing.image_url ?? dish.image_url,
+      });
+    },
+    [addToCart],
+  );
+
+  const stepDish = useCallback(
+    (dish: FoodDish, storeId: string | null, delta: number) => {
+      const listing = listingForStore(dish, storeId);
+      if (!listing) return;
+      updateItemQuantity(listing.product_id, delta, listing.store_id);
+    },
+    [updateItemQuantity],
+  );
+
+  const openDish = useCallback(
+    (dish: FoodDish, storeId: string | null) => {
+      const listing = listingForStore(dish, storeId);
+      if (!listing) return;
+      navigation.navigate('ProductDetail', {
+        productId: listing.product_id,
+        product: {
+          product_id: listing.product_id,
+          store_id: listing.store_id,
+          store_name: listing.store_name,
+          name: dish.name,
+          unit_label: listing.unit_label,
+          mrp_paise: listing.mrp_paise,
+          selling_price_paise: listing.selling_price_paise,
+          available_to_sell: listing.available_to_sell,
+          image_url: listing.image_url ?? dish.image_url,
+        },
+      });
+    },
+    [navigation],
+  );
+
+  const askZaffy = useCallback(
+    (text: string) => {
+      navigation.navigate('ZaffyChat', { initialQuery: text.trim() || undefined });
+    },
+    [navigation],
+  );
+
+  const onBack = useCallback(() => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate('CustomerTabs');
+  }, [navigation]);
+
+  if (selectedKitchen !== null) {
+    return (
+      <FoodKitchenView
+        t={t}
+        kitchen={selectedKitchen}
+        dishes={dishesForKitchen(data.dishes, selectedKitchen.store_id)}
+        cartItems={cartItems}
+        onBack={() => setKitchenId(null)}
+        onAddDish={(dish, storeId) => addDish(dish, storeId)}
+        onIncDish={(dish, storeId) => stepDish(dish, storeId, 1)}
+        onDecDish={(dish, storeId) => stepDish(dish, storeId, -1)}
+        onOpenDish={openDish}
+      />
+    );
+  }
+
+  const emptyLabel = query.trim().length > 0 ? t.foodSearchEmpty : t.foodEmptyMenu;
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => void reload()} />}
-      >
-        <View style={styles.headerRow}>
-          <Pressable
-            onPress={() => {
-              if (navigation.canGoBack()) navigation.goBack();
-              else navigation.navigate('CustomerTabs');
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={t.a11yBack}
-            style={styles.backBtn}
-          >
-            <Ionicons name="arrow-back" size={20} color={WARM.ink} />
-          </Pressable>
-          <View style={styles.headerText}>
-            <Text style={styles.headerTitle}>{t.foodScreenTitle}</Text>
-            <Text style={styles.headerSub}>{t.foodBannerSub}</Text>
-          </View>
-        </View>
-
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={18} color={WARM.muted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t.foodSearchPlaceholder}
-            placeholderTextColor={WARM.muted}
-            style={styles.searchInput}
-            accessibilityLabel={t.foodSearchPlaceholder}
-            returnKeyType="search"
-            autoCorrect={false}
-          />
-          {query.length > 0 && (
-            <Pressable
-              onPress={() => setQuery('')}
-              accessibilityRole="button"
-              accessibilityLabel={t.searchA11yClear}
-              style={styles.searchClear}
-            >
-              <Ionicons name="close-circle" size={18} color={WARM.muted} />
-            </Pressable>
-          )}
-        </View>
-
-        {error !== null && (
-          <ErrorRetryBanner
-            message={t.errorGeneric}
-            retryLabel={t.retryBtn}
-            onRetry={() => void reload()}
-          />
-        )}
-        {loading && <LoadingSkeleton />}
-
-        <View style={styles.dietRow}>
-          {meals.length > 0 && (
-            <Text style={[styles.sectionTitle, styles.dietTitle]}>{t.foodWhatOnMind}</Text>
-          )}
-          <View style={styles.vegPill}>
-            <DietMark dietary="veg" size={12} />
-            <Text style={styles.vegPillText} numberOfLines={1}>
-              {t.foodVegOnly}
-            </Text>
-            <Switch
-              value={vegOnly}
-              onValueChange={setVegOnly}
-              trackColor={{ false: WARM.sandBorder, true: WARM.mintInk }}
-              thumbColor={BRAND_COLORS.pureWhite}
-              accessibilityLabel={t.foodVegToggleA11y}
-            />
-          </View>
-        </View>
-
-        {meals.length > 0 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.mealRail}
-          >
-            {meals.map((m) => {
-              const active = meal === m;
-              const label = (t as unknown as Record<string, string>)[MEAL_TITLE_KEYS[m]];
-              return (
-                <Pressable
-                  key={m}
-                  onPress={() => setMeal(active ? null : m)}
-                  accessibilityRole="button"
-                  accessibilityLabel={label}
-                  accessibilityState={{ selected: active }}
-                  style={styles.mealTile}
-                >
-                  <View style={[styles.mealDisc, active && styles.mealDiscActive]}>
-                    <Ionicons
-                      name={MEAL_ICONS[m]}
-                      size={22}
-                      color={active ? BRAND_COLORS.charcoalBlack : WARM.goldInk}
-                    />
-                  </View>
-                  <Text style={[styles.mealLabel, active && styles.mealLabelActive]}>{label}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        )}
-
-        {kitchens.length > 1 && (
-          <>
-            <Text style={styles.sectionTitle}>{t.foodKitchensTitle}</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.kitchenRail}
-            >
-              {kitchens.map((summary) => {
-                const active = kitchen === summary.store_id;
-                return (
-                  <Pressable
-                    key={summary.store_id}
-                    onPress={() => setKitchen(active ? null : summary.store_id)}
-                    accessibilityRole="button"
-                    accessibilityLabel={summary.store_name}
-                    accessibilityState={{ selected: active }}
-                    style={[styles.kitchenCard, active && styles.kitchenCardActive]}
-                  >
-                    <FoodPhotoTile
-                      uri={summary.image_url}
-                      name={summary.store_name}
-                      style={styles.kitchenAvatar}
-                      textStyle={styles.kitchenAvatarText}
-                    />
-                    <Text style={styles.kitchenName} numberOfLines={1}>
-                      {summary.store_name}
-                    </Text>
-                    <Text style={styles.kitchenMeta} numberOfLines={1}>
-                      {`${t.foodKitchenDishes.replace('{count}', String(summary.dish_count))} · ${t.foodKitchenFrom.replace('{price}', formatINR(summary.from_paise))}`}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-            {kitchen !== null && (
-              <Pressable
-                onPress={() => setKitchen(null)}
-                accessibilityRole="button"
-                accessibilityLabel={t.foodKitchenClear}
-                style={styles.kitchenClear}
-              >
-                <Ionicons name="close" size={14} color={WARM.ink} />
-                <Text style={styles.kitchenClearText}>{t.foodKitchenClear}</Text>
-              </Pressable>
-            )}
-          </>
-        )}
-
-        {comboViews.length > 0 && query.trim().length === 0 && (
-          <>
-            <Text style={styles.sectionTitle}>{t.comboRailTitle}</Text>
-            {comboViews.map((view) => (
-              <View key={view.combo.id} style={styles.comboCard}>
-                <View style={styles.comboInfo}>
-                  <View style={styles.comboChip}>
-                    <Text style={styles.comboChipText}>{t.foodComboChip}</Text>
-                  </View>
-                  <Text style={styles.comboName}>{view.combo.name}</Text>
-                  <Text style={styles.comboItems} numberOfLines={2}>
-                    {view.items.map((item) => item.dish.name).join(' + ')}
-                  </Text>
-                  <Text style={styles.comboStore} numberOfLines={1}>
-                    {view.store_name}
-                  </Text>
-                  <Text style={styles.comboPrice}>
-                    {view.total_paise === null ? '' : formatINR(view.total_paise)}
-                  </Text>
-                </View>
-                <Pressable
-                  style={styles.comboAddBtn}
-                  onPress={() => addComboToCart(view)}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.foodComboAdd}
-                >
-                  <Ionicons name="add" size={18} color={BRAND_COLORS.charcoalBlack} />
-                  <Text style={styles.comboAddText}>{t.foodComboAdd}</Text>
-                </Pressable>
-              </View>
-            ))}
-          </>
-        )}
-
-        {sections.map((section) => (
-          <View key={section.meal} style={styles.sectionBlock}>
-            <Text style={styles.sectionTitle}>
-              {(t as unknown as Record<string, string>)[MEAL_TITLE_KEYS[section.meal]]}
-            </Text>
-            {section.dishes.map((dish) => {
-              const best = listingForStore(dish, kitchen);
-              if (!best) return null;
-              const added = inCart(best.product_id);
-              return (
-                <Pressable
-                  key={dish.id}
-                  style={styles.dishCard}
-                  onPress={() => openDish(dish)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t.foodMenuSection} ${dish.name}`}
-                >
-                  <View style={styles.dishTextCol}>
-                    <View style={styles.dishNameRow}>
-                      <DietMark dietary={dish.dietary} size={14} />
-                      <Text style={styles.dishName} numberOfLines={2}>
-                        {dish.name}
-                      </Text>
-                    </View>
-                    <Text style={styles.dishPrice}>
-                      {t.foodFromPrice.replace('{price}', formatINR(best.selling_price_paise))}
-                    </Text>
-                    <Text style={styles.dishStore} numberOfLines={1}>
-                      {best.store_name}
-                    </Text>
-                  </View>
-                  <View style={styles.dishRight}>
-                    <FoodPhotoTile
-                      uri={best.image_url ?? dish.image_url}
-                      name={dish.name}
-                      style={styles.dishPlaceholder}
-                      textStyle={styles.dishPlaceholderText}
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={t.foodAddDish.replace('{dish}', dish.name)}
-                      onPress={() => addDish(dish)}
-                      style={[styles.addBtn, added && styles.addBtnOn]}
-                    >
-                      {added ? (
-                        <Ionicons name="checkmark" size={18} color={BRAND_COLORS.pureWhite} />
-                      ) : (
-                        <Text style={styles.addBtnText}>{t.foodAddBtn}</Text>
-                      )}
-                    </Pressable>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-        ))}
-
-        {unstocked.length > 0 && (
-          <View style={styles.sectionBlock}>
-            <Text style={styles.sectionTitle}>{t.foodNotStocked}</Text>
-            {unstocked.map((dish) => (
-              <View key={dish.id} style={[styles.dishCard, styles.dishCardMuted]}>
-                <View style={styles.dishTextCol}>
-                  <View style={styles.dishNameRow}>
-                    <DietMark dietary={dish.dietary} size={14} />
-                    <Text style={styles.dishName} numberOfLines={2}>
-                      {dish.name}
-                    </Text>
-                  </View>
-                  <Text style={styles.dishUnavailable}>{t.foodNotAvailable}</Text>
-                </View>
-                <FoodPhotoTile
-                  uri={dish.image_url}
-                  name={dish.name}
-                  style={[styles.dishPlaceholder, styles.dishPlaceholderMuted]}
-                  textStyle={styles.dishPlaceholderText}
-                />
-              </View>
-            ))}
-          </View>
-        )}
-
-        {visible.length === 0 && !loading && error === null && (
-          <Text style={styles.empty}>
-            {query.trim().length > 0 ? t.foodSearchEmpty : t.foodEmptyMenu}
-          </Text>
-        )}
-
-        {/* Food is where a family plans a function; the plates and chairs for it are
-            a ReUse rental, and a cloud kitchen needs a shop, not a flat. */}
-        <CrossLinkRow links={crossLinksFor({ vertical: 'food' })} />
-      </ScrollView>
-    </SafeAreaView>
+    <FoodHomeView
+      t={t}
+      city={zone.city}
+      loading={loading}
+      hasError={error !== null}
+      onRetry={() => void reload()}
+      onBack={onBack}
+      query={query}
+      onQueryChange={setQuery}
+      vegOnly={vegOnly}
+      onVegOnlyChange={setVegOnly}
+      meals={meals}
+      meal={meal}
+      onMeal={setMeal}
+      mealPhotos={mealPhotos}
+      kitchens={kitchens}
+      kitchenMarks={kitchenMarks}
+      combos={comboViews}
+      sections={sections}
+      unstocked={unstocked}
+      cartItems={cartItems}
+      zaffyEnabled={zaffyEnabled}
+      onAskZaffy={askZaffy}
+      onOpenPartner={() => navigation.navigate('FoodPartner')}
+      onOpenKitchen={setKitchenId}
+      onOpenDish={openDish}
+      onAddDish={addDish}
+      onIncDish={(dish, storeId) => stepDish(dish, storeId, 1)}
+      onDecDish={(dish, storeId) => stepDish(dish, storeId, -1)}
+      onAddCombo={(view) => addComboToCart(view)}
+      emptyLabel={emptyLabel}
+    />
   );
 };

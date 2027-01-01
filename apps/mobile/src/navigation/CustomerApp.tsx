@@ -166,6 +166,11 @@ const MedicineScreen = lazy(() =>
 const FoodScreen = lazy(() =>
   import('@/screens/customer/food/FoodScreen').then((m) => ({ default: m.FoodScreen })),
 );
+const FoodPartnerScreen = lazy(() =>
+  import('@/screens/customer/food/FoodPartnerScreen').then((m) => ({
+    default: m.FoodPartnerScreen,
+  })),
+);
 const ServicesScreen = lazy(() =>
   import('@/screens/customer/services/ServicesScreen').then((m) => ({ default: m.ServicesScreen })),
 );
@@ -259,6 +264,7 @@ const LazyZaffIdScreen = withRouteFallback(ZaffIdScreen, 'ZaffIdScreen');
 const LazyLaundryScreen = withRouteFallback(LaundryScreen, 'LaundryScreen');
 const LazyMedicineScreen = withRouteFallback(MedicineScreen, 'MedicineScreen');
 const LazyFoodScreen = withRouteFallback(FoodScreen, 'FoodScreen');
+const LazyFoodPartnerScreen = withRouteFallback(FoodPartnerScreen, 'FoodPartnerScreen');
 const LazyServicesScreen = withRouteFallback(ServicesScreen, 'ServicesScreen');
 const LazyReUseScreen = withRouteFallback(ReUseScreen, 'ReUseScreen');
 const LazyPropertyScreen = withRouteFallback(PropertyScreen, 'PropertyScreen');
@@ -615,6 +621,7 @@ export const CustomerStack: React.FC = () => (
     <CustomerStackNav.Screen name="Laundry" component={LazyLaundryScreen} />
     <CustomerStackNav.Screen name="Medicine" component={LazyMedicineScreen} />
     <CustomerStackNav.Screen name="Food" component={LazyFoodScreen} />
+    <CustomerStackNav.Screen name="FoodPartner" component={LazyFoodPartnerScreen} />
     <CustomerStackNav.Screen name="Services" component={LazyServicesScreen} />
     <CustomerStackNav.Screen name="ReUse" component={LazyReUseScreen} />
     <CustomerStackNav.Screen name="Property" component={LazyPropertyScreen} />

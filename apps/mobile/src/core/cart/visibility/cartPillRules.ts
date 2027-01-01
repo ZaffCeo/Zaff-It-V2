@@ -68,6 +68,8 @@ export const CART_PILL_HIDDEN_ROUTES: readonly string[] = [
   'OrderSuccess',
   'OrderTracking',
   'ProductDetail',
+  /* The kitchen-partner onboarding page owns its bottom CTA. */
+  'FoodPartner',
 ];
 
 /** Everything the decision depends on. All plain data. */
