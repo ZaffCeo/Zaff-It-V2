@@ -1879,6 +1879,8 @@ export const hi: TranslationDictionary = {
   foodSearchEmpty: 'आपकी खोज से कोई व्यंजन नहीं मिला।',
   foodAddBtn: 'जोड़ें',
   foodBannerCta: 'पूरा मेन्यू देखें',
+  foodVegOnly: 'सिर्फ़ वेज',
+  foodVegToggleA11y: 'सिर्फ़ वेज व्यंजन दिखाएँ',
   propertyBadge: 'Zaff Property',
   propertyTitle: 'घर, दुकान, प्लॉट — मकराना में',
   propertySub: 'किराया या खरीद, सीधे मालिक या ब्रोकर से। Zaff एक रुपया नहीं लेता।',

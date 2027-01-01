@@ -1939,6 +1939,8 @@ export const hiLatn: TranslationDictionary = {
   foodSearchEmpty: 'Search se koi dish nahi mili.',
   foodAddBtn: 'Add',
   foodBannerCta: 'Poora menu dekho',
+  foodVegOnly: 'Sirf veg',
+  foodVegToggleA11y: 'Sirf veg dish dikhao',
   propertyBadge: 'Zaff Property',
   propertyTitle: 'Ghar, dukaan, plot — Makrana me',
   propertySub: 'Kiraya ya khareed, seedha malik ya broker se. Zaff ek rupya nahi leta.',

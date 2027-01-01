@@ -4,8 +4,9 @@
  *
  * ## What it shows
  *
- * - A search field for dishes and kitchens, plus the diet chips (All / Veg /
- *   Non-veg) — the two decisions a hungry customer makes first.
+ * - A search field for dishes and kitchens, plus an "Only veg" toggle (off by
+ *   default, so all dishes show) — the two decisions a hungry customer makes
+ *   first.
  * - "What's on your mind?" — one tile per meal (Breakfast, Lunch, Dinner,
  *   Snacks, Sweets, Drinks) that filters the list below.
  * - Kitchen cards: one per shop that can serve food now, with how many dishes
@@ -23,7 +24,7 @@
  * passed to the cart and product page, so photos arrive the day the data does.
  */
 import React, { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, Switch, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
@@ -54,8 +55,6 @@ import { useAppStore } from '@/store/useAppStore';
 
 import { foodStyles as styles } from './foodStyles';
 
-type DietFilter = 'all' | 'veg' | 'non_veg';
-
 const MEAL_ICONS: Record<FoodMeal, keyof typeof Ionicons.glyphMap> = {
   breakfast: 'cafe-outline',
   lunch: 'restaurant-outline',
@@ -70,7 +69,7 @@ export const FoodScreen: React.FC = () => {
   const t = getTranslation(language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const { data, loading, error, reload } = useFoodMenu();
-  const [diet, setDiet] = useState<DietFilter>('all');
+  const [vegOnly, setVegOnly] = useState(false);
   const [meal, setMeal] = useState<FoodMeal | null>(null);
   const [query, setQuery] = useState('');
   const [kitchen, setKitchen] = useState<string | null>(null);
@@ -78,7 +77,7 @@ export const FoodScreen: React.FC = () => {
   const addToCart = useAppStore((s) => s.addToCart);
 
   const dishes = useMemo(() => {
-    const byDiet = diet === 'all' ? data.dishes : data.dishes.filter((d) => d.dietary === diet);
+    const byDiet = vegOnly ? data.dishes.filter((d) => d.dietary === 'veg') : data.dishes;
     const needle = query.trim().toLowerCase();
     if (needle.length === 0) return byDiet;
     return byDiet.filter(
@@ -86,7 +85,7 @@ export const FoodScreen: React.FC = () => {
         dish.name.toLowerCase().includes(needle) ||
         dish.listings.some((listing) => listing.store_name.toLowerCase().includes(needle)),
     );
-  }, [data.dishes, diet, query]);
+  }, [data.dishes, vegOnly, query]);
 
   const kitchens = useMemo(() => kitchenSummaries(data.dishes, { limit: 5 }), [data.dishes]);
 
@@ -156,12 +155,6 @@ export const FoodScreen: React.FC = () => {
       },
     });
   };
-
-  const filters: Array<{ id: DietFilter; label: string }> = [
-    { id: 'all', label: t.dietFilterAll },
-    { id: 'veg', label: t.dietFilterVeg },
-    { id: 'non_veg', label: t.dietFilterNonVeg },
-  ];
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -258,24 +251,20 @@ export const FoodScreen: React.FC = () => {
           </>
         )}
 
-        <View style={styles.chipRow}>
-          {filters.map((option) => {
-            const active = diet === option.id;
-            return (
-              <Pressable
-                key={option.id}
-                style={[styles.chip, active && styles.chipActive]}
-                onPress={() => setDiet(option.id)}
-                accessibilityRole="button"
-                accessibilityLabel={option.label}
-                accessibilityState={{ selected: active }}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+        <View style={styles.dietRow}>
+          <View style={styles.vegPill}>
+            <DietMark dietary="veg" size={12} />
+            <Text style={styles.vegPillText} numberOfLines={1}>
+              {t.foodVegOnly}
+            </Text>
+            <Switch
+              value={vegOnly}
+              onValueChange={setVegOnly}
+              trackColor={{ false: WARM.sandBorder, true: WARM.mintInk }}
+              thumbColor={BRAND_COLORS.pureWhite}
+              accessibilityLabel={t.foodVegToggleA11y}
+            />
+          </View>
         </View>
 
         {kitchens.length > 1 && (
@@ -298,7 +287,9 @@ export const FoodScreen: React.FC = () => {
                     style={[styles.kitchenCard, active && styles.kitchenCardActive]}
                   >
                     <View style={styles.kitchenAvatar}>
-                      <Text style={styles.kitchenAvatarText}>{initialsFor(summary.store_name)}</Text>
+                      <Text style={styles.kitchenAvatarText}>
+                        {initialsFor(summary.store_name)}
+                      </Text>
                     </View>
                     <Text style={styles.kitchenName} numberOfLines={1}>
                       {summary.store_name}

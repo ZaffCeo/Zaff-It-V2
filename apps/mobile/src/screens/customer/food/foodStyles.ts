@@ -1,5 +1,5 @@
 /**
- * Layout for the food screen — search, meal tiles, diet chips, kitchens,
+ * Layout for the food screen — search, meal tiles, the veg toggle, kitchens,
  * combos and dish rows.
  *
  * Food-app grammar (search on top, "what's on your mind", then cards) in the
@@ -105,31 +105,24 @@ export const foodStyles = StyleSheet.create({
     textAlign: 'center',
   },
   mealLabelActive: { color: GOLD_INK, fontWeight: '900' },
-  chipRow: {
+  dietRow: { flexDirection: 'row' },
+  vegPill: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: SPACING.sm,
-  },
-  chip: {
+    alignItems: 'center',
+    gap: 6,
     minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingLeft: 12,
+    paddingRight: 4,
     borderRadius: RADII.full,
     backgroundColor: SURFACE_CREAM.surface1,
     borderWidth: 1,
     borderColor: SURFACE_CREAM.border,
   },
-  chipActive: {
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    borderColor: BRAND_COLORS.goldenYellow,
-  },
-  chipText: {
+  vegPillText: {
     fontSize: TYPOGRAPHY.labelMd.fontSize,
     fontWeight: '700',
     color: SURFACE_CREAM.textPrimary,
   },
-  chipTextActive: { color: BRAND_COLORS.charcoalBlack },
   kitchenRail: { gap: SPACING.sm, paddingRight: SPACING.md, paddingVertical: SPACING.xs },
   kitchenCard: {
     width: 152,

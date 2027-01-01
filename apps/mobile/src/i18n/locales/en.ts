@@ -1946,6 +1946,8 @@ export const en: TranslationDictionary = {
   foodSearchEmpty: 'No dish matches your search.',
   foodAddBtn: 'ADD',
   foodBannerCta: 'See full menu',
+  foodVegOnly: 'Only veg',
+  foodVegToggleA11y: 'Show only veg dishes',
   propertyBadge: 'Zaff Property',
   propertyTitle: 'Homes, shops and plots in Makrana',
   propertySub: 'Rent or buy, straight from the owner or broker. Zaff takes no money.',

@@ -1880,6 +1880,8 @@ export const mwr: TranslationDictionary = {
   foodSearchEmpty: 'थांरी खोज सूं कोई ब्यंजन कोनी मिल्यो।',
   foodAddBtn: 'जोड़ो',
   foodBannerCta: 'पूरो मेन्यू देखो',
+  foodVegOnly: 'फकत वेज',
+  foodVegToggleA11y: 'फकत वेज ब्यंजन दिखाओ',
   propertyBadge: 'Zaff Property',
   propertyTitle: 'घर, दुकान, प्लॉट — मकराणा में',
   propertySub: 'किरायो या खरीद, सीधे मालिक या ब्रोकर सूं। Zaff एक रुपयो कोनी लेता।',
