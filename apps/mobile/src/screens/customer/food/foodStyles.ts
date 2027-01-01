@@ -1,21 +1,16 @@
 /**
- * Layout for the food screen — hero, diet chips, combos, dish rows, credits.
+ * Layout for the food screen — search, meal tiles, diet chips, kitchens,
+ * combos and dish rows.
  *
- * The screen sits on the customer home's warm paper (SURFACE_CREAM), the chips
- * and rows are the same shapes ShopByCategory uses, and every colour is a token
- * (structure rule 10). Sizes are fixed; nothing here measures itself.
+ * Food-app grammar (search on top, "what's on your mind", then cards) in the
+ * app's own warm paper palette. Every colour is a token (structure rule 10).
+ * Sizes are fixed; nothing here measures itself. No photos anywhere: tiles are
+ * warm placeholders that carry the name or its initials.
  */
 import { StyleSheet } from 'react-native';
 
-import {
-  BRAND_FAMILY,
-  BRAND_COLORS,
-  RADII,
-  SPACING,
-  SURFACE_CREAM,
-  TYPOGRAPHY,
-} from '@zaff-it/shared/tokens';
-import { CARD_SHADOW } from '@zaff-it/shared/warm';
+import { BRAND_COLORS, RADII, SPACING, SURFACE_CREAM, TYPOGRAPHY } from '@zaff-it/shared/tokens';
+import { CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
 
 const GOLD_INK = BRAND_COLORS.goldInkDeep;
 
@@ -26,10 +21,10 @@ export const foodStyles = StyleSheet.create({
     paddingBottom: SPACING.xxl,
     gap: SPACING.sm,
   },
-  heroTopRow: {
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: SPACING.sm,
   },
   backBtn: {
     width: 44,
@@ -41,39 +36,79 @@ export const foodStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: SURFACE_CREAM.border,
   },
-  heroBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: SURFACE_CREAM.surface1,
-    borderRadius: RADII.full,
-    borderWidth: 1,
-    borderColor: SURFACE_CREAM.border,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  heroBadgeText: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    fontWeight: '800',
-    color: GOLD_INK,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-  },
-  heroTitle: {
+  headerText: { flex: 1, gap: 2 },
+  headerTitle: {
     fontSize: TYPOGRAPHY.headlineLg.fontSize,
     fontWeight: '900',
     color: SURFACE_CREAM.textPrimary,
-    marginTop: SPACING.xs,
   },
-  heroSub: {
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+  headerSub: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
     color: SURFACE_CREAM.textSecondary,
   },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    minHeight: 48,
+    paddingHorizontal: SPACING.sm,
+    borderRadius: RADII.full,
+    backgroundColor: SURFACE_CREAM.surface1,
+    borderWidth: 1,
+    borderColor: SURFACE_CREAM.border,
+  },
+  searchInput: {
+    flex: 1,
+    minHeight: 44,
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    color: SURFACE_CREAM.textPrimary,
+    paddingVertical: 0,
+  },
+  searchClear: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionTitle: {
+    fontSize: TYPOGRAPHY.titleMd.fontSize,
+    fontWeight: '800',
+    color: SURFACE_CREAM.textPrimary,
+    marginTop: SPACING.xs,
+  },
+  sectionBlock: { gap: SPACING.xs },
+  empty: {
+    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+    color: SURFACE_CREAM.textSecondary,
+    paddingVertical: SPACING.md,
+  },
+  mealRail: { gap: SPACING.sm, paddingRight: SPACING.md, paddingVertical: SPACING.xs },
+  mealTile: { width: 72, alignItems: 'center', gap: 6 },
+  mealDisc: {
+    width: 56,
+    height: 56,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: WARM.sandTint,
+    borderWidth: 1,
+    borderColor: SURFACE_CREAM.border,
+  },
+  mealDiscActive: {
+    backgroundColor: BRAND_COLORS.goldenYellow,
+    borderColor: BRAND_COLORS.goldenYellow,
+  },
+  mealLabel: {
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
+    fontWeight: '700',
+    color: SURFACE_CREAM.textSecondary,
+    textAlign: 'center',
+  },
+  mealLabelActive: { color: GOLD_INK, fontWeight: '900' },
   chipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SPACING.sm,
-    marginTop: SPACING.xs,
   },
   chip: {
     minHeight: 44,
@@ -94,20 +129,55 @@ export const foodStyles = StyleSheet.create({
     fontWeight: '700',
     color: SURFACE_CREAM.textPrimary,
   },
-  chipTextActive: {
-    color: BRAND_COLORS.charcoalBlack,
+  chipTextActive: { color: BRAND_COLORS.charcoalBlack },
+  kitchenRail: { gap: SPACING.sm, paddingRight: SPACING.md, paddingVertical: SPACING.xs },
+  kitchenCard: {
+    width: 152,
+    alignItems: 'center',
+    gap: 6,
+    borderRadius: RADII.lg,
+    backgroundColor: SURFACE_CREAM.surface1,
+    borderWidth: 1,
+    borderColor: SURFACE_CREAM.border,
+    padding: SPACING.sm,
+    ...CARD_SHADOW,
   },
-  sectionTitle: {
+  kitchenCardActive: { borderColor: BRAND_COLORS.charcoalBlack, borderWidth: 2 },
+  kitchenAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: RADII.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: WARM.sandTint,
+  },
+  kitchenAvatarText: {
     fontSize: TYPOGRAPHY.titleMd.fontSize,
-    fontWeight: '800',
+    fontWeight: '900',
+    color: GOLD_INK,
+    letterSpacing: 0.5,
+  },
+  kitchenName: {
+    ...TYPOGRAPHY.labelMd,
     color: SURFACE_CREAM.textPrimary,
-    marginTop: SPACING.sm,
+    textAlign: 'center',
   },
-  empty: {
-    fontSize: TYPOGRAPHY.bodyMd.fontSize,
+  kitchenMeta: {
+    ...TYPOGRAPHY.bodySm,
     color: SURFACE_CREAM.textSecondary,
-    paddingVertical: SPACING.md,
+    textAlign: 'center',
   },
+  kitchenClear: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    minHeight: 44,
+    paddingHorizontal: SPACING.sm,
+    borderRadius: RADII.full,
+    backgroundColor: SURFACE_CREAM.creamDeep,
+  },
+  kitchenClearText: { ...TYPOGRAPHY.labelMd, color: BRAND_COLORS.charcoalBlack },
   comboCard: {
     backgroundColor: SURFACE_CREAM.surface1,
     borderRadius: RADII.md,
@@ -116,10 +186,7 @@ export const foodStyles = StyleSheet.create({
     overflow: 'hidden',
     ...CARD_SHADOW,
   },
-  comboInfo: {
-    padding: SPACING.md,
-    gap: 4,
-  },
+  comboInfo: { padding: SPACING.md, gap: 4 },
   comboChip: {
     alignSelf: 'flex-start',
     backgroundColor: BRAND_COLORS.goldenYellow,
@@ -130,7 +197,7 @@ export const foodStyles = StyleSheet.create({
   comboChipText: {
     fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '800',
-    color: BRAND_FAMILY.onBrand,
+    color: BRAND_COLORS.charcoalBlack,
     letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
@@ -169,7 +236,7 @@ export const foodStyles = StyleSheet.create({
     fontWeight: '900',
     color: BRAND_COLORS.charcoalBlack,
   },
-  dishRow: {
+  dishCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.sm,
@@ -180,19 +247,8 @@ export const foodStyles = StyleSheet.create({
     padding: SPACING.sm,
     ...CARD_SHADOW,
   },
-  dishPhoto: {
-    width: 72,
-    height: 72,
-    borderRadius: RADII.sm,
-    backgroundColor: SURFACE_CREAM.border,
-  },
-  dishPhotoOffline: {
-    opacity: 0.45,
-  },
-  dishTextCol: {
-    flex: 1,
-    gap: 3,
-  },
+  dishCardMuted: { opacity: 0.7 },
+  dishTextCol: { flex: 1, gap: 3 },
   dishNameRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -220,59 +276,43 @@ export const foodStyles = StyleSheet.create({
     color: SURFACE_CREAM.textSecondary,
     fontStyle: 'italic',
   },
-  dishAddBtn: {
-    width: 36,
-    height: 36,
+  dishRight: { alignItems: 'center', gap: 6 },
+  dishPlaceholder: {
+    width: 76,
+    height: 76,
+    borderRadius: RADII.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: WARM.sandTint,
+    borderWidth: 1,
+    borderColor: SURFACE_CREAM.border,
+  },
+  dishPlaceholderMuted: { opacity: 0.5 },
+  dishPlaceholderText: {
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    fontWeight: '900',
+    color: GOLD_INK,
+    letterSpacing: 1,
+  },
+  addBtn: {
+    minWidth: 76,
+    minHeight: 44,
     borderRadius: RADII.full,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: BRAND_COLORS.goldenYellow,
-  },
-  dishAddBtnOn: { backgroundColor: BRAND_COLORS.electricGreen },
-  kitchenRail: { gap: SPACING.sm, paddingRight: SPACING.md },
-  kitchenCard: {
-    width: 148,
-    borderRadius: RADII.lg,
+    paddingHorizontal: 12,
     backgroundColor: SURFACE_CREAM.surface1,
     borderWidth: 1,
-    borderColor: SURFACE_CREAM.border,
-    overflow: 'hidden',
-    paddingBottom: SPACING.xs,
-    ...CARD_SHADOW,
+    borderColor: BRAND_COLORS.goldenYellow,
   },
-  kitchenCardActive: { borderColor: BRAND_COLORS.charcoalBlack, borderWidth: 2 },
-  kitchenPhoto: { width: '100%', height: 72, backgroundColor: SURFACE_CREAM.creamDeep },
-  kitchenName: {
-    ...TYPOGRAPHY.labelMd,
-    color: SURFACE_CREAM.textPrimary,
-    paddingHorizontal: SPACING.xs,
-    marginTop: 6,
+  addBtnOn: {
+    backgroundColor: BRAND_COLORS.electricGreen,
+    borderColor: BRAND_COLORS.electricGreen,
   },
-  kitchenMeta: {
-    ...TYPOGRAPHY.bodySm,
-    color: SURFACE_CREAM.textSecondary,
-    paddingHorizontal: SPACING.xs,
-  },
-  kitchenClear: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 4,
-    marginTop: SPACING.xs,
-    paddingVertical: 4,
-    paddingHorizontal: SPACING.sm,
-    borderRadius: RADII.full,
-    backgroundColor: SURFACE_CREAM.creamDeep,
-  },
-  kitchenClearText: { ...TYPOGRAPHY.labelMd, color: BRAND_COLORS.charcoalBlack },
-  creditsTitle: {
+  addBtnText: {
     fontSize: TYPOGRAPHY.labelMd.fontSize,
-    fontWeight: '800',
-    color: SURFACE_CREAM.textSecondary,
-    marginTop: SPACING.md,
-  },
-  creditLine: {
-    fontSize: TYPOGRAPHY.captionMin.fontSize,
-    color: SURFACE_CREAM.textSecondary,
+    fontWeight: '900',
+    color: GOLD_INK,
+    letterSpacing: 0.4,
   },
 });

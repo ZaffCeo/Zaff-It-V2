@@ -2142,6 +2142,11 @@ export interface TranslationDictionary {
   foodKitchenFrom: string;
   foodKitchenClear: string;
   foodNotStocked: string;
+  foodSearchPlaceholder: string;
+  foodWhatOnMind: string;
+  foodSearchEmpty: string;
+  foodAddBtn: string;
+  foodBannerCta: string;
   propertyBadge: string;
   propertyTitle: string;
   propertySub: string;

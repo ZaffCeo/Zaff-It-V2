@@ -1,16 +1,18 @@
 /**
- * Layout for the home Food block — banner, dishes rail, combos rail.
+ * Layout for the home Food block — text banner, dishes rail, combos rail.
  *
- * The banner is the founder's art, so this file only owns its frame: screen
- * padding, the card radius, and the 2:1 box that shows the webp at its natural
- * ratio without cropping. Everything else is the warm palette's paper with the
- * sand hairline (structure rule 10: tokens only, no literals). Sizes are
- * fixed — no measured dimensions anywhere.
+ * No photos: the banner is a warm placeholder card with the title, promise
+ * and call, and every dish card leads with a placeholder tile printing the
+ * dish's initials. Everything else is the warm palette's paper with the sand
+ * hairline (structure rule 10: tokens only, no literals).
  */
 import { Platform, StyleSheet, type ViewStyle } from 'react-native';
 
 import { RADII, SPACING, TYPOGRAPHY } from '@zaff-it/shared/tokens';
 import { CARD_EDGE_TOKENS, CARD_SHADOW, WARM } from '@zaff-it/shared/warm';
+
+const webShadow = (): ViewStyle | null =>
+  Platform.OS === 'web' ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as ViewStyle) : null;
 
 export const styles = StyleSheet.create({
   block: {
@@ -22,17 +24,42 @@ export const styles = StyleSheet.create({
     borderRadius: RADII.lg,
     borderWidth: 1,
     borderColor: CARD_EDGE_TOKENS.border,
+    backgroundColor: WARM.sandTint,
     overflow: 'hidden',
     ...CARD_SHADOW,
-    ...(Platform.OS === 'web'
-      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
-      : null),
+    ...webShadow(),
   },
-  bannerImage: {
-    width: '100%',
-    /** The founder's banner is a 4:1 canvas (4096×1024 source) — match it so it never letterboxes. */
-    aspectRatio: 4,
-    backgroundColor: WARM.sandTint,
+  bannerBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    padding: SPACING.md,
+  },
+  bannerText: { flex: 1, gap: 2 },
+  bannerTitle: {
+    fontSize: TYPOGRAPHY.headlineMd.fontSize,
+    fontWeight: '900',
+    color: WARM.ink,
+  },
+  bannerSub: {
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    color: WARM.muted,
+  },
+  bannerCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    minHeight: 36,
+    paddingHorizontal: SPACING.sm,
+    borderRadius: RADII.full,
+    backgroundColor: WARM.surface,
+    borderWidth: 1,
+    borderColor: CARD_EDGE_TOKENS.border,
+  },
+  bannerCtaText: {
+    fontSize: TYPOGRAPHY.labelMd.fontSize,
+    fontWeight: '800',
+    color: WARM.goldInk,
   },
   railRow: {
     gap: SPACING.sm,
@@ -47,14 +74,20 @@ export const styles = StyleSheet.create({
     borderColor: CARD_EDGE_TOKENS.border,
     overflow: 'hidden',
     ...CARD_SHADOW,
-    ...(Platform.OS === 'web'
-      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
-      : null),
+    ...webShadow(),
   },
-  cardPhoto: {
+  cardPlaceholder: {
     width: '100%',
     height: 104,
+    alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: WARM.sandTint,
+  },
+  cardPlaceholderText: {
+    fontSize: TYPOGRAPHY.headlineLg.fontSize,
+    fontWeight: '900',
+    color: WARM.goldInk,
+    letterSpacing: 1,
   },
   cardBody: {
     padding: SPACING.sm,
@@ -90,9 +123,7 @@ export const styles = StyleSheet.create({
     borderColor: CARD_EDGE_TOKENS.border,
     overflow: 'hidden',
     ...CARD_SHADOW,
-    ...(Platform.OS === 'web'
-      ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle)
-      : null),
+    ...webShadow(),
   },
   comboMain: {
     padding: SPACING.sm,

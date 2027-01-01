@@ -66,6 +66,17 @@ export function kitchenSummaries(
   return options.limit === undefined ? sorted : sorted.slice(0, options.limit);
 }
 
+/**
+ * Initials for a text placeholder tile: "Sharma Bhojanalaya" → "SB",
+ * single word "Poha" → "PO". Shown until real photos are added.
+ */
+export function initialsFor(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '?';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return (words[0][0] + words[1][0]).toUpperCase();
+}
+
 /** The dishes one kitchen can actually serve right now. */
 export function dishesForKitchen(dishes: readonly FoodDish[], storeId: string | null): FoodDish[] {
   if (!storeId) return [...dishes];
