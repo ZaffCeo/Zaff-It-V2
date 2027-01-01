@@ -256,7 +256,7 @@ export const LoginOtpScreen: React.FC = () => {
     setErrorMsg(null);
     const code = (typeof overrideOtp === 'string' ? overrideOtp : otpJoined).trim();
     if (code.length !== otpLen) {
-      setErrorMsg(t.invalidOtpError);
+      setErrorMsg(channel === 'email' ? t.invalidEmailOtpError : t.invalidOtpError);
       return;
     }
     if (channel === 'email' && !email.trim()) {

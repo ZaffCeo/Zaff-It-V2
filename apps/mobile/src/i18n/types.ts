@@ -110,6 +110,7 @@ export interface TranslationDictionary {
   changePhoneBtn: string;
   invalidPhoneError: string;
   invalidOtpError: string;
+  invalidEmailOtpError: string;
   loginHintPrivacy: string;
 
   authTagline: string;

@@ -60,6 +60,7 @@ export const hiLatn: TranslationDictionary = {
   changePhoneBtn: 'Number badlein',
   invalidPhoneError: 'Sahi 10-digit mobile number daalein.',
   invalidOtpError: 'Phone par bheja gaya 6-digit code daalein.',
+  invalidEmailOtpError: 'Email par bheja gaya 6-digit code daalein.',
   loginHintPrivacy: 'Code SMS se aata hai. Kisi ke saath share na karein.',
   authTagline: 'Naya karo, aage badho',
   authChangeLanguage: 'Bhasha badlein',

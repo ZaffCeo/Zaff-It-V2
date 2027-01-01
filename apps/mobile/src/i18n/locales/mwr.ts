@@ -59,6 +59,7 @@ export const mwr: TranslationDictionary = {
   changePhoneBtn: 'नंबर बदलो',
   invalidPhoneError: 'सही 10 अंकां रो मोबाइल नंबर भरो।',
   invalidOtpError: 'फोन पर भेज्यो 6 अंकां रो कोड भरो।',
+  invalidEmailOtpError: 'आपरे ईमेल पर भेज्यो 6 अंकां रो कोड भरो।',
   loginHintPrivacy: 'कोड SMS सूं आवै है। किणी साथै साझा मत करो।',
   authTagline: 'नवाचार, अर बाजी पर कब्ज़ो',
   authChangeLanguage: 'भाषा बदलो',

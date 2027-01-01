@@ -58,6 +58,7 @@ export const hi: TranslationDictionary = {
   changePhoneBtn: 'नंबर बदलें',
   invalidPhoneError: 'सही 10 अंकों का मोबाइल नंबर दर्ज करें।',
   invalidOtpError: 'फ़ोन पर भेजा गया 6 अंकों का कोड दर्ज करें।',
+  invalidEmailOtpError: 'अपने ईमेल पर भेजा गया 6 अंकों का कोड दर्ज करें।',
   loginHintPrivacy: 'कोड SMS से आता है। किसी के साथ साझा न करें।',
   authTagline: 'नवाचार, और बाज़ी पर कब्ज़ा',
   authChangeLanguage: 'भाषा बदलें',

@@ -60,6 +60,7 @@ export const en: TranslationDictionary = {
   changePhoneBtn: 'Change number',
   invalidPhoneError: 'Enter a valid 10-digit mobile number.',
   invalidOtpError: 'Enter the 6-digit code sent to your phone.',
+  invalidEmailOtpError: 'Enter the 6-digit code sent to your email.',
   loginHintPrivacy: 'The code arrives by SMS. Never share it.',
   authTagline: 'Innovate & Dominate',
   authChangeLanguage: 'Change language',
