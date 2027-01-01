@@ -124,10 +124,10 @@ export const LoginOtpScreen: React.FC = () => {
   const [channel, setChannel] = useState<'phone' | 'email'>('phone');
   const [email, setEmail] = useState('');
 
-  // 6-box SMS / 8-box Email OTP: per-box focus tracking with positional gaps.
+  // 6-box OTP for both SMS and Email: per-box focus tracking with positional gaps.
   const otpRefs = useRef<Array<TextInput | null>>([]);
   const [otpBoxFocus, setOtpBoxFocus] = useState<number>(-1);
-  // 6 digits for SMS, 8 for Supabase's default email template.
+  // 6 digits for SMS and email (Supabase Email OTP Length is set to 6).
   const otpLen = otpLengthForChannel(channel);
   const [otpSlots, setOtpSlots] = useState<string[]>(() =>
     createOtpSlots(otpLengthForChannel('phone')),
@@ -458,7 +458,7 @@ export const LoginOtpScreen: React.FC = () => {
   // and the verify button both land above the fold.
   const shellPad = isVeryShort ? 4 : isShort ? 8 : 18;
 
-  // Fit all 6 (SMS) or 8 (Email) boxes cleanly inside the card on any phone width.
+  // Fit all 6 boxes cleanly inside the card on any phone width.
   const otpLayout = computeOtpBoxLayout(width, otpLen);
 
   const currentLangLabel = LANGUAGE_LABELS[language]?.native ?? 'English';
@@ -672,8 +672,8 @@ export const LoginOtpScreen: React.FC = () => {
                      * Channel switch, above everything it controls.
                      *
                      * Two real doors, both live: SMS through Supabase, email through
-                     * the same OTP boxes (Supabase's email template is 8 digits, so
-                     * the boxes are sized from the channel). It sits first because a
+                     * the same 6-digit OTP boxes (Supabase Email OTP Length is 6, so
+                     * the boxes match both channels). It sits first because a
                      * control that changes the form below it belongs above the form —
                      * previously these were chips under the phone field, so an email
                      * user saw a phone input they did not need and a disabled button.

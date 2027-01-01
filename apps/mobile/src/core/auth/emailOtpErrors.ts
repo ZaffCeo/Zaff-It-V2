@@ -133,10 +133,10 @@ export function otpErrorCopy(reason: OtpErrorReason, t: TranslationDictionary): 
 }
 
 /**
- * The code box expects 8 digits on email because that is what Supabase's
- * default template sends (`{{ .Token }}` renders an 8-digit numeric for email,
- * 6 for SMS). If the template is ever changed in the dashboard this is the line
- * that has to change with it — which is why it is named, not inlined.
+ * The code box expects 6 digits on email, same as SMS. Supabase's dashboard
+ * setting Authentication → Email → Email OTP Length must also be 6. If that
+ * setting is ever changed in the dashboard this is the line that has to change
+ * with it — which is why it is named, not inlined.
  */
-export const EMAIL_OTP_LENGTH = 8;
+export const EMAIL_OTP_LENGTH = 6;
 export const SMS_OTP_LENGTH = 6;
