@@ -16,12 +16,13 @@
  * - Dish rows: diet mark, name, price, kitchen, and an ADD button.
  * - Dishes no shop stocks yet, greyed, under their own heading.
  *
- * ## No photos here
+ * ## Photos
  *
- * Every dish and kitchen tile is a warm placeholder that prints the name (or
- * its initials). Real photos are added later; until then the screen shows
- * names, never broken or wrong pictures. The `image_url` fields are still
- * passed to the cart and product page, so photos arrive the day the data does.
+ * A dish or kitchen tile shows its real photo as soon as the menu data carries
+ * a usable `image_url` (listing photo first, then the dish photo). Until then,
+ * or if the photo fails to load, the tile is a warm placeholder that prints the
+ * name's initials — never a broken or wrong picture. The same `image_url`
+ * fields still flow to the cart and product page.
  */
 import React, { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Switch, TextInput, View } from 'react-native';
@@ -38,12 +39,8 @@ import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { DietMark } from '@/features/catalogue/components/DietMark';
 import { addComboToCart } from '@/features/food/addCombo';
 import { buildComboViews } from '@/features/food/comboRail';
-import {
-  dishesForKitchen,
-  initialsFor,
-  kitchenSummaries,
-  listingForStore,
-} from '@/features/food/kitchens';
+import { FoodPhotoTile } from '@/features/food/FoodPhotoTile';
+import { dishesForKitchen, kitchenSummaries, listingForStore } from '@/features/food/kitchens';
 import { groupByMeal, MEAL_ORDER, MEAL_TITLE_KEYS } from '@/features/food/mealSections';
 import { useFoodMenu } from '@/features/food/useFoodMenu';
 import type { FoodDish, FoodMeal } from '@/features/food/types';
@@ -284,11 +281,12 @@ export const FoodScreen: React.FC = () => {
                     accessibilityState={{ selected: active }}
                     style={[styles.kitchenCard, active && styles.kitchenCardActive]}
                   >
-                    <View style={styles.kitchenAvatar}>
-                      <Text style={styles.kitchenAvatarText}>
-                        {initialsFor(summary.store_name)}
-                      </Text>
-                    </View>
+                    <FoodPhotoTile
+                      uri={summary.image_url}
+                      name={summary.store_name}
+                      style={styles.kitchenAvatar}
+                      textStyle={styles.kitchenAvatarText}
+                    />
                     <Text style={styles.kitchenName} numberOfLines={1}>
                       {summary.store_name}
                     </Text>
@@ -379,9 +377,12 @@ export const FoodScreen: React.FC = () => {
                     </Text>
                   </View>
                   <View style={styles.dishRight}>
-                    <View style={styles.dishPlaceholder}>
-                      <Text style={styles.dishPlaceholderText}>{initialsFor(dish.name)}</Text>
-                    </View>
+                    <FoodPhotoTile
+                      uri={best.image_url ?? dish.image_url}
+                      name={dish.name}
+                      style={styles.dishPlaceholder}
+                      textStyle={styles.dishPlaceholderText}
+                    />
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={t.foodAddDish.replace('{dish}', dish.name)}
@@ -415,9 +416,12 @@ export const FoodScreen: React.FC = () => {
                   </View>
                   <Text style={styles.dishUnavailable}>{t.foodNotAvailable}</Text>
                 </View>
-                <View style={[styles.dishPlaceholder, styles.dishPlaceholderMuted]}>
-                  <Text style={styles.dishPlaceholderText}>{initialsFor(dish.name)}</Text>
-                </View>
+                <FoodPhotoTile
+                  uri={dish.image_url}
+                  name={dish.name}
+                  style={[styles.dishPlaceholder, styles.dishPlaceholderMuted]}
+                  textStyle={styles.dishPlaceholderText}
+                />
               </View>
             ))}
           </View>
