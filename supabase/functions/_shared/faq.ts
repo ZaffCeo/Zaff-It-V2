@@ -77,22 +77,25 @@ export interface FaqEntry {
     | 'reuse_safety'
     | 'food_menu'
     | 'list_cart'
-    /* Property's routine questions: a rental search, the paperwork asks, and the
-     * money split. All three are answered from here — none of them needs a model. */
     | 'property_rent'
     | 'property_services'
     | 'property_money'
-    /* Phase 1 additions from the approved master FAQ — only answers the shipped
-     * app can back. No coin / Pro / referral answers here: those wait for the
-     * Phase 2 policy audit. */
+    /* Token-saving static answers for Makrana errands, membership, referrals & onboarding. */
+    | 'parchi_order'
+    | 'zaff_move'
+    | 'zaff_pros_laundry'
+    | 'zaff_pro'
+    | 'referral_invite'
+    | 'request_it'
+    | 'partner_onboarding'
+    | 'account_privacy'
+    /* Phase 1 master FAQ additions — only verified app facts. */
     | 'about_zaffit'
     | 'local_shops'
     | 'zaff_fresh'
     | 'local_services'
     | 'price_fixed'
     | 'competitor_compare'
-    | 'product_missing'
-    | 'privacy'
     | 'memory';
   /**
    * Ordered by specificity: the first entry whose patterns match wins, so
@@ -806,8 +809,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     answerable: 'static',
     answers: {
       en: 'Add items to your basket, then go to checkout, pick your address, and pay. You press the final Confirm button — Zaffy never places the order itself.',
-      hi: 'पहले बास्केट में आइटम जोड़िए, फिर चेकआउट पर जाइए, पता चुनिए और पे कीजिए। फाइनल Confirm बटन आप दबाते हैं — Zaffy खुद ऑर्डर नहीं लगाता।',
-      mwr: 'पहले बास्केट में आइटम घालो, फिर चेकआउट पर जाओ, पतो चुणो अर पे करो। फाइनल Confirm बटन थे दबाओ — Zaffy खुद order नहीं लगावे।',
+      hi: 'पहले बास्केट में आइटम जोड़िए, फिर चेकआउट पर जाइए, पता चुनिए और पे कीजिए। आख़िरी Confirm बटन आप दबाते हैं — ज़ैफ़ी खुद ऑर्डर नहीं लगाता।',
+      mwr: 'पहली बास्केट में आइटम घालो, फेर चेकआउट पर जाओ, पतो चुणो अर पे करो। छेल्लो Confirm बटन थे दबाओ — ज़ैफ़ी खुद ऑर्डर कोनी लगावै।',
       'hi-Latn':
         'Pehle basket me items add karo, phir checkout par jao, address chuno, aur pay karo. Final Confirm button aap dabate ho — Zaffy khud order nahi lagata.',
     },
@@ -842,8 +845,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     answerable: 'static',
     answers: {
       en: 'Without signing in you can still search products and compare prices. To place an order, use your wallet, Request-It or see order history, you need to sign in.',
-      hi: 'Sign-in ke bina bhi aap product search aur price compare kar sakte hain. Order dena, wallet dekhna, Request-It ya order history ke liye sign-in zaroori hai.',
-      mwr: 'Sign-in ke bina bhi थे product search अर price compare kar sako हो। Order deno, wallet देखणो, Request-It या order history खातिर sign-in जरूरी है।',
+      hi: 'लॉगिन के बिना भी आप सामान खोज सकते हैं और रेट मिला सकते हैं। ऑर्डर करने, वॉलेट देखने, Request-It या पुराने ऑर्डर देखने के लिए साइन-इन ज़रूरी है।',
+      mwr: 'लॉगिन बिना भी थे सामान ढूंढ सको हो अर रेट मिला सको हो। ऑर्डर देवण, वॉलेट देखण, Request-It या पुराणा ऑर्डर देखण खातिर साइन-इन जरूरी है।',
       'hi-Latn':
         'Sign-in ke bina bhi aap product search aur price compare kar sakte ho. Order dena, wallet dekhna, Request-It ya order history ke liye sign-in zaroori hai.',
     },
@@ -895,8 +898,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     answerable: 'static',
     answers: {
       en: 'Tell me your order number or the issue and I will raise it with support. For urgent help, use the Help button in the chat header.',
-      hi: 'Apna order number ya problem bataiye, main support tak pahuncha dunga. Urgent help ke liye chat header ka Help button use kariye.',
-      mwr: 'थारो order number या problem बताओ, मैं support तक पूंचा देसूं। Urgent help खातिर chat header रो Help button use करो।',
+      hi: 'अपना ऑर्डर नंबर या समस्या बताइए, मैं सपोर्ट तक पहुँचा दूँगा। तुरंत मदद के लिए चैट के ऊपर Help बटन दबाइए।',
+      mwr: 'थारो ऑर्डर नंबर या तकलीफ़ बताओ, मैं सपोर्ट तक पूंचा देसूं। तुरंत मदद खातिर चैट रे ऊपर Help बटन दबाओ।',
       'hi-Latn':
         'Apna order number ya problem batao, main support tak pahuncha dunga. Urgent help ke liye chat header ka Help button use karo.',
     },
@@ -1161,6 +1164,253 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     },
   },
   {
+    id: 'parchi_order',
+    topic: 'parchi_order',
+    priority: 8,
+    patterns: [
+      'parchi',
+      'parchi order',
+      'parchi se order',
+      'parchi scan',
+      'handwritten list',
+      'kagaj par likh',
+      'kagaz ki list',
+      'list ki photo',
+      'photo se order',
+      'पर्ची',
+      'पर्ची से ऑर्डर',
+      'लिस्ट की फोटो',
+      'फोटो से ऑर्डर',
+      'how to order with parchi',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Tap the Parchi icon in the search bar on Home or Explore, snap a clear photo of your handwritten list, review the matched items and add them to your basket.',
+      hi: 'होम या एक्सप्लोर के सर्च बार में पर्ची आइकन दबाइए, अपनी हाथ से लिखी लिस्ट की साफ़ फ़ोटो खींचिए, आइटम जाँचिए और एक टैप में कार्ट में जोड़िए।',
+      mwr: 'होम या एक्सप्लोर रे सर्च बार में पर्ची आइकन दबाओ, हाथ सूं लिखी लिस्ट री साफ़ फ़ोटो खींचो, आइटम देखो अर कार्ट में घाल दो।',
+      'hi-Latn':
+        'Home ya Explore ke search bar me Parchi icon dabao, haath se likhi list ki saaf photo khicho, items check karo aur ek tap me cart me add karo.',
+    },
+  },
+  {
+    id: 'zaff_move',
+    topic: 'zaff_move',
+    priority: 8,
+    patterns: [
+      'zaff move',
+      'auto book',
+      'auto kaise book',
+      'tempo book',
+      'tempo chahiye',
+      'loader chahiye',
+      'loader book',
+      'parcel bhejna',
+      'parcel kaise bheje',
+      'saman bhejna',
+      'makrana me auto',
+      'ऑटो बुक',
+      'टेम्पो बुक',
+      'सामान भेजना',
+      'पार्सल भेजना',
+      'पार्सल कैसे भेजें',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Open Explore and tap Zaff Move to check Makrana pickup-to-drop vehicle estimates (e-auto, loader, cargo) across zones before booking.',
+      hi: 'Explore खोलकर Zaff Move पर जाइए — मकराना के अलग-अलग ज़ोन के बीच ई-ऑटो या लोडर का अनुमानित किराया देखकर बुकिंग कर सकते हैं।',
+      mwr: 'Explore खोल र Zaff Move पर जाओ — मकराना रे अलग-अलग ज़ोन बीच ई-ऑटो या लोडर रो अनुमानित भाड़ो देख र बुकिंग कर सको हो।',
+      'hi-Latn':
+        'Explore khol kar Zaff Move par jao — Makrana ke zones ke beech e-auto ya loader ka kiraya estimate dekh kar book kar sakte ho.',
+    },
+  },
+  {
+    id: 'zaff_pros_laundry',
+    topic: 'zaff_pros_laundry',
+    priority: 8,
+    patterns: [
+      'karigar',
+      'electrician',
+      'plumber',
+      'carpenter',
+      'ac repair',
+      'ac mechanic',
+      'bijli wala',
+      'nal wala',
+      'laundry',
+      'wash and press',
+      'kapde dhone',
+      'kapde press',
+      'istri wala',
+      'कारीगर',
+      'बिजली मिस्त्री',
+      'प्लंबर',
+      'लॉन्ड्री',
+      'कपड़े धोने',
+      'कपड़े प्रेस',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Open Explore for Zaff Fix (verified local electricians, plumbers, carpenters, AC pros) or Wash & Press for doorstep laundry and ironing.',
+      hi: 'Explore में Zaff Fix से मकराना के कारीगर (इलेक्ट्रीशियन, प्लंबर, एसी मैकेनिक) और Wash & Press से कपड़ों की धुलाई-प्रेस बुक कर सकते हैं।',
+      mwr: 'Explore में Zaff Fix सूं मकराना रा कारीगर (बिजली, प्लंबर, एसी मिस्त्री) अर Wash & Press सूं कपड़ा धुलाई-प्रेस बुक कर सको हो।',
+      'hi-Latn':
+        'Explore me Zaff Fix se verified karigar (electrician, plumber, AC repair) aur Wash & Press se doorstep laundry book kar sakte ho.',
+    },
+  },
+  {
+    id: 'zaff_pro',
+    topic: 'zaff_pro',
+    priority: 8,
+    patterns: [
+      'zaff pro',
+      'pro membership',
+      'pro pass',
+      'pro plan',
+      'vip membership',
+      'membership kya hai',
+      'फ्री डिलीवरी पास',
+      'प्रो मेंबरशिप',
+      'प्रो पास',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Zaff Pro is our town membership pass with extra delivery savings and member perks. Open Account or Explore -> Zaff Pro to see active plan pricing.',
+      hi: 'Zaff Pro हमारी मेंबरशिप सेवा है जिसमें डिलीवरी बचत और ख़ास फायदे मिलते हैं। सक्रिय प्लान देखने के लिए Account या Explore में Zaff Pro खोलिए।',
+      mwr: 'Zaff Pro म्हारी मेंबरशिप सेवा है जिमें डिलीवरी बचत अर ख़ास फायदा मिले। चालू प्लान देखण खातिर Account या Explore में Zaff Pro खोलो।',
+      'hi-Latn':
+        'Zaff Pro hamari membership pass hai jisme delivery savings aur member benefits milte hain. Active plan dekhne ke liye Account ya Explore me Zaff Pro kholo.',
+    },
+  },
+  {
+    id: 'referral_invite',
+    topic: 'referral_invite',
+    priority: 8,
+    patterns: [
+      'refer',
+      'refer and earn',
+      'referral',
+      'referral code',
+      'invite',
+      'invite friend',
+      'dost ko invite',
+      'share and earn',
+      'invite kaise kare',
+      'दोस्त को इनवाइट',
+      'रेफर कैसे',
+      'रेफरल कोड',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Open Account -> Invite Friends or tap Share App on Explore to send your link. Rewards credit as shown on the Invite screen once your friend completes their qualifying order.',
+      hi: 'Account में Invite Friends खोलिए या Explore पर Share App दबाकर लिंक भेजिए। दोस्त का पहला योग्य ऑर्डर पूरा होने पर इनाम नियम के अनुसार मिलता है।',
+      mwr: 'Account में Invite Friends खोलो या Explore पर Share App दबा र लिंक भेजो। दोस्त रो पहलो पक्को ऑर्डर पूरो हुवण पर इनाम नियम अनुसार मिले।',
+      'hi-Latn':
+        'Account me Invite Friends kholo ya Explore par Share App dabao. Dost ka qualifying order complete hone par Invite screen ke hisaab se reward milta hai.',
+    },
+  },
+  {
+    id: 'request_it',
+    topic: 'request_it',
+    priority: 8,
+    patterns: [
+      'request it',
+      'item nahi mil raha',
+      'saman nahi mil raha',
+      'app me nahi hai',
+      'product nahi mil raha',
+      'naya item mangwana',
+      'जो सामान नहीं है',
+      'ऐप में नहीं मिल रहा',
+      'सामान नहीं मिल रहा',
+      'can i request a product',
+      'request a product',
+      'new product request',
+      'request a new product',
+      'product request',
+      'product nahi mila',
+      'item nahi mila',
+      'product not found',
+      'item not found',
+      'product available nahi',
+      'प्रोडक्ट नहीं मिला',
+      'आइटम नहीं मिला',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Can’t find something in the catalogue? Open Request-It from Search or Explore, type the item name and details, and our local team tries to source it in Makrana.',
+      hi: 'अगर कोई सामान ऐप में नहीं मिल रहा, तो Search या Explore से Request-It खोलिए और नाम लिख दीजिए — हमारी मकराना टीम उसे मँगवाने की कोशिश करेगी।',
+      mwr: 'जको सामान ऐप में कोनी मिले, तो Search या Explore सूं Request-It खोल र नाम लिख दो — म्हारी मकराना टीम मंगावण री कोशिश करेली।',
+      'hi-Latn':
+        'Agar koi saman app me nahi mil raha, to Search ya Explore se Request-It kholo aur item likh do — hamari Makrana team source karne ki koshish karegi.',
+    },
+  },
+  {
+    id: 'partner_onboarding',
+    topic: 'partner_onboarding',
+    priority: 8,
+    patterns: [
+      'seller kaise bane',
+      'dukaan kaise jode',
+      'dukan kaise jode',
+      'shop register',
+      'become a seller',
+      'partner banna',
+      'rider banna',
+      'rider job',
+      'delivery boy banna',
+      'delivery job',
+      'दुकान कैसे जोड़ें',
+      'राइडर बनना है',
+      'डिलीवरी जॉब',
+      'पार्टनर बनना',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'To join as a Makrana Seller or Delivery Rider, tap the Zaff-It center button or go to Account -> Partner With Us and submit your phone and shop or rider details.',
+      hi: 'मकराना में सेलर या डिलीवरी राइडर बनने के लिए नीचे बीच वाला ∞ ZAFF बटन या Account में Partner With Us खोलकर अपना आवेदन भरिए।',
+      mwr: 'मकराना में सेलर या डिलीवरी राइडर बणण खातिर नीचे बीच रो ∞ ZAFF बटन या Account में Partner With Us खोल र अर्जी भरो।',
+      'hi-Latn':
+        'Makrana me Seller ya Delivery Rider banne ke liye center ∞ ZAFF button ya Account me Partner With Us khol kar apni details submit karo.',
+    },
+  },
+  {
+    id: 'account_privacy',
+    topic: 'account_privacy',
+    priority: 8,
+    patterns: [
+      'account delete',
+      'delete account',
+      'delete my account',
+      'account band',
+      'data delete',
+      'privacy policy',
+      'data safe',
+      'अकाउंट डिलीट',
+      'डेटा डिलीट',
+      'प्राइवेसी',
+      'privacy',
+      'is my data safe',
+      'my data safe',
+      'personal information safe',
+      'personal info safe',
+      'mera data safe',
+      'meri jankari safe',
+      'personal details safe',
+      'account kaise delete',
+      'mera account delete',
+      'मेरा डेटा',
+      'डेटा सुरक्षित',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'You stay in control of your data. Go to Account -> Privacy & Security (or Account Compliance) anytime to review policies or request permanent account deletion.',
+      hi: 'आपका डेटा आपके नियंत्रण में है। नीतियाँ देखने या हमेशा के लिए अकाउंट डिलीट करने के लिए Account में Privacy & Compliance खोल सकते हैं।',
+      mwr: 'थारो डेटा थारे कंट्रोल में है। नीतियां देखण या हमेशा खातिर अकाउंट डिलीट करण खातिर Account में Privacy & Compliance खोल सको हो।',
+      'hi-Latn':
+        'Aapka data aapke control me hai. Policies dekhne ya account delete karne ke liye Account me Privacy & Compliance khol sakte ho.',
+    },
+  },
+  {
     id: 'about_zaffit',
     topic: 'about_zaffit',
     /* Platform facts only. Service area stays "Makrana" because that is what
@@ -1255,21 +1505,8 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'zaff service',
       'services kya hai',
       'services kaise book',
-      'plumber',
-      'electrician',
-      'mistri',
-      'karigar chahiye',
-      'carpenter',
-      'ac repair',
-      'cleaning service',
-      'tutoring',
       'service provider banna',
       'provider banna',
-      'plumber chahiye',
-      'electrician chahiye',
-      'प्लंबर',
-      'इलेक्ट्रिशियन',
-      'मिस्त्री',
       'कारीगर',
       'सर्विस',
     ],
@@ -1354,73 +1591,6 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     },
   },
   {
-    id: 'product_missing',
-    topic: 'product_missing',
-    /* RequestItScreen inserts a support ticket (text + optional photo) that the
-     * team follows up on. It does not broadcast to shops, so the answer does
-     * not promise that. */
-    patterns: [
-      'request it',
-      'request it screen',
-      'can i request a product',
-      'request a product',
-      'new product request',
-      'request a new product',
-      'product request',
-      'product nahi mila',
-      'item nahi mila',
-      'product not found',
-      'item not found',
-      'saman nahi mil raha',
-      'product available nahi',
-      'प्रोडक्ट नहीं मिला',
-      'आइटम नहीं मिला',
-    ],
-    answerable: 'static',
-    answers: {
-      en: 'Tell me the item name and I will search the catalogue for you. If it is not listed, open Request-It in the app and describe what you need (text or photo) — our team gets your request.',
-      hi: 'सामान का नाम बताइए, मैं कैटलॉग में ढूँढ देता हूँ। अगर लिस्ट में नहीं है, ऐप में Request-It खोलिए और अपनी ज़रूरत लिखिए या फ़ोटो भेजिए — हमारी team को आपकी request मिलती है।',
-      mwr: 'सामान रो नाम बताओ, मैं catalogue में ढूँढ देसूं। जे list में कोनी है, ऐप में Request-It खोलो अर थारी जरूरत लिखो या फोटो भेजो — म्हारी team नै थारी request मिले।',
-      'hi-Latn':
-        'Saman ka naam batao, main catalogue me dhoondh deta hoon. Agar list me nahi hai, app me Request-It kholo aur apni zarurat likho ya photo bhejo — hamari team ko aapki request milti hai.',
-    },
-  },
-  {
-    id: 'privacy',
-    topic: 'privacy',
-    /* AccountComplianceScreen ships LegalModal (privacy / terms / data) and
-     * DeleteAccountModal, so both promises are real. */
-    patterns: [
-      'privacy',
-      'privacy policy',
-      'is my data safe',
-      'my data safe',
-      'data safe',
-      'personal information safe',
-      'personal info safe',
-      'mera data safe',
-      'meri jankari safe',
-      'personal details safe',
-      'data delete',
-      'delete my account',
-      'account delete',
-      'account kaise delete',
-      'mera account delete',
-      'प्राइवेसी',
-      'मेरा डेटा',
-      'डेटा सुरक्षित',
-      'अकाउंट डिलीट',
-    ],
-    answerable: 'static',
-    answers: {
-      en: 'Your account data stays in your Zaff-It account and is not shared in chat. The Privacy Policy in the app has the full detail, and you can delete your account from Profile.',
-      hi: 'आपका account data आपके Zaff-It account में रहता है और chat में share नहीं होता। पूरी जानकारी ऐप की Privacy Policy में है, और Profile से account delete कर सकते हैं।',
-      mwr: 'थारो account data थारे Zaff-It account में रैवे अर chat में share कोनी हुवे। पूरी जाणकारी ऐप री Privacy Policy में है, अर Profile सूं account delete कर सको हो।',
-      'hi-Latn':
-        'Aapka account data aapke Zaff-It account me rehta hai aur chat me share nahi hota. Poori detail app ki Privacy Policy me hai, aur Profile se account delete kar sakte ho.',
-    },
-  },
-  {
     id: 'memory',
     topic: 'memory',
     /* zaffy_user_memories + the memory settings screen: memories wait for the
@@ -1468,12 +1638,26 @@ export const FAQ_ENTRIES: FaqEntry[] = [
  */
 const SPELLING_FIXES: [RegExp, string][] = [
   [/\bdelivary\b/g, 'delivery'],
+  [/\bdilevery\b/g, 'delivery'],
   [/\bdelivry\b/g, 'delivery'],
+  [/\bdelvery\b/g, 'delivery'],
+  [/\bdelevry\b/g, 'delivery'],
   [/\bdelivey\b/g, 'delivery'],
   [/\bsikayat\b/g, 'shikayat'],
   [/\bshikayat\b/g, 'shikayat'],
   [/\bordar\b/g, 'order'],
   [/\bcancle\b/g, 'cancel'],
+  [/\bparchee\b/g, 'parchi'],
+  [/\bparchee?\b/g, 'parchi'],
+  [/\bdawaai\b/g, 'dawai'],
+  [/\bdawaiya\b/g, 'dawai'],
+  [/\bmedicin\b/g, 'medicine'],
+  [/\bloundry\b/g, 'laundry'],
+  [/\blaundary\b/g, 'laundry'],
+  [/\brifund\b/g, 'refund'],
+  [/\braddh\b/g, 'radd'],
+  [/\bpaymnt\b/g, 'payment'],
+  [/\bpayemnt\b/g, 'payment'],
 ];
 
 /** Lowercase, collapse spaces, strip punctuation. Mirrors `normaliseQuestion`. */

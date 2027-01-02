@@ -183,8 +183,7 @@ export function buildWelcomeOfferData(
 ): WelcomeOfferData[] {
   let codes: readonly WelcomeOfferDbCode[] = [];
   let promos: readonly WelcomeOfferDbPromotion[] = promotions ?? [];
-  let camp: { is_active?: boolean | null; ends_at?: string | null } | null =
-    campaign ?? null;
+  let camp: { is_active?: boolean | null; ends_at?: string | null } | null = campaign ?? null;
 
   if (Array.isArray(input)) {
     codes = input;
@@ -192,8 +191,7 @@ export function buildWelcomeOfferData(
     if (!promotions) {
       promos = codes.map((row) => ({
         code: row?.code ?? null,
-        min_order_paise:
-          toNumber(row?.min_order_paise) ?? toNumber(row?.minOrderPaise) ?? null,
+        min_order_paise: toNumber(row?.min_order_paise) ?? toNumber(row?.minOrderPaise) ?? null,
       }));
     }
   } else if (input && typeof input === 'object') {
@@ -203,8 +201,7 @@ export function buildWelcomeOfferData(
     if (!input.promotions && !input.promoRows && codes.length > 0) {
       promos = codes.map((row) => ({
         code: row?.code ?? null,
-        min_order_paise:
-          toNumber(row?.min_order_paise) ?? toNumber(row?.minOrderPaise) ?? null,
+        min_order_paise: toNumber(row?.min_order_paise) ?? toNumber(row?.minOrderPaise) ?? null,
       }));
     }
   }
@@ -216,8 +213,7 @@ export function buildWelcomeOfferData(
     (row) => row?.campaign_active !== undefined || row?.campaignActive !== undefined,
   );
   if (firstCampaignActive) {
-    const active =
-      firstCampaignActive.campaign_active ?? firstCampaignActive.campaignActive;
+    const active = firstCampaignActive.campaign_active ?? firstCampaignActive.campaignActive;
     if (active === false) return [];
   }
 
@@ -257,4 +253,3 @@ void buildWelcomeOffers;
 void welcomeOffersFromPromoCodes;
 void welcomeOfferDataFromPromoRows;
 void mapPromoCodeToWelcomeOfferData;
-

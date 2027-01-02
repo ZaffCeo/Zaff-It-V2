@@ -10,7 +10,11 @@
 import { useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { isUuid } from '@/store/useAppStore';
-import { WELCOME_BANNERS, WELCOME_OFFERS, type WelcomeOfferSlide } from '@/components/welcomeOffersConfig';
+import {
+  WELCOME_BANNERS,
+  WELCOME_OFFERS,
+  type WelcomeOfferSlide,
+} from '@/components/welcomeOffersConfig';
 import { buildWelcomeOfferData } from '../logic/welcomeOffers';
 
 export interface WelcomeOffersState {
@@ -51,12 +55,9 @@ export function useWelcomeOffers(userId: string | null): WelcomeOffersState {
         if (cancelled) return;
 
         const list = Array.isArray(rows) ? rows : [];
-        const campaignActive =
-          list.length === 0 ? true : list[0]?.campaign_active !== false;
+        const campaignActive = list.length === 0 ? true : list[0]?.campaign_active !== false;
 
-        const data = campaignActive
-          ? buildWelcomeOfferData(list as any)
-          : [];
+        const data = campaignActive ? buildWelcomeOfferData(list as any) : [];
         const slides: WelcomeOfferSlide[] = data.map((offer) => ({
           ...offer,
           bannerImage:

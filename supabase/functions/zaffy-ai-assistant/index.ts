@@ -1727,6 +1727,15 @@ const merchantTools: ToolDef[] = [
         'property_rent',
         'property_services',
         'property_money',
+        /* Makrana town errands, membership, referrals & onboarding. */
+        'parchi_order',
+        'zaff_move',
+        'zaff_pros_laundry',
+        'zaff_pro',
+        'referral_invite',
+        'request_it',
+        'partner_onboarding',
+        'account_privacy',
       ]),
     }),
     exec: async (_ctx, a) => {

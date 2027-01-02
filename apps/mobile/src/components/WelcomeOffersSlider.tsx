@@ -260,15 +260,17 @@ export function WelcomeOffersSlider({
     return () => sub.remove();
   }, []);
 
+  const slideCount = slides.length;
+
   /* ── Index sync after a swipe ──────────────────────────────────────────── */
   const handleMomentumEnd = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      if (pageStep <= 0) return;
+      if (pageStep <= 0 || slideCount <= 0) return;
       const next = Math.round(e.nativeEvent.contentOffset.x / pageStep);
-      const clamped = Math.min(Math.max(next, 0), slides.length - 1);
+      const clamped = Math.min(Math.max(next, 0), slideCount - 1);
       setIndex(clamped);
     },
-    [pageStep],
+    [pageStep, slideCount],
   );
 
   /**
@@ -281,12 +283,12 @@ export function WelcomeOffersSlider({
    */
   const handleScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      if (pageStep <= 0) return;
+      if (pageStep <= 0 || slideCount <= 0) return;
       const next = Math.round(e.nativeEvent.contentOffset.x / pageStep);
-      const clamped = Math.min(Math.max(next, 0), slides.length - 1);
+      const clamped = Math.min(Math.max(next, 0), slideCount - 1);
       setIndex((current) => (current === clamped ? current : clamped));
     },
-    [pageStep],
+    [pageStep, slideCount],
   );
 
   const handleScrollBeginDrag = useCallback(() => {
@@ -304,12 +306,12 @@ export function WelcomeOffersSlider({
     // their own. Respect it fully rather than merely shortening the animation.
     if (reduceMotion) return;
     if (!appActive) return;
-    if (pageStep <= 0) return;
+    if (pageStep <= 0 || slideCount <= 1) return;
 
     const tick = setInterval(() => {
       if (Date.now() - lastTouchAtRef.current < RESUME_AFTER_TOUCH_MS) return;
       setIndex((current) => {
-        const next = (current + 1) % slides.length;
+        const next = (current + 1) % slideCount;
         /*
          * Wrapping from the last poster to the first used to be animated, so the strip
          * visibly rewound through every card at speed once per cycle — the thing that
@@ -325,7 +327,7 @@ export function WelcomeOffersSlider({
     }, WELCOME_AUTOSLIDE_MS);
 
     return () => clearInterval(tick);
-  }, [visible, reduceMotion, appActive, pageStep]);
+  }, [visible, reduceMotion, appActive, pageStep, slideCount]);
 
   /* ── Keep scroll position aligned if the viewport resizes (rotation) ───── */
   useEffect(() => {
@@ -342,7 +344,7 @@ export function WelcomeOffersSlider({
       lastTouchAtRef.current = Date.now();
       onSelect(offer.id, offer.code);
     },
-    [onSelect],
+    [onSelect, slides],
   );
 
   if (!visible || cardWidth <= 0) return null;

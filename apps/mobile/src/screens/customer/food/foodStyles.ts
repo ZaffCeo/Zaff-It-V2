@@ -214,7 +214,7 @@ export const foodStyles = StyleSheet.create({
     borderColor: FOOD.goldBorder,
   },
   bannerPillText: {
-    fontSize: 10,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '800',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
@@ -283,11 +283,11 @@ export const foodStyles = StyleSheet.create({
     left: 6,
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: RADII.sm,
     backgroundColor: FOOD.goldFill,
   },
   kitchenBadgeText: {
-    fontSize: 9,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '900',
     letterSpacing: 0.4,
     textTransform: 'uppercase',
@@ -297,7 +297,7 @@ export const foodStyles = StyleSheet.create({
   kitchenMarksRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.xs },
   kitchenMarkItem: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   kitchenMarkText: {
-    fontSize: 10,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '700',
     color: FOOD.sub,
   },
@@ -469,7 +469,7 @@ export const foodStyles = StyleSheet.create({
     paddingVertical: SPACING.md,
   },
   credits: {
-    fontSize: 10,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
     color: FOOD.muted,
     textAlign: 'center',
     marginTop: SPACING.sm,
@@ -547,7 +547,7 @@ export const foodStyles = StyleSheet.create({
     borderColor: FOOD.goldBorder,
   },
   kitchenTypePillText: {
-    fontSize: 10,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
     fontWeight: '900',
     letterSpacing: 0.5,
     textTransform: 'uppercase',
@@ -676,7 +676,7 @@ export const foodStyles = StyleSheet.create({
     textAlign: 'center',
   },
   partnerTypeSub: {
-    fontSize: 10,
+    fontSize: TYPOGRAPHY.captionMin.fontSize,
     color: FOOD.sub,
     textAlign: 'center',
   },

@@ -202,16 +202,6 @@ export const MerchantKhataScreen: React.FC = () => {
 
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]} edges={['top']}>
-      {APP_VARIANT !== 'seller' ? (
-        <ScreenBackChip
-          tone="dark"
-          fallback={() => {
-            useAppStore.getState().setActivePersona('customer');
-            useAppStore.getState().setRole('customer');
-            navigation.getParent()?.navigate('HomeTab');
-          }}
-        />
-      ) : null}
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <ScreenBackChip
           fallback={() => {

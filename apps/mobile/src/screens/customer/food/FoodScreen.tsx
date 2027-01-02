@@ -105,12 +105,13 @@ export const FoodScreen: React.FC = () => {
   );
   const unstocked = useMemo(() => visible.filter((dish) => dish.listings.length === 0), [visible]);
 
-  const kitchens = useMemo(() => {
-    if (need.length === 0) return kitchensAll;
-    return kitchensAll.filter(
+  const kitchensFiltered = useMemo(() => {
+    const base = kitchenSummaries(byDiet);
+    if (need.length === 0) return base;
+    return base.filter(
       (kitchen) =>
         kitchen.store_name.toLowerCase().includes(need) ||
-        data.dishes.some(
+        byDiet.some(
           (dish) =>
             dish.name.toLowerCase().includes(need) &&
             dish.listings.some(
@@ -118,7 +119,7 @@ export const FoodScreen: React.FC = () => {
             ),
         ),
     );
-  }, [kitchensAll, data.dishes, need]);
+  }, [byDiet, need]);
 
   const kitchenMarks = useMemo(() => {
     const marks: Record<string, KitchenMarks> = {};
@@ -206,10 +207,12 @@ export const FoodScreen: React.FC = () => {
   if (selectedKitchen !== null) {
     return (
       <FoodKitchenView
+        key={selectedKitchen.store_id}
         t={t}
         kitchen={selectedKitchen}
         dishes={dishesForKitchen(data.dishes, selectedKitchen.store_id)}
         cartItems={cartItems}
+        initialDiet={vegOnly ? 'veg' : 'all'}
         onBack={() => setKitchenId(null)}
         onAddDish={(dish, storeId) => addDish(dish, storeId)}
         onIncDish={(dish, storeId) => stepDish(dish, storeId, 1)}
@@ -237,7 +240,7 @@ export const FoodScreen: React.FC = () => {
       meal={meal}
       onMeal={setMeal}
       mealPhotos={mealPhotos}
-      kitchens={kitchens}
+      kitchens={kitchensFiltered}
       kitchenMarks={kitchenMarks}
       combos={comboViews}
       sections={sections}

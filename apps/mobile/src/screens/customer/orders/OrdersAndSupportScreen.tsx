@@ -40,6 +40,7 @@ import { ErrorRetryBanner, PrimaryButton } from '@/components/StateViews';
 import { ScreenState } from '@/components/EdgeStates';
 import { FLAGS } from '@/core/flags/flagNames';
 import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
+import { humanizeError } from '@/core/errors/userFacingErrors';
 
 /** Rows per page. 25 was the old hard cap; it is now the page size. */
 const ORDERS_PAGE_SIZE = 25;
@@ -169,7 +170,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
       ).catch(() => ({ data: null, error: new Error('timeout') }));
 
       if (error) {
-        setLoadErrorMsg(error.message);
+        setLoadErrorMsg(humanizeError(error, t.errorGeneric));
         // No fabricated rows on failure — the banner already says what broke.
         setOrders([]);
       } else if (data && data.length > 0) {
@@ -280,7 +281,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [resetPaging, userId]);
+  }, [resetPaging, t.errorGeneric, userId]);
 
   /*
    * The screen's half of paging: ask the hook, then append.
@@ -473,7 +474,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
           mode="light"
           loading={loading}
           loadingRows={3}
-          empty={orders.length === 0}
+          empty={orders.length === 0 && !loadErrorMsg}
           emptyState={
             <OrdersEmptyState
               title={isGuest ? t.guestOrdersEmptyTitle : t.ordEmptyTitle}
@@ -541,7 +542,9 @@ export const OrdersAndSupportScreen: React.FC = () => {
                   />
                 ) : null}
                 {/* Refund on a delivered order is a return request (048/052). */}
-                {selectedOrder.status === 'delivered' ? (
+                {selectedOrder.status === 'delivered' &&
+                !openReturns[selectedOrder.id] &&
+                !returnsUnavailable ? (
                   <PrimaryButton
                     label="Request Refund"
                     onPress={() => {

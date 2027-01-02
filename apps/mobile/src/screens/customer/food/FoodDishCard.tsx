@@ -82,7 +82,10 @@ export const FoodDishCard: React.FC<FoodDishCardProps> = ({
         {listing && qty > 0 && onInc && onDec ? (
           <View style={styles.stepper}>
             <Pressable
-              onPress={onDec}
+              onPress={(e) => {
+                e?.stopPropagation?.();
+                onDec();
+              }}
               accessibilityRole="button"
               accessibilityLabel={`${t.qtyDecreaseA11y} ${dish.name}`}
               hitSlop={{ top: 5, bottom: 5, left: 5, right: 5 }}
@@ -92,7 +95,10 @@ export const FoodDishCard: React.FC<FoodDishCardProps> = ({
             </Pressable>
             <Text style={styles.stepQty}>{qty}</Text>
             <Pressable
-              onPress={onInc}
+              onPress={(e) => {
+                e?.stopPropagation?.();
+                onInc();
+              }}
               accessibilityRole="button"
               accessibilityLabel={`${t.qtyIncreaseA11y} ${dish.name}`}
               hitSlop={{ top: 5, bottom: 5, left: 5, right: 5 }}
@@ -103,7 +109,10 @@ export const FoodDishCard: React.FC<FoodDishCardProps> = ({
           </View>
         ) : listing && onAdd ? (
           <Pressable
-            onPress={onAdd}
+            onPress={(e) => {
+              e?.stopPropagation?.();
+              onAdd();
+            }}
             accessibilityRole="button"
             accessibilityLabel={t.foodAddDish.replace('{dish}', dish.name)}
             style={styles.addBtn}

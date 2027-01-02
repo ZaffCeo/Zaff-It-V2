@@ -250,8 +250,8 @@ test('Phase 1 master FAQ entries match the shipped app, not the plan', async () 
     'local_services',
     'price_fixed',
     'competitor_compare',
-    'product_missing',
-    'privacy',
+    'request_it',
+    'account_privacy',
     'memory',
   ]) {
     assert.ok(byId(id), `${id} entry must exist`);
@@ -265,15 +265,15 @@ test('Phase 1 master FAQ entries match the shipped app, not the plan', async () 
 
   /* The master FAQ says Borawar; only Makrana is live in the shipping zone. */
   assert.doesNotMatch(about.answers.en, /Borawar/);
-  /* Request-It creates a support ticket, not a broadcast to shops. */
-  assert.match(byId('product_missing')!.answers.en, /Request-It/);
-  assert.match(byId('product_missing')!.answers.en, /team gets your request/i);
+  /* Request-It has a verified static answer; the team tries to source the item. */
+  assert.match(byId('request_it')!.answers.en, /Request-It/);
+  assert.match(byId('request_it')!.answers.en, /team/i);
   /* Services has a job-post + quotes flow; no provider count is promised. */
   assert.match(byId('local_services')!.answers.en, /Services/);
   assert.match(byId('local_services')!.answers.en, /quotes/i);
-  /* Privacy Policy and account deletion both exist in AccountComplianceScreen. */
-  assert.match(byId('privacy')!.answers.en, /Privacy Policy/);
-  assert.match(byId('privacy')!.answers.en, /Profile/);
+  /* Account privacy and deletion live in Account compliance screens. */
+  assert.match(byId('account_privacy')!.answers.en, /Account/);
+  assert.match(byId('account_privacy')!.answers.en, /deletion/i);
   /* Memory waits for approval, can be deleted, and starts off. */
   assert.match(byId('memory')!.answers.en, /approval/i);
   assert.match(byId('memory')!.answers.en, /delete/i);
@@ -293,16 +293,16 @@ test('Phase 1 aliases and language variations reach the intended entry', async (
     ['dukaan band ho jayegi kya', 'local_shops'],
     ['what is zaff fresh', 'zaff_fresh'],
     ['zaff fresh kya hai', 'zaff_fresh'],
-    ['plumber chahiye', 'local_services'],
+    ['plumber chahiye', 'zaff_pros_laundry'],
     ['book local services kaise kare', 'local_services'],
     ['are prices fixed', 'price_fixed'],
     ['daam fixed hote hain kya', 'price_fixed'],
     ['zaff-it vs blinkit', 'competitor_compare'],
     ['difference between zaff-it and zepto', 'competitor_compare'],
-    ['product nahi mila to kya kare', 'product_missing'],
-    ['can i request a product', 'product_missing'],
-    ['mera data safe hai kya', 'privacy'],
-    ['privacy policy kahan hai', 'privacy'],
+    ['product nahi mila to kya kare', 'request_it'],
+    ['can i request a product', 'request_it'],
+    ['mera data safe hai kya', 'account_privacy'],
+    ['privacy policy kahan hai', 'account_privacy'],
     ['do you remember my preferences', 'memory'],
     ['tumhari memory me kya hai', 'memory'],
     ['prescription chahiye dawai ke liye', 'medicine'],
@@ -337,7 +337,7 @@ test('Phase 1 new answers follow the requested language', async () => {
     matchFaq('zaff-it kya hai', 'hi')!.answer,
     matchFaq('zaff-it kya hai', 'mwr')!.answer,
   );
-  assert.match(matchFaq('mera data safe hai kya', 'en')!.answer, /Privacy Policy/);
-  assert.match(matchFaq('mera data safe hai kya', 'hi')!.answer, /Privacy Policy/);
-  assert.match(matchFaq('mera data safe hai kya', 'hi-Latn')!.answer, /Privacy Policy/);
+  assert.match(matchFaq('mera data safe hai kya', 'en')!.answer, /Account/);
+  assert.match(matchFaq('mera data safe hai kya', 'hi')!.answer, /Account/);
+  assert.match(matchFaq('mera data safe hai kya', 'hi-Latn')!.answer, /Account/);
 });
