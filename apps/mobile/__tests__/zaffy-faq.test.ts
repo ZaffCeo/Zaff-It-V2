@@ -238,3 +238,106 @@ test('the ReUse payment answer says the app takes no money', async () => {
     );
   }
 });
+
+test('Phase 1 master FAQ entries match the shipped app, not the plan', async () => {
+  const { FAQ_ENTRIES } = await load();
+  const byId = (id: string) => FAQ_ENTRIES.find((e) => e.id === id);
+
+  for (const id of [
+    'about_zaffit',
+    'local_shops',
+    'zaff_fresh',
+    'local_services',
+    'price_fixed',
+    'competitor_compare',
+    'product_missing',
+    'privacy',
+    'memory',
+  ]) {
+    assert.ok(byId(id), `${id} entry must exist`);
+  }
+
+  const about = byId('about_zaffit')!;
+  for (const lang of ['en', 'hi', 'mwr', 'hi-Latn'] as const) {
+    assert.match(about.answers[lang], /ZaffmIND Technologies/);
+    assert.match(about.answers[lang], /Makrana|मकराना/);
+  }
+
+  /* The master FAQ says Borawar; only Makrana is live in the shipping zone. */
+  assert.doesNotMatch(about.answers.en, /Borawar/);
+  /* Request-It creates a support ticket, not a broadcast to shops. */
+  assert.match(byId('product_missing')!.answers.en, /Request-It/);
+  assert.match(byId('product_missing')!.answers.en, /team gets your request/i);
+  /* Services has a job-post + quotes flow; no provider count is promised. */
+  assert.match(byId('local_services')!.answers.en, /Services/);
+  assert.match(byId('local_services')!.answers.en, /quotes/i);
+  /* Privacy Policy and account deletion both exist in AccountComplianceScreen. */
+  assert.match(byId('privacy')!.answers.en, /Privacy Policy/);
+  assert.match(byId('privacy')!.answers.en, /Profile/);
+  /* Memory waits for approval, can be deleted, and starts off. */
+  assert.match(byId('memory')!.answers.en, /approval/i);
+  assert.match(byId('memory')!.answers.en, /delete/i);
+  assert.match(byId('memory')!.answers.en, /switch starts off/i);
+  /* No competitor is called better or worse. */
+  assert.doesNotMatch(byId('competitor_compare')!.answers.en, /\bbetter than\b/i);
+});
+
+test('Phase 1 aliases and language variations reach the intended entry', async () => {
+  const { matchFaq, matchLiveTopic } = await load();
+  const statics: [string, string][] = [
+    ['what is zaff-it', 'about_zaffit'],
+    ['zaff-it kya hai', 'about_zaffit'],
+    ['ज़ाफ-इट क्या है', 'about_zaffit'],
+    ['what is zaffit', 'about_zaffit'],
+    ['will zaff-it replace local shops', 'local_shops'],
+    ['dukaan band ho jayegi kya', 'local_shops'],
+    ['what is zaff fresh', 'zaff_fresh'],
+    ['zaff fresh kya hai', 'zaff_fresh'],
+    ['plumber chahiye', 'local_services'],
+    ['book local services kaise kare', 'local_services'],
+    ['are prices fixed', 'price_fixed'],
+    ['daam fixed hote hain kya', 'price_fixed'],
+    ['zaff-it vs blinkit', 'competitor_compare'],
+    ['difference between zaff-it and zepto', 'competitor_compare'],
+    ['product nahi mila to kya kare', 'product_missing'],
+    ['can i request a product', 'product_missing'],
+    ['mera data safe hai kya', 'privacy'],
+    ['privacy policy kahan hai', 'privacy'],
+    ['do you remember my preferences', 'memory'],
+    ['tumhari memory me kya hai', 'memory'],
+    ['prescription chahiye dawai ke liye', 'medicine'],
+    ['human se baat karni hai', 'contact_support'],
+    ['feedback dena hai', 'contact_support'],
+  ];
+  for (const [question, expected] of statics) {
+    const hit = matchFaq(question, 'hi-Latn');
+    assert.ok(hit, `"${question}" matched nothing`);
+    assert.equal(hit!.entry.id, expected, `"${question}" matched ${hit!.entry.id}`);
+  }
+
+  /* needs_data additions reach the tool topic, never a canned sentence. */
+  const live: [string, string][] = [
+    ['order late ho gaya', 'order_tracking'],
+    ['galat saman aaya', 'returns'],
+  ];
+  for (const [question, expected] of live) {
+    assert.equal(matchLiveTopic(question), expected, `"${question}" live topic`);
+  }
+  assert.equal(matchFaq('order late ho gaya', 'hi'), null);
+  assert.equal(matchFaq('galat saman aaya', 'hi'), null);
+});
+
+test('Phase 1 new answers follow the requested language', async () => {
+  const { matchFaq } = await load();
+  assert.match(matchFaq('zaff-it kya hai', 'en')!.answer, /^Zaff-It is/);
+  assert.match(matchFaq('zaff-it kya hai', 'hi')!.answer, /ZaffmIND/);
+  assert.match(matchFaq('zaff-it kya hai', 'mwr')!.answer, /ZaffmIND/);
+  assert.match(matchFaq('zaff-it kya hai', 'hi-Latn')!.answer, /^Zaff-It, ZaffmIND/);
+  assert.notEqual(
+    matchFaq('zaff-it kya hai', 'hi')!.answer,
+    matchFaq('zaff-it kya hai', 'mwr')!.answer,
+  );
+  assert.match(matchFaq('mera data safe hai kya', 'en')!.answer, /Privacy Policy/);
+  assert.match(matchFaq('mera data safe hai kya', 'hi')!.answer, /Privacy Policy/);
+  assert.match(matchFaq('mera data safe hai kya', 'hi-Latn')!.answer, /Privacy Policy/);
+});

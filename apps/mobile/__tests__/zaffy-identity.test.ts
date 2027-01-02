@@ -92,16 +92,36 @@ test('two questions in one sentence: the narrower one wins', async () => {
   assert.equal(made.entry.topic, 'who_made_you');
 });
 
-test('"kisne banaya" names both companies and the public founder', async () => {
+test('creator and founder are two separate answers', async () => {
   const { matchIdentity } = await load();
-  const hit = matchIdentity('tumhe kisne banaya', 'hi');
-  assert.ok(hit);
-  assert.equal(hit.entry.topic, 'who_made_you');
-  /* Joint credit, both companies. The charter labels this "Approved credit", so
-   * it is not a summary — crediting one without the other was a real bug. */
-  assert.match(hit.answer, /ZaffmIND Technologies/);
-  assert.match(hit.answer, /Zaff Group/);
-  assert.match(hit.answer, /Farzand Ali/);
+  /* Phase 1 rule: "Who created Zaffy?" → ZaffmIND Technologies.
+   * "Who is the founder?" → Farzand Ali, Founder & CEO of ZaffmIND Technologies. */
+  for (const q of [
+    'tumhe kisne banaya',
+    'who made you',
+    'who created Zaff-It',
+    'zaff-it kisne banaya',
+    'who owns Zaff-It',
+  ]) {
+    const hit = matchIdentity(q, 'en');
+    assert.ok(hit, `no match for "${q}"`);
+    assert.equal(hit.entry.topic, 'who_made_you', `"${q}" matched ${hit.entry.topic}`);
+    assert.match(hit.answer, /ZaffmIND Technologies/);
+    assert.doesNotMatch(hit.answer, /Zaff Group/);
+  }
+  for (const q of [
+    'who is the founder',
+    'founder kaun hai',
+    'ceo kaun hai',
+    'who is the ceo of ZaffmIND',
+    'zaffmind ka founder kaun hai',
+  ]) {
+    const hit = matchIdentity(q, 'en');
+    assert.ok(hit, `no match for "${q}"`);
+    assert.equal(hit.entry.topic, 'founder_public', `"${q}" matched ${hit.entry.topic}`);
+    assert.match(hit.answer, /Farzand Ali/);
+    assert.match(hit.answer, /Founder & CEO of ZaffmIND Technologies/);
+  }
 });
 
 test('who_are_you carries the public version and founder identity line', async () => {
@@ -218,6 +238,7 @@ test('the system-prompt block carries the confirmed company name', async () => {
   /* Version and public founder travel with the identity block. */
   assert.match(prompt, /Zaffy V\. 0\.01/);
   assert.match(prompt, /Farzand Ali/);
+  assert.match(prompt, /Founder & CEO/);
   /* The prompt is the answer for anything the matcher misses, so it must carry
    * the same prohibition the answers do. */
   assert.match(prompt, /Never name, hint at, or confirm any model, vendor, provider/);
@@ -312,13 +333,59 @@ test('the generated seed and template doc match the identity source', async () =
   assert.match(out, /up to date/);
 });
 
-test('the template doc shows every topic and both companies', async () => {
+test('the template doc shows every topic and the creator/founder split', async () => {
   const doc = readFileSync(join(ROOT, 'docs/ZAFFY_IDENTITY_TEMPLATE.md'), 'utf8');
   for (const entry of IDENTITY_ENTRIES) {
     assert.ok(doc.includes(`\`${entry.topic}\``), `doc is missing topic ${entry.topic}`);
   }
   assert.match(doc, /ZaffmIND Technologies/);
-  assert.match(doc, /Zaff Group/);
+  assert.match(doc, /Founder & CEO/);
   /* The app's name is a spelling decision, and the doc is what the founder reads. */
   assert.doesNotMatch(doc, /ZAFF-IT/);
+});
+
+test('new identity answers come back in the asked-for language', async () => {
+  const { matchIdentity } = await load();
+  assert.match(matchIdentity('are you human', 'en')!.answer, /Nope/);
+  assert.match(matchIdentity('are you human', 'hi')!.answer, /नहीं/);
+  assert.match(matchIdentity('are you human', 'mwr')!.answer, /कोनी/);
+  assert.match(matchIdentity('are you human', 'hi-Latn')!.answer, /^Nahi/);
+  for (const lang of LANGS) {
+    const founder = matchIdentity('founder kaun hai', lang);
+    assert.ok(founder);
+    assert.match(founder.answer, /Farzand Ali/);
+    assert.match(founder.answer, /Founder & CEO/);
+  }
+});
+
+test('new master identity topics: human, finance, founder contact, careers', async () => {
+  const { matchIdentity } = await load();
+  for (const q of ['are you human', 'kya tum insaan ho', 'are you a bot', 'क्या तुम इंसान हो']) {
+    const hit = matchIdentity(q, 'en');
+    assert.ok(hit, `no match for "${q}"`);
+    assert.equal(hit.entry.topic, 'are_you_human', `"${q}" matched ${hit.entry.topic}`);
+    assert.match(hit.answer, /not a human/i);
+  }
+  for (const q of [
+    'how much revenue does Zaff-It make',
+    'is Zaff-It profitable',
+    'company ki kamai kitni hai',
+    'business model kya hai',
+  ]) {
+    const hit = matchIdentity(q, 'en');
+    assert.ok(hit, `no match for "${q}"`);
+    assert.equal(hit.entry.topic, 'business_finance', `"${q}" matched ${hit.entry.topic}`);
+    assert.match(hit.answer, /verified/i);
+  }
+  for (const [q, topic] of [
+    ['founder se baat karni hai', 'founder_private'],
+    ['can I contact the founder', 'founder_private'],
+    ['internship chahiye', 'partnership'],
+    ['business partner banna hai', 'partnership'],
+    ['technology partner', 'partnership'],
+  ] as const) {
+    const hit = matchIdentity(q, 'en');
+    assert.ok(hit, `no match for "${q}"`);
+    assert.equal(hit.entry.topic, topic, `"${q}" matched ${hit.entry.topic}`);
+  }
 });

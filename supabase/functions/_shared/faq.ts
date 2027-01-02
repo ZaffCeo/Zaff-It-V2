@@ -81,7 +81,19 @@ export interface FaqEntry {
      * money split. All three are answered from here — none of them needs a model. */
     | 'property_rent'
     | 'property_services'
-    | 'property_money';
+    | 'property_money'
+    /* Phase 1 additions from the approved master FAQ — only answers the shipped
+     * app can back. No coin / Pro / referral answers here: those wait for the
+     * Phase 2 policy audit. */
+    | 'about_zaffit'
+    | 'local_shops'
+    | 'zaff_fresh'
+    | 'local_services'
+    | 'price_fixed'
+    | 'competitor_compare'
+    | 'product_missing'
+    | 'privacy'
+    | 'memory';
   /**
    * Ordered by specificity: the first entry whose patterns match wins, so
    * "free delivery" must be checked before "delivery".
@@ -330,6 +342,15 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'रिफंड कब',
       'return policy kya hai',
       'refund policy kya hai',
+      'galat saman',
+      'galat product',
+      'galat item',
+      'wrong product',
+      'wrong item',
+      'galat saman aaya',
+      'गलत सामान',
+      'गलत प्रोडक्ट',
+      'गलत आइटम',
     ],
     answerable: 'needs_data',
     answers: {
@@ -404,6 +425,17 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'दवा',
       'मेडिसिन',
       'dawai delivery charge kitna hai',
+      'prescription',
+      'parcha',
+      'medical store',
+      'medicine chahiye',
+      'dawai chahiye',
+      'dawai milegi',
+      'medicine milegi',
+      'dawai order',
+      'दवाई चाहिए',
+      'दवाई मिलेगी',
+      'पर्चा',
     ],
     answerable: 'static',
     answers: {
@@ -446,6 +478,16 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'ऑर्डर ट्रैक',
       'मेरा ऑर्डर',
       'order status kya hai',
+      'order late',
+      'order delay',
+      'order delayed',
+      'late ho gaya',
+      'delay ho gaya',
+      'order nahi aaya',
+      'order nahi mila',
+      'ऑर्डर लेट',
+      'ऑर्डर देर',
+      'देर हो गई',
     ],
     answerable: 'needs_data',
     answers: {
@@ -828,6 +870,27 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'हेल्प',
       'कस्टमर केयर',
       'सहायता',
+      'feedback',
+      'suggestion',
+      'sujhav',
+      'human support',
+      'human se baat',
+      'insaan se baat',
+      'real person',
+      'talk to human',
+      'talk to a person',
+      'agent se baat',
+      'human chahiye',
+      'security issue',
+      'security problem',
+      'report security',
+      'bug report',
+      'report a bug',
+      'app crash',
+      'app issue',
+      'app problem',
+      'प्रतिक्रिया',
+      'सुझाव',
     ],
     answerable: 'static',
     answers: {
@@ -1095,6 +1158,301 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       mwr: 'डिपॉजिट अर ब्रोकरेज हर लिस्टिंग पर अलग-अलग नंबर में दिखे, अर Zaff दोनों में सूं कांई कोनी लेता। डिपॉजिट मालिक नै, ब्रोकरेज ब्रोकर नै — ब्रोकरेज सूनो होवे तो कार्ड ₹0 लिखे, छिपावे कोनी। बुकिंग रकम, टोकन या डिपॉजिट Zaff कदे अपणे कने कोनी राखे।',
       'hi-Latn':
         'Deposit aur brokerage har listing par alag-alag number me dikhte hain, aur Zaff dono me se kuch nahi leta. Deposit malik ko, brokerage broker ko — brokerage zero ho to card ₹0 likhta hai, chhupata nahi. Booking rakam, token ya deposit Zaff kabhi apne paas nahi rakhta.',
+    },
+  },
+  {
+    id: 'about_zaffit',
+    topic: 'about_zaffit',
+    /* Platform facts only. Service area stays "Makrana" because that is what
+     * the live zone table covers; the master FAQ's Borawar is pre-launch. */
+    patterns: [
+      'what is zaff it',
+      'what is zaffit',
+      'what is zaff it app',
+      'about zaff it',
+      'about zaffit',
+      'zaff it kya hai',
+      'zaffit kya hai',
+      'zaff it kya karta hai',
+      'zaff it kaise kaam karta hai',
+      'what does zaff it do',
+      'what does zaff it offer',
+      'is zaff it an indian app',
+      'zaff it indian app',
+      'zaff it sirf grocery ke liye',
+      'is zaff it only for groceries',
+      'zaff it me kya milta hai',
+      'ज़ाफ इट क्या है',
+      'ज़ाफिट क्या है',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Zaff-It is a local shopping and delivery app from ZaffmIND Technologies, built first for Makrana. You can shop nearby stores, order Food, use ReUse and browse Property — all in one app.',
+      hi: 'Zaff-It, ZaffmIND Technologies की local shopping और delivery ऐप है, जो पहले मकराना के लिए बनी है। पास की दुकानों से सामान, Food, ReUse और Property — सब एक ऐप में।',
+      mwr: 'Zaff-It, ZaffmIND Technologies री local shopping अर delivery ऐप है, जको पैली मकराना खातिर बणी है। पास री दुकानां सूं सामान, Food, ReUse अर Property — सब एक ऐप में।',
+      'hi-Latn':
+        'Zaff-It, ZaffmIND Technologies ki local shopping aur delivery app hai, jo pehle Makrana ke liye bani hai. Paas ki dukaano se saman, Food, ReUse aur Property — sab ek app me.',
+    },
+  },
+  {
+    id: 'local_shops',
+    topic: 'local_shops',
+    patterns: [
+      'replace local shops',
+      'local shops replace',
+      'will zaff it replace',
+      'zaff it local shops',
+      'dukaan band ho jayegi',
+      'dukaan band ho jayenge',
+      'dukaan walo ka nuksan',
+      'local shops ka nuksan',
+      'shopkeepers loss',
+      'are you against local shops',
+      'local shops ko nuksan',
+      'दुकान बंद हो जाएगी',
+      'दुकानें बंद हो जाएंगी',
+      'दुकानों को नुकसान',
+      'दुकानदार का नुकसान',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'No. Zaff-It works with local shops — they keep their shop and get more customers online. The aim is to bring neighbourhood sellers online, not to replace them.',
+      hi: 'नहीं। Zaff-It स्थानीय दुकानों के साथ काम करता है — दुकान अपनी रहती है और ऑनलाइन ज़्यादा ग्राहक मिलते हैं। मकसद मोहल्ले की दुकानों को ऑनलाइन लाना है, हटाना नहीं।',
+      mwr: 'कोनी। Zaff-It स्थानीय दुकानां साथ काम करे — दुकान अपणी रैवे अर ऑनलाइन ज्यादा ग्राहक मिले। मकसद मोहल्ले री दुकानां नै ऑनलाइन लाणो है, हटावणो कोनी।',
+      'hi-Latn':
+        'Nahi. Zaff-It local dukaano ke saath kaam karta hai — dukaan apni rehti hai aur online zyada customers milte hain. Maqsad mohalle ki dukaano ko online laana hai, hatana nahi.',
+    },
+  },
+  {
+    id: 'zaff_fresh',
+    topic: 'zaff_fresh',
+    patterns: [
+      'zaff fresh',
+      'what is zaff fresh',
+      'zaff fresh kya hai',
+      'zaff fresh me kya',
+      'zaff fresh kya bechta',
+      'ज़ाफ फ्रेश',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Zaff Fresh is the fruits and vegetables section of Zaff-It. See Fresh Fruits & Veg on Home, or tell me the item and I will search it for you.',
+      hi: 'Zaff Fresh, Zaff-It का फल और सब्ज़ी वाला सेक्शन है। Home पर Fresh Fruits & Veg देखिए, या सामान का नाम बताइए, मैं ढूँढ देता हूँ।',
+      mwr: 'Zaff Fresh, Zaff-It रो फल अर सब्जी वाळो section है। Home पर Fresh Fruits & Veg देखो, या सामान रो नाम बताओ, मैं ढूँढ देसूं।',
+      'hi-Latn':
+        'Zaff Fresh, Zaff-It ka fruits aur vegetables section hai. Home par Fresh Fruits & Veg dekho, ya item ka naam batao, main dhoondh deta hoon.',
+    },
+  },
+  {
+    id: 'local_services',
+    topic: 'local_services',
+    /* ServicesScreen: post a job, nearby providers send quotes; provider apply
+     * uses the same screen. No provider count is promised (none are onboarded). */
+    patterns: [
+      'local services',
+      'book local services',
+      'zaff services',
+      'zaff service',
+      'services kya hai',
+      'services kaise book',
+      'plumber',
+      'electrician',
+      'mistri',
+      'karigar chahiye',
+      'carpenter',
+      'ac repair',
+      'cleaning service',
+      'tutoring',
+      'service provider banna',
+      'provider banna',
+      'plumber chahiye',
+      'electrician chahiye',
+      'प्लंबर',
+      'इलेक्ट्रिशियन',
+      'मिस्त्री',
+      'कारीगर',
+      'सर्विस',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Open Services in Zaff-It to post a job — pick a category, describe the work, and nearby providers send quotes. You can also apply as a provider from the same screen.',
+      hi: 'Zaff-It में Services खोलिए और काम डालिए — कैटेगरी चुनिए, काम लिखिए, और आस-पास के provider कोटेशन भेजते हैं। उसी स्क्रीन से provider बनने के लिए भी अप्लाई कर सकते हैं।',
+      mwr: 'Zaff-It में Services खोलो अर काम घालो — category चुणो, काम लिखो, अर पास रा provider quote भेजे। उसी screen सूं provider बणण खातिर भी apply कर सको हो।',
+      'hi-Latn':
+        'Zaff-It me Services kholo aur kaam daalo — category chuno, kaam likho, aur paas ke providers quote bhejte hain. Usi screen se provider banne ke liye bhi apply kar sakte ho.',
+    },
+  },
+  {
+    id: 'price_fixed',
+    topic: 'price_fixed',
+    patterns: [
+      'are prices fixed',
+      'price fixed',
+      'prices fixed',
+      'price change',
+      'prices change',
+      'rate fixed',
+      'rate change',
+      'daam fixed',
+      'daam badalta',
+      'price badal',
+      'are products cheaper',
+      'products cheaper',
+      'zaff it sasta',
+      'zaff it cheaper',
+      'कीमत कम',
+      'दाम कम',
+      'दाम तय',
+      'रेट कम',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Each shop sets its own prices, and they can change when a shop updates them or when an offer applies. Compare the price, delivery fee and active offers before you order.',
+      hi: 'हर दुकान अपने दाम खुद तय करती है, और दुकान के अपडेट या ऑफर से दाम बदल सकते हैं। ऑर्डर से पहले कीमत, डिलीवरी चार्ज और चालू ऑफर देख लीजिए।',
+      mwr: 'हर दुकान अपणे दाम खुद तय करे, अर दुकान रे update या offer सूं दाम बदल सकै है। Order सूं पैली कीमत, delivery charge अर चालू offer देख लो।',
+      'hi-Latn':
+        'Har dukaan apne daam khud tay karti hai, aur dukaan ke update ya offer se daam badal sakte hain. Order se pehle price, delivery charge aur chalu offer dekh lo.',
+    },
+  },
+  {
+    id: 'competitor_compare',
+    topic: 'competitor_compare',
+    /* No claims about other apps. Only what Zaff-It itself is, which the code
+     * backs. The master FAQ's "better than" answers were deliberately not used. */
+    patterns: [
+      'blinkit',
+      'zepto',
+      'instamart',
+      'bigbasket',
+      'jiomart',
+      'jio mart',
+      'urban company',
+      'zaff it vs',
+      'zaffit vs',
+      'zaff it better than',
+      'zaffit better than',
+      'difference between zaff it',
+      'zaff it and blinkit',
+      'zaff it and zepto',
+      'zaff it and amazon',
+      'zaff it and flipkart',
+      'zaff it and olx',
+      'quick commerce',
+      'dark store',
+      'dark stores',
+      'ब्लिंकिट',
+      'ज़ेप्टो',
+      'जियोमार्ट',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Zaff-It is built around local Makrana shops: you see nearby stores, their prices and delivery in one app, with Food, ReUse and Property too. Other apps follow different models. Tell me what you need and I will show what local shops have.',
+      hi: 'Zaff-It मकराना की स्थानीय दुकानों के आसपास बना है: पास की दुकानें, उनके दाम और डिलीवरी एक ऐप में — Food, ReUse और Property भी। दूसरी ऐप्स का मॉडल अलग है। बताइए क्या चाहिए, मैं बताता हूँ स्थानीय दुकानों पर क्या है।',
+      mwr: 'Zaff-It मकराना री स्थानीय दुकानां रे आसपास बण्यो है: पास री दुकानां, उनरा दाम अर delivery एक ऐप में — Food, ReUse अर Property भी। दूजी ऐप्स रो model अलग है। बताओ काई चाईजे, मैं बतासूं स्थानीय दुकानां पर काई है।',
+      'hi-Latn':
+        'Zaff-It Makrana ki local dukaano ke aas-paas bana hai: paas ki dukaanein, unke daam aur delivery ek app me — Food, ReUse aur Property bhi. Doosri apps ka model alag hai. Batao kya chahiye, main batata hoon local dukaano par kya hai.',
+    },
+  },
+  {
+    id: 'product_missing',
+    topic: 'product_missing',
+    /* RequestItScreen inserts a support ticket (text + optional photo) that the
+     * team follows up on. It does not broadcast to shops, so the answer does
+     * not promise that. */
+    patterns: [
+      'request it',
+      'request it screen',
+      'can i request a product',
+      'request a product',
+      'new product request',
+      'request a new product',
+      'product request',
+      'product nahi mila',
+      'item nahi mila',
+      'product not found',
+      'item not found',
+      'saman nahi mil raha',
+      'product available nahi',
+      'प्रोडक्ट नहीं मिला',
+      'आइटम नहीं मिला',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Tell me the item name and I will search the catalogue for you. If it is not listed, open Request-It in the app and describe what you need (text or photo) — our team gets your request.',
+      hi: 'सामान का नाम बताइए, मैं कैटलॉग में ढूँढ देता हूँ। अगर लिस्ट में नहीं है, ऐप में Request-It खोलिए और अपनी ज़रूरत लिखिए या फ़ोटो भेजिए — हमारी team को आपकी request मिलती है।',
+      mwr: 'सामान रो नाम बताओ, मैं catalogue में ढूँढ देसूं। जे list में कोनी है, ऐप में Request-It खोलो अर थारी जरूरत लिखो या फोटो भेजो — म्हारी team नै थारी request मिले।',
+      'hi-Latn':
+        'Saman ka naam batao, main catalogue me dhoondh deta hoon. Agar list me nahi hai, app me Request-It kholo aur apni zarurat likho ya photo bhejo — hamari team ko aapki request milti hai.',
+    },
+  },
+  {
+    id: 'privacy',
+    topic: 'privacy',
+    /* AccountComplianceScreen ships LegalModal (privacy / terms / data) and
+     * DeleteAccountModal, so both promises are real. */
+    patterns: [
+      'privacy',
+      'privacy policy',
+      'is my data safe',
+      'my data safe',
+      'data safe',
+      'personal information safe',
+      'personal info safe',
+      'mera data safe',
+      'meri jankari safe',
+      'personal details safe',
+      'data delete',
+      'delete my account',
+      'account delete',
+      'account kaise delete',
+      'mera account delete',
+      'प्राइवेसी',
+      'मेरा डेटा',
+      'डेटा सुरक्षित',
+      'अकाउंट डिलीट',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Your account data stays in your Zaff-It account and is not shared in chat. The Privacy Policy in the app has the full detail, and you can delete your account from Profile.',
+      hi: 'आपका account data आपके Zaff-It account में रहता है और chat में share नहीं होता। पूरी जानकारी ऐप की Privacy Policy में है, और Profile से account delete कर सकते हैं।',
+      mwr: 'थारो account data थारे Zaff-It account में रैवे अर chat में share कोनी हुवे। पूरी जाणकारी ऐप री Privacy Policy में है, अर Profile सूं account delete कर सको हो।',
+      'hi-Latn':
+        'Aapka account data aapke Zaff-It account me rehta hai aur chat me share nahi hota. Poori detail app ki Privacy Policy me hai, aur Profile se account delete kar sakte ho.',
+    },
+  },
+  {
+    id: 'memory',
+    topic: 'memory',
+    /* zaffy_user_memories + the memory settings screen: memories wait for the
+     * user's approval, can be deleted one by one, and the switch starts off. */
+    patterns: [
+      'do you remember',
+      'what do you remember',
+      'do you remember me',
+      'remember my preference',
+      'remember my choices',
+      'meri pasand yaad',
+      'meri preference yaad',
+      'tumhari memory',
+      'tumhari yaad',
+      'memory me kya',
+      'memory settings',
+      'memory delete',
+      'memory band',
+      'memory kaise',
+      'yaad rakhte ho',
+      'kya yaad rakhte',
+      'याद रखते',
+      'मेमोरी',
+      'मेरी पसंद याद',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Only with your approval: Zaffy can remember a preference like your language or a brand, and you can see or delete it in memory settings. The memory switch starts off.',
+      hi: 'सिर्फ़ आपकी मंज़ूरी से: Zaffy भाषा या ब्रांड जैसी पसंद याद रख सकता है, और आप memory settings में उसे देख या delete कर सकते हैं। Memory switch शुरू में बंद रहता है।',
+      mwr: 'सिर्फ थारी मंजूरी सूं: Zaffy भाषा या brand जैसी पसंद याद राख सकै है, अर थे memory settings में उसे देख या delete कर सको हो। Memory switch शुरू में बंद रैवे है।',
+      'hi-Latn':
+        'Sirf aapki manzoori se: Zaffy language ya brand jaisi pasand yaad rakh sakta hai, aur aap memory settings me use dekh ya delete kar sakte ho. Memory switch shuru me band rehta hai.',
     },
   },
 ];

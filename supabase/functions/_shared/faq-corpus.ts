@@ -265,7 +265,32 @@ export const FAQ_CORPUS: FaqCorpusCase[] = [
   { q: 'brokerage kitna lagega ghar par', lang: 'hi-Latn', topic: 'property_money' },
   { q: 'किराये का एडवांस कितना', lang: 'hi', topic: 'property_money' },
   { q: 'घर का टोकन देना है', lang: 'hi', topic: 'property_money' },
-
+  // ── Phase 1 master FAQ additions (only verified app facts) ───────────────
+  { q: 'what is zaff-it', lang: 'en', topic: 'about_zaffit' },
+  { q: 'zaff-it kya hai', lang: 'hi-Latn', topic: 'about_zaffit' },
+  { q: 'zaff-it indian app hai kya', lang: 'hi-Latn', topic: 'about_zaffit' },
+  { q: 'ज़ाफ-इट क्या है', lang: 'hi', topic: 'about_zaffit' },
+  { q: 'will zaff-it replace local shops', lang: 'en', topic: 'local_shops' },
+  { q: 'zaff-it se dukaan band ho jayegi kya', lang: 'hi-Latn', topic: 'local_shops' },
+  { q: 'what is zaff fresh', lang: 'en', topic: 'zaff_fresh' },
+  { q: 'zaff fresh kya hai', lang: 'hi-Latn', topic: 'zaff_fresh' },
+  { q: 'plumber chahiye', lang: 'hi-Latn', topic: 'local_services' },
+  { q: 'book local services kaise kare', lang: 'hi-Latn', topic: 'local_services' },
+  { q: 'are prices fixed', lang: 'en', topic: 'price_fixed' },
+  { q: 'daam fixed hote hain kya', lang: 'hi-Latn', topic: 'price_fixed' },
+  { q: 'zaff-it vs blinkit', lang: 'hi-Latn', topic: 'competitor_compare' },
+  { q: 'difference between zaff-it and zepto', lang: 'en', topic: 'competitor_compare' },
+  { q: 'product nahi mila to kya kare', lang: 'hi-Latn', topic: 'product_missing' },
+  { q: 'can i request a product', lang: 'en', topic: 'product_missing' },
+  { q: 'mera data safe hai kya', lang: 'hi-Latn', topic: 'privacy' },
+  { q: 'privacy policy kahan hai', lang: 'hi-Latn', topic: 'privacy' },
+  { q: 'do you remember my preferences', lang: 'en', topic: 'memory' },
+  { q: 'tumhari memory me kya hai', lang: 'hi-Latn', topic: 'memory' },
+  { q: 'order late ho gaya', lang: 'hi-Latn', topic: 'order_tracking' },
+  { q: 'galat saman aaya hai', lang: 'hi-Latn', topic: 'returns' },
+  { q: 'prescription chahiye dawai ke liye', lang: 'hi-Latn', topic: 'medicine' },
+  { q: 'human se baat karni hai', lang: 'hi-Latn', topic: 'contact_support' },
+  { q: 'feedback dena hai', lang: 'hi-Latn', topic: 'contact_support' },
 ];
 
 /**
