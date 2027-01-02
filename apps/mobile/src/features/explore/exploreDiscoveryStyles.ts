@@ -405,31 +405,6 @@ export const exploreV3Styles = StyleSheet.create({
     color: surface.textMuted,
   },
 
-  // ── Quick Errands Rail ────────────────────────────────────────────────────
-  errandsRow: {
-    paddingHorizontal: SPACING.screenPadding,
-    gap: SPACING.sm,
-    paddingVertical: 2,
-  },
-  errandChip: {
-    minHeight: TOUCH_TARGETS.minSize,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderRadius: RADII.full,
-    backgroundColor: surface.surface1,
-    borderWidth: 1,
-    borderColor: surface.borderStrong,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    ...CARD_SHADOW,
-    ...webCardElevation,
-  },
-  errandChipText: {
-    ...TYPOGRAPHY.labelMd,
-    color: surface.textPrimary,
-  },
-
   // ── Viral Share & Pro Strip ───────────────────────────────────────────────
   viralCard: {
     backgroundColor: SURFACE_DARK.background,
@@ -558,52 +533,7 @@ export const exploreV3Styles = StyleSheet.create({
     color: SURFACE_DARK.textPrimary,
   },
 
-  // ── Search Bridge Empty State & Footer CTA ────────────────────────────────
-  bridgeCard: {
-    alignItems: 'center',
-    gap: SPACING.sm,
-    padding: SPACING.lg,
-    borderRadius: RADII.lg,
-    backgroundColor: surface.surface1,
-    borderWidth: 1,
-    borderColor: surface.borderStrong,
-    ...CARD_SHADOW,
-    ...webCardElevation,
-  },
-  bridgeTitle: {
-    ...TYPOGRAPHY.titleMd,
-    color: surface.textPrimary,
-    textAlign: 'center',
-  },
-  bridgeBtnRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: SPACING.sm,
-    marginTop: SPACING.xs,
-  },
-  bridgePrimaryBtn: {
-    minHeight: TOUCH_TARGETS.minSize,
-    paddingHorizontal: SPACING.lg,
-    borderRadius: RADII.full,
-    backgroundColor: BRAND_COLORS.goldenYellow,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.xs,
-  },
-  bridgeSecondaryBtn: {
-    minHeight: TOUCH_TARGETS.minSize,
-    paddingHorizontal: SPACING.lg,
-    borderRadius: RADII.full,
-    backgroundColor: surface.creamDeep,
-    borderWidth: 1,
-    borderColor: surface.creamBorder,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.xs,
-  },
+  // ── Footer CTA ────────────────────────────────────────────────────────────
   escapeCard: {
     backgroundColor: SURFACE_DARK.background,
     borderRadius: RADII.lg,

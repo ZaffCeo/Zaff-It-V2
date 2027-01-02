@@ -1,12 +1,9 @@
 /**
- * Explore v3 — Makrana's town discovery hub, rebuilt from scratch.
+ * Explore v3 — Makrana's town discovery hub.
  *
- * Brings together every live & showcase vertical in one warm-cream, frosted-glass
- * surface: Command Hero (zone switcher, Coin Wallet, Account, Smart Search +
- * Zaffy AI + Parchi scan, intent lenses), IST-aware Town Pulse, Illustrated
- * Bento Showcase (Move, Food, Pros, Meds, ReUse, Property, Laundry, Custom Jobs),
- * Quick Errands Strip, Zone-filtered Karigars & Licensed Pharmacies, 1-tap Viral
- * Share & Zaff Pro loop, Local Shops Directory, and Universal Search/Zaffy bridge.
+ * One zone control in the hero, one search bar, a Bento showcase of all town
+ * verticals, and one "Near you" list that switches between karigars, pharmacies
+ * and shops. The page ends with one request CTA.
  */
 
 import React, { useMemo, useState } from 'react';
@@ -19,7 +16,6 @@ import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { useBottomBarHeight } from '@/core/navigation/useDockHeight';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { PressableScale, ScreenShell, SectionReveal } from '@/shared/ui';
-import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import { formatINR } from '@zaff-it/shared/money';
 import { BRAND_COLORS, BRAND_FAMILY, RADII, SPACING } from '@zaff-it/shared/tokens';
 
@@ -30,13 +26,7 @@ import { SectionHead } from '@/features/home/components/SectionHead';
 import { ExploreCommandHero } from '@/features/explore/ExploreCommandHero';
 import { ExploreBentoGrid } from '@/features/explore/ExploreBentoGrid';
 import { ExploreViralStrip } from '@/features/explore/ExploreViralStrip';
-import {
-  MascotScene,
-  OpenStateLine,
-  SampleDataNote,
-  TrustBadges,
-  ZoneStrip,
-} from '@/features/explore/ExploreKit';
+import { OpenStateLine, SampleDataNote } from '@/features/explore/ExploreKit';
 import {
   availableNowCount,
   matchesZoneAndQuery,
@@ -44,13 +34,10 @@ import {
   visibleBusinesses,
 } from '@/features/explore/exploreLogic';
 import {
-  buildExploreErrands,
   buildExploreVerticals,
   currentIstHour,
-  filterExploreErrands,
   filterExploreVerticals,
   resolveTownPulse,
-  type ExploreErrandAction,
   type ExploreLens,
   type ExploreVerticalRoute,
 } from '@/features/explore/exploreDiscovery';
@@ -65,14 +52,7 @@ import { styles as kitStyles, surface } from '@/features/explore/exploreStyles';
 import { exploreV3Styles as v3 } from '@/features/explore/exploreDiscoveryStyles';
 
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
-
-const ERRAND_ICON: Record<ExploreErrandAction['id'], keyof typeof Ionicons.glyphMap> = {
-  parcel: 'cube-outline',
-  print: 'print-outline',
-  parchi: 'document-text-outline',
-  rx: 'medkit-outline',
-  zaffy: 'chatbubble-ellipses-outline',
-};
+type NearTab = 'karigars' | 'pharmacies' | 'shops';
 
 export const ExploreScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
@@ -84,6 +64,7 @@ export const ExploreScreen: React.FC = () => {
   const [zone, setZone] = useState<ExploreZone>('all');
   const [lens, setLens] = useState<ExploreLens>('all');
   const [query, setQuery] = useState('');
+  const [nearTab, setNearTab] = useState<NearTab>('karigars');
 
   const seed = useMemo(
     () => ({
@@ -101,8 +82,6 @@ export const ExploreScreen: React.FC = () => {
     () => filterExploreVerticals(buildExploreVerticals(t, openKarigarTotal), lens, query),
     [t, openKarigarTotal, lens, query],
   );
-
-  const errands = useMemo(() => filterExploreErrands(buildExploreErrands(t), query), [t, query]);
 
   const karigars = useMemo(
     () => sortByAvailability(matchesZoneAndQuery(seed.karigars, zone, query)).slice(0, 3),
@@ -133,27 +112,50 @@ export const ExploreScreen: React.FC = () => {
     return zoneK + zoneP;
   }, [seed.karigars, seed.pharmacies, zone]);
 
+  const nearTabs = useMemo(() => {
+    const tabs: Array<{ id: NearTab; label: string }> = [];
+    if (lens === 'all' || lens === 'pros_repair') {
+      tabs.push({ id: 'karigars', label: t.explore3TabKarigars });
+    }
+    if (lens === 'all' || lens === 'food_care') {
+      tabs.push({ id: 'pharmacies', label: t.explore3TabPharmacies });
+    }
+    if (lens === 'all' || lens === 'buy_sell_stay') {
+      tabs.push({ id: 'shops', label: t.explore3TabShops });
+    }
+    return tabs;
+  }, [lens, t]);
+
+  const activeTab = nearTabs.some((tab) => tab.id === nearTab) ? nearTab : nearTabs[0]?.id;
+  const trimmedQuery = query.trim();
+
   const openVertical = (route: ExploreVerticalRoute) => {
     navigation.navigate(route as never);
   };
 
-  const openErrand = (item: ExploreErrandAction) => {
-    if (item.route === 'ZaffyChat') {
-      navigation.navigate('ZaffyChat', {
-        initialQuery: query.trim() || undefined,
-        fromScreen: 'services',
-      });
-      return;
-    }
-    navigation.navigate(item.route as never);
-  };
+  const emptyNearText =
+    trimmedQuery.length > 0
+      ? t.explore3EmptyMatchTitle
+      : activeTab === 'karigars'
+        ? t.explore2NoKarigar
+        : activeTab === 'pharmacies'
+          ? t.explore3NoPharmacy
+          : t.explore2NoBusiness;
 
-  const trimmedQuery = query.trim();
-  const hasAnyResults =
-    verticals.length > 0 || karigars.length > 0 || pharmacies.length > 0 || businesses.length > 0;
-
-  const showPros = lens === 'all' || lens === 'pros_repair';
-  const showMeds = lens === 'all' || lens === 'food_care';
+  const seeAllLink =
+    activeTab === 'karigars'
+      ? {
+          label: t.explore2SeeAll,
+          a11y: t.explore2A11ySeeAllKarigars,
+          onPress: () => navigation.navigate('ZaffPros', {}),
+        }
+      : activeTab === 'pharmacies'
+        ? {
+            label: t.explore2SeeAll,
+            a11y: t.explore2A11yOpenMeds,
+            onPress: () => navigation.navigate('ZaffMeds'),
+          }
+        : null;
 
   return (
     <ScreenShell>
@@ -167,7 +169,7 @@ export const ExploreScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* 1. Aurora Command Hero + Zone Switcher + Smart Omni Search + Lenses */}
+        {/* 1. Hero: zone switcher, banner, one search bar, intent lenses */}
         <ExploreCommandHero
           t={t}
           zone={zone}
@@ -227,82 +229,62 @@ export const ExploreScreen: React.FC = () => {
           </SectionReveal>
         ) : null}
 
-        {/* 4. Quick Errands Strip */}
-        {errands.length > 0 ? (
-          <SectionReveal index={2} style={{ gap: SPACING.sm }}>
-            <View style={{ paddingHorizontal: SPACING.screenPadding }}>
-              <SectionHead
-                title={t.explore2Utilities}
-                icon="flash-outline"
-                surface={surface}
-                topGap={0}
-                padHorizontal={0}
-              />
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={v3.errandsRow}
-            >
-              {errands.map((u) => (
-                <PressableScale
-                  key={u.id}
-                  testID={`explore-errand-${u.id}`}
-                  onPress={() => openErrand(u)}
-                  containerStyle={v3.errandChip}
-                  accessibilityRole="button"
-                  accessibilityLabel={translateTemplate('{x0}. {x1}', language, {
-                    x0: u.title,
-                    x1: u.subtitle,
-                  })}
-                >
-                  {u.id === 'zaffy' ? (
-                    <ZaffyMark size={15} color={surface.textPrimary} />
-                  ) : (
-                    <Ionicons name={ERRAND_ICON[u.id]} size={16} color={BRAND_FAMILY.brandInk} />
-                  )}
-                  <Text style={v3.errandChipText} numberOfLines={1}>
-                    {u.title}
-                  </Text>
-                </PressableScale>
-              ))}
-            </ScrollView>
-          </SectionReveal>
-        ) : null}
-
-        {/* 5. Zone Strip + Trusted Karigars Near You */}
-        {showPros ? (
-          <SectionReveal index={3} style={{ gap: SPACING.sm }}>
-            <View style={{ paddingHorizontal: SPACING.screenPadding }}>
-              <SectionHead
-                title={t.explore2Services}
-                icon="location-outline"
-                surface={surface}
-                topGap={0}
-                padHorizontal={0}
-              />
-            </View>
-            <ZoneStrip selected={zone} onSelect={setZone} t={t} />
-            <View style={v3.sectionWrap}>
-              <SectionHead
-                title={t.explore2NearYou}
-                icon="construct-outline"
-                surface={surface}
-                topGap={SPACING.xs}
-                padHorizontal={0}
-                trailing={
+        {/* 4. One Near-you list: karigars, pharmacies and shops */}
+        {activeTab ? (
+          <SectionReveal index={2} style={v3.sectionWrap}>
+            <SectionHead
+              title={t.explore2NearYou}
+              icon="location-outline"
+              surface={surface}
+              topGap={0}
+              padHorizontal={0}
+              trailing={
+                seeAllLink ? (
                   <Pressable
-                    onPress={() => navigation.navigate('ZaffPros', {})}
+                    onPress={seeAllLink.onPress}
                     accessibilityRole="button"
-                    accessibilityLabel={t.explore2A11ySeeAllKarigars}
+                    accessibilityLabel={seeAllLink.a11y}
                     hitSlop={8}
                   >
-                    <Text style={v3.sectionLink}>{t.explore2SeeAll}</Text>
+                    <Text style={v3.sectionLink}>{seeAllLink.label}</Text>
                   </Pressable>
-                }
-              />
-              {karigars.length === 0 ? (
-                <Text style={kitStyles.empty}>{t.explore2NoKarigar}</Text>
+                ) : undefined
+              }
+            />
+
+            {nearTabs.length > 1 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={v3.lensRow}
+              >
+                {nearTabs.map((tab) => {
+                  const active = tab.id === activeTab;
+                  return (
+                    <PressableScale
+                      key={tab.id}
+                      testID={`explore-near-tab-${tab.id}`}
+                      onPress={() => setNearTab(tab.id)}
+                      containerStyle={active ? [v3.lensChip, v3.lensChipActive] : v3.lensChip}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={tab.label}
+                    >
+                      <Text
+                        style={[v3.lensChipText, active && v3.lensChipTextActive]}
+                        numberOfLines={1}
+                      >
+                        {tab.label}
+                      </Text>
+                    </PressableScale>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
+
+            {activeTab === 'karigars' ? (
+              karigars.length === 0 ? (
+                <Text style={kitStyles.empty}>{emptyNearText}</Text>
               ) : (
                 karigars.map((k) => (
                   <PressableScale
@@ -346,79 +328,103 @@ export const ExploreScreen: React.FC = () => {
                     </View>
                   </PressableScale>
                 ))
-              )}
-            </View>
+              )
+            ) : null}
+
+            {activeTab === 'pharmacies' ? (
+              pharmacies.length === 0 ? (
+                <Text style={kitStyles.empty}>{emptyNearText}</Text>
+              ) : (
+                pharmacies.map((p) => (
+                  <PressableScale
+                    key={p.id}
+                    testID={`explore-pharmacy-${p.id}`}
+                    onPress={() => navigation.navigate('ZaffMeds')}
+                    containerStyle={kitStyles.cardRow}
+                    accessibilityRole="button"
+                    accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
+                      x0: p.name,
+                      x1: p.zoneLabel,
+                    })}
+                  >
+                    <View
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: RADII.full,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: surface.offChipBg,
+                      }}
+                    >
+                      <Ionicons name="medkit" size={19} color={surface.greenChipText} />
+                    </View>
+                    <View style={kitStyles.rowBody}>
+                      <Text style={kitStyles.rowTitle} numberOfLines={2}>
+                        {p.name}
+                      </Text>
+                      <Text style={kitStyles.rowSub} numberOfLines={1}>
+                        {p.licenseLabel} · {p.zoneLabel} · {p.deliveryEtaLabel}
+                      </Text>
+                      <OpenStateLine openState={p.openState} />
+                    </View>
+                    <Ionicons name="chevron-forward" size={17} color={surface.textMuted} />
+                  </PressableScale>
+                ))
+              )
+            ) : null}
+
+            {activeTab === 'shops' ? (
+              businesses.length === 0 ? (
+                <Text style={kitStyles.empty}>{emptyNearText}</Text>
+              ) : (
+                businesses.map((b) => (
+                  <PressableScale
+                    key={b.id}
+                    testID={`explore-biz-${b.id}`}
+                    onPress={() => navigation.navigate('RequestIt', { initialRequest: b.shopName })}
+                    containerStyle={kitStyles.cardRow}
+                    accessibilityRole="button"
+                    accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
+                      x0: b.shopName,
+                      x1: b.categoryLabel,
+                    })}
+                  >
+                    <View
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: RADII.full,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: surface.creamDeep,
+                      }}
+                    >
+                      <Ionicons name="storefront" size={19} color={BRAND_COLORS.inkDeep} />
+                    </View>
+                    <View style={kitStyles.rowBody}>
+                      <Text style={kitStyles.rowTitle} numberOfLines={1}>
+                        {b.shopName}
+                      </Text>
+                      <Text style={kitStyles.rowSub} numberOfLines={1}>
+                        {b.categoryLabel} · {b.zoneLabel} ·{' '}
+                        {translateTemplate(t.explore3OutletsCount, language, {
+                          n: String(b.outletCount),
+                        })}
+                      </Text>
+                      <OpenStateLine openState={b.openState} />
+                    </View>
+                    <Ionicons name="chevron-forward" size={17} color={surface.textMuted} />
+                  </PressableScale>
+                ))
+              )
+            ) : null}
           </SectionReveal>
         ) : null}
 
-        {/* 6. Licensed Pharmacies */}
-        {showMeds && pharmacies.length > 0 ? (
-          <SectionReveal index={4} style={v3.sectionWrap}>
-            <SectionHead
-              title={t.explore2Meds}
-              icon="medkit-outline"
-              surface={surface}
-              topGap={0}
-              padHorizontal={0}
-              trailing={
-                <Pressable
-                  onPress={() => navigation.navigate('ZaffMeds')}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.explore2A11yOpenMeds}
-                  hitSlop={8}
-                >
-                  <Text style={v3.sectionLink}>{t.explore2RxUpload}</Text>
-                </Pressable>
-              }
-            />
-            {pharmacies.map((p) => (
-              <PressableScale
-                key={p.id}
-                testID={`explore-pharmacy-${p.id}`}
-                onPress={() => navigation.navigate('ZaffMeds')}
-                containerStyle={kitStyles.cardRow}
-                accessibilityRole="button"
-                accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
-                  x0: p.name,
-                  x1: p.zoneLabel,
-                })}
-              >
-                <View
-                  style={{
-                    width: 42,
-                    height: 42,
-                    borderRadius: RADII.full,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: surface.offChipBg,
-                  }}
-                >
-                  <Ionicons name="medkit" size={19} color={surface.greenChipText} />
-                </View>
-                <View style={kitStyles.rowBody}>
-                  <Text style={kitStyles.rowTitle} numberOfLines={2}>
-                    {p.name}
-                  </Text>
-                  <Text style={kitStyles.rowSub} numberOfLines={1}>
-                    {p.licenseLabel} · {p.zoneLabel} · {p.deliveryEtaLabel}
-                  </Text>
-                  <OpenStateLine openState={p.openState} />
-                  <TrustBadges
-                    verified={p.verified}
-                    insured={false}
-                    verifiedLabel={t.explore2Licensed}
-                    t={t}
-                  />
-                </View>
-                <Ionicons name="chevron-forward" size={17} color={surface.textMuted} />
-              </PressableScale>
-            ))}
-          </SectionReveal>
-        ) : null}
-
-        {/* 7. Viral Growth Loop (1-Tap Share + Invite + Zaff Pro Club) */}
+        {/* 5. Viral Growth Loop (1-Tap Share + Invite + Zaff Pro Club) */}
         {lens === 'all' && trimmedQuery.length === 0 ? (
-          <SectionReveal index={5}>
+          <SectionReveal index={3}>
             <ExploreViralStrip
               t={t}
               onOpenInvite={() => navigation.navigate('Invite')}
@@ -427,113 +433,10 @@ export const ExploreScreen: React.FC = () => {
           </SectionReveal>
         ) : null}
 
-        {/* 8. Local Shops Directory + Multi-Channel Search Bridge */}
-        <SectionReveal index={6} style={v3.sectionWrap}>
-          <SectionHead
-            title={t.explore2Businesses}
-            icon="storefront-outline"
-            surface={surface}
-            topGap={0}
-            padHorizontal={0}
-          />
-          {businesses.length > 0 ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm }}>
-              {businesses.map((b) => (
-                <PressableScale
-                  key={b.id}
-                  testID={`explore-biz-${b.id}`}
-                  onPress={() => navigation.navigate('RequestIt', { initialRequest: b.shopName })}
-                  style={{ width: '48%', flexGrow: 1 }}
-                  containerStyle={[kitStyles.card, { minHeight: 96, gap: 4 }]}
-                  accessibilityRole="button"
-                  accessibilityLabel={translateTemplate('{x0}, {x1}', language, {
-                    x0: b.shopName,
-                    x1: b.categoryLabel,
-                  })}
-                >
-                  <Text style={kitStyles.rowTitle} numberOfLines={2}>
-                    {b.shopName}
-                  </Text>
-                  <Text style={kitStyles.rowSub} numberOfLines={2}>
-                    {b.categoryLabel}
-                  </Text>
-                  <Text style={kitStyles.metaText}>
-                    {b.zoneLabel} ·{' '}
-                    {translateTemplate(t.explore3OutletsCount, language, {
-                      n: String(b.outletCount),
-                    })}
-                  </Text>
-                  <OpenStateLine openState={b.openState} />
-                </PressableScale>
-              ))}
-            </View>
-          ) : null}
-
-          {businesses.length === 0 || !hasAnyResults ? (
-            <View style={v3.bridgeCard} testID="explore-search-bridge">
-              <MascotScene size={72} />
-              <Text style={v3.bridgeTitle}>
-                {trimmedQuery.length > 0 ? t.explore3EmptyMatchTitle : t.explore2NoBusiness}
-              </Text>
-              <Text style={kitStyles.rowSub}>{t.explore2EcoProsSub}</Text>
-              <View style={v3.bridgeBtnRow}>
-                {trimmedQuery.length > 0 ? (
-                  <PressableScale
-                    onPress={() =>
-                      navigation.navigate('ZaffyChat', {
-                        initialQuery: trimmedQuery,
-                        fromScreen: 'services',
-                      })
-                    }
-                    containerStyle={v3.bridgePrimaryBtn}
-                    accessibilityRole="button"
-                    accessibilityLabel={translateTemplate(t.explore3ZaffyBridgeCta, language, {
-                      query: trimmedQuery,
-                    })}
-                  >
-                    <ZaffyMark size={15} color={BRAND_FAMILY.onBrand} />
-                    <Text style={v3.escapeCtaText}>
-                      {translateTemplate(t.explore3ZaffyBridgeCta, language, {
-                        query: trimmedQuery,
-                      })}
-                    </Text>
-                  </PressableScale>
-                ) : null}
-
-                <PressableScale
-                  onPress={() =>
-                    navigation.navigate('UniversalSearch', {
-                      initialQuery: trimmedQuery || undefined,
-                    })
-                  }
-                  containerStyle={v3.bridgeSecondaryBtn}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.explore3SearchStoreCta}
-                >
-                  <Ionicons name="search-outline" size={15} color={surface.textPrimary} />
-                  <Text style={v3.errandChipText}>{t.explore3SearchStoreCta}</Text>
-                </PressableScale>
-
-                <PressableScale
-                  onPress={() =>
-                    navigation.navigate('RequestIt', { initialRequest: trimmedQuery || undefined })
-                  }
-                  containerStyle={v3.bridgeSecondaryBtn}
-                  accessibilityRole="button"
-                  accessibilityLabel={t.explore2RequestService}
-                >
-                  <Text style={v3.errandChipText}>{t.explore2RequestService}</Text>
-                  <Ionicons name="arrow-forward" size={14} color={surface.textPrimary} />
-                </PressableScale>
-              </View>
-            </View>
-          ) : null}
-        </SectionReveal>
-
         <SampleDataNote t={t} what={t.explore2SampleWhatExplore} />
 
-        {/* 9. Honest Escape Hatch CTA */}
-        <SectionReveal index={7} style={v3.sectionWrap}>
+        {/* 6. One request CTA */}
+        <SectionReveal index={4} style={v3.sectionWrap}>
           <PressableScale
             testID="explore-request-escape"
             onPress={() =>

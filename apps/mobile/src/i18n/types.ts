@@ -1713,11 +1713,8 @@ export interface TranslationDictionary {
   explore2Sub: string;
   explore2SearchHint: string;
   explore2Ecosystem: string;
-  explore2Utilities: string;
   explore2Services: string;
   explore2NearYou: string;
-  explore2Meds: string;
-  explore2Businesses: string;
   explore2SeeAll: string;
   explore2NoKarigar: string;
   explore2NoBusiness: string;
@@ -2790,8 +2787,6 @@ export interface TranslationDictionary {
   explore3LensFood: string;
   explore3LensMarket: string;
   explore3ZaffyChip: string;
-  explore3ZaffyBridgeCta: string;
-  explore3SearchStoreCta: string;
   explore3PulseMorning: string;
   explore3PulseMidday: string;
   explore3PulseEvening: string;
@@ -2823,6 +2818,10 @@ export interface TranslationDictionary {
   explore3ProCta: string;
   explore3EmptyMatchTitle: string;
   explore3ZonesDrawerLabel: string;
+  explore3TabKarigars: string;
+  explore3TabPharmacies: string;
+  explore3TabShops: string;
+  explore3NoPharmacy: string;
 }
 
 /**
