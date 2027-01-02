@@ -11,6 +11,7 @@ import { Text } from '@/components/LocalizedText';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { DietMark } from '@/features/catalogue/components/DietMark';
 import { FoodPhotoTile } from '@/features/food/FoodPhotoTile';
+import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import {
   kitchenTypeLabelKey,
   listingForStore,
@@ -152,7 +153,7 @@ export const FoodHomeView: React.FC<FoodHomeViewProps> = ({
               accessibilityLabel={t.askZaffyTitle}
               style={styles.avatarBtn}
             >
-              <Ionicons name="sparkles" size={18} color={FOOD.gold} />
+              <ZaffyMark size={18} color={FOOD.gold} />
             </Pressable>
           )}
         </View>
@@ -183,7 +184,7 @@ export const FoodHomeView: React.FC<FoodHomeViewProps> = ({
 
         {zaffyEnabled && (
           <View style={styles.zaffyBar}>
-            <Ionicons name="sparkles" size={16} color={FOOD.gold} />
+            <ZaffyMark size={16} color={FOOD.gold} />
             <TextInput
               value={zaffyQuery}
               onChangeText={setZaffyQuery}

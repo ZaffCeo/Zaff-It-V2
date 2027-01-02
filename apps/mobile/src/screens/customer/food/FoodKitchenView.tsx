@@ -29,6 +29,7 @@ export interface FoodKitchenViewProps {
   kitchen: KitchenSummary;
   dishes: FoodDish[];
   cartItems: CartItem[];
+  initialDiet?: DietFilter;
   onBack: () => void;
   onAddDish: (dish: FoodDish, storeId: string) => void;
   onIncDish: (dish: FoodDish, storeId: string) => void;
@@ -42,6 +43,7 @@ export const FoodKitchenView: React.FC<FoodKitchenViewProps> = ({
   kitchen,
   dishes,
   cartItems,
+  initialDiet = 'all',
   onBack,
   onAddDish,
   onIncDish,
@@ -49,7 +51,7 @@ export const FoodKitchenView: React.FC<FoodKitchenViewProps> = ({
   onOpenDish,
 }) => {
   const [query, setQuery] = useState('');
-  const [diet, setDiet] = useState<DietFilter>('all');
+  const [diet, setDiet] = useState<DietFilter>(initialDiet);
   const dict = t as unknown as Record<string, string>;
   const storeId = kitchen.store_id;
 
@@ -141,6 +143,16 @@ export const FoodKitchenView: React.FC<FoodKitchenViewProps> = ({
               returnKeyType="search"
               autoCorrect={false}
             />
+            {query.length > 0 && (
+              <Pressable
+                onPress={() => setQuery('')}
+                accessibilityRole="button"
+                accessibilityLabel={t.searchA11yClear}
+                style={styles.searchClear}
+              >
+                <Ionicons name="close-circle" size={18} color={FOOD.muted} />
+              </Pressable>
+            )}
           </View>
         </View>
 

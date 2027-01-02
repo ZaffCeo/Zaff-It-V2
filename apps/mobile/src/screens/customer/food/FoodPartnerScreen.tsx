@@ -89,7 +89,7 @@ export const FoodPartnerScreen: React.FC = () => {
 
         <LinearGradient colors={[FOOD.goldWashStrong, FOOD.surface]} style={styles.partnerHero}>
           <View style={styles.bannerPill}>
-            <Ionicons name="sparkles" size={12} color={FOOD.gold} />
+            <Ionicons name="storefront-outline" size={12} color={FOOD.gold} />
             <Text style={styles.bannerPillText}>{t.foodPartnerPill}</Text>
           </View>
           <Text style={styles.partnerHeroTitle}>

@@ -38,7 +38,7 @@ import { hitSlopFor } from '@zaff-it/shared/premium';
 
 import { addComboToCart } from '@/features/food/addCombo';
 import { buildComboViews, COMBO_RAIL_LIMIT } from '@/features/food/comboRail';
-import { initialsFor } from '@/features/food/kitchens';
+import { FoodPhotoTile } from '@/features/food/FoodPhotoTile';
 import { useFoodMenu } from '@/features/food/useFoodMenu';
 import type { FoodDish, FoodListing } from '@/features/food/types';
 import { styles } from './foodEntryStyles';
@@ -78,7 +78,7 @@ export const FoodEntry: React.FC = () => {
 
   return (
     <View style={styles.block}>
-      {/* The door — a text placeholder banner, one tap into the food screen. */}
+      {/* The door — a clean food banner, one tap into the food screen. */}
       <Pressable
         onPress={() => navigation.navigate('Food')}
         accessibilityRole="button"
@@ -120,9 +120,12 @@ export const FoodEntry: React.FC = () => {
                   accessibilityRole="button"
                   accessibilityLabel={`${t.foodRailTitle} ${dish.name}`}
                 >
-                  <View style={styles.cardPlaceholder}>
-                    <Text style={styles.cardPlaceholderText}>{initialsFor(dish.name)}</Text>
-                  </View>
+                  <FoodPhotoTile
+                    uri={best?.image_url ?? dish.image_url}
+                    name={dish.name}
+                    style={styles.cardPlaceholder}
+                    textStyle={styles.cardPlaceholderText}
+                  />
                   <View style={styles.cardBody}>
                     <Text style={styles.cardName} numberOfLines={2}>
                       {dish.name}
@@ -182,7 +185,10 @@ export const FoodEntry: React.FC = () => {
                 </Pressable>
                 <Pressable
                   style={styles.comboAdd}
-                  onPress={() => addComboToCart(view)}
+                  onPress={(e) => {
+                    e?.stopPropagation?.();
+                    addComboToCart(view);
+                  }}
                   hitSlop={hitSlopFor(36)}
                   accessibilityRole="button"
                   accessibilityLabel={t.foodComboAdd}

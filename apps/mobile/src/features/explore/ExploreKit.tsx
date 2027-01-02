@@ -140,22 +140,6 @@ export const SampleDataNote: React.FC<{ t: ExploreCopy; what?: string }> = ({ t,
   );
 };
 
-/**
- * The mascot, sized for a header corner.
- *
- * `resizeMode="contain"` and a fixed square box: the source is a wide scene, so
- * without a box it would stretch the header height on a tall phone.
- */
-export const MascotScene: React.FC<{ size?: number }> = ({ size = 96 }) => (
-  <Image
-    source={require('../../../assets/explore/v2/mascot-explorer.webp')}
-    // 640 × 236 = 2.71:1. The old 2.4 was a guess that made the art 13% wider
-    // than its box, which is how it ended up on top of the headline.
-    style={{ width: size * 2.71, height: size, resizeMode: 'contain' }}
-    accessibilityIgnoresInvertColors
-  />
-);
-
 /** The brushed-gold infinity mark, used where the app names itself. */
 export const BrandMark: React.FC<{ size?: number }> = ({ size = 28 }) => (
   <Image
