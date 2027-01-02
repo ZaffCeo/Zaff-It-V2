@@ -56,7 +56,7 @@ export const SADDLE_CLEARANCE = 8;
  * the notch was drawn for, and the gap stays non-zero so the pill never fuses into the
  * bar at rest.
  */
-export const SADDLE_GAP = 8;
+export const SADDLE_GAP = 10;
 
 /**
  * The pill's height.

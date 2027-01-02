@@ -7,7 +7,7 @@
  * the UPI block, and binds the bottom Obsidian & Gold CTA directly to the
  * currently selected rail.
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Modal, Pressable, ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -105,6 +105,12 @@ export function PaymentMethodsPage({
   const [walletOpen, setWalletOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const vpaInputRef = useRef<TextInput | null>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView> | null>(null);
+  useEffect(() => {
+    if (!moreOpen && !walletOpen) return;
+    const id = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+    return () => clearTimeout(id);
+  }, [moreOpen, walletOpen]);
 
   const zaffy = useZaffyPaymentLine(zaffyLanguageFor(useAppStore((state) => state.language)));
   const vpaValid = useMemo(() => isValidVpa(vpa), [vpa]);
@@ -146,17 +152,10 @@ export function PaymentMethodsPage({
       if (codEnabled) choose({ method: 'cod' });
       return;
     }
-    if (selectedKey === 'card') {
-      choose({ method: 'razorpay', rail: 'card' });
-      return;
-    }
-    if (selectedKey === 'netbanking') {
-      choose({ method: 'razorpay', rail: 'netbanking' });
-      return;
-    }
+    if (selectedKey === 'card') return choose({ method: 'razorpay', rail: 'card' });
+    if (selectedKey === 'netbanking') return choose({ method: 'razorpay', rail: 'netbanking' });
     if (selectedKey === 'wallet') {
-      choose({ method: 'razorpay', rail: 'wallet', wallet: selectedWallet });
-      return;
+      return choose({ method: 'razorpay', rail: 'wallet', wallet: selectedWallet });
     }
     if (selectedKey === 'id') {
       if (!vpaValid) {
@@ -233,6 +232,7 @@ export function PaymentMethodsPage({
         </View>
 
         <ScrollView
+          ref={scrollRef}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scroll}
@@ -324,11 +324,13 @@ export function PaymentMethodsPage({
                 <View style={styles.upiWordBar} />
               </View>
               <View style={styles.upiHeadText}>
-                <Text style={styles.blockTitle}>{t.payUpiTitle}</Text>
+                <View style={styles.upiTitleRow}>
+                  <Text style={styles.blockTitle}>{t.payUpiTitle}</Text>
+                  <View style={styles.popularBadge}>
+                    <Text style={styles.popularText}>{t.payUpiPopular}</Text>
+                  </View>
+                </View>
                 <Text style={styles.blockMeta}>{t.payUpiMeta}</Text>
-              </View>
-              <View style={styles.popularBadge}>
-                <Text style={styles.popularText}>{t.payUpiPopular}</Text>
               </View>
               {isUpiSelected ? (
                 <View style={styles.checkDisc} accessibilityElementsHidden>

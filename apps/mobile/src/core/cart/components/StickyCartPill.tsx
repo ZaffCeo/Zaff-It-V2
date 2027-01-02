@@ -450,8 +450,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
-    marginLeft: 8,
-    gap: 6,
+    marginLeft: 6,
+    gap: 5,
     height: PILL_CTA_HEIGHT,
   },
 });

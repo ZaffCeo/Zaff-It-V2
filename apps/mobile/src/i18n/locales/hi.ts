@@ -2059,7 +2059,9 @@ export const hi: TranslationDictionary = {
   pdSaveWishlistA11y: 'पसंदीदा में सहेजें',
   pdRemoveWishlistA11y: 'पसंदीदा से हटाएँ',
 
+  cartItemEtaChip: '{n} आइटम • 25 मिनट',
   cartItemsEtaChip: '{n} आइटम • 25 मिनट',
+  cartItemChip: '{n} आइटम',
   cartItemsChip: '{n} आइटम',
   cartFreeUnlockedSave: 'मुफ़्त डिलीवरी अनलॉक! आपने {amount} बचाए',
   cartIfUnavailable: 'सामान न मिलने पर:',

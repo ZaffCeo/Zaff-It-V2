@@ -87,9 +87,6 @@ export const INK_MUTED = '#292929';
 /** Matches GOLD_3D[2] per palette-registry invariant. */
 export const TAB_DOT = GOLD_3D[2];
 
-/** Basket badge shell. Red is the shopping convention; the spec allows red/dark. */
-export const BADGE_RED = '#DC2626';
-
 /** Hairline border around the dock. */
 
 export const DISC_SPECULAR_GOLD = ['rgba(255,255,255,0.6)', 'rgba(255,255,255,0)'] as const;

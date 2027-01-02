@@ -68,7 +68,7 @@ export const AddressCard: React.FC<AddressCardProps> = ({
       <Text style={[styles.addressLabelTitle, { color: surface.textPrimary }]} numberOfLines={1}>
         {hasAddress && label !== null ? label : titleWithoutAddress}
       </Text>
-      <Text style={[styles.addressSubText, { color: surface.textMuted }]} numberOfLines={1}>
+      <Text style={[styles.addressSubText, { color: surface.textMuted }]} numberOfLines={2}>
         {hasAddress && label !== null ? titleWithAddress : hint}
       </Text>
     </View>

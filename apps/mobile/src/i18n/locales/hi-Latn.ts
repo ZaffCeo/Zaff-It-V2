@@ -2122,7 +2122,9 @@ export const hiLatn: TranslationDictionary = {
   pdSaveWishlistA11y: 'Pasand me save karo',
   pdRemoveWishlistA11y: 'Pasand se hatao',
 
+  cartItemEtaChip: '{n} Samaan • 25 Min',
   cartItemsEtaChip: '{n} Samaan • 25 Min',
+  cartItemChip: '{n} Samaan',
   cartItemsChip: '{n} Samaan',
   cartFreeUnlockedSave: 'Free delivery mil gayi! Aapne {amount} bachaye',
   cartIfUnavailable: 'Agar na mile:',

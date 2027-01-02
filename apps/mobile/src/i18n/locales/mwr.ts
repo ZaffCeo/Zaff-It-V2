@@ -2060,7 +2060,9 @@ export const mwr: TranslationDictionary = {
   pdSaveWishlistA11y: 'पसंद में बचाओ',
   pdRemoveWishlistA11y: 'पसंद सूं हटाओ',
 
+  cartItemEtaChip: '{n} आइटम • 25 मिणट',
   cartItemsEtaChip: '{n} आइटम • 25 मिणट',
+  cartItemChip: '{n} आइटम',
   cartItemsChip: '{n} आइटम',
   cartFreeUnlockedSave: 'मुफ़्त डिलीवरी अनलॉक हुई! थे {amount} बचाया',
   cartIfUnavailable: 'चीज नां मिल्यां:',

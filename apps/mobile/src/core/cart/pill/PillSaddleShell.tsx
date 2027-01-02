@@ -35,7 +35,7 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { LinearGradient as SvgLinearGradient, Path, Stop as SvgStop } from 'react-native-svg';
 import { buildSaddlePath, saddleGeometry } from '@/core/navigation/docks/saddleGeometry';
 import { GLASS_PALETTE, glassPathBlurStyle } from '@/shared/ui';
-import { PILL_HEIGHT, PILL_PAD_X } from './pillTheme';
+import { PILL_HEIGHT, PILL_PAD_X, PILL_SHELL } from './pillTheme';
 
 export interface PillSaddleShellProps {
   /** Width of the capsule in dp — the window minus the dock's gutters. */
@@ -75,14 +75,13 @@ export function PillSaddleShell({
     <View style={[styles.shell, { width, height }]}>
       {/*
         The GlassPanel blur, clipped to the saddle path. It sits under the
-        translucent fill, so the capsule reads as dark frosted glass over the
-        page instead of a solid black slab. Native keeps the fill and rim.
+        translucent Obsidian fill so the capsule stays dark with crisp contrast.
       */}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, glassPathBlurStyle(path, 18)]} />
       <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
         <SvgLinearGradient id="pillShellFill" x1="0" y1="0" x2="0" y2="1">
-          <SvgStop offset="0" stopColor={glass.fill} stopOpacity={1} />
-          <SvgStop offset="1" stopColor={glass.fill} stopOpacity={1} />
+          <SvgStop offset="0" stopColor={PILL_SHELL} stopOpacity={0.92} />
+          <SvgStop offset="1" stopColor={PILL_SHELL} stopOpacity={0.94} />
         </SvgLinearGradient>
         <SvgLinearGradient id="pillShellRim" x1="0" y1="0" x2="1" y2="0">
           <SvgStop offset="0" stopColor={glass.rim} stopOpacity={1} />

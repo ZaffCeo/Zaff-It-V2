@@ -464,7 +464,7 @@ export const OrdersAndSupportScreen: React.FC = () => {
         {actionErrorMsg !== null ? (
           <ErrorRetryBanner
             message={actionErrorMsg}
-            retryLabel="Dismiss"
+            retryLabel={t.closeLabel}
             onRetry={() => setActionErrorMsg(null)}
             mode="light"
           />
