@@ -35,6 +35,7 @@ import {
 } from '@zaff-it/shared/tokens';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
+import { APP_VARIANT } from '@/core/config/variant';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { withTimeout } from '@/core/api/withTimeout';
 import { useHeldRoles } from '@/features/persona/useHeldRoles';
@@ -228,8 +229,12 @@ export const MerchantRegistrationScreen: React.FC = () => {
 
   const openDashboard = () => {
     try {
-      // CustomerApp has CustomerTabs -> BusinessTab; SellerApp swaps stacks automatically on roles refresh
-      navigation.navigate('CustomerTabs', { screen: 'BusinessTab' });
+      if (APP_VARIANT === 'seller') {
+        (navigation.navigate as (r: string) => void)('SellerTabs');
+      } else {
+        // CustomerApp has CustomerTabs -> BusinessTab; SellerApp swaps stacks automatically on roles refresh
+        navigation.navigate('CustomerTabs', { screen: 'BusinessTab' });
+      }
     } catch {
       if (navigation.canGoBack()) navigation.goBack();
     }
@@ -239,7 +244,14 @@ export const MerchantRegistrationScreen: React.FC = () => {
     <SafeAreaView style={[styles.safe, { backgroundColor: surface.background }]} edges={['top']}>
       <View style={[styles.header, { borderBottomColor: surface.border }]}>
         <Pressable
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)}
+          onPress={() => {
+            if (navigation.canGoBack()) {
+              navigation.goBack();
+              return;
+            }
+            const fallbackRoute = APP_VARIANT === 'seller' ? 'LinkShop' : 'CustomerTabs';
+            (navigation.navigate as (r: string) => void)(fallbackRoute);
+          }}
           accessibilityRole="button"
           accessibilityLabel={t.a11yGoBackRegistration}
           hitSlop={4}

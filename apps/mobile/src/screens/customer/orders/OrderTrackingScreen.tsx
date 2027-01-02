@@ -136,220 +136,222 @@ export const OrderTrackingScreen: React.FC = () => {
     }
   }, [routeOrderId, activeOrderId, setActiveOrderId]);
 
-  const fetchOrder = useCallback(async () => {
-    if (effectiveOrderId === null) {
-      setOrder(null);
-      return;
-    }
+  const loadOrder = useCallback(
+    async (silent: boolean) => {
+      if (effectiveOrderId === null) {
+        setOrder(null);
+        return;
+      }
 
-    if (
-      !isSupabaseConfigured() ||
-      effectiveOrderId.startsWith('demo-') ||
-      effectiveOrderId.startsWith('ord_local_')
-    ) {
-      setErrorMsg(null);
-      setOrder({
-        id: effectiveOrderId,
-        order_number: 'ZF-4092',
-        status: 'dispatched',
-        store_name: 'Shree Kirana Store',
-        store_address: 'Marble Mandi Road, Makrana 341505',
-        payment_method: 'razorpay',
-        subtotal_paise: 34800,
-        delivery_fee_paise: 0,
-        handling_fee_paise: 900,
-        discount_paise: 0,
-        tax_paise: 0,
-        total_paise: 35700,
-        eta_min_minutes: 14,
-        eta_max_minutes: 14,
-        distance_km: 1.2,
-        delivery_otp: '4821',
-        rider_name: 'Ramesh S.',
-        rider_rating: '4.9',
-        rider_phone: null,
-        delivery_address: selectedAddressLabel || 'Home • Near Marble Mandi Road, Makrana',
-        item_count: 3,
-        created_at: new Date().toISOString(),
-        delivered_at: null,
-        items: [
-          {
-            product_name_snapshot: 'Fresh Chakki Atta',
-            unit_label_snapshot: '5 kg',
-            qty: 1,
-            unit_price_paise: 21500,
-            line_total_paise: 21500,
-          },
-          {
-            product_name_snapshot: 'Full Cream Milk',
-            unit_label_snapshot: '500 ml',
-            qty: 1,
-            unit_price_paise: 3300,
-            line_total_paise: 3300,
-          },
-          {
-            product_name_snapshot: 'Fresh Tomatoes',
-            unit_label_snapshot: '1 kg',
-            qty: 1,
-            unit_price_paise: 10000,
-            line_total_paise: 10000,
-          },
-        ],
-      });
-      return;
-    }
+      if (
+        !isSupabaseConfigured() ||
+        effectiveOrderId.startsWith('demo-') ||
+        effectiveOrderId.startsWith('ord_local_')
+      ) {
+        setErrorMsg(null);
+        setOrder({
+          id: effectiveOrderId,
+          order_number: 'ZF-4092',
+          status: 'dispatched',
+          store_name: 'Shree Kirana Store',
+          store_address: 'Marble Mandi Road, Makrana 341505',
+          payment_method: 'razorpay',
+          subtotal_paise: 34800,
+          delivery_fee_paise: 0,
+          handling_fee_paise: 900,
+          discount_paise: 0,
+          tax_paise: 0,
+          total_paise: 35700,
+          eta_min_minutes: 14,
+          eta_max_minutes: 14,
+          distance_km: 1.2,
+          delivery_otp: '4821',
+          rider_name: 'Ramesh S.',
+          rider_rating: '4.9',
+          rider_phone: null,
+          delivery_address: selectedAddressLabel || 'Home • Near Marble Mandi Road, Makrana',
+          item_count: 3,
+          created_at: new Date().toISOString(),
+          delivered_at: null,
+          items: [
+            {
+              product_name_snapshot: 'Fresh Chakki Atta',
+              unit_label_snapshot: '5 kg',
+              qty: 1,
+              unit_price_paise: 21500,
+              line_total_paise: 21500,
+            },
+            {
+              product_name_snapshot: 'Full Cream Milk',
+              unit_label_snapshot: '500 ml',
+              qty: 1,
+              unit_price_paise: 3300,
+              line_total_paise: 3300,
+            },
+            {
+              product_name_snapshot: 'Fresh Tomatoes',
+              unit_label_snapshot: '1 kg',
+              qty: 1,
+              unit_price_paise: 10000,
+              line_total_paise: 10000,
+            },
+          ],
+        });
+        return;
+      }
 
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const { data, error } = await withTimeout(
-        supabase
-          .from('orders')
-          .select(
-            `id, order_number, status, payment_method, subtotal_paise, delivery_fee_paise,
+      if (!silent) {
+        setLoading(true);
+        setErrorMsg(null);
+      }
+      try {
+        const { data, error } = await withTimeout(
+          supabase
+            .from('orders')
+            .select(
+              `id, order_number, status, payment_method, subtotal_paise, delivery_fee_paise,
              handling_fee_paise, discount_paise, tax_paise, total_paise, created_at,
              delivered_at, delivery_address,
              stores:store_id ( name, address_line1, city, pincode ),
              order_items ( product_name_snapshot, unit_label_snapshot, qty, unit_price_paise, line_total_paise )`,
-          )
-          .eq('id', effectiveOrderId)
-          .single(),
-      ).catch(() => ({ data: null, error: new Error('timeout') }));
-
-      if (error) {
-        setErrorMsg(humanizeError(error, t.errorGeneric));
-        return;
-      }
-
-      let deliveryOtp: string | null = null;
-      try {
-        const { data: otpData, error: otpError } = await withTimeout(
-          supabase.rpc('get_my_delivery_otp', { p_order_id: effectiveOrderId }),
+            )
+            .eq('id', effectiveOrderId)
+            .single(),
         ).catch(() => ({ data: null, error: new Error('timeout') }));
-        if (!otpError && typeof otpData === 'string') {
-          deliveryOtp = otpData;
-        }
-      } catch {
-        // OTP display is best-effort; tracking still works without it
-      }
 
-      let riderName: string | null = null;
-      try {
-        const { data: trackRpc } = await withTimeout(
-          supabase.rpc('get_order_rider_track', { p_order_id: effectiveOrderId }),
-        ).catch(() => ({ data: null }));
-        if (trackRpc && typeof trackRpc === 'object') {
-          const rObj = (trackRpc as { rider?: { name?: string | null } | null }).rider;
-          if (typeof rObj?.name === 'string' && rObj.name.trim().length > 0) {
-            riderName = rObj.name.trim();
-          }
+        if (error) {
+          if (!silent) setErrorMsg(humanizeError(error, t.errorGeneric));
+          return;
         }
-      } catch {
-        // Live rider card polls telemetry independently
-      }
 
-      if (userId && UUID_RE.test(userId)) {
+        let deliveryOtp: string | null = null;
         try {
-          const { data: prof } = await withTimeout(
-            supabase.from('profiles').select('full_name, phone').eq('id', userId).maybeSingle(),
-          ).catch(() => ({ data: null }));
-          if (prof) {
-            const p = prof as { full_name?: string | null; phone?: string | null };
-            setBillCustomer((prev) => ({
-              name: p.full_name ?? prev.name,
-              phone: p.phone ?? prev.phone ?? userPhone,
-            }));
+          const { data: otpData, error: otpError } = await withTimeout(
+            supabase.rpc('get_my_delivery_otp', { p_order_id: effectiveOrderId }),
+          ).catch(() => ({ data: null, error: new Error('timeout') }));
+          if (!otpError && typeof otpData === 'string') {
+            deliveryOtp = otpData;
           }
         } catch {
-          // Bill customer falls back to session phone
+          // OTP display is best-effort; tracking still works without it
         }
-      }
 
-      if (data) {
-        const storeObj = data.stores as unknown as {
-          name?: string | null;
-          address_line1?: string | null;
-          city?: string | null;
-          pincode?: string | null;
-        } | null;
-        const storeAddr = [storeObj?.address_line1, storeObj?.city, storeObj?.pincode]
-          .filter((x): x is string => typeof x === 'string' && x.length > 0)
-          .join(', ');
-        const itemsRaw = Array.isArray(data.order_items)
-          ? (data.order_items as OrderItemLine[])
-          : [];
-        const itemCount = itemsRaw.reduce(
-          (sum, item) => sum + Math.max(1, Number(item.qty || 1)),
-          0,
-        );
+        let riderName: string | null = null;
+        try {
+          const { data: trackRpc } = await withTimeout(
+            supabase.rpc('get_order_rider_track', { p_order_id: effectiveOrderId }),
+          ).catch(() => ({ data: null }));
+          if (trackRpc && typeof trackRpc === 'object') {
+            const rObj = (trackRpc as { rider?: { name?: string | null } | null }).rider;
+            if (typeof rObj?.name === 'string' && rObj.name.trim().length > 0) {
+              riderName = rObj.name.trim();
+            }
+          }
+        } catch {
+          // Live rider card polls telemetry independently
+        }
 
-        setOrder({
-          id: String(data.id),
-          order_number: String(data.order_number ?? effectiveOrderId),
-          status: mapLiveOrderStatus(String(data.status ?? 'pending')),
-          store_name: storeObj?.name ?? t.pdVerifiedStore,
-          store_address: storeAddr.length > 0 ? storeAddr : null,
-          payment_method: data.payment_method === 'cod' ? 'cod' : 'razorpay',
-          subtotal_paise: Math.trunc(Number(data.subtotal_paise ?? 0)),
-          delivery_fee_paise: Math.trunc(Number(data.delivery_fee_paise ?? 0)),
-          handling_fee_paise: Math.trunc(Number(data.handling_fee_paise ?? 0)),
-          discount_paise: Math.trunc(Number(data.discount_paise ?? 0)),
-          tax_paise: Math.trunc(Number(data.tax_paise ?? 0)),
-          total_paise: Math.trunc(Number(data.total_paise ?? 0)),
-          eta_min_minutes: 25,
-          eta_max_minutes: 30,
-          distance_km: null,
-          delivery_otp: deliveryOtp,
-          rider_name: riderName,
-          rider_rating: null,
-          rider_phone: null,
-          delivery_address: formatDeliveryAddress(
-            data.delivery_address,
-            selectedAddressLabel,
-            storeAddr.length > 0 ? storeAddr : null,
-          ),
-          item_count: Math.max(1, itemCount),
-          created_at: String(data.created_at ?? new Date().toISOString()),
-          delivered_at: data.delivered_at ? String(data.delivered_at) : null,
-          items: itemsRaw,
-        });
-      }
+        if (userId && UUID_RE.test(userId)) {
+          try {
+            const { data: prof } = await withTimeout(
+              supabase.from('profiles').select('full_name, phone').eq('id', userId).maybeSingle(),
+            ).catch(() => ({ data: null }));
+            if (prof) {
+              const p = prof as { full_name?: string | null; phone?: string | null };
+              setBillCustomer((prev) => ({
+                name: p.full_name ?? prev.name,
+                phone: p.phone ?? prev.phone ?? userPhone,
+              }));
+            }
+          } catch {
+            // Bill customer falls back to session phone
+          }
+        }
 
-      try {
-        const { data: task } = await withTimeout(
-          supabase
-            .from('delivery_tasks')
-            .select('escalation_level, customer_choice_required, customer_choice, status')
-            .eq('order_id', effectiveOrderId)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle(),
-        ).catch(() => ({ data: null }));
-        setEscalation(
-          task && task.status === 'unassigned'
-            ? {
-                required: task.customer_choice_required === true,
-                choice: (task.customer_choice as string | null) ?? null,
-                level: Math.trunc(Number(task.escalation_level ?? 0)),
-              }
-            : null,
-        );
+        if (data) {
+          const storeObj = data.stores as unknown as {
+            name?: string | null;
+            address_line1?: string | null;
+            city?: string | null;
+            pincode?: string | null;
+          } | null;
+          const storeAddr = [storeObj?.address_line1, storeObj?.city, storeObj?.pincode]
+            .filter((x): x is string => typeof x === 'string' && x.length > 0)
+            .join(', ');
+          const itemsRaw = Array.isArray(data.order_items)
+            ? (data.order_items as OrderItemLine[])
+            : [];
+          const itemCount = itemsRaw.reduce(
+            (sum, item) => sum + Math.max(1, Number(item.qty || 1)),
+            0,
+          );
+
+          setOrder({
+            id: String(data.id),
+            order_number: String(data.order_number ?? effectiveOrderId),
+            status: mapLiveOrderStatus(String(data.status ?? 'pending')),
+            store_name: storeObj?.name ?? t.pdVerifiedStore,
+            store_address: storeAddr.length > 0 ? storeAddr : null,
+            payment_method: data.payment_method === 'cod' ? 'cod' : 'razorpay',
+            subtotal_paise: Math.trunc(Number(data.subtotal_paise ?? 0)),
+            delivery_fee_paise: Math.trunc(Number(data.delivery_fee_paise ?? 0)),
+            handling_fee_paise: Math.trunc(Number(data.handling_fee_paise ?? 0)),
+            discount_paise: Math.trunc(Number(data.discount_paise ?? 0)),
+            tax_paise: Math.trunc(Number(data.tax_paise ?? 0)),
+            total_paise: Math.trunc(Number(data.total_paise ?? 0)),
+            eta_min_minutes: 25,
+            eta_max_minutes: 30,
+            distance_km: null,
+            delivery_otp: deliveryOtp,
+            rider_name: riderName,
+            rider_rating: null,
+            rider_phone: null,
+            delivery_address: formatDeliveryAddress(
+              data.delivery_address,
+              selectedAddressLabel,
+              storeAddr.length > 0 ? storeAddr : null,
+            ),
+            item_count: Math.max(1, itemCount),
+            created_at: String(data.created_at ?? new Date().toISOString()),
+            delivered_at: data.delivered_at ? String(data.delivered_at) : null,
+            items: itemsRaw,
+          });
+        }
+
+        try {
+          const { data: task } = await withTimeout(
+            supabase
+              .from('delivery_tasks')
+              .select('escalation_level, customer_choice_required, customer_choice, status')
+              .eq('order_id', effectiveOrderId)
+              .order('created_at', { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+          ).catch(() => ({ data: null }));
+          setEscalation(
+            task && task.status === 'unassigned'
+              ? {
+                  required: task.customer_choice_required === true,
+                  choice: (task.customer_choice as string | null) ?? null,
+                  level: Math.trunc(Number(task.escalation_level ?? 0)),
+                }
+              : null,
+          );
+        } catch {
+          setEscalation(null);
+        }
       } catch {
-        setEscalation(null);
+        if (!silent) setErrorMsg(t.errorGeneric);
+      } finally {
+        if (!silent) setLoading(false);
       }
-    } catch {
-      setErrorMsg(t.errorGeneric);
-    } finally {
-      setLoading(false);
-    }
-  }, [
-    effectiveOrderId,
-    selectedAddressLabel,
-    t.errorGeneric,
-    t.pdVerifiedStore,
-    userId,
-    userPhone,
-  ]);
+    },
+    [effectiveOrderId, selectedAddressLabel, t.errorGeneric, t.pdVerifiedStore, userId, userPhone],
+  );
+
+  const fetchOrder = useCallback(() => {
+    void loadOrder(false);
+  }, [loadOrder]);
 
   useEffect(() => {
     fetchOrder();
@@ -360,10 +362,10 @@ export const OrderTrackingScreen: React.FC = () => {
       return;
     }
     const id = setInterval(() => {
-      fetchOrder();
+      void loadOrder(true);
     }, 30000);
     return () => clearInterval(id);
-  }, [effectiveOrderId, fetchOrder]);
+  }, [effectiveOrderId, loadOrder]);
 
   useEffect(() => {
     if (effectiveOrderId === null || !isSupabaseConfigured() || !UUID_RE.test(effectiveOrderId)) {

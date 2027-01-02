@@ -283,6 +283,16 @@ export const CartCheckoutScreen: React.FC = () => {
       return;
     }
 
+    if (!selectedAddressId) {
+      if (seq === previewSeqRef.current) {
+        setServerTotals(localTotals);
+        setErrorMsg(null);
+        setLaunchCoupon(null);
+        setWalletInfo(null);
+      }
+      return;
+    }
+
     setValidating(true);
     setErrorMsg(null);
     try {

@@ -265,7 +265,19 @@ export const FAQ_CORPUS: FaqCorpusCase[] = [
   { q: 'brokerage kitna lagega ghar par', lang: 'hi-Latn', topic: 'property_money' },
   { q: 'किराये का एडवांस कितना', lang: 'hi', topic: 'property_money' },
   { q: 'घर का टोकन देना है', lang: 'hi', topic: 'property_money' },
-
+  // ── Parchi, Move, Pros/Laundry, Pro, Referral, Request-It, Partner, Privacy ──
+  { q: 'parchi se order kaise kare', lang: 'hi-Latn', topic: 'parchi_order' },
+  { q: 'पर्ची से ऑर्डर कैसे करें', lang: 'hi', topic: 'parchi_order' },
+  { q: 'auto book kaise kare', lang: 'hi-Latn', topic: 'zaff_move' },
+  { q: 'parcel bhejna hai makrana me', lang: 'hi-Latn', topic: 'zaff_move' },
+  { q: 'electrician chahiye ghar pe', lang: 'hi-Latn', topic: 'zaff_pros_laundry' },
+  { q: 'laundry kaise book kare', lang: 'hi-Latn', topic: 'zaff_pros_laundry' },
+  { q: 'zaff pro membership kya hai', lang: 'hi-Latn', topic: 'zaff_pro' },
+  { q: 'refer and earn kaise kare', lang: 'hi-Latn', topic: 'referral_invite' },
+  { q: 'item nahi mil raha app me', lang: 'hi-Latn', topic: 'request_it' },
+  { q: 'dukaan kaise jode app me', lang: 'hi-Latn', topic: 'partner_onboarding' },
+  { q: 'delivery job ke liye rider banna hai', lang: 'hi-Latn', topic: 'partner_onboarding' },
+  { q: 'account delete kaise kare', lang: 'hi-Latn', topic: 'account_privacy' },
 ];
 
 /**

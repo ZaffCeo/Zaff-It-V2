@@ -19,6 +19,7 @@ import { ZaffMap } from '@/features/map/ZaffMap';
 import { getTranslation } from '@/i18n';
 import { LANGUAGE_LABELS, LANGUAGE_ORDER, type AppLanguage } from '@/i18n/types';
 import { useAppStore } from '@/store/useAppStore';
+import { APP_VARIANT } from '@/core/config/variant';
 import { isSupabaseConfigured, supabase } from '@/core/api/supabase';
 import { useHeldRoles } from '@/features/persona/useHeldRoles';
 import { registerPushToken, unregisterPushToken } from '@/integrations/notifications/push';
@@ -166,13 +167,15 @@ export const RiderApplicationScreen: React.FC = () => {
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
-          <ScreenBackChip
-            fallback={() => {
-              useAppStore.getState().setActivePersona('customer');
-              useAppStore.getState().setRole('customer');
-              navigation.getParent()?.navigate('HomeTab');
-            }}
-          />
+          {navigation.canGoBack() || APP_VARIANT !== 'rider' ? (
+            <ScreenBackChip
+              fallback={() => {
+                useAppStore.getState().setActivePersona('customer');
+                useAppStore.getState().setRole('customer');
+                navigation.getParent()?.navigate('HomeTab');
+              }}
+            />
+          ) : null}
           <View style={styles.heroBadge}>
             <Ionicons name="bicycle" size={30} color={BRAND_COLORS.goldenYellow} />
           </View>
