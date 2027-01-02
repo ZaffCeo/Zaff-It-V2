@@ -262,11 +262,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     answerable: 'static',
     answers: {
       // orders.payment_method check constraint: ('razorpay','cod')
-      en: 'Yes — cash on delivery is available. You can also pay online by UPI or card.',
-      hi: 'हाँ, कैश ऑन डिलीवरी उपलब्ध है। UPI या कार्ड से ऑनलाइन भी पे कर सकते हैं।',
-      mwr: 'हाँ, कैश ऑन डिलीवरी उपलब्ध है। UPI या कार्ड सूं ऑनलाइन भी पे कर सको हो।',
+      en: 'Yes — cash on delivery is generally available. COD can be refused for some high-value orders or accounts. You can also pay online by UPI or card.',
+      hi: 'हाँ, कैश ऑन डिलीवरी आम तौर पर उपलब्ध है। कुछ बड़े ऑर्डर या खातों पर COD मना हो सकता है। UPI या कार्ड से ऑनलाइन भी पे कर सकते हैं।',
+      mwr: 'हाँ, कैश ऑन डिलीवरी आम तौर पर उपलब्ध है। किणी बडे ऑर्डर या खातां पर COD मना हो सकै है। UPI या कार्ड सूं ऑनलाइन भी पे कर सको हो।',
       'hi-Latn':
-        'Haan, cash on delivery available hai. UPI ya card se online bhi pay kar sakte ho.',
+        'Haan, cash on delivery aam taur par available hai. Kuch bade order ya accounts par COD mana ho sakta hai. UPI ya card se online bhi pay kar sakte ho.',
     },
   },
   {
@@ -364,13 +364,13 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'needs_data',
     answers: {
-      // 003_atomic_rpcs.sql: customer may cancel until 'accepted'; after
+      // 003_atomic_rpcs.sql: customer may cancel through 'accepted'; from
       // 'preparing'/'ready_for_pickup' it needs support.
-      en: 'You can cancel until the shop accepts your order. After that, tell me and I will ask support to cancel it.',
-      hi: 'दुकान के ऑर्डर स्वीकार करने तक आप रद्द कर सकते हैं। उसके बाद बताइए, मैं सपोर्ट से रद्द करवा दूँगा।',
-      mwr: 'दुकान रो ऑर्डर कबूल करण तांई थां रद्द कर सको हो। उससूं पछै बताओ, मैं सपोर्ट सूं रद्द करवा देसूं।',
+      en: 'You can cancel until the shop starts preparing your order. After that, tell me and I will ask support to cancel it.',
+      hi: 'दुकान के ऑर्डर पैक करना शुरू करने तक आप रद्द कर सकते हैं। उसके बाद बताइए, मैं सपोर्ट से रद्द करवा दूँगा।',
+      mwr: 'दुकान ऑर्डर पैक करण शुरू करण तांई थां रद्द कर सको हो। उससूं पछै बताओ, मैं सपोर्ट सूं रद्द करवा देसूं।',
       'hi-Latn':
-        'Dukaan ke order accept karne tak aap cancel kar sakte ho. Uske baad batao, main support se cancel karwa doonga.',
+        'Dukaan order pack karna shuru karne tak aap cancel kar sakte ho. Uske baad batao, main support se cancel karwa doonga.',
     },
   },
   {
@@ -501,11 +501,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      en: 'You can pay online by UPI or card, or choose cash on delivery. Both options are available on every order.',
-      hi: 'आप UPI या कार्ड से ऑनलाइन पे कर सकते हैं, या कैश ऑन डिलीवरी चुन सकते हैं। दोनों विकल्प हर ऑर्डर पर उपलब्ध हैं।',
-      mwr: 'थे UPI या कार्ड सूं ऑनलाइन पे कर सको हो, या कैश ऑन डिलीवरी चुण सको हो। दोनूं विकल्प हर ऑर्डर पर उपलब्ध है।',
+      en: 'You can pay online by UPI or card, or choose cash on delivery. COD can be refused for some high-value orders or accounts.',
+      hi: 'आप UPI या कार्ड से ऑनलाइन पे कर सकते हैं, या कैश ऑन डिलीवरी चुन सकते हैं। कुछ बड़े ऑर्डर या खातों पर COD मना हो सकता है।',
+      mwr: 'थे UPI या कार्ड सूं ऑनलाइन पे कर सको हो, या कैश ऑन डिलीवरी चुण सको हो। किणी बडे ऑर्डर या खातां पर COD मना हो सकै है।',
       'hi-Latn':
-        'Aap UPI ya card se online pay kar sakte ho, ya cash on delivery chun sakte ho. Dono option har order par available hain.',
+        'Aap UPI ya card se online pay kar sakte ho, ya cash on delivery chun sakte ho. Kuch bade order ya accounts par COD mana ho sakta hai.',
     },
   },
   {
@@ -763,11 +763,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      en: 'Add items to your basket, then go to checkout, pick address and time slot, and pay. You press the final Confirm button — Zaffy never places the order itself.',
-      hi: 'पहले बास्केट में आइटम जोड़िए, फिर चेकआउट पर जाइए, पता और समय चुनिए और पे कीजिए। फाइनल Confirm बटन आप दबाते हैं — Zaffy khud order nahi lagata.',
-      mwr: 'पहले बास्केट में आइटम घालो, फिर चेकआउट पर जाओ, पतो अर समय चुणो अर पे करो। फाइनल Confirm बटन थे दबाओ — Zaffy khud order nahi lagave.',
+      en: 'Add items to your basket, then go to checkout, pick your address, and pay. You press the final Confirm button — Zaffy never places the order itself.',
+      hi: 'पहले बास्केट में आइटम जोड़िए, फिर चेकआउट पर जाइए, पता चुनिए और पे कीजिए। फाइनल Confirm बटन आप दबाते हैं — Zaffy खुद ऑर्डर नहीं लगाता।',
+      mwr: 'पहले बास्केट में आइटम घालो, फिर चेकआउट पर जाओ, पतो चुणो अर पे करो। फाइनल Confirm बटन थे दबाओ — Zaffy खुद order नहीं लगावे।',
       'hi-Latn':
-        'Pehle basket me items add karo, phir checkout par jao, address aur time slot chuno, aur pay karo. Final Confirm button aap dabate ho — Zaffy khud order nahi lagata.',
+        'Pehle basket me items add karo, phir checkout par jao, address chuno, aur pay karo. Final Confirm button aap dabate ho — Zaffy khud order nahi lagata.',
     },
   },
   {
@@ -919,11 +919,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      en: 'Rentals are priced per day, plus a refundable deposit. Both sides photograph the item before pickup and after return, and the deposit comes back when the item does.',
-      hi: 'किराया रोज़ के हिसाब से है, और उसके साथ वापस मिलने वाली डिपॉज़िट। सामान देने से पहले और लौटाने के बाद दोनों तरफ़ से फ़ोटो होती है, और सामान लौटने पर डिपॉज़िट वापस मिलती है।',
-      mwr: 'किरायो दिण रो हिसाब सूं है, अर उसा साथ वापस मिलण वाळी deposit। सामान देण सूं पैली अर लौटाण रो बाद दोनूं तरफ सूं फोटो हुवे, अर सामान लौटे तो deposit वापस मिले।',
+      en: 'Rentals are priced per day, plus a refundable deposit agreed with the owner. Pick your start date and days before you send an offer. The app records the dates and the deposit, but does not hold the money.',
+      hi: 'किराया रोज़ के हिसाब से है, और उसके साथ मालिक से तय वापस मिलने वाली डिपॉज़िट। ऑफ़र भेजने से पहले शुरू की तारीख़ और दिन चुनिए। ऐप तारीख़ें और डिपॉज़िट दर्ज करता है, पैसा अपने पास नहीं रखता।',
+      mwr: 'किरायो दिण रो हिसाब सूं है, अर उसा साथ मालिक सूं तय वापस मिलण वाळी deposit। Offer भेजण सूं पैली शुरू री तारीख अर दिण चुणो। ऐप तारीखां अर deposit दर्ज करे, पैसो अपणे कने कोनी राखे।',
       'hi-Latn':
-        'Kiraya roz ke hisaab se hai, aur uske saath wapas milne wali deposit. Saman dene se pehle aur lautane ke baad dono taraf se photo hoti hai, aur saman lautne par deposit wapas milti hai.',
+        'Kiraya roz ke hisaab se hai, aur uske saath malik se tay wapas milne wali deposit. Offer bhejne se pehle start date aur din chuno. App dates aur deposit record karta hai, paisa apne paas nahi rakhta.',
     },
   },
   {
@@ -976,11 +976,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      en: 'Open Food to see the kitchens open right now, with the dishes each one can serve and its cheapest price. Tap a kitchen to see only its menu, and + on a dish to put it in the cart.',
-      hi: 'Food खोलिए — अभी जो रसोइयाँ खुली हैं, हर एक के पकवान और सबसे सस्ता रेट दिख जाएगा। रसोई पर टैप कीजिए तो सिर्फ़ उसका मेन्यू, और पकवान पर + दबाइए तो कार्ट में।',
-      mwr: 'Food खोलो — अबै जो रसोई खुली है, हर एक रा पकवान अर सबसूं सस्तो रेट दिख जासी। रसोई पर टैप करो तो सिर्फ उसरो मेन्यू, अर पकवान पर + दबाओ तो कार्ट में।',
+      en: 'Open Food to see the kitchens on Zaff-It, with the dishes each one can serve and its cheapest price. Tap a kitchen to see only its menu, and + on a dish to put it in the cart.',
+      hi: 'Food खोलिए — Zaff-It की रसोइयाँ, हर एक के पकवान और सबसे सस्ता रेट दिख जाएगा। रसोई पर टैप कीजिए तो सिर्फ़ उसका मेन्यू, और पकवान पर + दबाइए तो कार्ट में।',
+      mwr: 'Food खोलो — Zaff-It री रसोई, हर एक रा पकवान अर सबसूं सस्तो रेट दिख जासी। रसोई पर टैप करो तो सिर्फ उसरो मेन्यू, अर पकवान पर + दबाओ तो कार्ट में।',
       'hi-Latn':
-        'Food kholo — abhi jo rasoiyan khuli hain, har ek ke pakwan aur sabse sasta rate dikh jayega. Rasoi par tap karo to sirf uska menu, aur pakwan par + dabao to cart me.',
+        'Food kholo — Zaff-It ki rasoiyan, har ek ke pakwan aur sabse sasta rate dikh jayega. Rasoi par tap karo to sirf uska menu, aur pakwan par + dabao to cart me.',
     },
   },
   {
