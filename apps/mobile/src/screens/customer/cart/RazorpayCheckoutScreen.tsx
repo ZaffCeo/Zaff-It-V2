@@ -16,6 +16,7 @@ import { Text } from '@/components/LocalizedText';
 import { OrderPlacedCelebration } from '@/components/Celebration';
 import type { RazorpayCheckoutParams } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
+import { APP_VARIANT } from '@/core/config/variant';
 import { getRazorpayKeyId, isCheckoutConfigured } from '@/integrations/razorpay/checkout';
 import { verifyRazorpayPayment } from '@/core/api/payments';
 import { trackPaymentFailed } from '@/core/analytics';
@@ -106,8 +107,17 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
   }, []);
 
   const goBackSafely = () => {
-    if (navigation.canGoBack()) navigation.goBack();
-    else navigation.navigate('CustomerTabs');
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+      return;
+    }
+    const homeRoute =
+      APP_VARIANT === 'seller'
+        ? 'SellerTabs'
+        : APP_VARIANT === 'rider'
+          ? 'RiderTabs'
+          : 'CustomerTabs';
+    navigation.navigate(homeRoute);
   };
 
   const finishToTracking = () => {
@@ -144,7 +154,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
     if (data.type === 'success') {
       setWebLoading(false);
       if (kind !== 'order') {
-        goBackSafely();
+        setCelebrating(true);
         return;
       }
       setConfirmingPending(true);
@@ -187,7 +197,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
 
     if (data.type === 'failed') {
       setWebLoading(false);
-      setFailure(
+      fail(
         describePaymentError({
           stage: 'failed',
           code: data.code,
@@ -200,7 +210,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
 
     if (data.type === 'dismissed') {
       setWebLoading(false);
-      setFailure(describePaymentError({ stage: 'dismissed' }));
+      fail(describePaymentError({ stage: 'dismissed' }));
       return;
     }
   };
@@ -294,16 +304,18 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
             onLoadEnd={() => setWebLoading(false)}
             onError={() => {
               setWebLoading(false);
-              setFailure(describePaymentError({ stage: 'unconfirmed' }));
+              fail(describePaymentError({ stage: 'unconfirmed' }));
             }}
             onHttpError={() => {
               setWebLoading(false);
-              setFailure(describePaymentError({ stage: 'unconfirmed' }));
+              fail(describePaymentError({ stage: 'unconfirmed' }));
             }}
             onMessage={onMessage}
             onShouldStartLoadWithRequest={(req) => {
               if (req.url.startsWith('intent://') || req.url.startsWith('upi://')) {
-                void Linking.openURL(req.url).catch(() => undefined);
+                void Linking.openURL(req.url).catch(() => {
+                  fail(describePaymentError({ stage: 'failed', reason: 'no_upi_app' }));
+                });
                 return false;
               }
               return true;

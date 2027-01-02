@@ -18,7 +18,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { BRAND_COLORS, STATUS_COLORS, SURFACE_DARK } from '@zaff-it/shared/tokens';
 import type { CustomerStackParamList } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
-import { getTranslation, type TranslationDictionary } from '@/i18n';
+import { getTranslation } from '@/i18n';
 import { FLAGS } from '@/core/flags/flagNames';
 import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 import {
@@ -38,87 +38,19 @@ import { formatPaise } from '@zaff-it/shared/money';
 
 type Props = NativeStackScreenProps<CustomerStackParamList, 'ZaffyChat'>;
 
-const NAVIGABLE: Record<string, { screen: keyof CustomerStackParamList; label: string }> = {
-  home: { screen: 'CustomerTabs', label: 'Home' },
-  search: { screen: 'UniversalSearch', label: 'Search' },
-  basket: { screen: 'CustomerTabs', label: 'Basket' },
-  orders: { screen: 'CustomerTabs', label: 'Orders' },
-  wallet: { screen: 'Wallet', label: 'Wallet' },
-  services: { screen: 'Services', label: 'Services' },
-  request_item: { screen: 'RequestIt', label: 'RequestIt' },
-  reuse: { screen: 'ReUse', label: 'ReUse' },
-};
-
-interface ChatBubble {
-  id: string;
-  kind: 'user' | 'assistant' | 'tool' | 'error' | 'system' | 'memory';
-  text: string;
-  tools?: Array<{ tool: string; ok: boolean; write: boolean }>;
-  proposals?: ZaffyProposal[];
-  degraded?: boolean;
-  memory?: ZaffyPendingMemory;
-  memoryResolved?: 'approved' | 'deleted';
-}
-
-const PERSONALITY_ICON: Record<string, React.ComponentProps<typeof Ionicons>['name']> = {
-  merchant: 'storefront-outline',
-  complaints: 'heart-outline',
-  serious: 'heart-outline',
-  payments: 'card-outline',
-  professional: 'bag-handle-outline',
-};
-
-function personalityLabel(personality: string, t: TranslationDictionary): string {
-  switch (personality) {
-    case 'merchant':
-      return t.zaffyModeMerchant;
-    case 'complaints':
-    case 'serious':
-      return t.zaffyModeCare;
-    case 'payments':
-      return t.zaffyModePayments;
-    case 'professional':
-      return t.zaffyModeShopping;
-    default:
-      return t.zaffyModeChat;
-  }
-}
+import {
+  NAVIGABLE,
+  PERSONALITY_ICON,
+  personalityLabel,
+  proposalTitle,
+  type ChatBubble,
+} from './zaffyChatHelpers';
 
 function uid(): string {
   return `b-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 }
 
-function proposalTitle(p: ZaffyProposal, t: TranslationDictionary): string {
-  switch (p.action_type) {
-    case 'place_order': {
-      const pm = String((p.action_payload as { payment_method?: string }).payment_method ?? 'cod');
-      return pm === 'razorpay' ? t.zaffyActionPlaceOnline : t.zaffyActionPlaceCod;
-    }
-    case 'update_product_price':
-      return t.zaffyActionProductPrice;
-    case 'update_stock':
-      return t.zaffyActionStock;
-    case 'update_shop_availability':
-      return t.zaffyActionShopOpen;
-    case 'bulk_update_stock':
-      return t.zaffyActionStockBulk;
-    default:
-      return t.zaffyActionConfirm;
-  }
-}
-
-/**
- * A1 — what will actually be charged, printed on the confirmation card.
- *
- * The brief is explicit: "AI can prepare a basket, but must show the exact items
- * and prices before the customer confirms checkout." This renders the snapshot
- * the server froze into the proposal, so the card and the charge come from the
- * same data. It is a *summary*, not an authority: the ORDER total is whatever
- * `create_checkout_order` returns, and that is what the success bubble reports.
- *
- * Legacy proposals (created before A1) have no `items`, so the card shows nothing
- * extra rather than inventing a count.
- */
+/** Contract summary of frozen proposal items shown before Confirm. */
 function proposalBasketLines(p: ZaffyProposal): string[] {
   if (p.action_type !== 'place_order') return [];
   const payload = p.action_payload as { items?: Array<{ quantity?: number }> };
@@ -252,9 +184,13 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
              * held in a variable cannot be narrowed for TS — the alternative is
              * a switch with eight branches that drift from the map above.
              */
+            const mergedParams =
+              target.params || res.navigate_params
+                ? { ...(target.params ?? {}), ...(res.navigate_params ?? {}) }
+                : undefined;
             (navigation.navigate as (name: string, params?: object) => void)(
               target.screen,
-              res.navigate_params ?? undefined,
+              mergedParams,
             );
           }
         }
@@ -380,8 +316,13 @@ export const ZaffyChatScreen: React.FC<Props> = ({ navigation, route }) => {
       setHistory(res.conversations);
     } catch {
       setHistory([]);
+      pushBubble({
+        id: uid(),
+        kind: 'error',
+        text: tr.errorGeneric,
+      });
     }
-  }, []);
+  }, [pushBubble, tr.errorGeneric]);
 
   const openConversation = useCallback(
     async (id: string) => {
