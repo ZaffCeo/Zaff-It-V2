@@ -350,7 +350,7 @@ export const AccountComplianceScreen: React.FC = () => {
           />
           <StatTile
             mode={mode}
-            icon="sparkles-outline"
+            icon="ribbon-outline"
             value={proPlan !== null ? t.accProActive : t.accProJoin}
             label="Zaff-It Pro"
             onPress={() => navigation.navigate('Pro')}

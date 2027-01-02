@@ -941,7 +941,13 @@ export interface TranslationDictionary {
   searchPlaceholder7: string;
   searchPlaceholder8: string;
   homeMedicineNote: string;
+  homeMedicineSubtitle: string;
   homeLaundryTitle: string;
+  homeLaundrySubtitle: string;
+  homeLaundryNote: string;
+  homeMoveSubtitle: string;
+  homeMoveNote: string;
+  foodComboAdded: string;
   homeServiceTitle: string;
   homeServiceSubtitle: string;
   homeServiceNote: string;
@@ -2822,6 +2828,8 @@ export interface TranslationDictionary {
   explore3TabPharmacies: string;
   explore3TabShops: string;
   explore3NoPharmacy: string;
+  explore3SearchStoreCta: string;
+  explore3ZaffyBridgeCta: string;
 }
 
 /**

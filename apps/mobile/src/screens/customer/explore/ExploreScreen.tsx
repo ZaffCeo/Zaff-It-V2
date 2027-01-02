@@ -34,8 +34,10 @@ import {
   visibleBusinesses,
 } from '@/features/explore/exploreLogic';
 import {
+  buildExploreErrands,
   buildExploreVerticals,
   currentIstHour,
+  filterExploreErrands,
   filterExploreVerticals,
   resolveTownPulse,
   type ExploreLens,
@@ -53,6 +55,14 @@ import { exploreV3Styles as v3 } from '@/features/explore/exploreDiscoveryStyles
 
 type Nav = NativeStackNavigationProp<CustomerStackParamList>;
 type NearTab = 'karigars' | 'pharmacies' | 'shops';
+
+const ERRAND_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+  parcel: 'cube-outline',
+  print: 'print-outline',
+  parchi: 'document-text-outline',
+  rx: 'medkit-outline',
+  zaffy: 'chatbubble-ellipses-outline',
+};
 
 export const ExploreScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
@@ -83,6 +93,8 @@ export const ExploreScreen: React.FC = () => {
     [t, openKarigarTotal, lens, query],
   );
 
+  const errands = useMemo(() => filterExploreErrands(buildExploreErrands(t), query), [t, query]);
+
   const karigars = useMemo(
     () => sortByAvailability(matchesZoneAndQuery(seed.karigars, zone, query)).slice(0, 3),
     [seed.karigars, zone, query],
@@ -112,6 +124,11 @@ export const ExploreScreen: React.FC = () => {
     return zoneK + zoneP;
   }, [seed.karigars, seed.pharmacies, zone]);
 
+  const zoneSummaryText = translateTemplate(t.explore3ZoneSummary, language, {
+    zone: zoneDisplay,
+    n: String(openInZoneCount),
+  });
+
   const nearTabs = useMemo(() => {
     const tabs: Array<{ id: NearTab; label: string }> = [];
     if (lens === 'all' || lens === 'pros_repair') {
@@ -130,6 +147,23 @@ export const ExploreScreen: React.FC = () => {
   const trimmedQuery = query.trim();
 
   const openVertical = (route: ExploreVerticalRoute) => {
+    navigation.navigate(route as never);
+  };
+
+  const openErrand = (id: string, route: 'ZaffMove' | 'RequestIt' | 'ZaffMeds' | 'ZaffyChat') => {
+    if (route === 'RequestIt') {
+      navigation.navigate('RequestIt', {
+        initialRequest: id === 'print' ? t.explore2UtilPrint : trimmedQuery || undefined,
+      });
+      return;
+    }
+    if (route === 'ZaffyChat') {
+      navigation.navigate('ZaffyChat', {
+        initialQuery: trimmedQuery || undefined,
+        fromScreen: 'services',
+      });
+      return;
+    }
     navigation.navigate(route as never);
   };
 
@@ -169,12 +203,14 @@ export const ExploreScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* 1. Hero: zone switcher, banner, one search bar, intent lenses */}
+        {/* 1. Clean Editorial Hero: zone switcher, live town status, search, intent lenses */}
         <ExploreCommandHero
           t={t}
           zone={zone}
           zoneName={zoneDisplay}
           openCount={openInZoneCount}
+          pulseHeadline={pulse.headline}
+          zoneSummaryText={zoneSummaryText}
           query={query}
           lens={lens}
           onChangeQuery={setQuery}
@@ -191,33 +227,39 @@ export const ExploreScreen: React.FC = () => {
           }
         />
 
-        {/* 2. Honest Time-of-Day Makrana Pulse */}
-        <SectionReveal index={0}>
-          <View style={v3.pulseStrip} testID="explore-town-pulse">
-            <View style={v3.pulseIconBox}>
-              <Ionicons
-                name={pulse.window === 'night' ? 'moon-outline' : 'sunny-outline'}
-                size={18}
-                color={surface.greenChipText}
-              />
-            </View>
-            <View style={v3.pulseBody}>
-              <Text style={v3.pulseHeadline} numberOfLines={2}>
-                {pulse.headline}
-              </Text>
-              <Text style={v3.pulseSub} numberOfLines={1}>
-                {translateTemplate(t.explore3ZoneSummary, language, {
-                  zone: zoneDisplay,
-                  n: String(openInZoneCount),
-                })}
-              </Text>
-            </View>
-          </View>
-        </SectionReveal>
+        {/* 2. Quick Errands Rail (1-tap Parcels, Print/Xerox, Custom Parchi, Rx, Ask Zaffy) */}
+        {(lens === 'all' || trimmedQuery.length > 0) && errands.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={v3.errandRow}
+            testID="explore-errands-rail"
+          >
+            {errands.map((item) => (
+              <PressableScale
+                key={item.id}
+                testID={`explore-errand-${item.id}`}
+                onPress={() => openErrand(item.id, item.route)}
+                containerStyle={v3.errandChip}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.title}. ${item.subtitle}`}
+              >
+                <Ionicons
+                  name={ERRAND_ICONS[item.id] ?? 'flash-outline'}
+                  size={15}
+                  color={BRAND_COLORS.goldenYellowPressed}
+                />
+                <Text style={v3.errandChipText} numberOfLines={1}>
+                  {item.title}
+                </Text>
+              </PressableScale>
+            ))}
+          </ScrollView>
+        ) : null}
 
         {/* 3. Illustrated Multi-Vertical Bento Showcase */}
         {verticals.length > 0 ? (
-          <SectionReveal index={1} style={v3.sectionWrap}>
+          <SectionReveal index={0} style={v3.sectionWrap}>
             <SectionHead
               title={t.explore2Ecosystem}
               icon="compass-outline"
@@ -229,9 +271,53 @@ export const ExploreScreen: React.FC = () => {
           </SectionReveal>
         ) : null}
 
-        {/* 4. One Near-you list: karigars, pharmacies and shops */}
+        {/* 4. Smart Search Bridge (Store Catalogue + Ask Zaffy) when typing a query */}
+        {trimmedQuery.length > 0 ? (
+          <View style={v3.sectionWrap} testID="explore-search-bridge">
+            <View style={v3.bridgeCard}>
+              <Text style={v3.bridgeTitle} numberOfLines={1}>
+                {trimmedQuery}
+              </Text>
+              <View style={v3.bridgeBtnRow}>
+                <PressableScale
+                  onPress={() =>
+                    navigation.navigate('UniversalSearch', { initialQuery: trimmedQuery })
+                  }
+                  containerStyle={v3.bridgeSecondaryBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.explore3SearchStoreCta}
+                >
+                  <Ionicons name="search-outline" size={15} color={surface.textPrimary} />
+                  <Text style={v3.errandChipText}>{t.explore3SearchStoreCta}</Text>
+                </PressableScale>
+
+                <PressableScale
+                  onPress={() =>
+                    navigation.navigate('ZaffyChat', {
+                      initialQuery: trimmedQuery,
+                      fromScreen: 'services',
+                    })
+                  }
+                  containerStyle={v3.bridgePrimaryBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel={translateTemplate(t.explore3ZaffyBridgeCta, language, {
+                    query: trimmedQuery,
+                  })}
+                >
+                  <Text style={v3.escapeCtaText} numberOfLines={1}>
+                    {translateTemplate(t.explore3ZaffyBridgeCta, language, {
+                      query: trimmedQuery,
+                    })}
+                  </Text>
+                </PressableScale>
+              </View>
+            </View>
+          </View>
+        ) : null}
+
+        {/* 5. One Near-you list: karigars, pharmacies and shops */}
         {activeTab ? (
-          <SectionReveal index={2} style={v3.sectionWrap}>
+          <SectionReveal index={1} style={v3.sectionWrap}>
             <SectionHead
               title={t.explore2NearYou}
               icon="location-outline"
@@ -422,9 +508,9 @@ export const ExploreScreen: React.FC = () => {
           </SectionReveal>
         ) : null}
 
-        {/* 5. Viral Growth Loop (1-Tap Share + Invite + Zaff Pro Club) */}
+        {/* 6. Viral Growth Loop (1-Tap Share + Invite + Zaff Pro Club) */}
         {lens === 'all' && trimmedQuery.length === 0 ? (
-          <SectionReveal index={3}>
+          <SectionReveal index={2}>
             <ExploreViralStrip
               t={t}
               onOpenInvite={() => navigation.navigate('Invite')}
@@ -435,8 +521,8 @@ export const ExploreScreen: React.FC = () => {
 
         <SampleDataNote t={t} what={t.explore2SampleWhatExplore} />
 
-        {/* 6. One request CTA */}
-        <SectionReveal index={4} style={v3.sectionWrap}>
+        {/* 7. One request CTA */}
+        <SectionReveal index={3} style={v3.sectionWrap}>
           <PressableScale
             testID="explore-request-escape"
             onPress={() =>

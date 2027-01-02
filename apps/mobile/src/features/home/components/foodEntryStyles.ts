@@ -179,4 +179,10 @@ export const styles = StyleSheet.create({
     fontWeight: '800',
     color: WARM.ink,
   },
+  comboAdded: {
+    backgroundColor: WARM.mintBg,
+  },
+  comboAddedText: {
+    color: WARM.mintInk,
+  },
 });

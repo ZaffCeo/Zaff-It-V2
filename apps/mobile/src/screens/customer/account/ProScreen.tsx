@@ -501,7 +501,7 @@ export const ProScreen: React.FC = () => {
             },
           ]}
         >
-          <Ionicons name="sparkles" size={18} color={BRAND_COLORS.goldenYellow} />
+          <Ionicons name="ribbon-outline" size={18} color={BRAND_COLORS.goldenYellow} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.vipLinkTitle, { color: surface.textPrimary }]}>{t.vipTitle}</Text>
             <Text style={[styles.bodyText, { color: surface.textMuted, marginTop: 0 }]}>

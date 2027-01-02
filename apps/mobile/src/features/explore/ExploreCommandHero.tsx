@@ -1,9 +1,10 @@
 /**
- * ExploreCommandHero — Aurora Gold & Frosted Glass header for Explore v3.
+ * ExploreCommandHero — Clean editorial glass header for Explore v4.
  *
- * Keeps row 1 clean (Logo + interactive Zone Drawer + Coin Wallet + Account),
- * pairs the town artwork with a live pulsing status badge, offers omnidirectional
- * search + Zaffy AI + Parchi scan, and filters all content via intent lens pills.
+ * Designed for instant scan-clarity: Row 1 holds Brand + Zone drawer + Wallet +
+ * Account; Row 2 merges Live status + Town Pulse + headline without a 210dp
+ * billboard pushing verticals below the fold; Row 3 hosts Search + Zaffy + Scan;
+ * Row 4 filters verticals with clean intent pills.
  */
 
 import React, { useState } from 'react';
@@ -20,11 +21,10 @@ import type { ExploreCopy } from './exploreSeed';
 import type { ExploreZone } from './exploreTypes';
 import { exploreV3Styles as s } from './exploreDiscoveryStyles';
 
-const EXPLORE_BANNER = require('../../../assets/explore/explore-banner.webp');
 const ZAFF_COIN_IMG = require('../../../assets/zaffcoin-v2.webp');
 
 const LENS_ICONS: Record<ExploreLens, keyof typeof Ionicons.glyphMap> = {
-  all: 'sparkles-outline',
+  all: 'compass-outline',
   rides_parcel: 'car-sport-outline',
   pros_repair: 'construct-outline',
   food_care: 'fast-food-outline',
@@ -36,6 +36,8 @@ export interface ExploreCommandHeroProps {
   zone: ExploreZone;
   zoneName: string;
   openCount: number;
+  pulseHeadline: string;
+  zoneSummaryText: string;
   query: string;
   lens: ExploreLens;
   onChangeQuery: (value: string) => void;
@@ -52,6 +54,8 @@ export const ExploreCommandHero: React.FC<ExploreCommandHeroProps> = ({
   zone,
   zoneName,
   openCount,
+  pulseHeadline,
+  zoneSummaryText,
   query,
   lens,
   onChangeQuery,
@@ -131,31 +135,25 @@ export const ExploreCommandHero: React.FC<ExploreCommandHeroProps> = ({
         </View>
       ) : null}
 
-      {/* Row 2: Town Illustration Canvas + Live Pill + Frosted Glass Title Card */}
-      <View>
-        <View style={s.bannerFrame}>
-          <Image
-            source={EXPLORE_BANNER}
-            style={s.bannerImg}
-            resizeMode="cover"
-            accessibilityIgnoresInvertColors
-          />
-          <View style={s.liveBadgeWrap}>
+      {/* Row 2: Clean Editorial Title + Live Town Status Pill */}
+      <View style={s.editorialHead} accessibilityRole="header">
+        <View style={s.liveInlineRow}>
+          <View style={s.liveInlinePill}>
             <PulsingDot color={SURFACE_CREAM.greenChipText} />
-            <Text style={s.liveBadgeText}>
+            <Text style={s.liveBadgeText} numberOfLines={1}>
               {t.explore3LiveBadge} · {t.explore3PulseOpenPill.replace('{n}', String(openCount))}
             </Text>
           </View>
-        </View>
-
-        <View style={s.heroTitleCard} accessibilityRole="header">
-          <Text style={s.heroTitle} numberOfLines={2}>
-            {t.explore2Title}
-          </Text>
-          <Text style={s.heroSubtitle} numberOfLines={2}>
-            {t.explore2Sub}
+          <Text style={s.pulseInlineSub} numberOfLines={1}>
+            {zoneSummaryText}
           </Text>
         </View>
+        <Text style={s.heroTitle} numberOfLines={1}>
+          {t.explore2Title}
+        </Text>
+        <Text style={s.heroSubtitle} numberOfLines={1}>
+          {pulseHeadline}
+        </Text>
       </View>
 
       {/* Row 3: Universal Search + Zaffy AI + Parchi Scan */}
@@ -221,7 +219,7 @@ export const ExploreCommandHero: React.FC<ExploreCommandHeroProps> = ({
               accessibilityLabel={item.label}
             >
               <Ionicons
-                name={icon === 'sparkles-outline' ? 'compass-outline' : icon}
+                name={icon}
                 size={15}
                 color={active ? SURFACE_CREAM.surface1 : SURFACE_CREAM.textSecondary}
               />
