@@ -422,7 +422,7 @@ const HEX_BUDGET = {
    * gold in `core/cart/pill/pillTheme.ts`, so those three espresso/cold-gold
    * shades were deleted rather than left as a second palette to choose from.
    */
-  'core/navigation/docks/dockTheme.ts': 3,
+  'core/navigation/docks/dockTheme.ts': 2,
   'components/zaff/ZaffHubTheme.ts': 34,
   'components/zaff/PartnerOnboardingTheme.ts': 17,
   'core/navigation/docks/StaffDock.tsx': 2,

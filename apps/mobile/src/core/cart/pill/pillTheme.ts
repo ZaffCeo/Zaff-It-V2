@@ -25,9 +25,9 @@
  * carries a hex budget of exactly three, so a second palette cannot grow beside
  * this one.
  */
-import { ACTIVE_BRAND } from '@zaff-it/shared/tokens';
+import { ACTIVE_BRAND, SEMANTIC_RAMPS } from '@zaff-it/shared/tokens';
 import { SADDLE_HEIGHT } from '@/core/navigation/docks/saddleGeometry';
-import { BADGE_RED, FREE_GREEN, INK_ON_DARK, PEARL_RING } from '@/core/navigation/docks/dockTheme';
+import { FREE_GREEN, INK_ON_DARK, PEARL_RING } from '@/core/navigation/docks/dockTheme';
 
 /* ─────────────────────────────── palette ─────────────────────────────── */
 
@@ -61,8 +61,8 @@ export const PILL_STATUS_INK = {
   syncing: PILL_TEXT_MUTED,
   /** No connection: the total is cached, not confirmed. */
   offline: PILL_ACCENT,
-  /** Something in the basket cannot be bought as it stands. */
-  blocked: BADGE_RED,
+  /** Something in the basket cannot be bought as it stands (>=4.5:1 on dark). */
+  blocked: SEMANTIC_RAMPS.danger.textOnDark,
 } as const;
 
 /** The rim, left → right, taken from the dock so the two rims are one metal. */
@@ -78,8 +78,8 @@ export const PILL_STATUS_INK = {
  */
 export const PILL_HEIGHT = SADDLE_HEIGHT;
 
-/** Side padding. Enough that nothing sits on the cap's curve. */
-export const PILL_PAD_X = 14;
+/** Side padding. Keeps content off the cap curve while giving 385dp status copy room. */
+export const PILL_PAD_X = 12;
 
 /**
  * Thumbnail diameter.
@@ -129,14 +129,9 @@ export const PILL_TYPE = {
   /** "3 Items" — the count is the primary fact on the left. */
   count: { fontSize: 13.5, fontWeight: '800' as const, letterSpacing: 0.1 },
   /**
-   * "Prices checked" / "Checking…" / "Saved offline".
-   *
-   * 9.5, not 10: the status line is the widest unconstrained string on the pill
-   * (the count and the total both have known widths) and the difference between
-   * fitting and "Checking pric…" at 390dp is under half a point per glyph. The
-   * copy is also kept short for the same reason — see `pillCopy`.
+   * "Prices checked" / "Checking…" / "Saved offline" / "Add ₹71 for minimum order".
    */
-  status: { fontSize: 11, fontWeight: '600' as const, letterSpacing: 0 },
+  status: { fontSize: 11, fontWeight: '600' as const, letterSpacing: -0.1 },
   /** The money on the right. 14.5, not 16: the total is the widest thing on the
    *  pill and every half-point here is taken straight out of the item count. */
   total: { fontSize: 14.5, fontWeight: '800' as const, letterSpacing: -0.2 },

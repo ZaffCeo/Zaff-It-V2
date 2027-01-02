@@ -2129,8 +2129,10 @@ export const en: TranslationDictionary = {
   pdSaveWishlistA11y: 'Save to wishlist',
   pdRemoveWishlistA11y: 'Remove from wishlist',
 
+  cartItemEtaChip: '{n} Item • 25 min',
   cartItemsEtaChip: '{n} Items • 25 min',
   /** Count without the ETA, for headers too narrow to hold both. */
+  cartItemChip: '{n} Item',
   cartItemsChip: '{n} Items',
   cartFreeUnlockedSave: 'Free delivery unlocked! You saved {amount}',
   cartIfUnavailable: 'If unavailable:',

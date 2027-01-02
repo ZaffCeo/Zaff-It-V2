@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
        fact on decoration (see PILL_COUNT_MIN_WIDTH for the measurement). */
     flexShrink: 1,
     minWidth: PILL_COUNT_MIN_WIDTH,
-    marginLeft: 9,
+    marginLeft: 7,
     justifyContent: 'center',
   },
   count: {

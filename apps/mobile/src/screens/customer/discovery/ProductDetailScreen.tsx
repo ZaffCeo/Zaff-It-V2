@@ -110,7 +110,7 @@ const CATEGORY_ICONS: ReadonlyArray<[RegExp, React.ComponentProps<typeof Ionicon
   [/snack|namkeen|biscuit|sweet|chocolate/i, 'ice-cream-outline'],
   [/beverage|drink|tea|coffee|juice/i, 'beer-outline'],
   [/personal|beauty|care|hygiene|soap/i, 'rose-outline'],
-  [/clean|household|home|detergent/i, 'sparkles-outline'],
+  [/clean|household|home|detergent/i, 'home-outline'],
   [/medicine|health|pharma/i, 'medkit-outline'],
 ];
 

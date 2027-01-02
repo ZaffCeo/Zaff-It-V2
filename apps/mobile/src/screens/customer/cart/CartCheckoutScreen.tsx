@@ -4,7 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { CustomerStackParamList } from '@/navigation/types';
+import type { CustomerStackParamList, CustomerTabParamList } from '@/navigation/types';
 import { SPACING, SURFACE_CREAM } from '@zaff-it/shared/tokens';
 
 import { TabHeader } from '@/components/customer/TabHeader';
@@ -19,7 +19,7 @@ import { PromoCodeCard } from './PromoCodeCard';
 import { checkoutBarCopy } from '@/core/cart/copy/checkoutBarCopy';
 import { PaymentSelector, type PaymentMethod, type CodAvailability } from './PaymentSelector';
 import { SubstitutionConsentCard } from './SubstitutionConsentCard';
-import type { SubstitutionConsent } from '@/features/checkout/quote';
+import type { CheckoutPriceChange, SubstitutionConsent } from '@/features/checkout/quote';
 import { PaymentMethodsPage } from './PaymentMethodsPage';
 import { usePaymentSheetChoice } from './usePaymentSheetChoice';
 import { codAvailabilityFor } from '@/features/checkout/codAvailability';
@@ -47,12 +47,10 @@ import { OrderPlacedCelebration } from '@/components/Celebration';
 import { useAutoHideBar } from '@/core/navigation/useAutoHideBar';
 import { ScreenShell } from '@/shared/ui';
 import { FreeDeliveryMeter } from '@/features/cart/components/FreeDeliveryMeter';
-import type { CustomerTabParamList } from '@/navigation/types';
 import { FLAGS } from '@/core/flags/flagNames';
 import { useFeatureFlags } from '@/shared/hooks/useFeatureFlags';
 import { generateUuidV4 } from '@/shared/utils/idempotencyKey';
 import { humanizeError } from '@/core/errors/userFacingErrors';
-import type { CheckoutPriceChange } from '@/features/checkout/quote';
 import { PriceChangeNotice } from './PriceChangeNotice';
 import { placeOrderFlow } from './placeOrderFlow';
 import { CheckoutFooter } from './CheckoutFooter';
@@ -71,7 +69,6 @@ export const CartCheckoutScreen: React.FC = () => {
   const language = useAppStore((s) => s.language);
   /** Bottom bar hides on forward scroll, returns on back-scroll. */
   const onScrollChrome = useAutoHideBar();
-  const [sendSimilar, setSendSimilar] = useState(true);
   const listBottomPadding = SPACING.xl;
   const userId = useAppStore((s) => s.userId);
   const zone = useAppStore((s) => s.zone);
@@ -558,13 +555,15 @@ export const CartCheckoutScreen: React.FC = () => {
   );
   const hasSelectedAddress = selectedAddressId !== null && selectedAddressLabel.trim().length > 0;
   const isGuest = userId === null;
-
   const { ctaLabel, subLabel: ctaSubLabel } = checkoutBarCopy({
     isGuest,
     method: effectivePaymentMethod,
     t,
   });
-
+  const etaChip = itemCount === 1 ? t.cartItemEtaChip : t.cartItemsEtaChip;
+  const countChip = itemCount === 1 ? t.cartItemChip : t.cartItemsChip;
+  const etaChipLabel = translateTemplate(etaChip, language, { n: String(itemCount) });
+  const itemsChipLabel = translateTemplate(countChip, language, { n: String(itemCount) });
   return (
     <ScreenShell>
       {cartItems.length === 0 ? (
@@ -582,8 +581,8 @@ export const CartCheckoutScreen: React.FC = () => {
         <>
           <CartHeader
             title={t.cartTitle}
-            etaChipLabel={translateTemplate(t.cartItemsEtaChip, language, { n: String(itemCount) })}
-            itemsChipLabel={translateTemplate(t.cartItemsChip, language, { n: String(itemCount) })}
+            etaChipLabel={etaChipLabel}
+            itemsChipLabel={itemsChipLabel}
             backLabel={t.cartBackA11y}
             onBack={() =>
               navigation.canGoBack() ? navigation.goBack() : navigation.navigate('HomeTab')
@@ -658,8 +657,8 @@ export const CartCheckoutScreen: React.FC = () => {
                     items={cartItems}
                     priceDrift={priceDrift}
                     onUpdateQty={updateItemQuantity}
-                    sendSimilar={sendSimilar}
-                    onToggleSendSimilar={setSendSimilar}
+                    sendSimilar={substitutionConsent === 'allow'}
+                    onToggleSendSimilar={(allow) => setSubstitutionConsent(allow ? 'allow' : 'ask')}
                     showSubstitutionToggle={flags.isEnabled(FLAGS.substitutions)}
                     formatPaise={formatPaise}
                     t={t}

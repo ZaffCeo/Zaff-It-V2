@@ -2331,7 +2331,9 @@ export interface TranslationDictionary {
   pdRemoveWishlistA11y: string;
 
   /* ── Basket & Smart Checkout (v2.0 Screen 4) ── */
+  cartItemEtaChip: string;
   cartItemsEtaChip: string;
+  cartItemChip: string;
   cartItemsChip: string;
   cartFreeUnlockedSave: string;
   cartIfUnavailable: string;

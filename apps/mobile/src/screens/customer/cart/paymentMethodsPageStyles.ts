@@ -72,7 +72,7 @@ export const paymentPageStyles = StyleSheet.create({
     letterSpacing: 1.2,
     color: BRAND_COLORS.goldPressedText,
   },
-  scroll: { paddingHorizontal: SPACING.screenPadding, paddingTop: SPACING.md, paddingBottom: 18 },
+  scroll: { paddingHorizontal: SPACING.screenPadding, paddingTop: SPACING.md, paddingBottom: 28 },
 
   hero: {
     width: '100%',
@@ -228,8 +228,9 @@ export const paymentPageStyles = StyleSheet.create({
     marginTop: 1,
   },
   upiHeadText: { flex: 1, minWidth: 0 },
+  upiTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   blockTitle: { fontSize: 15, lineHeight: 20, fontWeight: '800', color: INK },
-  blockMeta: { fontSize: 12, lineHeight: 16, color: INK_MUTED, marginTop: 1 },
+  blockMeta: { fontSize: 12, lineHeight: 16, color: INK_MUTED, marginTop: 2 },
   popularBadge: {
     backgroundColor: WARM.mintBg,
     borderRadius: RADII.full,
