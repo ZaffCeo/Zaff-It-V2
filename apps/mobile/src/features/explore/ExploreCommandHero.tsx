@@ -19,7 +19,7 @@ import { BrandMark, ZoneStrip } from './ExploreKit';
 import { exploreLenses, type ExploreLens } from './exploreDiscovery';
 import type { ExploreCopy } from './exploreSeed';
 import type { ExploreZone } from './exploreTypes';
-import { exploreV3Styles as s } from './exploreDiscoveryStyles';
+import { exploreV3Styles as s, WEB_INPUT_RESET } from './exploreDiscoveryStyles';
 
 const ZAFF_COIN_IMG = require('../../../assets/zaffcoin-v2.webp');
 
@@ -35,7 +35,6 @@ export interface ExploreCommandHeroProps {
   t: ExploreCopy;
   zone: ExploreZone;
   zoneName: string;
-  openCount: number;
   pulseHeadline: string;
   zoneSummaryText: string;
   query: string;
@@ -53,7 +52,6 @@ export const ExploreCommandHero: React.FC<ExploreCommandHeroProps> = ({
   t,
   zone,
   zoneName,
-  openCount,
   pulseHeadline,
   zoneSummaryText,
   query,
@@ -67,6 +65,7 @@ export const ExploreCommandHero: React.FC<ExploreCommandHeroProps> = ({
   onOpenZaffy,
 }) => {
   const [zoneDrawerOpen, setZoneDrawerOpen] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const lenses = exploreLenses(t);
 
   return (
@@ -141,7 +140,7 @@ export const ExploreCommandHero: React.FC<ExploreCommandHeroProps> = ({
           <View style={s.liveInlinePill}>
             <PulsingDot color={SURFACE_CREAM.greenChipText} />
             <Text style={s.liveBadgeText} numberOfLines={1}>
-              {t.explore3LiveBadge} · {t.explore3PulseOpenPill.replace('{n}', String(openCount))}
+              {t.explore3LiveBadge}
             </Text>
           </View>
           <Text style={s.pulseInlineSub} numberOfLines={1}>
@@ -151,21 +150,23 @@ export const ExploreCommandHero: React.FC<ExploreCommandHeroProps> = ({
         <Text style={s.heroTitle} numberOfLines={1}>
           {t.explore2Title}
         </Text>
-        <Text style={s.heroSubtitle} numberOfLines={1}>
+        <Text style={s.heroSubtitle} numberOfLines={2}>
           {pulseHeadline}
         </Text>
       </View>
 
       {/* Row 3: Universal Search + Zaffy AI + Parchi Scan */}
-      <View style={s.searchRow}>
+      <View style={[s.searchRow, searchFocused && s.searchRowFocused]}>
         <Ionicons name="search" size={18} color={SURFACE_CREAM.textMuted} />
         <TextInput
           testID="explore-search-input"
           value={query}
           onChangeText={onChangeQuery}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
           placeholder={t.explore2SearchHint}
           placeholderTextColor={SURFACE_CREAM.textMuted}
-          style={s.searchInput}
+          style={[s.searchInput, WEB_INPUT_RESET]}
           returnKeyType="search"
           accessibilityLabel={t.explore2SearchHint}
         />

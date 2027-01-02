@@ -70,7 +70,7 @@ function renderWideCard(
           </Text>
           <Ionicons name="arrow-forward-circle" size={18} color={SURFACE_CREAM.textPrimary} />
         </View>
-        <Text style={s.bentoSub} numberOfLines={1}>
+        <Text style={s.bentoSub} numberOfLines={2}>
           {card.subtitle}
         </Text>
       </View>
@@ -135,7 +135,7 @@ export const ExploreBentoGrid: React.FC<ExploreBentoGridProps> = ({ cards, onSel
                     </Text>
                     <Ionicons name="chevron-forward" size={14} color={SURFACE_CREAM.textMuted} />
                   </View>
-                  <Text style={s.bentoSub} numberOfLines={1}>
+                  <Text style={s.bentoSub} numberOfLines={2}>
                     {card.subtitle}
                   </Text>
                 </View>
