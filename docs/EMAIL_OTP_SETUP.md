@@ -42,7 +42,7 @@ Read from the Management API, not inferred:
 | `smtp_host` | **`null`** | No custom SMTP. Built-in mailer only, and it delivers **only to members of the Supabase org**. |
 | `rate_limit_email_sent` | **`2`** per hour | Two emails an hour, project-wide. |
 | `mailer_otp_exp` | **`3600`** | Codes and links expire in **1 hour**. |
-| `mailer_otp_length` | **`8`** | The token is 8 digits — matches `EMAIL_OTP_LENGTH = 8`. |
+| `mailer_otp_length` | **`6`** (set this in the dashboard) | The code is 6 digits — matches `EMAIL_OTP_LENGTH = 6`. |
 | `mailer_templates_magic_link_content` | `<a href="{{ .ConfirmationURL }}">Sign in</a>` | **No `{{ .Token }}`. The email contains a link and no code.** |
 | `mailer_templates_custom_contents.MAGIC_LINK` | `false` | Template is the factory default, not edited. |
 | `sms_provider` | `twilio` (no credentials) | Superseded by the Send SMS hook below. |
@@ -65,8 +65,8 @@ The two audiences therefore fail differently, and both look like the same bug:
 
 ### (c) Template code bhejta hi nahi — link bhejta hai
 
-Isse "OTP nahi aata, link aata hai" ka seedha jawab milta hai. Screen 8-digit
-code ke liye 8 boxes banata hai (`EMAIL_OTP_LENGTH = 8`), par bhejne wali call
+Isse "OTP nahi aata, link aata hai" ka seedha jawab milta hai. Screen 6-digit
+code ke liye 6 boxes banata hai (`EMAIL_OTP_LENGTH = 6`), par bhejne wali call
 ye hai:
 
 ```ts
@@ -102,7 +102,7 @@ hatao aur code daalo:
 ```
 
 App ka code side already taiyaar hai — `verifyOtp({ type: 'email', token })`
-aur 8 boxes. Template badalne ke baad **turant** kaam karega, app deploy kiye
+aur 6 boxes. Supabase me Authentication → Email → **Email OTP Length** = `6` set karo. Template badalne ke baad **turant** kaam karega, app deploy kiye
 bina.
 
 **Raasta B — link (app me code chahiye)**
@@ -110,7 +110,7 @@ bina.
 `emailRedirectTo` bhejo, `detectSessionInUrl` ko link handle karne do, aur link
 ka destination ek aise page par le jao jo session establish karke app me
 wapas bheje. Ye zyada kaam hai aur mobile par deep-link plumbing maangta hai.
-App ke current design (8 boxes, `type: 'email'`) ke saath **Raasta A hi sahi
+App ke current design (6 boxes, `type: 'email'`) ke saath **Raasta A hi sahi
 hai**.
 
 > **Ek gotcha:** "Email OTP" Supabase me alag se on/off nahi hota. Email

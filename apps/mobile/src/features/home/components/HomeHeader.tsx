@@ -21,6 +21,7 @@ import SearchBar from '@/components/SearchBar';
 import type { SearchItem } from '@/components/SearchBar';
 import { ErrorRetryBanner, LoadingSkeleton } from '@/components/StateViews';
 import { WelcomeOffersSlider } from '@/components/WelcomeOffersSlider';
+import type { WelcomeOfferSlide } from '@/components/welcomeOffersConfig';
 import { PeekingBannerCarousel } from './banner/PeekingBannerCarousel';
 import { SectionHead } from './SectionHead';
 import { ZaffyPromptRail } from './ZaffyPromptRail';
@@ -74,10 +75,11 @@ type Props = {
   ) => React.ReactElement;
   totals: { subtotalPaise: number };
   showWelcomeOffers: boolean;
+  /** Live welcome offers to show (filtered to the campaign's live codes). */
+  welcomeOffers?: readonly WelcomeOfferSlide[];
   loading: boolean;
   errorMsg: string | null;
   loadCatalogue: () => void;
-  selectedCategory: string;
   selectedWelcomeCode: string | null;
   /** Recently viewed — persisted view history, resolved against the live catalogue. */
   recentlyViewedProducts: CatalogueProduct[];
@@ -157,9 +159,9 @@ export function HomeHeader({
   renderThemedRow,
   totals,
   showWelcomeOffers,
+  welcomeOffers,
   loading,
   errorMsg,
-  selectedCategory,
   selectedWelcomeCode,
   recentlyViewedProducts,
   under99Products,
@@ -289,12 +291,7 @@ export function HomeHeader({
       <ShopByCategorySection
         t={t}
         surface={surface}
-        selectedCategoryId={selectedCategory}
         onExploreAll={() => navigation.navigate('ShopByCategory', { tier: homeTier })}
-        onSelectCategory={(categoryId) => {
-          setSearchQuery('');
-          setSelectedCategory(categoryId);
-        }}
         onSearchFor={(query) => navigation.navigate('UniversalSearch', { initialQuery: query })}
       />
 
@@ -361,6 +358,7 @@ export function HomeHeader({
           <WelcomeOffersSlider
             selectedCode={selectedWelcomeCode}
             onSelect={(_id, code) => handleWelcomeSelect(code)}
+            offers={welcomeOffers}
             subtotalPaise={totals.subtotalPaise}
           />
         </View>
@@ -451,7 +449,7 @@ export function HomeHeader({
         has at least one card — an empty rail is worse than no rail.
       */}
       {recommendedProducts.length > 0
-        ? renderThemedRow(t.homeForYouTitle, 'sparkles-outline', recommendedProducts, undefined, {
+        ? renderThemedRow(t.homeForYouTitle, 'star-outline', recommendedProducts, undefined, {
             subtitle: t.homeForYouSubtitle,
           })
         : null}
@@ -662,7 +660,7 @@ export function HomeHeader({
           mode="light"
           icon="medkit-outline"
           title={t.homeMedicineTitle}
-          subtitle="₹69 din · ₹99 raat (10PM–6AM)"
+          subtitle={t.homeMedicineSubtitle}
           note={t.homeMedicineNote}
           status="live"
           onPress={() => navigation.navigate('Medicine')}
@@ -671,10 +669,19 @@ export function HomeHeader({
           mode="light"
           icon="shirt-outline"
           title={t.homeLaundryTitle}
-          subtitle="₹40 jodi · ₹20 single · ₹10 press"
-          note="Wash + Press included · free pickup"
+          subtitle={t.homeLaundrySubtitle}
+          note={t.homeLaundryNote}
           status="live"
           onPress={() => navigation.navigate('Laundry')}
+        />
+        <ComingSoonCard
+          mode="light"
+          icon="car-sport-outline"
+          title={t.explore2MoveTitle}
+          subtitle={t.homeMoveSubtitle}
+          note={t.homeMoveNote}
+          status="live"
+          onPress={() => navigation.navigate('ZaffMove')}
         />
         <ComingSoonCard
           mode="light"

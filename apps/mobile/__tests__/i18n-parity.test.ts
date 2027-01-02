@@ -429,6 +429,15 @@ const LATN_MAY_STAY_ENGLISH = new Set<string>([
   /* Food meal sections: "nashta" is breakfast, so the 4pm window is "snacks" in
    * Hinglish too — the Devanagari column carries स्नैक्स. */
   'foodMealSnack',
+  /* Zaff Food kitchen kinds: "Restaurant", "Cloud Kitchen", "Home Kitchen" and
+   * "Kitchen" are the words Hinglish says, and "{min} min" is the unit suffix
+   * printed on every ETA. The Devanagari columns carry रेस्टोरेंट / किचन. */
+  'foodKitchenTypeRestaurant',
+  'foodKitchenTypeCloud',
+  'foodKitchenTypeHome',
+  'foodKitchenTypeGeneric',
+  'foodKitchenPrepMin',
+  'foodPartnerPill',
 ]);
 
 test('hi-Latn does not quietly fall back to English copy', async () => {

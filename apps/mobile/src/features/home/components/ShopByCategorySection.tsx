@@ -5,12 +5,12 @@
  * ```text
  *  Shop By Category                              Explore All →
  *
- *  ⚡ ZAFF KWICK                                  25–30 MIN
+ *  ZAFF KWICK                                  25–30 MIN
  *  ┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐
  *  │ Fruits │ │ Dairy  │ │Grocery │ │Snacks  │
  *  └────────┘ └────────┘ └────────┘ └────────┘
  *
- *  📅 ZAFF SAME DAY                                  MAX 2 HR
+ *  ZAFF SAME DAY                                  MAX 2 HR
  *  ┌────────┐ ┌────────┐ ┌────────┐ ┌────────┐
  *  │Furniture│ │Electronics│ │Gifts│ │Festive│
  *  └────────┘ └────────┘ └────────┘ └────────┘
@@ -54,13 +54,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Text } from '@/components/LocalizedText';
 import type { TranslationDictionary } from '@/i18n';
 import { RADII, SPACING, TOUCH_TARGETS } from '@zaff-it/shared/tokens';
+import { WARM } from '@zaff-it/shared/warm';
 import { CategoryGrid, TIER_ACCENTS } from '@/features/catalogue/components/CategoryGrid';
+import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
 import {
   KWICK_CATEGORIES,
   SAME_DAY_CATEGORIES,
   type CategoryTile,
 } from '@/features/catalogue/categoryTiles';
-import { NOT_LIVE_TILE_IDS } from '@/features/catalogue/categoryMeta';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { CustomerStackParamList } from '@/navigation/types';
@@ -71,21 +72,6 @@ export interface ShopByCategorySectionProps {
   t: TranslationDictionary;
   /** Text colour from the page's surface — the section does not own a palette. */
   surface: { textPrimary: string; textMuted: string };
-  /**
-   * What the feed is filtered by right now.
-   *
-   * Needed, not decorative: tapping the tile you are already inside *clears* the
-   * filter. Dropping that would leave a customer stuck in a category with no way
-   * back except the search box.
-   */
-  selectedCategoryId: string;
-  /** Filters this feed in place; `'All'` clears it. */
-  /**
-   * @deprecated Tiles open their own page now; the feed is no longer filtered by
-   * a tile tap. Kept in the interface so the caller keeps compiling — remove both
-   * when the home screen is next touched.
-   */
-  onSelectCategory: (categoryId: string) => void;
   /** Opens the full category screen, carrying the current tier. */
   onExploreAll: () => void;
   /** Search, for tiles whose shelf is not live yet. */
@@ -99,8 +85,6 @@ export interface ShopByCategorySectionProps {
  * next to it is a brand word, and the difference between 25 minutes and 2 hours is
  * the only reason there are two sections.
  */
-import { WARM } from '@zaff-it/shared/warm';
-
 const TierHeading: React.FC<{
   title: string;
   badge: string;
@@ -119,6 +103,29 @@ const TierHeading: React.FC<{
   </View>
 );
 
+/**
+ * One muted sentence under a tier's grid: how many of its shelves open soon, and
+ * what a tap on one does.
+ *
+ * This replaces ten gold "Soon" pills. The pills were honest but they made the
+ * home screen — where six of the eight Kwick tiles carried one — read as a shop
+ * that has not opened yet. A sentence is read once and understood; a pill repeated
+ * ten times is read as noise and then as a fault.
+ */
+const TierNote: React.FC<{ count: number; note: string; colour: string }> = ({
+  count,
+  note,
+  colour,
+}) =>
+  count === 0 ? null : (
+    <Text style={[local.soonNote, { color: colour }]}>
+      {count} {note}
+    </Text>
+  );
+
+const notLive = (tiles: readonly { id: string }[]): number =>
+  tiles.filter((tile) => NOT_LIVE_TILE_IDS.has(tile.id)).length;
+
 export function ShopByCategorySection({
   t,
   surface,
@@ -134,14 +141,6 @@ export function ShopByCategorySection({
     const category = tile.catalogueCategories[0] ?? tile.id;
     navigation.navigate('CategoryDeepDive', { category });
   };
-
-  /* Home lists only the shelves a customer can buy from today. A tile with no
-   * catalogue yet (pharmacy, beauty, the whole Same-Day tier) wears a "Soon" pill
-   * on the full Shop By Category screen, but on the fastest screen it reads as an
-   * unfinished shop. The full screen still lists every shelf, so discovery is kept
-   * and the promise stays honest. */
-  const kwickLive = KWICK_CATEGORIES.filter((tile) => !NOT_LIVE_TILE_IDS.has(tile.id));
-  const sameDayLive = SAME_DAY_CATEGORIES.filter((tile) => !NOT_LIVE_TILE_IDS.has(tile.id));
 
   return (
     <>
@@ -173,7 +172,7 @@ export function ShopByCategorySection({
       />
 
       <CategoryGrid
-        tiles={kwickLive}
+        tiles={KWICK_CATEGORIES}
         density="compact"
         layout="row"
         bleed
@@ -183,29 +182,35 @@ export function ShopByCategorySection({
         showSoonBadge={false}
         onSelectTile={onTile}
       />
+      <TierNote
+        count={notLive(KWICK_CATEGORIES)}
+        note={t.shopComingSoonNote}
+        colour={surface.textMuted}
+      />
 
       {/* ── 2. Same Day Delivery ────────────────────────────────────────── */}
-      {sameDayLive.length > 0 ? (
-        <>
-          <TierHeading
-            title={t.homeTierSameDayTitle}
-            badge={t.tierSameDayBadge}
-            a11y={`${t.homeTierSameDayTitle}, ${t.tierSameDayBadge}`}
-          />
+      <TierHeading
+        title={t.homeTierSameDayTitle}
+        badge={t.tierSameDayBadge}
+        a11y={`${t.homeTierSameDayTitle}, ${t.tierSameDayBadge}`}
+      />
 
-          <CategoryGrid
-            tiles={sameDayLive}
-            density="compact"
-            layout="row"
-            bleed
-            t={t}
-            accent={TIER_ACCENTS['same-day']}
-            soonLabel={t.shopSoonChip}
-            showSoonBadge={false}
-            onSelectTile={onTile}
-          />
-        </>
-      ) : null}
+      <CategoryGrid
+        tiles={SAME_DAY_CATEGORIES}
+        density="compact"
+        layout="row"
+        bleed
+        t={t}
+        accent={TIER_ACCENTS['same-day']}
+        soonLabel={t.shopSoonChip}
+        showSoonBadge={false}
+        onSelectTile={onTile}
+      />
+      <TierNote
+        count={notLive(SAME_DAY_CATEGORIES)}
+        note={t.shopComingSoonNote}
+        colour={surface.textMuted}
+      />
     </>
   );
 }
@@ -249,6 +254,13 @@ const local = StyleSheet.create({
   },
   badgeTextNeutral: {
     color: WARM.muted,
+  },
+  soonNote: {
+    fontSize: 12.5,
+    lineHeight: 18,
+    fontWeight: '400',
+    marginTop: 12,
+    marginBottom: SPACING.xxs,
   },
 });
 

@@ -384,6 +384,7 @@ with expected(kind, name, introduced_by) as (
   ('function', 'admin_decide_barcode_proposal', '264_launch_parity_rpcs.sql'),
   ('function', 'public_laundry_rates', '264_launch_parity_rpcs.sql'),
   ('function', 'get_home_catalogue', '266_home_catalogue_rpc.sql'),
+  ('function', 'get_welcome_offers', '269_get_welcome_offers.sql'),
   ('table', 'profiles', '001_initial_schema.sql'),
   ('table', 'user_roles', '001_initial_schema.sql'),
   ('table', 'addresses', '001_initial_schema.sql'),

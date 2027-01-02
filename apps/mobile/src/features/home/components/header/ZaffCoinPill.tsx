@@ -13,6 +13,13 @@
  * Nothing. Not "0", not "240". `balance === null` covers both "still loading" and
  * "signed out", and in both cases the pill is the token alone. A dash would read as
  * zero to half the people who see it, so the pill simply narrows.
+ *
+ * ## No capsule
+ *
+ * The token used to sit in a dark charcoal pill with a hairline border. At 22dp
+ * inside a 34dp capsule it read as a small dot, so the capsule is gone: the art
+ * is drawn at its full 34dp directly on the header and the balance sits beside it
+ * in the header's own ink.
  */
 import React from 'react';
 import { Text } from '@/components/LocalizedText';
@@ -46,15 +53,7 @@ export function ZaffCoinPill({
       accessibilityLabel={a11yLabel}
       /* 34dp tall by design → 44dp target: 5dp of slop on every side. */
       hitSlop={5}
-      style={({ pressed }) => [
-        styles.pill,
-        {
-          backgroundColor: palette.coinBg,
-          borderColor: palette.hairline,
-          opacity: pressed ? 0.88 : 1,
-          paddingRight: balance === null ? 4 : 11,
-        },
-      ]}
+      style={({ pressed }) => [styles.pill, { opacity: pressed ? 0.88 : 1 }]}
     >
       <Image
         source={COIN}
@@ -74,18 +73,14 @@ export function ZaffCoinPill({
 const styles = StyleSheet.create({
   pill: {
     height: HEADER_METRICS.coinHeight,
-    borderRadius: HEADER_METRICS.coinRadius,
-    borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    /* The pill is the coin + a number: 3dp on the token side, 10dp after it. */
-    paddingLeft: 4,
-    gap: 6,
+    /* Bare token + number: no fill, no border, no inner padding. */
+    gap: 4,
   },
   coin: {
     width: HEADER_METRICS.coinMark,
     height: HEADER_METRICS.coinMark,
-    borderRadius: HEADER_METRICS.coinMark / 2,
   },
   balance: {
     ...HEADER_TYPE.balance,

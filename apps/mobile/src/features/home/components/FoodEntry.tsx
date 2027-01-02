@@ -1,29 +1,27 @@
 /**
- * The home Food block: the founder's banner, the dishes rail, the smart combos rail.
+ * The home Food block: a text banner, the dishes rail, the smart combos rail.
  *
- * Shape follows ReuseEntry, because the honesty rules are the same:
+ * No photos here — every tile is a warm placeholder with the name or its
+ * initials, so nothing looks broken until real dish photos land. Shape:
  *
- *   - The **banner is a door**, always present — the founder's own art (the
- *     wordmark, the mascot and the Explore pill are all in the picture), so the
- *     whole band is one tap into the food screen.
+ *   - The **banner is a door**, always present. It prints the title, the
+ *     promise and a "See full menu" call, and the whole band is one tap into
+ *     the food screen.
  *   - The **dishes rail browses the master catalogue**: every dish the platform
- *     knows, with its photo and diet mark and nothing invented. A dish a shop
+ *     knows, with its name and diet mark and nothing invented. A dish a shop
  *     holds in stock also shows its real lowest price and store, and opens the
- *     product page; a dish nobody stocks carries no price (a price we cannot
- *     honour is worse than silence) and opens the menu instead. Empty
- *     catalogue — no rail: the ReUse rule.
+ *     product page; a dish nobody stocks carries no price and opens the menu.
+ *     Empty catalogue — no rail: the ReUse rule.
  *   - The **combos rail** is the smart half: `buildComboViews` resolves each
  *     curated bundle against real listings — one store must stock every dish,
  *     the price is that store's real sum, and the meal window the clock is in
- *     leads the order. Unfulfillable combos are dropped from home (they stay on
- *     the food screen, honestly labelled).
+ *     leads the order. Unfulfillable combos are dropped from home.
  *
  * Both rails read the menu through `useFoodMenu`, the single caller of
  * `get_food_menu`.
  */
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Image } from 'expo-image';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -40,20 +38,25 @@ import { hitSlopFor } from '@zaff-it/shared/premium';
 
 import { addComboToCart } from '@/features/food/addCombo';
 import { buildComboViews, COMBO_RAIL_LIMIT } from '@/features/food/comboRail';
+import { FoodPhotoTile } from '@/features/food/FoodPhotoTile';
 import { useFoodMenu } from '@/features/food/useFoodMenu';
 import type { FoodDish, FoodListing } from '@/features/food/types';
 import { styles } from './foodEntryStyles';
 import { SectionHead } from './SectionHead';
-
-/* The founder's banner, shipped as webp — the same asset pipeline the ReUse
- * sheet uses. Natural ratio 2:1; the art is never cropped. */
-const FOOD_BANNER = require('../../../../assets/food/food-banner.webp');
 
 export const FoodEntry: React.FC = () => {
   const language = useAppStore((s) => s.language);
   const t = getTranslation(language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const { data } = useFoodMenu();
+  const [addedComboId, setAddedComboId] = useState<string | null>(null);
+  const comboTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (comboTimerRef.current !== null) clearTimeout(comboTimerRef.current);
+    };
+  }, []);
 
   const comboViews = useMemo(
     () =>
@@ -83,21 +86,25 @@ export const FoodEntry: React.FC = () => {
 
   return (
     <View style={styles.block}>
-      {/* The door — the founder's own art, one tap into the food screen. */}
+      {/* The door — a clean food banner, one tap into the food screen. */}
       <Pressable
         onPress={() => navigation.navigate('Food')}
         accessibilityRole="button"
         accessibilityLabel={t.foodBannerA11y}
         style={styles.bannerPress}
       >
-        <Image
-          source={FOOD_BANNER}
-          style={styles.bannerImage}
-          contentFit="cover"
-          transition={null}
-          cachePolicy="memory-disk"
-          accessibilityLabel={t.foodBannerA11y}
-        />
+        <View style={styles.bannerBody}>
+          <View style={styles.bannerText}>
+            <Text style={styles.bannerTitle}>{t.foodScreenTitle}</Text>
+            <Text style={styles.bannerSub} numberOfLines={1}>
+              {t.foodBannerSub}
+            </Text>
+          </View>
+          <View style={styles.bannerCta}>
+            <Text style={styles.bannerCtaText}>{t.foodBannerCta}</Text>
+            <Ionicons name="chevron-forward" size={14} color={WARM.goldInk} />
+          </View>
+        </View>
       </Pressable>
 
       {data.dishes.length > 0 && (
@@ -121,13 +128,11 @@ export const FoodEntry: React.FC = () => {
                   accessibilityRole="button"
                   accessibilityLabel={`${t.foodRailTitle} ${dish.name}`}
                 >
-                  <Image
-                    source={{ uri: dish.image_url }}
-                    style={styles.cardPhoto}
-                    contentFit="cover"
-                    recyclingKey={dish.id}
-                    cachePolicy="memory-disk"
-                    transition={null}
+                  <FoodPhotoTile
+                    uri={best?.image_url ?? dish.image_url}
+                    name={dish.name}
+                    style={styles.cardPlaceholder}
+                    textStyle={styles.cardPlaceholderText}
                   />
                   <View style={styles.cardBody}>
                     <Text style={styles.cardName} numberOfLines={2}>
@@ -187,14 +192,35 @@ export const FoodEntry: React.FC = () => {
                   </Text>
                 </Pressable>
                 <Pressable
-                  style={styles.comboAdd}
-                  onPress={() => addComboToCart(view)}
+                  style={[styles.comboAdd, addedComboId === view.combo.id && styles.comboAdded]}
+                  onPress={(e) => {
+                    e?.stopPropagation?.();
+                    addComboToCart(view);
+                    setAddedComboId(view.combo.id);
+                    if (comboTimerRef.current !== null) clearTimeout(comboTimerRef.current);
+                    comboTimerRef.current = setTimeout(() => {
+                      setAddedComboId((curr) => (curr === view.combo.id ? null : curr));
+                    }, 1600);
+                  }}
                   hitSlop={hitSlopFor(36)}
                   accessibilityRole="button"
-                  accessibilityLabel={t.foodComboAdd}
+                  accessibilityLabel={
+                    addedComboId === view.combo.id ? t.foodComboAdded : t.foodComboAdd
+                  }
                 >
-                  <Ionicons name="add" size={18} color={WARM.ink} />
-                  <Text style={styles.comboAddText}>{t.foodComboAdd}</Text>
+                  <Ionicons
+                    name={addedComboId === view.combo.id ? 'checkmark-circle' : 'add'}
+                    size={18}
+                    color={addedComboId === view.combo.id ? WARM.mintInk : WARM.ink}
+                  />
+                  <Text
+                    style={[
+                      styles.comboAddText,
+                      addedComboId === view.combo.id && styles.comboAddedText,
+                    ]}
+                  >
+                    {addedComboId === view.combo.id ? t.foodComboAdded : t.foodComboAdd}
+                  </Text>
                 </Pressable>
               </View>
             ))}

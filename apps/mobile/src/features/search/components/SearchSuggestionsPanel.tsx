@@ -21,10 +21,11 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import ArrowUpLeft from 'lucide-react-native/icons/arrow-up-left';
 import Clock3 from 'lucide-react-native/icons/clock-3';
+import LayoutGrid from 'lucide-react-native/icons/layout-grid';
 import Search from 'lucide-react-native/icons/search';
 import ShoppingBag from 'lucide-react-native/icons/shopping-bag';
-import Sparkles from 'lucide-react-native/icons/sparkles';
 import Store from 'lucide-react-native/icons/store';
+import TrendingUp from 'lucide-react-native/icons/trending-up';
 import Wrench from 'lucide-react-native/icons/wrench';
 import { Text } from '@/components/LocalizedText';
 import type { SearchItem } from '../searchBarLogic';
@@ -174,7 +175,7 @@ export function SearchSuggestionsPanel({
               accessibilityRole="button"
               accessibilityLabel={term}
             >
-              <Sparkles size={16} color={BADGE_INK} />
+              <TrendingUp size={16} color={BADGE_INK} />
               <Text style={styles.recentText} numberOfLines={1}>
                 {term}
               </Text>
@@ -190,7 +191,7 @@ export function SearchSuggestionsPanel({
 function TypeGlyph({ type }: { type: SearchItem['type'] }): React.ReactElement {
   if (type === 'shop') return <Store size={17} color={INK} strokeWidth={2.1} />;
   if (type === 'service') return <Wrench size={17} color={INK} strokeWidth={2.1} />;
-  if (type === 'category') return <Sparkles size={17} color={INK} strokeWidth={2.1} />;
+  if (type === 'category') return <LayoutGrid size={17} color={INK} strokeWidth={2.1} />;
   return <ShoppingBag size={17} color={INK} strokeWidth={2.1} />;
 }
 

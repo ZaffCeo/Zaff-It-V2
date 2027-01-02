@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { formatPaise } from '@zaff-it/shared/money';
 import { BRAND_COLORS, SURFACE_CREAM } from '@zaff-it/shared/tokens';
-import { Text } from '@/components/LocalizedText';
+import { Text, TextInput } from '@/components/LocalizedText';
 import { PressableScale } from '@/shared/ui';
 import { ZaffyMark } from '@/features/search/components/ZaffyMark';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
@@ -72,6 +72,7 @@ export function ZaffHubSheet({
   const reduced = usePrefersReducedMotion();
 
   const [rendered, setRendered] = useState(visible);
+  const [askQuery, setAskQuery] = useState('');
   const unmountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const sheetHeight = Math.min(Math.max(screenHeight * 0.78, 460), 660);
@@ -109,6 +110,10 @@ export function ZaffHubSheet({
       }
     };
   }, [visible, rendered, reduced, screenHeight, backdrop, translateY]);
+
+  useEffect(() => {
+    if (!visible) setAskQuery('');
+  }, [visible]);
 
   useEffect(() => {
     if (!visible) return;
@@ -151,6 +156,23 @@ export function ZaffHubSheet({
     }
     onClose();
     onNavigate?.(dest);
+  };
+
+  const openZaffy = () =>
+    handleDestination({
+      kind: 'route',
+      route: 'ZaffyChat',
+      params: { fromScreen: 'home' },
+    });
+
+  const submitAsk = () => {
+    const query = askQuery.trim();
+    setAskQuery('');
+    handleDestination({
+      kind: 'route',
+      route: 'ZaffyChat',
+      params: query ? { initialQuery: query, fromScreen: 'home' } : { fromScreen: 'home' },
+    });
   };
 
   return (
@@ -236,32 +258,40 @@ export function ZaffHubSheet({
               </View>
             </View>
 
-            <PressableScale
-              testID="zaff-hub-ask-input"
-              onPress={() =>
-                handleDestination({
-                  kind: 'route',
-                  route: 'ZaffyChat',
-                  params: { fromScreen: 'home' },
-                })
-              }
-              containerStyle={styles.inputBar}
-              accessibilityRole="button"
-              accessibilityLabel={t.zaffHubAskA11y}
-            >
-              <Text style={styles.placeholder} numberOfLines={1}>
-                {t.zaffHubAskPlaceholder}
-              </Text>
+            <View testID="zaff-hub-ask-input" style={styles.inputBar}>
+              <TextInput
+                testID="zaff-hub-ask-field"
+                value={askQuery}
+                onChangeText={setAskQuery}
+                placeholder={t.zaffHubAskPlaceholder}
+                placeholderTextColor={C.placeholder}
+                style={styles.inputField}
+                returnKeyType="search"
+                onSubmitEditing={submitAsk}
+                accessibilityLabel={t.zaffHubAskA11y}
+                autoCorrect={false}
+              />
               <Ionicons
                 name="pulse-outline"
                 size={16}
                 color={C.headerSub}
                 style={styles.waveIcon}
               />
-              <View style={styles.micBtn}>
-                <Ionicons name="mic" size={15} color={BRAND_COLORS.charcoalBlack} />
-              </View>
-            </PressableScale>
+              <PressableScale
+                testID="zaff-hub-ask-action"
+                onPress={askQuery.trim() ? submitAsk : openZaffy}
+                hitSlop={6}
+                containerStyle={styles.micBtn}
+                accessibilityRole="button"
+                accessibilityLabel={askQuery.trim() ? t.zaffyChatSendA11y : t.zaffHubAskA11y}
+              >
+                <Ionicons
+                  name={askQuery.trim() ? 'arrow-up' : 'mic'}
+                  size={15}
+                  color={BRAND_COLORS.charcoalBlack}
+                />
+              </PressableScale>
+            </View>
 
             <ScrollView
               horizontal

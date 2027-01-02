@@ -151,7 +151,7 @@ test('no raw Supabase string ever reaches the screen', async () => {
 
 test('OTP lengths are named, not magic numbers in the screen', async () => {
   const { EMAIL_OTP_LENGTH, SMS_OTP_LENGTH } = await load();
-  /* Supabase's default email template renders 8 digits; SMS is 6. */
-  assert.equal(EMAIL_OTP_LENGTH, 8);
+  /* Both email and SMS are 6 digits (Supabase Email OTP Length = 6). */
+  assert.equal(EMAIL_OTP_LENGTH, 6);
   assert.equal(SMS_OTP_LENGTH, 6);
 });

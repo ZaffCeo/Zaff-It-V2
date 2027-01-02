@@ -88,7 +88,15 @@ export interface FaqEntry {
     | 'referral_invite'
     | 'request_it'
     | 'partner_onboarding'
-    | 'account_privacy';
+    | 'account_privacy'
+    /* Phase 1 master FAQ additions — only verified app facts. */
+    | 'about_zaffit'
+    | 'local_shops'
+    | 'zaff_fresh'
+    | 'local_services'
+    | 'price_fixed'
+    | 'competitor_compare'
+    | 'memory';
   /**
    * Ordered by specificity: the first entry whose patterns match wins, so
    * "free delivery" must be checked before "delivery".
@@ -269,11 +277,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     answerable: 'static',
     answers: {
       // orders.payment_method check constraint: ('razorpay','cod')
-      en: 'Yes — cash on delivery is available. You can also pay online by UPI or card.',
-      hi: 'हाँ, कैश ऑन डिलीवरी उपलब्ध है। UPI या कार्ड से ऑनलाइन भी पे कर सकते हैं।',
-      mwr: 'हाँ, कैश ऑन डिलीवरी उपलब्ध है। UPI या कार्ड सूं ऑनलाइन भी पे कर सको हो।',
+      en: 'Yes — cash on delivery is generally available. COD can be refused for some high-value orders or accounts. You can also pay online by UPI or card.',
+      hi: 'हाँ, कैश ऑन डिलीवरी आम तौर पर उपलब्ध है। कुछ बड़े ऑर्डर या खातों पर COD मना हो सकता है। UPI या कार्ड से ऑनलाइन भी पे कर सकते हैं।',
+      mwr: 'हाँ, कैश ऑन डिलीवरी आम तौर पर उपलब्ध है। किणी बडे ऑर्डर या खातां पर COD मना हो सकै है। UPI या कार्ड सूं ऑनलाइन भी पे कर सको हो।',
       'hi-Latn':
-        'Haan, cash on delivery available hai. UPI ya card se online bhi pay kar sakte ho.',
+        'Haan, cash on delivery aam taur par available hai. Kuch bade order ya accounts par COD mana ho sakta hai. UPI ya card se online bhi pay kar sakte ho.',
     },
   },
   {
@@ -337,6 +345,15 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'रिफंड कब',
       'return policy kya hai',
       'refund policy kya hai',
+      'galat saman',
+      'galat product',
+      'galat item',
+      'wrong product',
+      'wrong item',
+      'galat saman aaya',
+      'गलत सामान',
+      'गलत प्रोडक्ट',
+      'गलत आइटम',
     ],
     answerable: 'needs_data',
     answers: {
@@ -371,13 +388,13 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'needs_data',
     answers: {
-      // 003_atomic_rpcs.sql: customer may cancel until 'accepted'; after
+      // 003_atomic_rpcs.sql: customer may cancel through 'accepted'; from
       // 'preparing'/'ready_for_pickup' it needs support.
-      en: 'You can cancel until the shop accepts your order. After that, tell me and I will ask support to cancel it.',
-      hi: 'दुकान के ऑर्डर स्वीकार करने तक आप रद्द कर सकते हैं। उसके बाद बताइए, मैं सपोर्ट से रद्द करवा दूँगा।',
-      mwr: 'दुकान रो ऑर्डर कबूल करण तांई थां रद्द कर सको हो। उससूं पछै बताओ, मैं सपोर्ट सूं रद्द करवा देसूं।',
+      en: 'You can cancel until the shop starts preparing your order. After that, tell me and I will ask support to cancel it.',
+      hi: 'दुकान के ऑर्डर पैक करना शुरू करने तक आप रद्द कर सकते हैं। उसके बाद बताइए, मैं सपोर्ट से रद्द करवा दूँगा।',
+      mwr: 'दुकान ऑर्डर पैक करण शुरू करण तांई थां रद्द कर सको हो। उससूं पछै बताओ, मैं सपोर्ट सूं रद्द करवा देसूं।',
       'hi-Latn':
-        'Dukaan ke order accept karne tak aap cancel kar sakte ho. Uske baad batao, main support se cancel karwa doonga.',
+        'Dukaan order pack karna shuru karne tak aap cancel kar sakte ho. Uske baad batao, main support se cancel karwa doonga.',
     },
   },
   {
@@ -411,6 +428,17 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'दवा',
       'मेडिसिन',
       'dawai delivery charge kitna hai',
+      'prescription',
+      'parcha',
+      'medical store',
+      'medicine chahiye',
+      'dawai chahiye',
+      'dawai milegi',
+      'medicine milegi',
+      'dawai order',
+      'दवाई चाहिए',
+      'दवाई मिलेगी',
+      'पर्चा',
     ],
     answerable: 'static',
     answers: {
@@ -453,6 +481,16 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'ऑर्डर ट्रैक',
       'मेरा ऑर्डर',
       'order status kya hai',
+      'order late',
+      'order delay',
+      'order delayed',
+      'late ho gaya',
+      'delay ho gaya',
+      'order nahi aaya',
+      'order nahi mila',
+      'ऑर्डर लेट',
+      'ऑर्डर देर',
+      'देर हो गई',
     ],
     answerable: 'needs_data',
     answers: {
@@ -508,11 +546,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      en: 'You can pay online by UPI or card, or choose cash on delivery. Both options are available on every order.',
-      hi: 'आप UPI या कार्ड से ऑनलाइन पे कर सकते हैं, या कैश ऑन डिलीवरी चुन सकते हैं। दोनों विकल्प हर ऑर्डर पर उपलब्ध हैं।',
-      mwr: 'थे UPI या कार्ड सूं ऑनलाइन पे कर सको हो, या कैश ऑन डिलीवरी चुण सको हो। दोनूं विकल्प हर ऑर्डर पर उपलब्ध है।',
+      en: 'You can pay online by UPI or card, or choose cash on delivery. COD can be refused for some high-value orders or accounts.',
+      hi: 'आप UPI या कार्ड से ऑनलाइन पे कर सकते हैं, या कैश ऑन डिलीवरी चुन सकते हैं। कुछ बड़े ऑर्डर या खातों पर COD मना हो सकता है।',
+      mwr: 'थे UPI या कार्ड सूं ऑनलाइन पे कर सको हो, या कैश ऑन डिलीवरी चुण सको हो। किणी बडे ऑर्डर या खातां पर COD मना हो सकै है।',
       'hi-Latn':
-        'Aap UPI ya card se online pay kar sakte ho, ya cash on delivery chun sakte ho. Dono option har order par available hain.',
+        'Aap UPI ya card se online pay kar sakte ho, ya cash on delivery chun sakte ho. Kuch bade order ya accounts par COD mana ho sakta hai.',
     },
   },
   {
@@ -770,11 +808,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      en: 'Add items to your basket, then go to checkout, pick address and time slot, and pay. You press the final Confirm button — Zaffy never places the order itself.',
-      hi: 'पहले बास्केट में आइटम जोड़िए, फिर चेकआउट पर जाइए, पता और समय चुनिए और पे कीजिए। आख़िरी Confirm बटन आप दबाते हैं — ज़ैफ़ी खुद ऑर्डर नहीं लगाता।',
-      mwr: 'पहली बास्केट में आइटम घालो, फेर चेकआउट पर जाओ, पतो अर समय चुणो अर पे करो। छेल्लो Confirm बटन थे दबाओ — ज़ैफ़ी आपां सूं ऑर्डर कोनी लगावै।',
+      en: 'Add items to your basket, then go to checkout, pick your address, and pay. You press the final Confirm button — Zaffy never places the order itself.',
+      hi: 'पहले बास्केट में आइटम जोड़िए, फिर चेकआउट पर जाइए, पता चुनिए और पे कीजिए। आख़िरी Confirm बटन आप दबाते हैं — ज़ैफ़ी खुद ऑर्डर नहीं लगाता।',
+      mwr: 'पहली बास्केट में आइटम घालो, फेर चेकआउट पर जाओ, पतो चुणो अर पे करो। छेल्लो Confirm बटन थे दबाओ — ज़ैफ़ी खुद ऑर्डर कोनी लगावै।',
       'hi-Latn':
-        'Pehle basket me items add karo, phir checkout par jao, address aur time slot chuno, aur pay karo. Final Confirm button aap dabate ho — Zaffy khud order nahi lagata.',
+        'Pehle basket me items add karo, phir checkout par jao, address chuno, aur pay karo. Final Confirm button aap dabate ho — Zaffy khud order nahi lagata.',
     },
   },
   {
@@ -835,6 +873,27 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'हेल्प',
       'कस्टमर केयर',
       'सहायता',
+      'feedback',
+      'suggestion',
+      'sujhav',
+      'human support',
+      'human se baat',
+      'insaan se baat',
+      'real person',
+      'talk to human',
+      'talk to a person',
+      'agent se baat',
+      'human chahiye',
+      'security issue',
+      'security problem',
+      'report security',
+      'bug report',
+      'report a bug',
+      'app crash',
+      'app issue',
+      'app problem',
+      'प्रतिक्रिया',
+      'सुझाव',
     ],
     answerable: 'static',
     answers: {
@@ -926,11 +985,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      en: 'Rentals are priced per day, plus a refundable deposit. Both sides photograph the item before pickup and after return, and the deposit comes back when the item does.',
-      hi: 'किराया रोज़ के हिसाब से है, और उसके साथ वापस मिलने वाली डिपॉज़िट। सामान देने से पहले और लौटाने के बाद दोनों तरफ़ से फ़ोटो होती है, और सामान लौटने पर डिपॉज़िट वापस मिलती है।',
-      mwr: 'किरायो दिण रो हिसाब सूं है, अर उसा साथ वापस मिलण वाळी deposit। सामान देण सूं पैली अर लौटाण रो बाद दोनूं तरफ सूं फोटो हुवे, अर सामान लौटे तो deposit वापस मिले।',
+      en: 'Rentals are priced per day, plus a refundable deposit agreed with the owner. Pick your start date and days before you send an offer. The app records the dates and the deposit, but does not hold the money.',
+      hi: 'किराया रोज़ के हिसाब से है, और उसके साथ मालिक से तय वापस मिलने वाली डिपॉज़िट। ऑफ़र भेजने से पहले शुरू की तारीख़ और दिन चुनिए। ऐप तारीख़ें और डिपॉज़िट दर्ज करता है, पैसा अपने पास नहीं रखता।',
+      mwr: 'किरायो दिण रो हिसाब सूं है, अर उसा साथ मालिक सूं तय वापस मिलण वाळी deposit। Offer भेजण सूं पैली शुरू री तारीख अर दिण चुणो। ऐप तारीखां अर deposit दर्ज करे, पैसो अपणे कने कोनी राखे।',
       'hi-Latn':
-        'Kiraya roz ke hisaab se hai, aur uske saath wapas milne wali deposit. Saman dene se pehle aur lautane ke baad dono taraf se photo hoti hai, aur saman lautne par deposit wapas milti hai.',
+        'Kiraya roz ke hisaab se hai, aur uske saath malik se tay wapas milne wali deposit. Offer bhejne se pehle start date aur din chuno. App dates aur deposit record karta hai, paisa apne paas nahi rakhta.',
     },
   },
   {
@@ -983,11 +1042,11 @@ export const FAQ_ENTRIES: FaqEntry[] = [
     ],
     answerable: 'static',
     answers: {
-      en: 'Open Food to see the kitchens open right now, with the dishes each one can serve and its cheapest price. Tap a kitchen to see only its menu, and + on a dish to put it in the cart.',
-      hi: 'Food खोलिए — अभी जो रसोइयाँ खुली हैं, हर एक के पकवान और सबसे सस्ता रेट दिख जाएगा। रसोई पर टैप कीजिए तो सिर्फ़ उसका मेन्यू, और पकवान पर + दबाइए तो कार्ट में।',
-      mwr: 'Food खोलो — अबै जो रसोई खुली है, हर एक रा पकवान अर सबसूं सस्तो रेट दिख जासी। रसोई पर टैप करो तो सिर्फ उसरो मेन्यू, अर पकवान पर + दबाओ तो कार्ट में।',
+      en: 'Open Food to see the kitchens on Zaff-It, with the dishes each one can serve and its cheapest price. Tap a kitchen to see only its menu, and + on a dish to put it in the cart.',
+      hi: 'Food खोलिए — Zaff-It की रसोइयाँ, हर एक के पकवान और सबसे सस्ता रेट दिख जाएगा। रसोई पर टैप कीजिए तो सिर्फ़ उसका मेन्यू, और पकवान पर + दबाइए तो कार्ट में।',
+      mwr: 'Food खोलो — Zaff-It री रसोई, हर एक रा पकवान अर सबसूं सस्तो रेट दिख जासी। रसोई पर टैप करो तो सिर्फ उसरो मेन्यू, अर पकवान पर + दबाओ तो कार्ट में।',
       'hi-Latn':
-        'Food kholo — abhi jo rasoiyan khuli hain, har ek ke pakwan aur sabse sasta rate dikh jayega. Rasoi par tap karo to sirf uska menu, aur pakwan par + dabao to cart me.',
+        'Food kholo — Zaff-It ki rasoiyan, har ek ke pakwan aur sabse sasta rate dikh jayega. Rasoi par tap karo to sirf uska menu, aur pakwan par + dabao to cart me.',
     },
   },
   {
@@ -1263,6 +1322,18 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'जो सामान नहीं है',
       'ऐप में नहीं मिल रहा',
       'सामान नहीं मिल रहा',
+      'can i request a product',
+      'request a product',
+      'new product request',
+      'request a new product',
+      'product request',
+      'product nahi mila',
+      'item nahi mila',
+      'product not found',
+      'item not found',
+      'product available nahi',
+      'प्रोडक्ट नहीं मिला',
+      'आइटम नहीं मिला',
     ],
     answerable: 'static',
     answers: {
@@ -1317,6 +1388,18 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       'अकाउंट डिलीट',
       'डेटा डिलीट',
       'प्राइवेसी',
+      'privacy',
+      'is my data safe',
+      'my data safe',
+      'personal information safe',
+      'personal info safe',
+      'mera data safe',
+      'meri jankari safe',
+      'personal details safe',
+      'account kaise delete',
+      'mera account delete',
+      'मेरा डेटा',
+      'डेटा सुरक्षित',
     ],
     answerable: 'static',
     answers: {
@@ -1325,6 +1408,221 @@ export const FAQ_ENTRIES: FaqEntry[] = [
       mwr: 'थारो डेटा थारे कंट्रोल में है। नीतियां देखण या हमेशा खातिर अकाउंट डिलीट करण खातिर Account में Privacy & Compliance खोल सको हो।',
       'hi-Latn':
         'Aapka data aapke control me hai. Policies dekhne ya account delete karne ke liye Account me Privacy & Compliance khol sakte ho.',
+    },
+  },
+  {
+    id: 'about_zaffit',
+    topic: 'about_zaffit',
+    /* Platform facts only. Service area stays "Makrana" because that is what
+     * the live zone table covers; the master FAQ's Borawar is pre-launch. */
+    patterns: [
+      'what is zaff it',
+      'what is zaffit',
+      'what is zaff it app',
+      'about zaff it',
+      'about zaffit',
+      'zaff it kya hai',
+      'zaffit kya hai',
+      'zaff it kya karta hai',
+      'zaff it kaise kaam karta hai',
+      'what does zaff it do',
+      'what does zaff it offer',
+      'is zaff it an indian app',
+      'zaff it indian app',
+      'zaff it sirf grocery ke liye',
+      'is zaff it only for groceries',
+      'zaff it me kya milta hai',
+      'ज़ाफ इट क्या है',
+      'ज़ाफिट क्या है',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Zaff-It is a local shopping and delivery app from ZaffmIND Technologies, built first for Makrana. You can shop nearby stores, order Food, use ReUse and browse Property — all in one app.',
+      hi: 'Zaff-It, ZaffmIND Technologies की local shopping और delivery ऐप है, जो पहले मकराना के लिए बनी है। पास की दुकानों से सामान, Food, ReUse और Property — सब एक ऐप में।',
+      mwr: 'Zaff-It, ZaffmIND Technologies री local shopping अर delivery ऐप है, जको पैली मकराना खातिर बणी है। पास री दुकानां सूं सामान, Food, ReUse अर Property — सब एक ऐप में।',
+      'hi-Latn':
+        'Zaff-It, ZaffmIND Technologies ki local shopping aur delivery app hai, jo pehle Makrana ke liye bani hai. Paas ki dukaano se saman, Food, ReUse aur Property — sab ek app me.',
+    },
+  },
+  {
+    id: 'local_shops',
+    topic: 'local_shops',
+    patterns: [
+      'replace local shops',
+      'local shops replace',
+      'will zaff it replace',
+      'zaff it local shops',
+      'dukaan band ho jayegi',
+      'dukaan band ho jayenge',
+      'dukaan walo ka nuksan',
+      'local shops ka nuksan',
+      'shopkeepers loss',
+      'are you against local shops',
+      'local shops ko nuksan',
+      'दुकान बंद हो जाएगी',
+      'दुकानें बंद हो जाएंगी',
+      'दुकानों को नुकसान',
+      'दुकानदार का नुकसान',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'No. Zaff-It works with local shops — they keep their shop and get more customers online. The aim is to bring neighbourhood sellers online, not to replace them.',
+      hi: 'नहीं। Zaff-It स्थानीय दुकानों के साथ काम करता है — दुकान अपनी रहती है और ऑनलाइन ज़्यादा ग्राहक मिलते हैं। मकसद मोहल्ले की दुकानों को ऑनलाइन लाना है, हटाना नहीं।',
+      mwr: 'कोनी। Zaff-It स्थानीय दुकानां साथ काम करे — दुकान अपणी रैवे अर ऑनलाइन ज्यादा ग्राहक मिले। मकसद मोहल्ले री दुकानां नै ऑनलाइन लाणो है, हटावणो कोनी।',
+      'hi-Latn':
+        'Nahi. Zaff-It local dukaano ke saath kaam karta hai — dukaan apni rehti hai aur online zyada customers milte hain. Maqsad mohalle ki dukaano ko online laana hai, hatana nahi.',
+    },
+  },
+  {
+    id: 'zaff_fresh',
+    topic: 'zaff_fresh',
+    patterns: [
+      'zaff fresh',
+      'what is zaff fresh',
+      'zaff fresh kya hai',
+      'zaff fresh me kya',
+      'zaff fresh kya bechta',
+      'ज़ाफ फ्रेश',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Zaff Fresh is the fruits and vegetables section of Zaff-It. See Fresh Fruits & Veg on Home, or tell me the item and I will search it for you.',
+      hi: 'Zaff Fresh, Zaff-It का फल और सब्ज़ी वाला सेक्शन है। Home पर Fresh Fruits & Veg देखिए, या सामान का नाम बताइए, मैं ढूँढ देता हूँ।',
+      mwr: 'Zaff Fresh, Zaff-It रो फल अर सब्जी वाळो section है। Home पर Fresh Fruits & Veg देखो, या सामान रो नाम बताओ, मैं ढूँढ देसूं।',
+      'hi-Latn':
+        'Zaff Fresh, Zaff-It ka fruits aur vegetables section hai. Home par Fresh Fruits & Veg dekho, ya item ka naam batao, main dhoondh deta hoon.',
+    },
+  },
+  {
+    id: 'local_services',
+    topic: 'local_services',
+    /* ServicesScreen: post a job, nearby providers send quotes; provider apply
+     * uses the same screen. No provider count is promised (none are onboarded). */
+    patterns: [
+      'local services',
+      'book local services',
+      'zaff services',
+      'zaff service',
+      'services kya hai',
+      'services kaise book',
+      'service provider banna',
+      'provider banna',
+      'कारीगर',
+      'सर्विस',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Open Services in Zaff-It to post a job — pick a category, describe the work, and nearby providers send quotes. You can also apply as a provider from the same screen.',
+      hi: 'Zaff-It में Services खोलिए और काम डालिए — कैटेगरी चुनिए, काम लिखिए, और आस-पास के provider कोटेशन भेजते हैं। उसी स्क्रीन से provider बनने के लिए भी अप्लाई कर सकते हैं।',
+      mwr: 'Zaff-It में Services खोलो अर काम घालो — category चुणो, काम लिखो, अर पास रा provider quote भेजे। उसी screen सूं provider बणण खातिर भी apply कर सको हो।',
+      'hi-Latn':
+        'Zaff-It me Services kholo aur kaam daalo — category chuno, kaam likho, aur paas ke providers quote bhejte hain. Usi screen se provider banne ke liye bhi apply kar sakte ho.',
+    },
+  },
+  {
+    id: 'price_fixed',
+    topic: 'price_fixed',
+    patterns: [
+      'are prices fixed',
+      'price fixed',
+      'prices fixed',
+      'price change',
+      'prices change',
+      'rate fixed',
+      'rate change',
+      'daam fixed',
+      'daam badalta',
+      'price badal',
+      'are products cheaper',
+      'products cheaper',
+      'zaff it sasta',
+      'zaff it cheaper',
+      'कीमत कम',
+      'दाम कम',
+      'दाम तय',
+      'रेट कम',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Each shop sets its own prices, and they can change when a shop updates them or when an offer applies. Compare the price, delivery fee and active offers before you order.',
+      hi: 'हर दुकान अपने दाम खुद तय करती है, और दुकान के अपडेट या ऑफर से दाम बदल सकते हैं। ऑर्डर से पहले कीमत, डिलीवरी चार्ज और चालू ऑफर देख लीजिए।',
+      mwr: 'हर दुकान अपणे दाम खुद तय करे, अर दुकान रे update या offer सूं दाम बदल सकै है। Order सूं पैली कीमत, delivery charge अर चालू offer देख लो।',
+      'hi-Latn':
+        'Har dukaan apne daam khud tay karti hai, aur dukaan ke update ya offer se daam badal sakte hain. Order se pehle price, delivery charge aur chalu offer dekh lo.',
+    },
+  },
+  {
+    id: 'competitor_compare',
+    topic: 'competitor_compare',
+    /* No claims about other apps. Only what Zaff-It itself is, which the code
+     * backs. The master FAQ's "better than" answers were deliberately not used. */
+    patterns: [
+      'blinkit',
+      'zepto',
+      'instamart',
+      'bigbasket',
+      'jiomart',
+      'jio mart',
+      'urban company',
+      'zaff it vs',
+      'zaffit vs',
+      'zaff it better than',
+      'zaffit better than',
+      'difference between zaff it',
+      'zaff it and blinkit',
+      'zaff it and zepto',
+      'zaff it and amazon',
+      'zaff it and flipkart',
+      'zaff it and olx',
+      'quick commerce',
+      'dark store',
+      'dark stores',
+      'ब्लिंकिट',
+      'ज़ेप्टो',
+      'जियोमार्ट',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Zaff-It is built around local Makrana shops: you see nearby stores, their prices and delivery in one app, with Food, ReUse and Property too. Other apps follow different models. Tell me what you need and I will show what local shops have.',
+      hi: 'Zaff-It मकराना की स्थानीय दुकानों के आसपास बना है: पास की दुकानें, उनके दाम और डिलीवरी एक ऐप में — Food, ReUse और Property भी। दूसरी ऐप्स का मॉडल अलग है। बताइए क्या चाहिए, मैं बताता हूँ स्थानीय दुकानों पर क्या है।',
+      mwr: 'Zaff-It मकराना री स्थानीय दुकानां रे आसपास बण्यो है: पास री दुकानां, उनरा दाम अर delivery एक ऐप में — Food, ReUse अर Property भी। दूजी ऐप्स रो model अलग है। बताओ काई चाईजे, मैं बतासूं स्थानीय दुकानां पर काई है।',
+      'hi-Latn':
+        'Zaff-It Makrana ki local dukaano ke aas-paas bana hai: paas ki dukaanein, unke daam aur delivery ek app me — Food, ReUse aur Property bhi. Doosri apps ka model alag hai. Batao kya chahiye, main batata hoon local dukaano par kya hai.',
+    },
+  },
+  {
+    id: 'memory',
+    topic: 'memory',
+    /* zaffy_user_memories + the memory settings screen: memories wait for the
+     * user's approval, can be deleted one by one, and the switch starts off. */
+    patterns: [
+      'do you remember',
+      'what do you remember',
+      'do you remember me',
+      'remember my preference',
+      'remember my choices',
+      'meri pasand yaad',
+      'meri preference yaad',
+      'tumhari memory',
+      'tumhari yaad',
+      'memory me kya',
+      'memory settings',
+      'memory delete',
+      'memory band',
+      'memory kaise',
+      'yaad rakhte ho',
+      'kya yaad rakhte',
+      'याद रखते',
+      'मेमोरी',
+      'मेरी पसंद याद',
+    ],
+    answerable: 'static',
+    answers: {
+      en: 'Only with your approval: Zaffy can remember a preference like your language or a brand, and you can see or delete it in memory settings. The memory switch starts off.',
+      hi: 'सिर्फ़ आपकी मंज़ूरी से: Zaffy भाषा या ब्रांड जैसी पसंद याद रख सकता है, और आप memory settings में उसे देख या delete कर सकते हैं। Memory switch शुरू में बंद रहता है।',
+      mwr: 'सिर्फ थारी मंजूरी सूं: Zaffy भाषा या brand जैसी पसंद याद राख सकै है, अर थे memory settings में उसे देख या delete कर सको हो। Memory switch शुरू में बंद रैवे है।',
+      'hi-Latn':
+        'Sirf aapki manzoori se: Zaffy language ya brand jaisi pasand yaad rakh sakta hai, aur aap memory settings me use dekh ya delete kar sakte ho. Memory switch shuru me band rehta hai.',
     },
   },
 ];

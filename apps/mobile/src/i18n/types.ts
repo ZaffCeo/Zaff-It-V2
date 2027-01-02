@@ -110,6 +110,7 @@ export interface TranslationDictionary {
   changePhoneBtn: string;
   invalidPhoneError: string;
   invalidOtpError: string;
+  invalidEmailOtpError: string;
   loginHintPrivacy: string;
 
   authTagline: string;
@@ -940,7 +941,13 @@ export interface TranslationDictionary {
   searchPlaceholder7: string;
   searchPlaceholder8: string;
   homeMedicineNote: string;
+  homeMedicineSubtitle: string;
   homeLaundryTitle: string;
+  homeLaundrySubtitle: string;
+  homeLaundryNote: string;
+  homeMoveSubtitle: string;
+  homeMoveNote: string;
+  foodComboAdded: string;
   homeServiceTitle: string;
   homeServiceSubtitle: string;
   homeServiceNote: string;
@@ -1712,11 +1719,8 @@ export interface TranslationDictionary {
   explore2Sub: string;
   explore2SearchHint: string;
   explore2Ecosystem: string;
-  explore2Utilities: string;
   explore2Services: string;
   explore2NearYou: string;
-  explore2Meds: string;
-  explore2Businesses: string;
   explore2SeeAll: string;
   explore2NoKarigar: string;
   explore2NoBusiness: string;
@@ -2123,6 +2127,7 @@ export interface TranslationDictionary {
   comboRailTitle: string;
   foodMenuSection: string;
   foodScreenTitle: string;
+  foodBrandSub: string;
   foodFromPrice: string;
   foodNotAvailable: string;
   foodEmptyMenu: string;
@@ -2139,8 +2144,38 @@ export interface TranslationDictionary {
   foodKitchensTitle: string;
   foodKitchenDishes: string;
   foodKitchenFrom: string;
-  foodKitchenClear: string;
+  foodKitchenPrepMin: string;
+  foodKitchenTypeRestaurant: string;
+  foodKitchenTypeCloud: string;
+  foodKitchenTypeHome: string;
+  foodKitchenTypeGeneric: string;
+  foodKitchenMenuSearch: string;
   foodNotStocked: string;
+  foodSearchPlaceholder: string;
+  foodWhatOnMind: string;
+  foodSearchEmpty: string;
+  foodAddBtn: string;
+  foodBannerCta: string;
+  foodVegOnly: string;
+  foodVegToggleA11y: string;
+  foodZaffyPlaceholder: string;
+  foodPartnerPill: string;
+  foodPartnerBannerTitle: string;
+  foodPartnerBannerSub: string;
+  foodPartnerTypeHeading: string;
+  foodPartnerTypeRestaurantSub: string;
+  foodPartnerTypeCloudSub: string;
+  foodPartnerTypeHomeSub: string;
+  foodPartnerStepsTitle: string;
+  foodPartnerStep1Title: string;
+  foodPartnerStep1Sub: string;
+  foodPartnerStep2Title: string;
+  foodPartnerStep2Sub: string;
+  foodPartnerStep3Title: string;
+  foodPartnerStep3Sub: string;
+  foodPartnerCharges: string;
+  foodPartnerTerms: string;
+  foodPartnerCta: string;
   propertyBadge: string;
   propertyTitle: string;
   propertySub: string;
@@ -2758,8 +2793,6 @@ export interface TranslationDictionary {
   explore3LensFood: string;
   explore3LensMarket: string;
   explore3ZaffyChip: string;
-  explore3ZaffyBridgeCta: string;
-  explore3SearchStoreCta: string;
   explore3PulseMorning: string;
   explore3PulseMidday: string;
   explore3PulseEvening: string;
@@ -2791,6 +2824,12 @@ export interface TranslationDictionary {
   explore3ProCta: string;
   explore3EmptyMatchTitle: string;
   explore3ZonesDrawerLabel: string;
+  explore3TabKarigars: string;
+  explore3TabPharmacies: string;
+  explore3TabShops: string;
+  explore3NoPharmacy: string;
+  explore3SearchStoreCta: string;
+  explore3ZaffyBridgeCta: string;
 }
 
 /**

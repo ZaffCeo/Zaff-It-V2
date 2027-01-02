@@ -543,4 +543,14 @@ export const UI_TEXT_EXTRA: Record<string, UiTranslation> = {
     mwr: 'इनोवेट एंड डोमिनेट',
   },
   Back: { hi: 'वापस', 'hi-Latn': 'Back', mwr: 'वापस' },
+  'ZAFF-IT FOOD': {
+    hi: 'ZAFF-IT फूड',
+    'hi-Latn': 'ZAFF-IT Food',
+    mwr: 'ZAFF-IT खाणो',
+  },
+  'ZAFF-IT PARTNER': {
+    hi: 'ZAFF-IT पार्टनर',
+    'hi-Latn': 'ZAFF-IT Partner',
+    mwr: 'ZAFF-IT साझेदार',
+  },
 };

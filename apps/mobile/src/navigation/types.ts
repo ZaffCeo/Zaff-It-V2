@@ -71,8 +71,10 @@ export type CustomerStackParamList = {
   ZaffId: undefined;
   Laundry: undefined;
   Medicine: undefined;
-  /** The food screen — the platform's dish catalogue, combos and credits. */
+  /** Zaff Food — the inbuilt food mini app home, kitchen menus and combos. */
   Food: undefined;
+  /** Zaff-It Partner onboarding for new restaurants and cloud kitchens. */
+  FoodPartner: undefined;
   /**
    * Zaff ReUse — neighbours' items to buy, rent or list.
    *

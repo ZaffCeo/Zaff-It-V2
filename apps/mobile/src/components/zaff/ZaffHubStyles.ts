@@ -198,6 +198,14 @@ export const zaffHubStyles = StyleSheet.create({
     fontWeight: '500',
     color: C.placeholder,
   },
+  inputField: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: TYPOGRAPHY.bodySm.fontSize,
+    fontWeight: '500',
+    color: C.headerTitle,
+    paddingVertical: 0,
+  },
   waveIcon: {
     marginRight: 2,
   },
