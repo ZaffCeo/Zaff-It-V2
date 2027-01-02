@@ -20,7 +20,7 @@
  * Both rails read the menu through `useFoodMenu`, the single caller of
  * `get_food_menu`.
  */
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
@@ -49,6 +49,14 @@ export const FoodEntry: React.FC = () => {
   const t = getTranslation(language);
   const navigation = useNavigation<NativeStackNavigationProp<CustomerStackParamList>>();
   const { data } = useFoodMenu();
+  const [addedComboId, setAddedComboId] = useState<string | null>(null);
+  const comboTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (comboTimerRef.current !== null) clearTimeout(comboTimerRef.current);
+    };
+  }, []);
 
   const comboViews = useMemo(
     () =>
@@ -184,17 +192,35 @@ export const FoodEntry: React.FC = () => {
                   </Text>
                 </Pressable>
                 <Pressable
-                  style={styles.comboAdd}
+                  style={[styles.comboAdd, addedComboId === view.combo.id && styles.comboAdded]}
                   onPress={(e) => {
                     e?.stopPropagation?.();
                     addComboToCart(view);
+                    setAddedComboId(view.combo.id);
+                    if (comboTimerRef.current !== null) clearTimeout(comboTimerRef.current);
+                    comboTimerRef.current = setTimeout(() => {
+                      setAddedComboId((curr) => (curr === view.combo.id ? null : curr));
+                    }, 1600);
                   }}
                   hitSlop={hitSlopFor(36)}
                   accessibilityRole="button"
-                  accessibilityLabel={t.foodComboAdd}
+                  accessibilityLabel={
+                    addedComboId === view.combo.id ? t.foodComboAdded : t.foodComboAdd
+                  }
                 >
-                  <Ionicons name="add" size={18} color={WARM.ink} />
-                  <Text style={styles.comboAddText}>{t.foodComboAdd}</Text>
+                  <Ionicons
+                    name={addedComboId === view.combo.id ? 'checkmark-circle' : 'add'}
+                    size={18}
+                    color={addedComboId === view.combo.id ? WARM.mintInk : WARM.ink}
+                  />
+                  <Text
+                    style={[
+                      styles.comboAddText,
+                      addedComboId === view.combo.id && styles.comboAddedText,
+                    ]}
+                  >
+                    {addedComboId === view.combo.id ? t.foodComboAdded : t.foodComboAdd}
+                  </Text>
                 </Pressable>
               </View>
             ))}

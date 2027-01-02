@@ -449,7 +449,7 @@ export function HomeHeader({
         has at least one card — an empty rail is worse than no rail.
       */}
       {recommendedProducts.length > 0
-        ? renderThemedRow(t.homeForYouTitle, 'sparkles-outline', recommendedProducts, undefined, {
+        ? renderThemedRow(t.homeForYouTitle, 'star-outline', recommendedProducts, undefined, {
             subtitle: t.homeForYouSubtitle,
           })
         : null}
@@ -660,7 +660,7 @@ export function HomeHeader({
           mode="light"
           icon="medkit-outline"
           title={t.homeMedicineTitle}
-          subtitle="₹69 din · ₹99 raat (10PM–6AM)"
+          subtitle={t.homeMedicineSubtitle}
           note={t.homeMedicineNote}
           status="live"
           onPress={() => navigation.navigate('Medicine')}
@@ -669,10 +669,19 @@ export function HomeHeader({
           mode="light"
           icon="shirt-outline"
           title={t.homeLaundryTitle}
-          subtitle="₹40 jodi · ₹20 single · ₹10 press"
-          note="Wash + Press included · free pickup"
+          subtitle={t.homeLaundrySubtitle}
+          note={t.homeLaundryNote}
           status="live"
           onPress={() => navigation.navigate('Laundry')}
+        />
+        <ComingSoonCard
+          mode="light"
+          icon="car-sport-outline"
+          title={t.explore2MoveTitle}
+          subtitle={t.homeMoveSubtitle}
+          note={t.homeMoveNote}
+          status="live"
+          onPress={() => navigation.navigate('ZaffMove')}
         />
         <ComingSoonCard
           mode="light"

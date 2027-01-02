@@ -299,7 +299,7 @@ export const RequestItScreen: React.FC<RequestItScreenProps> = ({ navigation, ro
             end={{ x: 1, y: 1 }}
             style={styles.hero}
           >
-            <Ionicons name="sparkles" size={20} color={BRAND_COLORS.goldenYellow} />
+            <Ionicons name="cube-outline" size={20} color={BRAND_COLORS.goldenYellow} />
             <Text style={styles.heroText}>
               Anything not in the catalogue can still be sourced — we bring it directly from the
               Makrana market.
