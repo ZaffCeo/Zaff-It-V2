@@ -55,13 +55,6 @@ export interface MerchantOrdersScreenProps {
   };
 }
 
-const REJECT_REASONS = [
-  'Item Out of Stock',
-  'Store Closing Soon',
-  'High Rush / Cannot Meet Prep SLA',
-  'Customer Unreachable / Address Issue',
-];
-
 /**
  * Presentational view. Kept exported (and prop-driven) so it stays testable and
  * so the storybook-style states — loading, empty, error — remain reachable
@@ -78,6 +71,10 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
   feed,
 }) => {
   const navigation = useNavigation<any>();
+  const rejectReasons = useMemo(
+    () => [t.moRejectOutOfStock, t.moRejectClosing, t.moRejectRush, t.moRejectUnreachable],
+    [t.moRejectClosing, t.moRejectOutOfStock, t.moRejectRush, t.moRejectUnreachable],
+  );
   const [loadState, setLoadState] = useState<OrdersLoadState>(initialState);
   const [orders, setOrders] = useState<MerchantOrderRecord[]>(initialOrders);
   const [activeTab, setActiveTab] = useState<'active' | 'ready'>('active');
@@ -85,8 +82,12 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
 
   // Reject modal state
   const [rejectTargetId, setRejectTargetId] = useState<string | null>(null);
-  const [selectedReason, setSelectedReason] = useState<string>(REJECT_REASONS[0]);
+  const [selectedReason, setSelectedReason] = useState<string>(rejectReasons[0]);
   const [customReason, setCustomReason] = useState('');
+
+  useEffect(() => {
+    setSelectedReason((curr) => (rejectReasons.includes(curr) ? curr : rejectReasons[0]));
+  }, [rejectReasons]);
 
   // Follow the live feed when it resolves or later orders arrive; optimistic
   // local transitions remain until the parent supplies a newer list.
@@ -238,7 +239,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
       {feed?.actionError != null ? (
         <ErrorRetryBanner
           message={feed.actionError}
-          retryLabel="Dismiss"
+          retryLabel={t.closeLabel}
           onRetry={feed.clearActionError}
           mode="dark"
         />
@@ -311,7 +312,7 @@ export const MerchantOrdersView: React.FC<MerchantOrdersScreenProps> = ({
 
       <MerchantOrderRejectModal
         visible={Boolean(rejectTargetId)}
-        reasons={REJECT_REASONS}
+        reasons={rejectReasons}
         selectedReason={selectedReason}
         customReason={customReason}
         busy={Boolean(rejectTargetId && busyIds[rejectTargetId])}

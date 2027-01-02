@@ -1154,6 +1154,10 @@ export interface TranslationDictionary {
   moStartPacking: string;
   moMarkReady: string;
   moSelectRejection: string;
+  moRejectOutOfStock: string;
+  moRejectClosing: string;
+  moRejectRush: string;
+  moRejectUnreachable: string;
   moConfirmReject: string;
   moRejectNotePlaceholder: string;
 
@@ -1303,6 +1307,7 @@ export interface TranslationDictionary {
   // A rider states the cash they actually took, and can report a failed attempt
   // instead of abandoning the order. Both were English-only before.
   rdCashLabel: string;
+  rdCashExactBtn: string;
   rdCashAmountA11y: string;
   rdCashInvalid: string;
   rdCashTooHigh: string;

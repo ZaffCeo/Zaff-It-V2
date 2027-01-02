@@ -1095,6 +1095,10 @@ export const en: TranslationDictionary = {
   moStartPacking: 'Start Packing',
   moMarkReady: 'Mark Ready for Rider Pickup',
   moSelectRejection: 'Select Rejection Reason',
+  moRejectOutOfStock: 'Item Out of Stock',
+  moRejectClosing: 'Store Closing Soon',
+  moRejectRush: 'High Rush / Cannot Meet Prep Time',
+  moRejectUnreachable: 'Customer Unreachable / Address Issue',
   moConfirmReject: 'Confirm Reject',
   moRejectNotePlaceholder: 'Optional note for ops/customer...',
 
@@ -1252,6 +1256,7 @@ export const en: TranslationDictionary = {
   rhSessionExpired: 'Session expired — sign in again.',
   rhNetworkError: 'Network error while verifying the OTP. Try again.',
   rdCashLabel: 'Cash collected (₹)',
+  rdCashExactBtn: 'Exact Cash {amount}',
   rdCashAmountA11y: 'Cash collected in rupees',
   rdCashInvalid: 'Enter the cash you collected.',
   rdCashTooHigh: 'That is more than the order total. Check the amount.',

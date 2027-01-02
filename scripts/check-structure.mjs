@@ -194,7 +194,7 @@ const SCREEN_LINE_BUDGET = {
   'screens/rider/RiderTasksScreen.tsx': 652,
   'screens/merchant/MerchantOrdersScreen.tsx': 462, // 2026-12-26: order card extracted to features/merchant/components/MerchantOrderCard.tsx (637 -> 462)
   'screens/customer/discovery/StoreDetailScreen.tsx': 631,
-  'screens/rider/RiderDeliveryOtpScreen.tsx': 631,
+  'screens/rider/RiderDeliveryOtpScreen.tsx': 580,
   'screens/customer/orders/OrderTrackingSections.tsx': 607,
 };
 const OVER_BUDGET_SLACK = 0; // any growth fails

@@ -1056,6 +1056,10 @@ export const mwr: TranslationDictionary = {
   moStartPacking: 'पैकिंग चालू करो',
   moMarkReady: 'राइडर पिकअप तैयार',
   moSelectRejection: 'मना करण रो कारण चुणो',
+  moRejectOutOfStock: 'सामान स्टॉक में कोनी',
+  moRejectClosing: 'दुकान बेगी बंद होवण वाळी है',
+  moRejectRush: 'घणी भीड़ / टैम सूं पैक कोनी होसी',
+  moRejectUnreachable: 'ग्राहक सूं बात कोनी होयी / पते में दिक्कत',
   moConfirmReject: 'मना करणो पक्को करो',
   moRejectNotePlaceholder: 'ऑप्स/ग्राहक खातर नोट (वैकल्पिक)...',
 
@@ -1207,6 +1211,7 @@ export const mwr: TranslationDictionary = {
   rhSessionExpired: 'सेशन खत्म होग्यो — फेर साइन इन करो।',
   rhNetworkError: 'OTP जाँचता टैम नेटवर्क में दिक्कत। फेर कोशिश करो।',
   rdCashLabel: 'नकद लियो (₹)',
+  rdCashExactBtn: 'पूरो कैश {amount}',
   rdCashAmountA11y: 'रुपया मांय लियो नकद',
   rdCashInvalid: 'जो नकद लियो वो दर्ज करो।',
   rdCashTooHigh: 'यो ऑर्डर री कुल रकम स्यूं ज्यादा है। रकम देखो।',
