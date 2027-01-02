@@ -3,7 +3,7 @@
  * borders, pure token typography/radii, zero raw hexes or inline shadows.
  */
 
-import { Platform, StyleSheet, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
 import {
   BRAND_COLORS,
   BRAND_FAMILY,
@@ -24,6 +24,18 @@ import {
 } from '@zaff-it/shared/warm';
 
 const surface = SURFACE_CREAM;
+
+export const WEB_INPUT_RESET: TextStyle | null =
+  Platform.OS === 'web'
+    ? ({
+        outlineStyle: 'none',
+        outlineWidth: 0,
+        outlineColor: 'transparent',
+        boxShadow: 'none',
+        borderWidth: 0,
+        backgroundColor: 'transparent',
+      } as unknown as TextStyle)
+    : null;
 
 const webCardElevation: ViewStyle =
   Platform.OS === 'web' ? ({ boxShadow: CARD_EDGE_TOKENS.webShadow } as unknown as ViewStyle) : {};
@@ -179,6 +191,9 @@ export const exploreV3Styles = StyleSheet.create({
     borderColor: surface.borderStrong,
     ...CARD_SHADOW,
     ...webCardElevation,
+  },
+  searchRowFocused: {
+    borderColor: BRAND_COLORS.goldenYellow,
   },
   searchInput: {
     ...TYPOGRAPHY.bodyMd,

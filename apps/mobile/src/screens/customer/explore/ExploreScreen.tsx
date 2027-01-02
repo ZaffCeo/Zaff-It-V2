@@ -208,7 +208,6 @@ export const ExploreScreen: React.FC = () => {
           t={t}
           zone={zone}
           zoneName={zoneDisplay}
-          openCount={openInZoneCount}
           pulseHeadline={pulse.headline}
           zoneSummaryText={zoneSummaryText}
           query={query}
@@ -397,7 +396,7 @@ export const ExploreScreen: React.FC = () => {
                       <Ionicons name="construct" size={19} color={BRAND_COLORS.inkDeep} />
                     </View>
                     <View style={kitStyles.rowBody}>
-                      <Text style={kitStyles.rowTitle} numberOfLines={1}>
+                      <Text style={kitStyles.rowTitle} numberOfLines={2}>
                         {k.name}
                       </Text>
                       <Text style={kitStyles.rowSub} numberOfLines={2}>
@@ -449,7 +448,7 @@ export const ExploreScreen: React.FC = () => {
                       <Text style={kitStyles.rowTitle} numberOfLines={2}>
                         {p.name}
                       </Text>
-                      <Text style={kitStyles.rowSub} numberOfLines={1}>
+                      <Text style={kitStyles.rowSub} numberOfLines={2}>
                         {p.licenseLabel} · {p.zoneLabel} · {p.deliveryEtaLabel}
                       </Text>
                       <OpenStateLine openState={p.openState} />
@@ -489,10 +488,10 @@ export const ExploreScreen: React.FC = () => {
                       <Ionicons name="storefront" size={19} color={BRAND_COLORS.inkDeep} />
                     </View>
                     <View style={kitStyles.rowBody}>
-                      <Text style={kitStyles.rowTitle} numberOfLines={1}>
+                      <Text style={kitStyles.rowTitle} numberOfLines={2}>
                         {b.shopName}
                       </Text>
-                      <Text style={kitStyles.rowSub} numberOfLines={1}>
+                      <Text style={kitStyles.rowSub} numberOfLines={2}>
                         {b.categoryLabel} · {b.zoneLabel} ·{' '}
                         {translateTemplate(t.explore3OutletsCount, language, {
                           n: String(b.outletCount),

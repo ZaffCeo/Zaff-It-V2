@@ -96,7 +96,7 @@ export const FoodEntry: React.FC = () => {
         <View style={styles.bannerBody}>
           <View style={styles.bannerText}>
             <Text style={styles.bannerTitle}>{t.foodScreenTitle}</Text>
-            <Text style={styles.bannerSub} numberOfLines={1}>
+            <Text style={styles.bannerSub} numberOfLines={2}>
               {t.foodBannerSub}
             </Text>
           </View>
