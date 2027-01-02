@@ -110,8 +110,12 @@ export function PaymentMethodsPage({
   const vpaValid = useMemo(() => isValidVpa(vpa), [vpa]);
   const busy = submitting || updatingTotal;
 
+  const prevVisibleRef = useRef(false);
+
   useEffect(() => {
-    if (!visible) return;
+    const justOpened = visible && !prevVisibleRef.current;
+    prevVisibleRef.current = visible;
+    if (!justOpened) return;
     setSelectedKey(selectedMethod === 'cod' && codEnabled ? 'cod' : 'instant');
     setVpaErrorShown(false);
   }, [visible, selectedMethod, codEnabled]);

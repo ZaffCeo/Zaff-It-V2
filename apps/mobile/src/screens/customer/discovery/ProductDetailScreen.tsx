@@ -278,7 +278,7 @@ export const ProductDetailScreen: React.FC = () => {
        * skeleton for ever; the `catch` below already has the honest answer
        * ("keep what we had, say it is old"), it just never got called.
        */
-      const { data } = await withTimeout(
+      const { data, error } = await withTimeout(
         supabase
           .from('store_products')
           .select(
@@ -300,6 +300,19 @@ export const ProductDetailScreen: React.FC = () => {
       );
 
       if (seq !== fetchSeqRef.current) return;
+
+      if (error) {
+        const remembered = recallStock(
+          peekStockMemory(),
+          stockKey(targetProductId, product.store_id ?? ''),
+          Date.now(),
+        );
+        if (remembered) {
+          setStockAgeMinutes(remembered.ageMinutes);
+          setProduct((prev) => ({ ...prev, available_to_sell: remembered.entry.qty }));
+        }
+        return;
+      }
 
       const rows = (data ?? []) as Array<Record<string, unknown>>;
       if (rows.length === 0) {
@@ -394,7 +407,7 @@ export const ProductDetailScreen: React.FC = () => {
         setProduct({
           product_id: prod.id,
           store_id: chosen?.store_id ?? '',
-          store_name: chosen?.store_name ?? product.store_name,
+          store_name: chosen?.store_name ?? '',
           name: prod.name,
           brand: prod.brand,
           description: prod.description,

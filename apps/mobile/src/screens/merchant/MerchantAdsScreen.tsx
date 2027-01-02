@@ -131,7 +131,7 @@ export const MerchantAdsScreen: React.FC = () => {
   const [bookMsg, setBookMsg] = useState<string | null>(null);
   const [payingId, setPayingId] = useState<string | null>(null);
   const [payNotice, setPayNotice] = useState<string | null>(null);
-  const pendingAdPayRef = React.useRef(false);
+  const pendingAdPayIdRef = React.useRef<string | null>(null);
 
   const rateFor = useCallback(
     (placement: string, bannerSlot: number | null): PricingRow | undefined => {
@@ -162,8 +162,21 @@ export const MerchantAdsScreen: React.FC = () => {
       if (adsRes.error || !adsRes.data) {
         setErrorMsg(adsRes.error?.message ?? t.errorGeneric);
       } else {
-        setPayload(adsRes.data as unknown as AdsPayload);
+        const nextPayload = adsRes.data as unknown as AdsPayload;
+        setPayload(nextPayload);
         setErrorMsg(null);
+        const pendingId = pendingAdPayIdRef.current;
+        if (pendingId) {
+          pendingAdPayIdRef.current = null;
+          const updated = nextPayload.campaigns.find((c) => c.id === pendingId);
+          if (
+            updated &&
+            (updated.payment_status === 'paid' ||
+              ['pending_review', 'approved', 'scheduled', 'active'].includes(updated.status))
+          ) {
+            setPayNotice(t.adsPaySentNotice);
+          }
+        }
       }
       if (!pricingRes.error && pricingRes.data) {
         setPricing(
@@ -178,7 +191,7 @@ export const MerchantAdsScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [t.errorGeneric]);
+  }, [t.adsPaySentNotice, t.errorGeneric]);
 
   React.useEffect(() => {
     void load();
@@ -186,13 +199,11 @@ export const MerchantAdsScreen: React.FC = () => {
 
   React.useEffect(() => {
     const unsub = navigation.addListener?.('focus', () => {
-      if (!pendingAdPayRef.current) return;
-      pendingAdPayRef.current = false;
-      setPayNotice(t.adsPaySentNotice);
+      if (!pendingAdPayIdRef.current) return;
       void load();
     });
     return unsub;
-  }, [load, navigation, t.adsPaySentNotice]);
+  }, [load, navigation]);
 
   const handleBook = useCallback(async () => {
     if (busy) return;
@@ -298,7 +309,7 @@ export const MerchantAdsScreen: React.FC = () => {
           return;
         }
         if (Platform.OS !== 'web') {
-          pendingAdPayRef.current = true;
+          pendingAdPayIdRef.current = campaign.id;
           navigation.navigate('RazorpayCheckout', {
             razorpayOrderId: json.razorpay_order_id,
             amountPaise: json.amount_paise ?? campaign.budget_paise,

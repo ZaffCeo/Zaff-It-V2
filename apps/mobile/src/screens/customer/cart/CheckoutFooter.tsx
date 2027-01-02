@@ -191,11 +191,7 @@ export function CheckoutFooter({
 
 const localStyles = StyleSheet.create({
   footerShell: {
-    shadowColor: WARM.shadow,
-    shadowOpacity: 0.085,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: -5 },
-    elevation: 8,
+    ...PILL_SHADOW,
     ...(Platform.OS === 'web'
       ? ({
           backdropFilter: GLASS_SURFACE.light.blur,

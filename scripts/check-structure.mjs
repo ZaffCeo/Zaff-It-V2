@@ -184,7 +184,7 @@ const SCREEN_LINE_BUDGET = {
   // measured value so growth fails and each extraction lowers a number — no
   // refactor today, just the ceiling the other screens already had.
   'screens/customer/reuse/ReUseScreen.tsx': 919,
-  'screens/customer/support/ZaffyChatScreen.tsx': 1125,
+  'screens/customer/support/ZaffyChatScreen.tsx': 1070, // extracted zaffyChatHelpers.ts (1134 -> 1063)
   'screens/customer/cart/PaymentMethodsPage.tsx': 738, // main's fixed-CTA rewrite moved the styles out (932 -> 738)
   'screens/customer/orders/OrderTrackingScreen.tsx': 836,
   'screens/customer/services/MedicineScreen.tsx': 699,
