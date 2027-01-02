@@ -1057,6 +1057,10 @@ export const hi: TranslationDictionary = {
   moStartPacking: 'पैकिंग शुरू करें',
   moMarkReady: 'राइडर पिकअप के लिए तैयार',
   moSelectRejection: 'मना करने का कारण चुनें',
+  moRejectOutOfStock: 'सामान स्टॉक में नहीं है',
+  moRejectClosing: 'दुकान जल्द बंद होने वाली है',
+  moRejectRush: 'ज़्यादा भीड़ / समय पर पैक करना संभव नहीं',
+  moRejectUnreachable: 'ग्राहक से संपर्क नहीं / पते में दिक्कत',
   moConfirmReject: 'मना करना पक्का करें',
   moRejectNotePlaceholder: 'ऑप्स/ग्राहक के लिए नोट (वैकल्पिक)...',
 
@@ -1208,6 +1212,7 @@ export const hi: TranslationDictionary = {
   rhSessionExpired: 'सेशन खत्म हो गया — दोबारा साइन इन करें।',
   rhNetworkError: 'OTP जाँचते समय नेटवर्क में दिक्कत। दोबारा कोशिश करें।',
   rdCashLabel: 'नकद लिया (₹)',
+  rdCashExactBtn: 'पूरा कैश {amount}',
   rdCashAmountA11y: 'रुपये में लिया गया नकद',
   rdCashInvalid: 'जो नकद लिया वह दर्ज करें।',
   rdCashTooHigh: 'यह ऑर्डर की कुल राशि से ज़्यादा है। रकम जाँचें।',

@@ -1086,6 +1086,10 @@ export const hiLatn: TranslationDictionary = {
   moStartPacking: 'Packing shuru karo',
   moMarkReady: 'Rider pickup ke liye taiyar',
   moSelectRejection: 'Mana karne ka kaaran chuno',
+  moRejectOutOfStock: 'Item stock mein nahi hai',
+  moRejectClosing: 'Dukaan jald band hone wali hai',
+  moRejectRush: 'Zyada bheed / time par pack nahi ho payega',
+  moRejectUnreachable: 'Customer se sampark nahi / address issue',
   moConfirmReject: 'Mana karna pakka karo',
   moRejectNotePlaceholder: 'Ops/customer ke liye note (optional)...',
 
@@ -1245,6 +1249,7 @@ export const hiLatn: TranslationDictionary = {
   rhSessionExpired: 'Session khatam ho gaya — dobara sign in karo.',
   rhNetworkError: 'OTP jaanchte waqt network me dikkat. Dobara koshish karo.',
   rdCashLabel: 'Cash liya (₹)',
+  rdCashExactBtn: 'Poora cash {amount}',
   rdCashAmountA11y: 'Rupees mein liya gaya cash',
   rdCashInvalid: 'Jo cash liya woh darj karein.',
   rdCashTooHigh: 'Ye order total se zyada hai. Rakam check karein.',

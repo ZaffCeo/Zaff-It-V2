@@ -18,6 +18,7 @@ import type { RazorpayCheckoutParams } from '@/navigation/types';
 import { useAppStore } from '@/store/useAppStore';
 import { APP_VARIANT } from '@/core/config/variant';
 import { getRazorpayKeyId, isCheckoutConfigured } from '@/integrations/razorpay/checkout';
+import { isExternalUpiScheme } from '@/integrations/razorpay/upiIntent';
 import { verifyRazorpayPayment } from '@/core/api/payments';
 import { trackPaymentFailed } from '@/core/analytics';
 import {
@@ -312,7 +313,7 @@ export const RazorpayCheckoutScreen: React.FC<Props> = ({ navigation, route }) =
             }}
             onMessage={onMessage}
             onShouldStartLoadWithRequest={(req) => {
-              if (req.url.startsWith('intent://') || req.url.startsWith('upi://')) {
+              if (isExternalUpiScheme(req.url)) {
                 void Linking.openURL(req.url).catch(() => {
                   fail(describePaymentError({ stage: 'failed', reason: 'no_upi_app' }));
                 });

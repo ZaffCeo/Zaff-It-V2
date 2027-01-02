@@ -367,6 +367,11 @@ export const OrderTrackingScreen: React.FC = () => {
     return () => clearInterval(id);
   }, [effectiveOrderId, loadOrder]);
 
+  const loadOrderRef = React.useRef(loadOrder);
+  useEffect(() => {
+    loadOrderRef.current = loadOrder;
+  }, [loadOrder]);
+
   useEffect(() => {
     if (effectiveOrderId === null || !isSupabaseConfigured() || !UUID_RE.test(effectiveOrderId)) {
       return;
@@ -393,6 +398,9 @@ export const OrderTrackingScreen: React.FC = () => {
                 }
               : prev,
           );
+          if (updated.status !== undefined) {
+            void loadOrderRef.current(true);
+          }
         },
       )
       .subscribe();

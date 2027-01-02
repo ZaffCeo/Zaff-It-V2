@@ -15,6 +15,7 @@ import { ScreenBackChip } from '@/components/Chrome';
 import { getTranslation } from '@/i18n';
 import { useAppStore } from '@/store/useAppStore';
 import { styles } from './riderDeliveryOtpStyles';
+import { RiderCodCollectionCard } from '@/features/rider/components/RiderCodCollectionCard';
 import { useRiderHandover } from '@/features/rider/hooks/useRiderHandover';
 import { useRiderTask } from '@/features/rider/hooks/useRiderTask';
 import { useRiderEarnings } from '@/features/rider/hooks/useRiderEarnings';
@@ -289,64 +290,19 @@ export const RiderDeliveryOtpView: React.FC<RiderDeliveryOtpScreenProps> = ({
 
           {/* COD Cash Collection Gate or UPI Badge */}
           {order.paymentMode === 'COD' ? (
-            <View style={styles.codCard}>
-              <Text style={styles.codEyebrow}>CASH ON DELIVERY (COD)</Text>
-              <Text style={styles.codAmount}>{formatPaiseToINR(order.codAmountPaise)}</Text>
-
-              {/*
-               * The rider states what they actually took. A shortfall is RECORDED,
-               * not refused: refusing would strand the customer's order over a few
-               * rupees, and the only alternative left to the rider would be to
-               * overstate the amount. Both numbers — expected and collected — reach
-               * the server, which owns the arithmetic.
-               */}
-              <Text style={styles.codFieldLabel}>{t.rdCashLabel}</Text>
-              <TextInput
-                style={styles.codAmountInput}
-                value={collectedInput}
-                onChangeText={(v) => {
-                  setCollectedInput(v);
-                  setValidationError(null);
-                }}
-                placeholder={String(order.codAmountPaise / 100)}
-                placeholderTextColor={SURFACE_DARK.textMuted}
-                keyboardType="decimal-pad"
-                editable={!completed}
-                accessibilityLabel={t.rdCashAmountA11y}
-                returnKeyType="done"
-              />
-
-              {enteredPaise !== null && enteredPaise < order.codAmountPaise ? (
-                <View style={styles.codShortfallBox}>
-                  <Text style={styles.codShortfallText}>
-                    {t.rdShortfallPrefix}
-                    {formatPaiseToINR(order.codAmountPaise - enteredPaise)}
-                    {t.rdShortfallSuffix}
-                  </Text>
-                  <Text style={styles.codFieldLabel}>{t.rdShortfallWhyLabel}</Text>
-                  {[
-                    { id: 'customer_short_cash', label: t.rdShortfallCustomerLess },
-                    { id: 'customer_refused_balance', label: t.rdShortfallCustomerRefused },
-                    { id: 'rider_accepted_partial', label: t.rdShortfallRiderAccepted },
-                    { id: 'other', label: t.rdShortfallOther },
-                  ].map((opt) => (
-                    <TouchableOpacity
-                      key={opt.id}
-                      style={styles.codReasonRow}
-                      onPress={() => setShortfallReason(opt.id)}
-                      accessibilityRole="radio"
-                      accessibilityLabel={opt.label}
-                      accessibilityState={{ checked: shortfallReason === opt.id }}
-                    >
-                      <Text style={styles.codReasonDot}>
-                        {shortfallReason === opt.id ? '●' : '○'}
-                      </Text>
-                      <Text style={styles.codReasonLabel}>{opt.label}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              ) : null}
-            </View>
+            <RiderCodCollectionCard
+              t={t}
+              codAmountPaise={order.codAmountPaise}
+              collectedInput={collectedInput}
+              enteredPaise={enteredPaise}
+              shortfallReason={shortfallReason}
+              completed={completed}
+              onChangeCollectedInput={(v) => {
+                setCollectedInput(v);
+                setValidationError(null);
+              }}
+              onSelectShortfallReason={setShortfallReason}
+            />
           ) : (
             <View style={styles.upiBanner}>
               <Text style={styles.upiBannerText}>PREPAID VIA UPI · DO NOT COLLECT CASH</Text>
